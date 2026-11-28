@@ -31,7 +31,7 @@ export class SiteStageService {
   }
 
   public link(link: SiteLink): SiteLink {
-    return new SiteLink(link.label, this.address(link.href), link.isCurrent, link.icon);
+    return new SiteLink(link.label, this.address(link.href), link.isCurrent, link.icon, link.isIconOnly);
   }
 
   private static stageOf(hostname: string): SiteStage {

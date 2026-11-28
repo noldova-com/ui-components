@@ -31,12 +31,17 @@ LICENSE file in the root directory of this source tree.
         <p class="nol-site-footer-title" aria-hidden="true">{{ group.title }}</p>
         <ul class="nol-site-footer-links">
           @for (link of group.links; track link.href) {
-            <li class="nol-site-footer-item"><a class="nol-site-footer-link" [href]="link.href" [attr.aria-current]="link.isCurrent ? partResources.currentPage : null"
+            <li class="nol-site-footer-item">@if (link.isIconOnly && link.icon; as icon) {<a class="nol-site-footer-link nol-site-footer-link-alone" [href]="link.href" [attr.aria-current]="link.isCurrent ? partResources.currentPage : null"
+              [attr.aria-label]="link.label" [title]="link.label"><span class="nol-site-footer-link-icon" aria-hidden="true" [style.mask-image]="maskOf(icon)"></span></a
+            >} @else {<a class="nol-site-footer-link" [href]="link.href" [attr.aria-current]="link.isCurrent ? partResources.currentPage : null"
               >@if (link.icon; as icon) {<span class="nol-site-footer-link-icon" aria-hidden="true" [style.mask-image]="maskOf(icon)"></span>}{{ link.label }}</a
-            ></li>
+            >}</li>
           }
         </ul>
       </nav>
     }
   </div>
+  @if (finePrint(); as finePrintText) {
+    <p class="nol-site-footer-fine-print">{{ finePrintText }}</p>
+  }
 </div>

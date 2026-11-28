@@ -62,6 +62,16 @@
   margin-block-start: var(--nol-site-footer-notice-gap);
 }
 
+/* The fine print, such as a trademark notice: its own row under the rest, across the content, in the kit's smallest
+ * text and the muted color, the dimmest text that keeps its contrast. */
+.nol-site-footer-fine-print {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-small);
+  line-height: var(--nol-site-footer-line-height);
+}
+
 .nol-site-footer-groups {
   display: flex;
   flex-wrap: wrap;
@@ -127,6 +137,42 @@
   }
 }
 
+/* A link that draws its mark alone has no text to underline, so its hover is a face centred on the mark, as high and
+ * wide as the header's marks' face, while the mark stays at the group's edge. */
+.nol-site-footer-link-alone {
+  position: relative;
+}
+
+.nol-site-footer-link-alone::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(50% - var(--nol-site-download-height) / 2);
+  inset-inline-start: calc(0.5em - var(--nol-site-download-height) / 2);
+  inline-size: var(--nol-site-download-height);
+  border-radius: var(--nol-radius-small);
+}
+
+.nol-site-footer-link-alone .nol-site-footer-link-icon {
+  position: relative;
+}
+
+.nol-site-footer-link-alone:is(:hover, [data-nol-state="Hover"])::before {
+  background-color: var(--nol-toolbar-hover);
+}
+
+/* Its keyboard focus outlines that face too, as the header's marks do, so the hover and the focus share one box. */
+.nol-site-footer-link-alone:is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: none;
+}
+
+.nol-site-footer-link-alone:is(:focus-visible, [data-nol-state="Focus"])::before {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
 .nol-site-footer-owner {
   position: relative;
   border-radius: var(--nol-radius-small);
@@ -159,7 +205,7 @@
   }
 }
 
-:is(.nol-site-footer-link, .nol-site-footer-owner):is(:focus-visible, [data-nol-state="Focus"]) {
+:is(.nol-site-footer-link:not(.nol-site-footer-link-alone), .nol-site-footer-owner):is(:focus-visible, [data-nol-state="Focus"]) {
   outline: var(--nol-border-width) solid var(--nol-accent);
   outline-offset: var(--nol-border-width);
 

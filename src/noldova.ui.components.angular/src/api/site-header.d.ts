@@ -221,14 +221,23 @@ export declare class SiteLink {
   public readonly icon: string | null;
 
   /**
+   * Whether a footer link with an icon draws the icon alone, its label then
+   * naming the link for assistive technology and as its tooltip, such as X
+   * beside its mark; false, the default, draws the label after the icon.
+   * A link with no icon always draws its label.
+   */
+  public readonly isIconOnly: boolean;
+
+  /**
    * Creates the link.
    *
    * @param label The text it shows.
    * @param href Where it leads.
    * @param isCurrent Whether it leads to the current page; false when left out.
    * @param icon The address of an SVG drawn before the label; none when left out.
+   * @param isIconOnly Whether a footer link draws its icon alone; false when left out.
    */
-  public constructor(label: string, href: string, isCurrent?: boolean, icon?: string | null);
+  public constructor(label: string, href: string, isCurrent?: boolean, icon?: string | null, isIconOnly?: boolean);
 }
 
 /**
