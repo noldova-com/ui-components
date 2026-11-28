@@ -579,75 +579,101 @@ class QuietSectionHeaderHostComponent {
   public readonly rows: readonly TreeNode[] = [new TreeNode("install", "Install", "description")];
 }
 
-describe("SectionHeaderComponent quiet", () => {
-  let fixture: ComponentFixture<QuietSectionHeaderHostComponent>;
+class QuietSectionHeaderView {
+  private readonly fixture: ComponentFixture<QuietSectionHeaderHostComponent>;
 
-  async function renderAsync(theme?: Theme, mode?: ThemeMode): Promise<void> {
-    AppearanceFixture.apply(theme, mode);
-    fixture = TestBed.createComponent(QuietSectionHeaderHostComponent);
-    await fixture.whenStable();
+  private constructor(fixture: ComponentFixture<QuietSectionHeaderHostComponent>) {
+    this.fixture = fixture;
   }
 
-  const header = (name: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), `.${name}`);
-  const part = (name: string, selector: string): HTMLElement => DomFixture.one(header(name), selector);
-  const box = (element: Element): DOMRect => element.getBoundingClientRect();
+  public static async renderAsync(theme?: Theme, mode?: ThemeMode): Promise<QuietSectionHeaderView> {
+    AppearanceFixture.apply(theme, mode);
+    const fixture = TestBed.createComponent(QuietSectionHeaderHostComponent);
+    await fixture.whenStable();
+    return new QuietSectionHeaderView(fixture);
+  }
+
+  public static box(element: Element): DOMRect {
+    return element.getBoundingClientRect();
+  }
+
+  public header(name: string): HTMLElement {
+    return DomFixture.one(DomFixture.host(this.fixture), `.${name}`);
+  }
+
+  public part(name: string, selector: string): HTMLElement {
+    return DomFixture.one(this.header(name), selector);
+  }
+
+  public destroy(): void {
+    this.fixture.destroy();
+  }
+}
+
+describe("SectionHeaderComponent quiet", () => {
+  let view: QuietSectionHeaderView;
 
   afterEach(() => {
-    fixture.destroy();
+    view.destroy();
     AppearanceFixture.reset();
   });
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
       it(`shows its label in text-faint at the message size and the emphasis weight, from the ${theme.id} theme in ${mode} mode, with its icon, height and insets as a header without it`, async () => {
-        await renderAsync(theme, mode);
-        const style = getComputedStyle(header("quiet"));
-        const icon = part("quiet", ".nol-section-header-icon");
-        const label = part("quiet", ".nol-section-header-label");
+        view = await QuietSectionHeaderView.renderAsync(theme, mode);
+        const style = getComputedStyle(view.header("quiet"));
+        const icon = view.part("quiet", ".nol-section-header-icon");
+        const label = view.part("quiet", ".nol-section-header-label");
 
         expect([label.textContent, style.textTransform, style.fontWeight, style.color]).toEqual(["Start", "none", "500", AppearanceFixture.readColor(theme, mode, "text-faint")]);
         AppearanceFixture.expectRem(style.fontSize, 0.8125);
-        expect(getComputedStyle(header("plain")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-strong"));
+        expect(getComputedStyle(view.header("plain")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-strong"));
         expect([getComputedStyle(icon).color, icon.textContent]).toEqual([AppearanceFixture.readColor(theme, mode, "icon-color"), "chat"]);
-        AppearanceFixture.expectPixels(box(icon).width, AppearanceFixture.measureLook("icon"));
-        AppearanceFixture.expectLook(`${box(header("quiet")).height}px`, theme, "section-header-height", "height");
-        AppearanceFixture.expectPixels(box(header("quiet")).height, box(header("plain")).height);
-        AppearanceFixture.expectPixels(box(icon).left - box(header("quiet")).left, box(part("plain", ".nol-section-header-icon")).left - box(header("plain")).left);
-        AppearanceFixture.expectPixels(box(label).left - box(icon).right, AppearanceFixture.measureLook("space-2"));
+        AppearanceFixture.expectPixels(QuietSectionHeaderView.box(icon).width, AppearanceFixture.measureLook("icon"));
+        AppearanceFixture.expectLook(`${QuietSectionHeaderView.box(view.header("quiet")).height}px`, theme, "section-header-height", "height");
+        AppearanceFixture.expectPixels(QuietSectionHeaderView.box(view.header("quiet")).height, QuietSectionHeaderView.box(view.header("plain")).height);
+        AppearanceFixture.expectPixels(QuietSectionHeaderView.box(icon).left - QuietSectionHeaderView.box(view.header("quiet")).left, QuietSectionHeaderView.box(view.part("plain", ".nol-section-header-icon")).left - QuietSectionHeaderView.box(view.header("plain")).left);
+        AppearanceFixture.expectPixels(QuietSectionHeaderView.box(label).left - QuietSectionHeaderView.box(icon).right, AppearanceFixture.measureLook("space-2"));
       });
 
   for (const mode of AppearanceFixture.modes)
-    it(`keeps its label at least 4.5:1 against the window in ${mode} mode`, async () => {
-      await renderAsync(DefaultTheme.theme, mode);
+    it(`keeps its label at least 4.5:1 against the window, and a hovered collapsible one's in text-muted at least 4.5:1 against the hover fill, in ${mode} mode`, async () => {
+      view = await QuietSectionHeaderView.renderAsync(DefaultTheme.theme, mode);
+      const folding = view.header("folding");
+      folding.setAttribute("data-nol-state", "Hover");
+      const hovered = getComputedStyle(folding);
 
-      expect(AppearanceFixture.contrast(getComputedStyle(header("quiet")).color, AppearanceFixture.readColor(DefaultTheme.theme, mode, "window"))).toBeGreaterThanOrEqual(4.5);
+      expect(AppearanceFixture.contrast(getComputedStyle(view.header("quiet")).color, AppearanceFixture.readColor(DefaultTheme.theme, mode, "window"))).toBeGreaterThanOrEqual(4.5);
+      expect([hovered.color, hovered.backgroundColor]).toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted"), AppearanceFixture.readColor(DefaultTheme.theme, mode, "hover")]);
+      expect(AppearanceFixture.contrast(hovered.color, hovered.backgroundColor)).toBeGreaterThanOrEqual(4.5);
     });
 
   it("keeps a collapsible header's caret at its size in the label's color, at a header's height", async () => {
-    await renderAsync();
-    const toggle = part("folding", ".nol-section-header-toggle");
-    const caret = part("folding", ".nol-section-header-caret");
+    view = await QuietSectionHeaderView.renderAsync();
+    const toggle = view.part("folding", ".nol-section-header-toggle");
+    const caret = view.part("folding", ".nol-section-header-caret");
 
     expect([getComputedStyle(caret).color, caret.textContent]).toEqual([getComputedStyle(toggle).color, "keyboard_arrow_down"]);
     expect(getComputedStyle(toggle).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "text-faint"));
-    AppearanceFixture.expectPixels(box(caret).width, AppearanceFixture.measureLook("section-header-caret"));
-    AppearanceFixture.expectPixels(box(header("folding")).height, box(header("plain")).height);
+    AppearanceFixture.expectPixels(QuietSectionHeaderView.box(caret).width, AppearanceFixture.measureLook("section-header-caret"));
+    AppearanceFixture.expectPixels(QuietSectionHeaderView.box(view.header("folding")).height, QuietSectionHeaderView.box(view.header("plain")).height);
   });
 
-  it("keeps uppercase's capitals and spacing in its own color and size", async () => {
-    await renderAsync();
-    const style = getComputedStyle(header("capitals"));
+  it("changes only an uppercase header's color, keeping its capitals at the small size and their spacing", async () => {
+    view = await QuietSectionHeaderView.renderAsync();
+    const style = getComputedStyle(view.header("capitals"));
 
     expect([style.textTransform, style.color]).toEqual(["uppercase", AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "text-faint")]);
-    AppearanceFixture.expectRem(style.fontSize, 0.8125);
+    AppearanceFixture.expectRem(style.fontSize, 0.75);
     expect(Number.parseFloat(style.letterSpacing) / Number.parseFloat(style.fontSize)).toBeCloseTo(0.05, 3);
   });
 
   it("takes the system's text color under forced colors, at the same size", async () => {
-    await renderAsync();
+    view = await QuietSectionHeaderView.renderAsync();
     await ForcedColorsFixture.activateAsync();
     try {
-      const style = getComputedStyle(header("quiet"));
+      const style = getComputedStyle(view.header("quiet"));
 
       expect(style.color).toBe(ForcedColorsFixture.resolve("CanvasText"));
       AppearanceFixture.expectRem(style.fontSize, 0.8125);

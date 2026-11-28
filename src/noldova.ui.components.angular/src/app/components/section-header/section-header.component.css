@@ -25,6 +25,9 @@
 
 :host(.nol-section-header-quiet) {
   color: var(--nol-text-faint);
+}
+
+:host(.nol-section-header-quiet:not(.nol-section-header-uppercase)) {
   font-size: var(--nol-text-message);
 }
 
@@ -63,6 +66,10 @@
     outline: var(--nol-border-width) dashed Highlight;
     outline-offset: calc(var(--nol-border-width) * -1);
   }
+}
+
+:host(.nol-section-header-quiet.nol-section-header-collapsible:is(:hover, [data-nol-state="Hover"])) {
+  color: var(--nol-text-muted);
 }
 
 .nol-section-header-toggle {

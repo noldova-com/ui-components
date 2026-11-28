@@ -6,7 +6,7 @@ Each version's section is written by the pull request that changes the version, 
 
 ## 0.0.44
 
-- `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `quiet`, false by default, which draws the label in `text-faint` at `--nol-text-message`, 0.8125rem, for group labels that read quieter than the rows under them, such as a docs menu's; the header's height and insets don't change, and under forced colors the label takes the system's text color (#218).
+- `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `quiet`, false by default, which draws the label in `text-faint` at `--nol-text-message`, 0.8125rem, for group labels on `window` that read quieter than the rows under them, such as a docs menu's; a hovered collapsible quiet header's label is `text-muted`, uppercase keeps its capitals at `--nol-text-small` and only takes the color, the header's height and insets don't change, and under forced colors the label takes the system's text color (#218).
 
 ## 0.0.43
 
