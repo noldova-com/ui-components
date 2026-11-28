@@ -1,6 +1,6 @@
 # Section header
 
-**Scope:** The kit's section header: its default geometry, the text role it uses, its surface and behavior, its optional icon, its collapsible form, and its actions.
+**Scope:** The kit's section header: its default geometry, the text role it uses, its uppercase and quiet looks, its surface and behavior, its optional icon, its collapsible form, and its actions.
 
 The themes, the tokens and the rules every control shares are in [KIT.md](../KIT.md), whose [Controls](../KIT.md#controls) section says how this specification reads.
 
@@ -20,6 +20,17 @@ A header the owner marks uppercase reads as a group heading over rows whose own 
 - Its icon keeps its glyph, size, color and place, and its caret its glyph, size and place in the label's `text` color, and its height and insets are a header's without it.
 - The capitals are only its look: the label's text, and what a screen reader reads, are as the owner gives them.
 - Under forced colors the label takes the system's text color, at the same size, case and spacing.
+- Without it, the header is as above.
+
+## Quiet
+
+A header the owner marks quiet reads quieter than the rows under it, such as a docs menu's group labels over its page links.
+
+- It stands on `window`: its label is in `text-faint`, the dimmest gray that keeps 4.5:1 on `window` and not on `panel` or a fill, at `--nol-text-message`, 0.8125rem, at the emphasis weight.
+- A collapsible quiet header's label is in `text-muted` while the pointer is over it, so it keeps 4.5:1 on the hover fill.
+- Its icon keeps its glyph, size, color and place, and its caret its glyph, size and place in the label's color, and its height and insets are a header's without it.
+- With uppercase, only the color changes: the capitals keep `--nol-text-small`, as [KIT.md](../KIT.md) sets for text in capitals, and their spacing.
+- Under forced colors the label takes the system's text color, at the same size.
 - Without it, the header is as above.
 
 ## Surface and behavior

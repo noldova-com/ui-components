@@ -338,7 +338,7 @@ describe("ComponentPageComponent", () => {
         "nol-section-header[role=\"heading\"] > button.nol-section-header-toggle[aria-expanded=\"true\"][aria-controls=\"nol-docs-section-header-drafts\"]",
         "button.nol-section-header-toggle .nol-section-header-caret[aria-hidden=\"true\"]"],
       keys: ["Enter", "Space"],
-      inputs: ["label", "level", "icon", "collapsible", "uppercase", "controls", "expanded"],
+      inputs: ["label", "level", "icon", "collapsible", "uppercase", "quiet", "controls", "expanded"],
       outputs: []
     },
     GroupHeaderComponent: {

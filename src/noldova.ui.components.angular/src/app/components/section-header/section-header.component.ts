@@ -26,6 +26,7 @@ import { SectionHeaderResources } from "./section-header.resources.js";
     "[class.nol-section-header-with-icon]": "!!icon()",
     "[class.nol-section-header-collapsible]": "collapsible()",
     "[class.nol-section-header-uppercase]": "uppercase()",
+    "[class.nol-section-header-quiet]": "quiet()",
     "[class.nol-section-header-collapsed]": "collapsible() && !expanded()"
   }
 })
@@ -37,6 +38,7 @@ export class SectionHeaderComponent {
   public readonly icon = input<IconName | null>(null);
   public readonly collapsible = input<boolean>(false);
   public readonly uppercase = input<boolean>(false);
+  public readonly quiet = input<boolean>(false);
   public readonly controls = input<string | null>(null);
   public readonly expanded = model<boolean>(true);
 
