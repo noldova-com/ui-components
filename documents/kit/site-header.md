@@ -28,7 +28,8 @@ The version: small, in `text-muted`.
 ## Surface and behavior
 
 The page's `banner` landmark, on the window color, with no border or line; it stays at the top of the page as it scrolls.
-Once the page scrolls under it, the window color turns 92% opaque over a `saturate(180%) blur(1.25rem)` backdrop, so the page shows through, blurred, and every text, icon and focus ring on it keeps its contrast over black or white content in both modes; back at the top it is opaque again.
+Once the page scrolls under it, a translucent header, as every header is unless its `translucent` input is false, turns its window color 92% opaque over a `saturate(180%) blur(1.25rem)` backdrop, so the page shows through, blurred, and every text, icon and focus ring on it keeps its contrast over black or white content in both modes; back at the top it is opaque again.
+A documentation site turns `translucent` off, so its header keeps the window color over the text its readers read for long.
 It stays opaque with its phone menu or search open, when the visitor asks for reduced transparency, and where the browser can't blur what is behind it.
 It reads the page's own scroll, the document's.
 It takes its width from the block it is in, such as the page's body, and lays itself out by that width, never by its content's.

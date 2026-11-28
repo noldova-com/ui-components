@@ -155,6 +155,13 @@ export declare class SiteHeaderComponent {
   public readonly wide: InputSignal<boolean>;
 
   /**
+   * Whether the bar lets the page show through, blurred, once the page scrolls
+   * under it; true, the default. False keeps it in the window's color, as a
+   * documentation site's header, over text read for long, stays.
+   */
+  public readonly translucent: InputSignal<boolean>;
+
+  /**
    * The id of the page's main content, which a skip link, shown when it has
    * the focus, leads to; null, the default, draws no skip link.
    */

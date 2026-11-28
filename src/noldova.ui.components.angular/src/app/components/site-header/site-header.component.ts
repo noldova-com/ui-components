@@ -33,6 +33,7 @@ import { SiteSearchDirective } from "./site-search.directive.js";
     "class": "nol-site-header",
     "role": "banner",
     "[class.nol-site-header-wide]": "wide()",
+    "[class.nol-site-header-translucent]": "translucent()",
     "[class.nol-site-header-open]": "menuOpen()",
     "[class.nol-site-header-searching]": "searchOpen()",
     "[class.nol-site-header-with-search]": "hasSearch()",
@@ -60,6 +61,7 @@ export class SiteHeaderComponent {
   public readonly downloadHref = input<string | null>(null);
   public readonly downloadLabel = input<string>(SiteHeaderResources.downloadLabel);
   public readonly wide = input<boolean>(false);
+  public readonly translucent = input<boolean>(true);
   public readonly contentId = input<string | null>(null);
   public readonly menuOpen = model<boolean>(false);
   public readonly searchOpen = model<boolean>(false);

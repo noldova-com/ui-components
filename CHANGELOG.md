@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.40
+
+- `@noldova/ui.components.angular`: the site header takes `translucent`, true by default. False keeps the header in the window's color while the page scrolls under it, in place of 92% of it over a blur, for a documentation site whose readers read long text under it; the docs site turns it off (#208).
+
 ## 0.0.39
 
 - `@noldova/ui.components.angular`: in the site header's bar, the theme switch's track, each social link's hover and focus face, and the phone's search and menu buttons stand as high as the Download button, 2rem (`--nol-site-menu-button`, in place of 2.375rem), each with Download's small radius, in place of 1.875rem, 1.5rem and the medium radius; the switch's pills take the hover radius to fit inside its corner. GitHub and X stand 0.25rem apart as one group, their marks 1rem (`--nol-site-social-mark`, a new token) in place of 1.125rem, and the groups stay 1.25rem apart. On a phone each bar button's taps reach a menu row tall and out to halfway to the next button, so a tap never lands on its neighbor (#206).

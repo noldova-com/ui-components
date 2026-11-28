@@ -471,14 +471,19 @@ describe("DocsShellComponent", () => {
       await EmulatedMediaFixture.resetAsync();
     });
 
-    it("keeps the header at the top of the window, at its height and in front of the page, which shows through it blurred", async () => {
+    it("keeps the header at the top of the window, at its height and in front of the page, opaque in the window's fill", async () => {
       const { header, height: before } = await scrolledAsync("/components/radio");
-      await DomChangeFixture.untilAsync(() => expect(getComputedStyle(header).backgroundColor).toMatch(/ \/ 0\.92\)$/u));
+      await DomChangeFixture.untilAsync(() => expect(header.classList.contains("nol-site-header-scrolled")).toBe(true));
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "var(--nol-window)";
+      header.append(probe);
+      const fill = getComputedStyle(probe).backgroundColor;
+      probe.remove();
       const box = header.getBoundingClientRect();
 
       expect(box.top).toBe(0);
       expect(box.height).toBeCloseTo(before, 1);
-      expect(getComputedStyle(header).backdropFilter).toContain("blur(");
+      expect([getComputedStyle(header).backgroundColor, getComputedStyle(header).backdropFilter]).toEqual([fill, "none"]);
       expect(header.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 1))).toBe(true);
       expect(header.contains(document.elementFromPoint(box.left + 1, box.top + 1))).toBe(true);
     });

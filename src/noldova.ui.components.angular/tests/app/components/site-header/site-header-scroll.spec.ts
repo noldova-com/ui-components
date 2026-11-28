@@ -27,7 +27,7 @@ const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewB
 @Component({
   imports: [SiteHeaderComponent, SiteSearchDirective],
   template: `
-    <nol-site-header [wordmark]="wordmark" name="TeamRun" version="v0.0.9" [links]="links" [social]="social" downloadHref="#download" [(menuOpen)]="menuOpen">
+    <nol-site-header [wordmark]="wordmark" name="TeamRun" version="v0.0.9" [links]="links" [social]="social" downloadHref="#download" [translucent]="translucent()" [(menuOpen)]="menuOpen">
       <input nolSiteSearch type="search" aria-label="Search" />
     </nol-site-header>
     <main class="page">Content</main>
@@ -39,6 +39,7 @@ class SiteHeaderScrollHostComponent {
   public readonly links: readonly SiteLink[] = [new SiteLink("Features", "#features", true), new SiteLink("Docs", "#docs")];
   public readonly social: readonly SiteSocialLink[] = [new SiteSocialLink("GitHub", "#github", icon)];
   public readonly menuOpen = signal(false);
+  public readonly translucent = signal(true);
 }
 
 // A color as its red, green and blue, 0 to 255, and its alpha, 0 to 1, from the rgb() or color(srgb) form a computed style gives.
@@ -191,6 +192,15 @@ describe("SiteHeaderComponent while the page scrolls", () => {
         await scrollToAsync(400);
 
         expect(header().classList.contains("nol-site-header-scrolled")).toBe(true);
+        expectOpaque(theme, mode);
+      });
+
+      it(`stays opaque while scrolled when the site turns its translucency off, ${theme.id} theme, ${mode}`, async () => {
+        await renderAsync(theme, mode);
+        fixture.componentInstance.translucent.set(false);
+        await scrollToAsync(400);
+
+        expect(["nol-site-header-scrolled", "nol-site-header-translucent"].map(t => header().classList.contains(t))).toEqual([true, false]);
         expectOpaque(theme, mode);
       });
 
