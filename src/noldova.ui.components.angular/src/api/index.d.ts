@@ -11671,6 +11671,17 @@ export declare class SectionHeaderComponent {
   public readonly uppercase: InputSignal<boolean>;
 
   /**
+   * Whether the label shows quiet, its `quiet` input: in `text-faint` at
+   * `--nol-text-message`, 0.8125rem, at the emphasis weight, for a group
+   * label that reads quieter than the rows under it, such as a docs menu's,
+   * with the icon as it is, the caret at its size in the label's color, and
+   * the header's height and insets unchanged. With `uppercase`, the label
+   * keeps its capitals and spacing in this color and size. Under forced
+   * colors it takes the system's text color. False when not bound.
+   */
+  public readonly quiet: InputSignal<boolean>;
+
+  /**
    * The id of the element holding the group's rows, which a collapsible
    * header's button controls, its `controls` input; none when not bound.
    */

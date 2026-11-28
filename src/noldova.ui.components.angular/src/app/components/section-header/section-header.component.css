@@ -23,6 +23,11 @@
   text-transform: uppercase;
 }
 
+:host(.nol-section-header-quiet) {
+  color: var(--nol-text-faint);
+  font-size: var(--nol-text-message);
+}
+
 :host(:not(:first-child)) {
   margin-block-start: var(--nol-section-header-space-above);
 }

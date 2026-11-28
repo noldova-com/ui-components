@@ -563,6 +563,102 @@ describe("SectionHeaderComponent in uppercase", () => {
 });
 
 @Component({
+  imports: [SectionHeaderComponent, TreeComponent],
+  template: `
+    <div class="list">
+      <nol-section-header class="quiet" label="Start" icon="chat" [quiet]="true" />
+      <nol-tree label="Start" [nodes]="rows" />
+      <nol-section-header class="folding" label="Reference" [quiet]="true" [collapsible]="true" />
+      <nol-section-header class="capitals" label="Pinned" [quiet]="true" [uppercase]="true" />
+      <nol-section-header class="plain" label="Older" icon="chat" />
+    </div>
+  `,
+  styles: [".list { width: 16rem; }"]
+})
+class QuietSectionHeaderHostComponent {
+  public readonly rows: readonly TreeNode[] = [new TreeNode("install", "Install", "description")];
+}
+
+describe("SectionHeaderComponent quiet", () => {
+  let fixture: ComponentFixture<QuietSectionHeaderHostComponent>;
+
+  async function renderAsync(theme?: Theme, mode?: ThemeMode): Promise<void> {
+    AppearanceFixture.apply(theme, mode);
+    fixture = TestBed.createComponent(QuietSectionHeaderHostComponent);
+    await fixture.whenStable();
+  }
+
+  const header = (name: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), `.${name}`);
+  const part = (name: string, selector: string): HTMLElement => DomFixture.one(header(name), selector);
+  const box = (element: Element): DOMRect => element.getBoundingClientRect();
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`shows its label in text-faint at the message size and the emphasis weight, from the ${theme.id} theme in ${mode} mode, with its icon, height and insets as a header without it`, async () => {
+        await renderAsync(theme, mode);
+        const style = getComputedStyle(header("quiet"));
+        const icon = part("quiet", ".nol-section-header-icon");
+        const label = part("quiet", ".nol-section-header-label");
+
+        expect([label.textContent, style.textTransform, style.fontWeight, style.color]).toEqual(["Start", "none", "500", AppearanceFixture.readColor(theme, mode, "text-faint")]);
+        AppearanceFixture.expectRem(style.fontSize, 0.8125);
+        expect(getComputedStyle(header("plain")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-strong"));
+        expect([getComputedStyle(icon).color, icon.textContent]).toEqual([AppearanceFixture.readColor(theme, mode, "icon-color"), "chat"]);
+        AppearanceFixture.expectPixels(box(icon).width, AppearanceFixture.measureLook("icon"));
+        AppearanceFixture.expectLook(`${box(header("quiet")).height}px`, theme, "section-header-height", "height");
+        AppearanceFixture.expectPixels(box(header("quiet")).height, box(header("plain")).height);
+        AppearanceFixture.expectPixels(box(icon).left - box(header("quiet")).left, box(part("plain", ".nol-section-header-icon")).left - box(header("plain")).left);
+        AppearanceFixture.expectPixels(box(label).left - box(icon).right, AppearanceFixture.measureLook("space-2"));
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`keeps its label at least 4.5:1 against the window in ${mode} mode`, async () => {
+      await renderAsync(DefaultTheme.theme, mode);
+
+      expect(AppearanceFixture.contrast(getComputedStyle(header("quiet")).color, AppearanceFixture.readColor(DefaultTheme.theme, mode, "window"))).toBeGreaterThanOrEqual(4.5);
+    });
+
+  it("keeps a collapsible header's caret at its size in the label's color, at a header's height", async () => {
+    await renderAsync();
+    const toggle = part("folding", ".nol-section-header-toggle");
+    const caret = part("folding", ".nol-section-header-caret");
+
+    expect([getComputedStyle(caret).color, caret.textContent]).toEqual([getComputedStyle(toggle).color, "keyboard_arrow_down"]);
+    expect(getComputedStyle(toggle).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "text-faint"));
+    AppearanceFixture.expectPixels(box(caret).width, AppearanceFixture.measureLook("section-header-caret"));
+    AppearanceFixture.expectPixels(box(header("folding")).height, box(header("plain")).height);
+  });
+
+  it("keeps uppercase's capitals and spacing in its own color and size", async () => {
+    await renderAsync();
+    const style = getComputedStyle(header("capitals"));
+
+    expect([style.textTransform, style.color]).toEqual(["uppercase", AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "text-faint")]);
+    AppearanceFixture.expectRem(style.fontSize, 0.8125);
+    expect(Number.parseFloat(style.letterSpacing) / Number.parseFloat(style.fontSize)).toBeCloseTo(0.05, 3);
+  });
+
+  it("takes the system's text color under forced colors, at the same size", async () => {
+    await renderAsync();
+    await ForcedColorsFixture.activateAsync();
+    try {
+      const style = getComputedStyle(header("quiet"));
+
+      expect(style.color).toBe(ForcedColorsFixture.resolve("CanvasText"));
+      AppearanceFixture.expectRem(style.fontSize, 0.8125);
+    }
+    finally {
+      await ForcedColorsFixture.resetAsync();
+    }
+  });
+});
+
+@Component({
   imports: [IconButtonComponent, SectionHeaderActionDirective, SectionHeaderComponent, TreeComponent],
   template: `
     <div class="list" [attr.dir]="direction()" [style.width.rem]="width()">

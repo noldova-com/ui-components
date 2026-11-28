@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.44
+
+- `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `quiet`, false by default, which draws the label in `text-faint` at `--nol-text-message`, 0.8125rem, for group labels that read quieter than the rows under them, such as a docs menu's; the header's height and insets don't change, and under forced colors the label takes the system's text color (#218).
+
 ## 0.0.42
 
 - `@noldova/ui.components.angular`: a hovered icon-only footer link, such as X, underlines its mark with a line as wide as the mark and as thick as a border, in `text-strong`, in place of the `toolbar-hover` face, as the footer's other links are underlined (#214).
