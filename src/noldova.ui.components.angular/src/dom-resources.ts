@@ -111,6 +111,7 @@ export class DomResources {
     DomResources.color("text"),
     DomResources.color("text-strong", "text"),
     DomResources.color("text-muted"),
+    DomResources.color("text-faint", "text-muted"),
     DomResources.color("icon-color", "text"),
     DomResources.color("card-border", "widget-border"),
     DomResources.color("border"),
