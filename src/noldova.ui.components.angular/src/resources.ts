@@ -103,6 +103,7 @@ export class Resources {
     "site-footer-gap",
     "site-footer-gap-phone",
     "site-footer-line-width",
+    "site-footer-fine-print",
     "site-menu-row",
     "site-name-text",
     "site-name-line",

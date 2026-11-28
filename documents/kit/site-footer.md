@@ -25,7 +25,7 @@ The line: message, on a line 1.7 times its size (`--nol-site-footer-line-height`
 The links: message, on the site's line (`--nol-site-line-height`), in `text`.
 Group titles: message, on a line 1.6 times its size (`--nol-site-line-height`), in the mono font and capitals, in `text-muted`.
 The notice: as the line.
-The fine print: small, on a line 1.7 times its size (`--nol-site-footer-line-height`), in `text-muted`, the dimmest text color that keeps its contrast.
+The fine print: 0.6rem (`--nol-site-footer-fine-print`), on a line 1.5 times its size, in `text-faint`, the dimmest text color that keeps 4.5:1 on the footer.
 
 ## Surface and behavior
 
@@ -35,5 +35,5 @@ The lockup is the site header's: one link home named for the product's home, suc
 Each group is a navigation landmark named by its title; the current page's link is marked `aria-current="page"`.
 The notice is `© <year>` and Noldova's logo, unless the site gives its own as plain text.
 The logo is the kit's `assets/brand/noldova-wordmark.svg`, the file noldova.com's own header draws, drawn in the notice's color as high as its capitals (`1cap`), on its baseline, in the file's proportions; it links to https://noldova.com at the page's stage (see `SiteStageService`), named Noldova; the link takes clicks and taps across at least the pointer target high, drawn nowhere, so the notice's line keeps its height.
-A hovered link is underlined in `text-strong`, and one that draws its mark alone shows `toolbar-hover` on a face centred on the mark, as high and wide as the header's marks' face, which its keyboard focus outlines too, and the notice's logo turns `text-strong`, and keyboard focus is an accent outline outside it.
+A hovered link is underlined in `text-strong`, and one that draws its mark alone gets a line under its mark instead, as wide as the mark, as thick as a border and two borders below it, in `text-strong`, with no face filled; its keyboard focus outlines a face centred on the mark, as high and wide as the header's marks' face, and the notice's logo turns `text-strong`, and keyboard focus is an accent outline outside it.
 Under forced colors the wordmark, the product's name, the links' icons and the notice's logo are `LinkText`, and keyboard focus is a 2px `Highlight` outline.
