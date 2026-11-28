@@ -259,7 +259,7 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(icon.top + icon.height / 2, link.top + link.height / 2);
   });
 
-  it("draws a hovered icon-only link's hover on a face as high and wide as the header's marks' face, centred on its mark, and leaves the link itself unfilled", async () => {
+  it("draws a hovered icon-only link's hover on a face as high and wide as the header's marks' face, centred on its mark, leaves the link itself unfilled, and outlines that face, not the link, when focused", async () => {
     await renderAsync(t => t.groups.set([new SiteLinkGroup("Connect", [new SiteLink("X", "#x", false, mark, true)])]));
     const x = DomFixture.at(all(".nol-site-footer-link"), 0);
     x.setAttribute("data-nol-state", "Hover");
@@ -278,6 +278,10 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(link.left + Number.parseFloat(face.left) + height / 2, icon.left + icon.width / 2);
     AppearanceFixture.expectPixels(Number.parseFloat(face.borderTopLeftRadius), AppearanceFixture.measureLook("radius-small"));
     expect([face.backgroundColor, getComputedStyle(x).backgroundColor]).toEqual([hover, "rgba(0, 0, 0, 0)"]);
+
+    x.setAttribute("data-nol-state", "Focus");
+    const focused = getComputedStyle(x, "::before");
+    expect([focused.outlineStyle, focused.outlineColor, getComputedStyle(x).outlineStyle]).toEqual(["solid", color("accent"), "none"]);
   });
 
   it("underlines a hovered link in the strong text color, and outlines a focused one in the accent color", async () => {

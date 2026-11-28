@@ -160,6 +160,19 @@
   background-color: var(--nol-toolbar-hover);
 }
 
+/* Its keyboard focus outlines that face too, as the header's marks do, so the hover and the focus share one box. */
+.nol-site-footer-link-alone:is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: none;
+}
+
+.nol-site-footer-link-alone:is(:focus-visible, [data-nol-state="Focus"])::before {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
 .nol-site-footer-owner {
   position: relative;
   border-radius: var(--nol-radius-small);
@@ -192,7 +205,7 @@
   }
 }
 
-:is(.nol-site-footer-link, .nol-site-footer-owner):is(:focus-visible, [data-nol-state="Focus"]) {
+:is(.nol-site-footer-link:not(.nol-site-footer-link-alone), .nol-site-footer-owner):is(:focus-visible, [data-nol-state="Focus"]) {
   outline: var(--nol-border-width) solid var(--nol-accent);
   outline-offset: var(--nol-border-width);
 
