@@ -6,7 +6,8 @@ Each version's section is written by the pull request that changes the version, 
 
 ## 0.0.41
 
-- `@noldova/ui.components.angular`: a `SiteLink` takes `isIconOnly`, false by default. A footer link with an icon and `isIconOnly` draws its icon alone, in a pointer target from the group's edge, named and tooltipped by its label, such as X beside its mark (#210).
+- `@noldova/ui.components.angular`: a `SiteLink` takes `isIconOnly`, false by default. A footer link with an icon and `isIconOnly` draws its icon alone, in a pointer target from the group's edge, named and tooltipped by its label, such as X beside its mark, and shows `toolbar-hover` on a face centred on the mark when hovered (#210).
+- `@noldova/ui.components.angular`: `SiteFooterComponent` takes `finePrint`, plain text such as a trademark notice, drawn as the footer's last row in the kit's smallest text and `text-muted`; null, the default, for none (#212).
 
 ## 0.0.40
 

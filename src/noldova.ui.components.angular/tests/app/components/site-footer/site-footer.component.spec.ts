@@ -30,9 +30,9 @@ const darkMark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
   imports: [SiteFooterComponent],
   template: `
     @if (notice(); as text) {
-      <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" homeHref="/example" [line]="line()" [groups]="groups()" [notice]="text" [wide]="wide()"><a class="extra" href="#privacy">Privacy</a></nol-site-footer>
+      <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" homeHref="/example" [line]="line()" [groups]="groups()" [notice]="text" [finePrint]="finePrint()" [wide]="wide()"><a class="extra" href="#privacy">Privacy</a></nol-site-footer>
     } @else {
-      <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" [homeLabel]="homeLabel()" [icon]="icon()" [iconDark]="iconDark()" [wordmarkSize]="size()" [line]="line()" [groups]="groups()" [wide]="wide()" />
+      <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" [homeLabel]="homeLabel()" [icon]="icon()" [iconDark]="iconDark()" [wordmarkSize]="size()" [line]="line()" [groups]="groups()" [finePrint]="finePrint()" [wide]="wide()" />
     }
   `
 })
@@ -51,6 +51,7 @@ class SiteFooterHostComponent {
     new SiteLinkGroup("Company", [new SiteLink("About", "#about"), new SiteLink("Contact", "#contact")])
   ]);
   public readonly notice = signal<string | null>(null);
+  public readonly finePrint = signal<string | null>(null);
   public readonly wide = signal(false);
 }
 
@@ -156,6 +157,27 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(box(".nol-site-footer-line").height, Number.parseFloat(line.lineHeight) * 2);
   });
 
+  it("draws no fine print by default, and a site's fine print as the last row, across the content, the footer's gap under the lockup and the groups, small and muted", async () => {
+    await renderAsync();
+    expect(DomFixture.maybe(footer(), ".nol-site-footer-fine-print")).toBeNull();
+
+    await page.viewport(1280, 800);
+    await renderAsync(t => t.finePrint.set("Product names, logos and trademarks belong to their owners."));
+    const fine = box(".nol-site-footer-fine-print");
+    const style = getComputedStyle(part(".nol-site-footer-fine-print"));
+    const brand = box(".nol-site-footer-brand");
+    const groups = box(".nol-site-footer-groups");
+    const ratio = Number.parseFloat(DefaultTheme.theme.readLook("site-footer-line-height") ?? "");
+
+    expect([part(".nol-site-footer-fine-print").textContent?.trim(), part(".nol-site-footer-inner").lastElementChild?.className, style.color])
+      .toEqual(["Product names, logos and trademarks belong to their owners.", "nol-site-footer-fine-print", color("text-muted")]);
+    AppearanceFixture.expectPixels(fine.top - Math.max(brand.bottom, groups.bottom), AppearanceFixture.measureLook("site-footer-gap"));
+    AppearanceFixture.expectPixels(fine.left, brand.left);
+    AppearanceFixture.expectPixels(fine.right, groups.right);
+    AppearanceFixture.expectPixels(Number.parseFloat(style.fontSize), AppearanceFixture.measureLook("text-small"));
+    AppearanceFixture.expectPixels(Number.parseFloat(style.lineHeight), Number.parseFloat(style.fontSize) * ratio);
+  });
+
   it("names the lockup's link with the label the site gives, and draws a product's own wordmark at the large size", async () => {
     await renderAsync(t => {
       t.name.set(null);
@@ -235,6 +257,27 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(link.left, github.getBoundingClientRect().left);
     AppearanceFixture.expectPixels(icon.left, link.left);
     AppearanceFixture.expectPixels(icon.top + icon.height / 2, link.top + link.height / 2);
+  });
+
+  it("draws a hovered icon-only link's hover on a face as high and wide as the header's marks' face, centred on its mark, and leaves the link itself unfilled", async () => {
+    await renderAsync(t => t.groups.set([new SiteLinkGroup("Connect", [new SiteLink("X", "#x", false, mark, true)])]));
+    const x = DomFixture.at(all(".nol-site-footer-link"), 0);
+    x.setAttribute("data-nol-state", "Hover");
+    const face = getComputedStyle(x, "::before");
+    const link = x.getBoundingClientRect();
+    const icon = DomFixture.one(x, ".nol-site-footer-link-icon").getBoundingClientRect();
+    const height = AppearanceFixture.measureLook("site-download-height");
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--nol-toolbar-hover)";
+    x.append(probe);
+    const hover = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+
+    AppearanceFixture.expectPixels(link.height - Number.parseFloat(face.top) - Number.parseFloat(face.bottom), height);
+    AppearanceFixture.expectPixels(Number.parseFloat(face.width), height);
+    AppearanceFixture.expectPixels(link.left + Number.parseFloat(face.left) + height / 2, icon.left + icon.width / 2);
+    AppearanceFixture.expectPixels(Number.parseFloat(face.borderTopLeftRadius), AppearanceFixture.measureLook("radius-small"));
+    expect([face.backgroundColor, getComputedStyle(x).backgroundColor]).toEqual([hover, "rgba(0, 0, 0, 0)"]);
   });
 
   it("underlines a hovered link in the strong text color, and outlines a focused one in the accent color", async () => {

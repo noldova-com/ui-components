@@ -40,6 +40,7 @@ export class SiteFooterComponent {
   public readonly line = input<string | null>(null);
   public readonly groups = input<readonly SiteLinkGroup[]>([]);
   public readonly notice = input<string | null>(null);
+  public readonly finePrint = input<string | null>(null);
   public readonly wide = input<boolean>(false);
 
   protected readonly partResources: typeof SiteFooterResources = SiteFooterResources;

@@ -107,6 +107,13 @@ export declare class SiteFooterComponent {
   public readonly notice: InputSignal<string | null>;
 
   /**
+   * A line of fine print, such as a trademark notice, as plain text, drawn
+   * as its own row under everything else in the kit's smallest text and
+   * `text-muted`; null, the default, for none.
+   */
+  public readonly finePrint: InputSignal<string | null>;
+
+  /**
    * Whether the content keeps to the wider width of a documentation site;
    * false, the default, keeps to the site's content width.
    */

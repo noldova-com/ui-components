@@ -12,6 +12,7 @@ Every site's footer has one look.
 The content keeps to the [site header's](site-header.md) width and insets, 3.875rem from the footer's top (`--nol-site-footer-padding-block`) and 3.4375rem from its bottom (`--nol-site-footer-padding-end`).
 At the start, the lockup, with the site's `wordmarkSize`, then an optional line 1.125rem under it (`--nol-site-footer-line-gap`), then the notice 3.5rem under that (`--nol-site-footer-notice-gap`), both at most 18rem wide (`--nol-site-footer-line-width`), then any content the site projects.
 At the end, the link groups, 3rem apart (`--nol-site-footer-group-gap`), the last one ending at the content's end; when the footer is too narrow for both, the groups wrap under the lockup, 2rem from it (`--nol-site-footer-gap`).
+A site that gives `finePrint`, such as a trademark notice, gets it as the last row, under the lockup and the groups, 2rem below them (`--nol-site-footer-gap`), across the content's width.
 Each group's title is 0.5rem above its links, and the links are 0.625rem apart (`--nol-site-footer-link-gap`); each is at least the pointer target high and wide, so a one-letter link such as X is a whole target.
 A link the site gives an `icon` draws it first, as a mask as high as its text, 0.5rem from its label, in `--nol-brand-mark` as the header's social marks are.
 A link with an icon and `isIconOnly` draws the icon alone, from the group's edge in a pointer target, its label naming it for assistive technology and as its tooltip, such as X beside its mark; without an icon, a link always draws its label.
@@ -24,6 +25,7 @@ The line: message, on a line 1.7 times its size (`--nol-site-footer-line-height`
 The links: message, on the site's line (`--nol-site-line-height`), in `text`.
 Group titles: message, on a line 1.6 times its size (`--nol-site-line-height`), in the mono font and capitals, in `text-muted`.
 The notice: as the line.
+The fine print: small, on a line 1.7 times its size (`--nol-site-footer-line-height`), in `text-muted`, the dimmest text color that keeps its contrast.
 
 ## Surface and behavior
 
@@ -33,5 +35,5 @@ The lockup is the site header's: one link home named for the product's home, suc
 Each group is a navigation landmark named by its title; the current page's link is marked `aria-current="page"`.
 The notice is `© <year>` and Noldova's logo, unless the site gives its own as plain text.
 The logo is the kit's `assets/brand/noldova-wordmark.svg`, the file noldova.com's own header draws, drawn in the notice's color as high as its capitals (`1cap`), on its baseline, in the file's proportions; it links to https://noldova.com at the page's stage (see `SiteStageService`), named Noldova; the link takes clicks and taps across at least the pointer target high, drawn nowhere, so the notice's line keeps its height.
-A hovered link is underlined in `text-strong`, and the notice's logo turns `text-strong`, and keyboard focus is an accent outline outside it.
+A hovered link is underlined in `text-strong`, and one that draws its mark alone shows `toolbar-hover` on a face centred on the mark, as high and wide as the header's marks' face, and the notice's logo turns `text-strong`, and keyboard focus is an accent outline outside it.
 Under forced colors the wordmark, the product's name, the links' icons and the notice's logo are `LinkText`, and keyboard focus is a 2px `Highlight` outline.
