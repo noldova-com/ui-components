@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.41
+
+- `@noldova/ui.components.angular`: a `SiteLink` takes `isIconOnly`, false by default. A footer link with an icon and `isIconOnly` draws its icon alone, in a pointer target from the group's edge, named and tooltipped by its label, such as X beside its mark (#210).
+
 ## 0.0.40
 
 - `@noldova/ui.components.angular`: the site header takes `translucent`, true by default. False keeps the header in the window's color while the page scrolls under it, in place of 92% of it over a blur, for a documentation site whose readers read long text under it; the docs site turns it off (#208).

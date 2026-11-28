@@ -70,9 +70,9 @@ describe("SiteStageService", () => {
     expect(kept.map(t => service.address(t))).toEqual(kept);
   });
 
-  it("gives a link at the page's stage, keeping its label, current mark and icon", () => {
-    const link = serviceAt("teamrun.staging.noldova.com").link(new SiteLink("Docs", "https://teamrun.noldova.dev/start", true, "/docs.svg"));
+  it("gives a link at the page's stage, keeping its label, current mark, icon and icon-only mark", () => {
+    const link = serviceAt("teamrun.staging.noldova.com").link(new SiteLink("Docs", "https://teamrun.noldova.dev/start", true, "/docs.svg", true));
 
-    expect([link.label, link.href, link.isCurrent, link.icon]).toEqual(["Docs", "https://teamrun.staging.noldova.dev/start", true, "/docs.svg"]);
+    expect([link.label, link.href, link.isCurrent, link.icon, link.isIconOnly]).toEqual(["Docs", "https://teamrun.staging.noldova.dev/start", true, "/docs.svg", true]);
   });
 });

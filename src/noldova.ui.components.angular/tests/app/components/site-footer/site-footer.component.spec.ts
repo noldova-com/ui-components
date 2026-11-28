@@ -219,6 +219,24 @@ describe("SiteFooterComponent", () => {
     expect(DomFixture.maybe(DomFixture.present(privacy), ".nol-site-footer-link-icon")).toBeNull();
   });
 
+  it("draws an icon-only link's icon alone, named and tooltipped by its label, a pointer target from the group's edge, and a label for an icon-only link with no icon", async () => {
+    await renderAsync(t => t.groups.set([new SiteLinkGroup("Connect", [new SiteLink("GitHub", "#github", false, mark), new SiteLink("X", "#x", false, mark, true), new SiteLink("Privacy", "#privacy", false, null, true)])]));
+    const links = all(".nol-site-footer-link");
+    const [github, x, privacy] = [DomFixture.present(links[0]), DomFixture.present(links[1]), DomFixture.present(links[2])];
+    const icon = DomFixture.one(x, ".nol-site-footer-link-icon").getBoundingClientRect();
+    const link = x.getBoundingClientRect();
+    const target = AppearanceFixture.measureLook("pointer-target");
+
+    expect([x.textContent?.trim(), x.getAttribute("aria-label"), x.getAttribute("title"), x.children.length]).toEqual(["", "X", "X", 1]);
+    expect([github.textContent?.trim(), github.getAttribute("aria-label"), privacy.textContent?.trim(), privacy.getAttribute("aria-label")]).toEqual(["GitHub", null, "Privacy", null]);
+    AppearanceFixture.expectPixels(icon.width, Number.parseFloat(getComputedStyle(x).fontSize));
+    AppearanceFixture.expectPixels(link.width, target);
+    AppearanceFixture.expectPixels(link.height, target);
+    AppearanceFixture.expectPixels(link.left, github.getBoundingClientRect().left);
+    AppearanceFixture.expectPixels(icon.left, link.left);
+    AppearanceFixture.expectPixels(icon.top + icon.height / 2, link.top + link.height / 2);
+  });
+
   it("underlines a hovered link in the strong text color, and outlines a focused one in the accent color", async () => {
     await renderAsync();
     const [hovered, focused] = all(".nol-site-footer-link");
