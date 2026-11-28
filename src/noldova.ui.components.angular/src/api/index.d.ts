@@ -12549,7 +12549,7 @@ export declare enum SiteStage {
  * @example
  * ```ts
  * import { Component, inject } from "@angular/core";
- * import { SiteLink, SiteStageService } from "@noldova/ui.components.angular/site";
+ * import { SiteLink, SiteStageService } from "@noldova/ui.components.angular/site/stage";
  *
  * @Component({
  *   selector: "app-docs-link",

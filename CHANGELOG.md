@@ -8,6 +8,10 @@ Each version's section is written by the pull request that changes the version, 
 
 - `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `quiet`, false by default, which draws the label in `text-faint` at `--nol-text-message`, 0.8125rem, for group labels that read quieter than the rows under them, such as a docs menu's; the header's height and insets don't change, and under forced colors the label takes the system's text color (#218).
 
+## 0.0.43
+
+- `@noldova/ui.components.angular`: `SiteStageService` and `SiteStage`, with the `SiteLink` its `link` takes, have an entry of their own, `@noldova/ui.components.angular/site/stage`, so a website whose start imports only the header, footer and stage entries keeps the site hero, sections, cards and closing out of its start; the site entry and the main entry still export them (#216).
+
 ## 0.0.42
 
 - `@noldova/ui.components.angular`: a hovered icon-only footer link, such as X, underlines its mark with a line as wide as the mark and as thick as a border, in `text-strong`, in place of the `toolbar-hover` face, as the footer's other links are underlined (#214).
