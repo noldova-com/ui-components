@@ -6,9 +6,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { SiteFooterComponent, SiteLinkGroup } from "@noldova/ui.components.angular/site/footer";
 import { SiteHeaderComponent, SiteLink, SiteSocialLink } from "@noldova/ui.components.angular/site/header";
+import { SiteStageService } from "@noldova/ui.components.angular/site/stage";
 
 @Component({
   selector: "nol-site-frame-app",
@@ -20,7 +21,8 @@ import { SiteHeaderComponent, SiteLink, SiteSocialLink } from "@noldova/ui.compo
   `
 })
 export class SiteFrameAppComponent {
-  protected readonly links: readonly SiteLink[] = [new SiteLink("Docs", "/docs")];
+  private readonly stage: SiteStageService = inject(SiteStageService);
+  protected readonly links: readonly SiteLink[] = [this.stage.link(new SiteLink("Docs", "https://example.noldova.dev"))];
   protected readonly social: readonly SiteSocialLink[] = [new SiteSocialLink("GitHub", "https://github.com/noldova-com", "code")];
   protected readonly groups: readonly SiteLinkGroup[] = [new SiteLinkGroup("Product", [new SiteLink("Download", "/download")])];
 }
