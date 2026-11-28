@@ -108,8 +108,9 @@ export declare class SiteFooterComponent {
 
   /**
    * A line of fine print, such as a trademark notice, as plain text, drawn
-   * as its own row under everything else in the kit's smallest text and
-   * `text-muted`; null, the default, for none.
+   * as its own row under everything else at 0.6rem
+   * (`--nol-site-footer-fine-print`) in `text-faint`; null, the default, for
+   * none.
    */
   public readonly finePrint: InputSignal<string | null>;
 

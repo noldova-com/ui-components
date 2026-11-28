@@ -157,7 +157,7 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(box(".nol-site-footer-line").height, Number.parseFloat(line.lineHeight) * 2);
   });
 
-  it("draws no fine print by default, and a site's fine print as the last row, across the content, the footer's gap under the lockup and the groups, small and muted", async () => {
+  it("draws no fine print by default, and a site's fine print as the last row, across the content, the footer's gap under the lockup and the groups, at its own small size and in the faint text color", async () => {
     await renderAsync();
     expect(DomFixture.maybe(footer(), ".nol-site-footer-fine-print")).toBeNull();
 
@@ -167,15 +167,14 @@ describe("SiteFooterComponent", () => {
     const style = getComputedStyle(part(".nol-site-footer-fine-print"));
     const brand = box(".nol-site-footer-brand");
     const groups = box(".nol-site-footer-groups");
-    const ratio = Number.parseFloat(DefaultTheme.theme.readLook("site-footer-line-height") ?? "");
 
     expect([part(".nol-site-footer-fine-print").textContent?.trim(), part(".nol-site-footer-inner").lastElementChild?.className, style.color])
-      .toEqual(["Product names, logos and trademarks belong to their owners.", "nol-site-footer-fine-print", color("text-muted")]);
+      .toEqual(["Product names, logos and trademarks belong to their owners.", "nol-site-footer-fine-print", color("text-faint")]);
     AppearanceFixture.expectPixels(fine.top - Math.max(brand.bottom, groups.bottom), AppearanceFixture.measureLook("site-footer-gap"));
     AppearanceFixture.expectPixels(fine.left, brand.left);
     AppearanceFixture.expectPixels(fine.right, groups.right);
-    AppearanceFixture.expectPixels(Number.parseFloat(style.fontSize), AppearanceFixture.measureLook("text-small"));
-    AppearanceFixture.expectPixels(Number.parseFloat(style.lineHeight), Number.parseFloat(style.fontSize) * ratio);
+    AppearanceFixture.expectPixels(Number.parseFloat(style.fontSize), AppearanceFixture.measureLook("site-footer-fine-print"));
+    AppearanceFixture.expectPixels(Number.parseFloat(style.lineHeight), Number.parseFloat(style.fontSize) * 1.5);
   });
 
   it("names the lockup's link with the label the site gives, and draws a product's own wordmark at the large size", async () => {

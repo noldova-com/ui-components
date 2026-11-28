@@ -67,9 +67,9 @@
 .nol-site-footer-fine-print {
   flex-basis: 100%;
   margin: 0;
-  color: var(--nol-text-muted);
-  font-size: var(--nol-text-small);
-  line-height: var(--nol-site-footer-line-height);
+  color: var(--nol-text-faint);
+  font-size: var(--nol-site-footer-fine-print);
+  line-height: 1.5;
 }
 
 .nol-site-footer-groups {

@@ -25,7 +25,7 @@ The line: message, on a line 1.7 times its size (`--nol-site-footer-line-height`
 The links: message, on the site's line (`--nol-site-line-height`), in `text`.
 Group titles: message, on a line 1.6 times its size (`--nol-site-line-height`), in the mono font and capitals, in `text-muted`.
 The notice: as the line.
-The fine print: small, on a line 1.7 times its size (`--nol-site-footer-line-height`), in `text-muted`, the dimmest text color that keeps its contrast.
+The fine print: 0.6rem (`--nol-site-footer-fine-print`), on a line 1.5 times its size, in `text-faint`, the dimmest text color that keeps 4.5:1 on the footer.
 
 ## Surface and behavior
 
