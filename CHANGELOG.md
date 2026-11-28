@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.45
+
+- `@noldova/ui.components.angular`: on a screen 47.5rem and wider, a site section's copy takes the right half of its row, starting at the middle of the content, and its title the left half less the 1.875rem gap, in place of the copy filling what the title leaves; below 47.5rem the copy stays under the title (#222).
+
 ## 0.0.44
 
 - `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `quiet`, false by default, which draws the label in `text-faint` at `--nol-text-message`, 0.8125rem, for group labels on `window` that read quieter than the rows under them, such as a docs menu's; a hovered collapsible quiet header's label is `text-muted`, uppercase keeps its capitals at `--nol-text-small` and only takes the color, the header's height and insets don't change, and under forced colors the label takes the system's text color (#218).
