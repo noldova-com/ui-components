@@ -24,6 +24,7 @@ await import("@noldova/ui.components.angular/site/footer");
 await import("@noldova/ui.components.angular/site/header");
 await import("@noldova/ui.components.angular/site/hero");
 await import("@noldova/ui.components.angular/site/section");
+await import("@noldova/ui.components.angular/site/stage");
 await import("@noldova/ui.components.angular/typography");
 
 export type * from "@noldova/ui.components.angular/testing";

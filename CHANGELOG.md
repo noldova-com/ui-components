@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.43
+
+- `@noldova/ui.components.angular`: `SiteStageService` and `SiteStage`, with the `SiteLink` its `link` takes, have an entry of their own, `@noldova/ui.components.angular/site/stage`, so a website whose start imports only the header, footer and stage entries keeps the site hero, sections, cards and closing out of its start; the site entry and the main entry still export them (#216).
+
 ## 0.0.41
 
 - `@noldova/ui.components.angular`: a `SiteLink` takes `isIconOnly`, false by default. A footer link with an icon and `isIconOnly` draws its icon alone, in a pointer target from the group's edge, named and tooltipped by its label, such as X beside its mark, and shows `toolbar-hover` on a face centred on the mark when hovered (#210).

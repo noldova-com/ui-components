@@ -47,6 +47,9 @@
       "@noldova/ui.components.angular/site/section": [
         "../noldova.ui.components.angular/src/api/site-section.ts"
       ],
+      "@noldova/ui.components.angular/site/stage": [
+        "../noldova.ui.components.angular/src/api/site-stage.ts"
+      ],
       "@noldova/ui.components.angular/testing": [
         "../noldova.ui.components.angular/src/api/testing.ts"
       ],

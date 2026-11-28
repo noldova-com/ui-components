@@ -74,6 +74,10 @@
       "types": "./api/site-section.d.ts",
       "default": "./api/site-section.js"
     },
+    "./site/stage": {
+      "types": "./api/site-stage.d.ts",
+      "default": "./api/site-stage.js"
+    },
     "./testing": {
       "types": "./api/testing.d.ts",
       "default": "./api/testing.js"
