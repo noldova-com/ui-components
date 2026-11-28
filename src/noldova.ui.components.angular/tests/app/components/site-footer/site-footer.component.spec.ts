@@ -258,29 +258,29 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(icon.top + icon.height / 2, link.top + link.height / 2);
   });
 
-  it("draws a hovered icon-only link's hover on a face as high and wide as the header's marks' face, centred on its mark, leaves the link itself unfilled, and outlines that face, not the link, when focused", async () => {
+  it("underlines a hovered icon-only link's mark with a border-thick line in the strong text color, as wide as the mark and just under it, fills no face, and outlines a face as high and wide as the header's marks' face, centred on the mark, when focused", async () => {
     await renderAsync(t => t.groups.set([new SiteLinkGroup("Connect", [new SiteLink("X", "#x", false, mark, true)])]));
     const x = DomFixture.at(all(".nol-site-footer-link"), 0);
     x.setAttribute("data-nol-state", "Hover");
-    const face = getComputedStyle(x, "::before");
+    const line = getComputedStyle(x, "::after");
     const link = x.getBoundingClientRect();
     const icon = DomFixture.one(x, ".nol-site-footer-link-icon").getBoundingClientRect();
-    const height = AppearanceFixture.measureLook("site-download-height");
-    const probe = document.createElement("span");
-    probe.style.backgroundColor = "var(--nol-toolbar-hover)";
-    x.append(probe);
-    const hover = getComputedStyle(probe).backgroundColor;
-    probe.remove();
+    const border = AppearanceFixture.measureLook("border-width");
 
+    AppearanceFixture.expectPixels(link.left + Number.parseFloat(line.left), icon.left);
+    AppearanceFixture.expectPixels(Number.parseFloat(line.width), icon.width);
+    AppearanceFixture.expectPixels(Number.parseFloat(line.height), border);
+    AppearanceFixture.expectPixels(link.top + Number.parseFloat(line.top), icon.bottom + border * 2);
+    expect([line.backgroundColor, getComputedStyle(x, "::before").backgroundColor, getComputedStyle(x).backgroundColor])
+      .toEqual([color("text-strong"), "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"]);
+
+    x.setAttribute("data-nol-state", "Focus");
+    const face = getComputedStyle(x, "::before");
+    const height = AppearanceFixture.measureLook("site-download-height");
     AppearanceFixture.expectPixels(link.height - Number.parseFloat(face.top) - Number.parseFloat(face.bottom), height);
     AppearanceFixture.expectPixels(Number.parseFloat(face.width), height);
     AppearanceFixture.expectPixels(link.left + Number.parseFloat(face.left) + height / 2, icon.left + icon.width / 2);
-    AppearanceFixture.expectPixels(Number.parseFloat(face.borderTopLeftRadius), AppearanceFixture.measureLook("radius-small"));
-    expect([face.backgroundColor, getComputedStyle(x).backgroundColor]).toEqual([hover, "rgba(0, 0, 0, 0)"]);
-
-    x.setAttribute("data-nol-state", "Focus");
-    const focused = getComputedStyle(x, "::before");
-    expect([focused.outlineStyle, focused.outlineColor, getComputedStyle(x).outlineStyle]).toEqual(["solid", color("accent"), "none"]);
+    expect([face.outlineStyle, face.outlineColor, getComputedStyle(x).outlineStyle, getComputedStyle(x, "::after").content]).toEqual(["solid", color("accent"), "none", "none"]);
   });
 
   it("underlines a hovered link in the strong text color, and outlines a focused one in the accent color", async () => {

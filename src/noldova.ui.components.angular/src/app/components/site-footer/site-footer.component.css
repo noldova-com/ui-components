@@ -137,8 +137,9 @@
   }
 }
 
-/* A link that draws its mark alone has no text to underline, so its hover is a face centred on the mark, as high and
- * wide as the header's marks' face, while the mark stays at the group's edge. */
+/* A link that draws its mark alone has no text to underline, so its hover draws a line under the mark, as wide as the
+ * mark and as thick as a border; its focus outlines a face centred on the mark, as high and wide as the header's marks'
+ * face, while the mark stays at the group's edge. */
 .nol-site-footer-link-alone {
   position: relative;
 }
@@ -156,11 +157,16 @@
   position: relative;
 }
 
-.nol-site-footer-link-alone:is(:hover, [data-nol-state="Hover"])::before {
-  background-color: var(--nol-toolbar-hover);
+.nol-site-footer-link-alone:is(:hover, [data-nol-state="Hover"])::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% + 0.5em + var(--nol-border-width) * 2);
+  inset-inline-start: 0;
+  inline-size: 1em;
+  block-size: var(--nol-border-width);
+  background-color: currentcolor;
 }
 
-/* Its keyboard focus outlines that face too, as the header's marks do, so the hover and the focus share one box. */
 .nol-site-footer-link-alone:is(:focus-visible, [data-nol-state="Focus"]) {
   outline: none;
 }
