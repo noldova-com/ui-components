@@ -66,6 +66,7 @@ describe("Resources", () => {
       "card": "raised",
       "icon-color": "text",
       "text-strong": "text",
+      "text-faint": "text-muted",
       "card-border": "widget-border",
       "sash-active": "accent",
       "mention": "accent",

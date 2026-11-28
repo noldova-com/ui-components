@@ -4,10 +4,16 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.42
+
+- `@noldova/ui.components.angular`: a hovered icon-only footer link, such as X, underlines its mark with a line as wide as the mark and as thick as a border, in `text-strong`, in place of the `toolbar-hover` face, as the footer's other links are underlined (#214).
+- `@noldova/ui.components.angular`: the site footer's fine print is drawn at 0.6rem (`--nol-site-footer-fine-print`, a new token) on a line 1.5 times its size, in `text-faint`, a new text color, #727272 in light and #818181 in dark, the dimmest gray that keeps 4.5:1 on `window`, in place of the kit's small text in `text-muted` (#213).
+
 ## 0.0.41
 
 - `@noldova/ui.components.angular`: a `SiteLink` takes `isIconOnly`, false by default. A footer link with an icon and `isIconOnly` draws its icon alone, in a pointer target from the group's edge, named and tooltipped by its label, such as X beside its mark, and shows `toolbar-hover` on a face centred on the mark when hovered (#210).
 - `@noldova/ui.components.angular`: `SiteFooterComponent` takes `finePrint`, plain text such as a trademark notice, drawn as the footer's last row in the kit's smallest text and `text-muted`; null, the default, for none (#212).
+- `@noldova/ui.components.angular`: a link reference card's age tooltip writes the full time in the app's full time format when it gives one with `provideTimeFormats`, and in the kit's own otherwise (#203).
 
 ## 0.0.40
 

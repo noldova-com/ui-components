@@ -73,6 +73,7 @@
   --nol-text: #3B3B3B;
   --nol-text-strong: #3B3B3B;
   --nol-text-muted: #616161;
+  --nol-text-faint: #727272;
   --nol-icon-color: #3B3B3B;
   --nol-card-border: #E5E5E5;
   --nol-border: #E5E5E5;
@@ -263,6 +264,7 @@
   --nol-site-footer-gap: 2rem;
   --nol-site-footer-gap-phone: 1.5rem;
   --nol-site-footer-line-width: 18rem;
+  --nol-site-footer-fine-print: 0.6rem;
   --nol-site-menu-row: 2.75rem;
   --nol-site-name-text: 1rem;
   --nol-site-name-line: 1.25rem;
@@ -475,6 +477,7 @@
     --nol-text: #BDBDBD;
     --nol-text-strong: #CCCCCC;
     --nol-text-muted: #9D9D9D;
+    --nol-text-faint: #818181;
     --nol-icon-color: #CCCCCC;
     --nol-card-border: #252525;
     --nol-border: #2B2B2B;
@@ -649,6 +652,7 @@
   --nol-text: #BDBDBD;
   --nol-text-strong: #CCCCCC;
   --nol-text-muted: #9D9D9D;
+  --nol-text-faint: #818181;
   --nol-icon-color: #CCCCCC;
   --nol-card-border: #252525;
   --nol-border: #2B2B2B;
