@@ -465,4 +465,14 @@ describe("SiteFooterComponent", () => {
 
       expect(getComputedStyle(DomFixture.oneOf(footer(), "svg.nol-site-footer-logo path", SVGPathElement)).fill).toBe(ForcedColorsFixture.resolve("LinkText"));
     });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`underlines a hovered icon-only link's mark in LinkText under forced colors in ${mode} mode`, async () => {
+      await renderAsync(t => t.groups.set([new SiteLinkGroup("Connect", [new SiteLink("X", "#x", false, mark, true)])]), AppearanceFixture.themes[0], mode);
+      await ForcedColorsFixture.activateAsync();
+      const x = DomFixture.at(all(".nol-site-footer-link"), 0);
+      x.setAttribute("data-nol-state", "Hover");
+
+      expect(getComputedStyle(x, "::after").backgroundColor).toBe(ForcedColorsFixture.resolve("LinkText"));
+    });
 });

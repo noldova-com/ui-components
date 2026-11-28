@@ -195,7 +195,7 @@ export class DefaultTheme {
       ["text", "#BDBDBD"],
       ["text-strong", "#CCCCCC"],
       ["text-muted", "#9D9D9D"],
-      ["text-faint", "#828282"],
+      ["text-faint", "#818181"],
       ["icon-color", "#CCCCCC"],
       ["card-border", "#252525"],
       ["border", "#2B2B2B"],

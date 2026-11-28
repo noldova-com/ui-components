@@ -62,8 +62,8 @@
   margin-block-start: var(--nol-site-footer-notice-gap);
 }
 
-/* The fine print, such as a trademark notice: its own row under the rest, across the content, in the kit's smallest
- * text and the muted color, the dimmest text that keeps its contrast. */
+/* The fine print, such as a trademark notice: its own row under the rest, across the content, in its own small size
+ * and the faint color, the dimmest text that keeps its contrast. */
 .nol-site-footer-fine-print {
   flex-basis: 100%;
   margin: 0;
@@ -165,6 +165,11 @@
   inline-size: 1em;
   block-size: var(--nol-border-width);
   background-color: currentcolor;
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: LinkText;
+  }
 }
 
 .nol-site-footer-link-alone:is(:focus-visible, [data-nol-state="Focus"]) {

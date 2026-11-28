@@ -48,7 +48,7 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-text` | `text` | #3B3B3B | #BDBDBD | Ordinary text, selected-tab labels and text-button labels |
 | `--nol-text-strong` | `text-strong`, fallback `text` | #3B3B3B | #CCCCCC | Names, bold text and headings: a message's author, a dialog's title, a section header, a group header's title, a configuration table's heading and header row, a permission card's heading and high risk, Markdown's headings, bold text and table headers outside a link or a quote, which keep the link's or the quote's color, and the Gallery's scope titles and section names |
 | `--nol-text-muted` | `text-muted` | #616161 | #9D9D9D | Secondary text on normal surfaces |
-| `--nol-text-faint` | `text-faint` | #727272 | #828282 | Fine print, such as a site footer's trademark notice: the dimmest gray that keeps 4.5:1 on `window` |
+| `--nol-text-faint` | `text-faint`, fallback `text-muted` | #727272 | #818181 | Fine print, such as a site footer's trademark notice: the dimmest gray that keeps 4.5:1 on `window` |
 | `--nol-icon-color` | `icon-color`, fallback `text` | #3B3B3B | #CCCCCC | Interface icons |
 | `--nol-card-border` | `card-border`, fallback `widget-border` | #E5E5E5 | #252525 | Decorative panel border |
 | `--nol-border` | `border` | #E5E5E5 | #2B2B2B | Dock strip separators and other functional borders |

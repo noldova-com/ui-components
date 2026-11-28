@@ -7,7 +7,7 @@ Each version's section is written by the pull request that changes the version, 
 ## 0.0.42
 
 - `@noldova/ui.components.angular`: a hovered icon-only footer link, such as X, underlines its mark with a line as wide as the mark and as thick as a border, in `text-strong`, in place of the `toolbar-hover` face, as the footer's other links are underlined (#214).
-- `@noldova/ui.components.angular`: the site footer's fine print is drawn at 0.6rem (`--nol-site-footer-fine-print`, a new token) on a line 1.5 times its size, in `text-faint`, a new text color, #727272 in light and #828282 in dark, the dimmest gray that keeps 4.5:1 on `window`, in place of the kit's small text in `text-muted` (#213).
+- `@noldova/ui.components.angular`: the site footer's fine print is drawn at 0.6rem (`--nol-site-footer-fine-print`, a new token) on a line 1.5 times its size, in `text-faint`, a new text color, #727272 in light and #818181 in dark, the dimmest gray that keeps 4.5:1 on `window`, in place of the kit's small text in `text-muted` (#213).
 
 ## 0.0.41
 
