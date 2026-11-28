@@ -242,6 +242,42 @@ describe("SiteSectionComponent", () => {
       });
     }
 
+    it(`keeps the default title inside its half, no word split across lines, with the copy at the middle, in a section just 47.5rem wide, ${mode}`, async () => {
+      await page.viewport(1280, 800);
+      await renderAsync(undefined, mode);
+      section().style.setProperty("width", `${String(rem(47.5))}px`);
+      const block = box("section");
+      const titles = box(".nol-site-section-titles");
+      const text = DomFixture.one(section(), "h2").firstChild;
+      if (!(text instanceof Text))
+        throw new TypeError("The title has no text.");
+      const span = (start: number, end: number): DOMRectList => {
+        const range = document.createRange();
+        range.setStart(text, start);
+        range.setEnd(text, end);
+        return range.getClientRects();
+      };
+      const words = [...text.data.matchAll(/\S+/gu)].map(t => span(t.index, t.index + t[0].length).length);
+
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h2")).fontSize), rem(2));
+      AppearanceFixture.expectPixels(box(".nol-site-section-copy").left, block.left + block.width / 2);
+      AppearanceFixture.expectPixels(titles.width, block.width / 2 - rem(1.875));
+      expect(Math.max(...[...span(0, text.data.length)].map(t => t.right))).toBeLessThanOrEqual(titles.right + 1 / 32);
+      expect(words).toEqual(words.map(() => 1));
+    });
+
+    it(`puts the copy under the title at the content's start in a section just under 47.5rem wide, ${mode}`, async () => {
+      await page.viewport(1280, 800);
+      await renderAsync(undefined, mode);
+      section().style.setProperty("width", `${String(rem(47.5) - 1)}px`);
+      const block = box("section");
+      const copy = box(".nol-site-section-copy");
+
+      AppearanceFixture.expectPixels(copy.left, block.left);
+      AppearanceFixture.expectPixels(copy.width, block.width);
+      AppearanceFixture.expectPixels(copy.top - box("h2").bottom, rem(1.4375));
+    });
+
     it(`gives the title the whole row when the section has no copy, at 1280 pixels, ${mode}`, async () => {
       await page.viewport(1280, 800);
       await renderAsync(host => host.copy.set(null), mode);
