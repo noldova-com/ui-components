@@ -13,6 +13,7 @@ import "@noldova/context.core";
 
 import { SiteWordmarkSize } from "../../enums/site-wordmark-size.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
+import { ElementVisibility } from "../../models/element-visibility.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import type { SiteLink } from "../../models/site-link.js";
 import type { SiteSocialLink } from "../../models/site-social-link.js";
@@ -134,7 +135,7 @@ export class SiteHeaderComponent {
     this.searchOpen.set(false);
     if (isOpening)
       afterNextRender(() => {
-        const stops = [...this.menuPanel().nativeElement.querySelectorAll<HTMLElement>(SiteHeaderResources.menuStops)].filter(t => t.tabIndex >= 0 && t.checkVisibility());
+        const stops = [...this.menuPanel().nativeElement.querySelectorAll<HTMLElement>(SiteHeaderResources.menuStops)].filter(t => t.tabIndex >= 0 && ElementVisibility.isDrawn(t));
         for (const stop of stops.slice(0, 1))
           stop.focus();
       }, { injector: this.injector });

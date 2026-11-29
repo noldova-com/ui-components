@@ -17,6 +17,7 @@ import type { IResizeObservers } from "../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { ClockTokens } from "../models/clock-tokens.js";
 import { ContentMovedEvent } from "../models/content-moved-event.js";
+import { ElementVisibility } from "../models/element-visibility.js";
 import type { OverlayAnchoring } from "../models/overlay-anchoring.js";
 import type { OverlayPlacement } from "../models/overlay-placement.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
@@ -144,7 +145,7 @@ export class AnchoredOverlay {
     });
     resize.observe(this.element);
     const hidden = this.observers.create(() => {
-      if (!origin.checkVisibility())
+      if (!ElementVisibility.isDrawn(origin))
         this.originLostValue.next();
     });
     hidden.observe(origin);
