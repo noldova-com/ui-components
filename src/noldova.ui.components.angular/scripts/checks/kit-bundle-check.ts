@@ -80,7 +80,7 @@ export class KitBundleCheck implements ICheck {
   private static readonly CODE_BLOCK_RULE: string = "an app whose start imports only the button and typography entries, never the main one, ships the code block, its toolbar and its tooltip in the chunk of the lazy page that shows it, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly SITE_RULE: string = "an app whose start imports only the site entry ships in its start only the site's header and footer and the parts they show, the site hero, sections, cards and closing, the button, the icon button, the tooltip's directives, the choice pills, the spinner and the progress bar, none of the kit's shared strings in src/resources.ts, nor its icon list, nor the Angular CDK; the tooltip's engine, with the CDK, comes in a lazy chunk, and the code block in the chunk of the lazy page that shows it, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly SITE_FRAME_RULE: string = "an app whose start imports only the site header, footer and stage entries ships in its start neither the site hero, sections, cards nor closing, which come in the chunk of the lazy page that imports them from their own entries, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
-  private static readonly CODE_BLOCK_ENTRY_RULE: string = `an app that imports the code block and its ClipboardWriter from the code-block entry alone, never the main one, ships neither KaTeX nor markdown-it, and its initial chunks hold at most ${KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT} bytes of code, as src/noldova.ui.components.angular/README.md, Lazy pages, says.`;
+  private static readonly CODE_BLOCK_ENTRY_RULE: string = `an app that imports the code block and its ClipboardWriter from the code-block entry alone, never the main one, ships neither KaTeX nor markdown-it, and its initial chunks hold the code block and at most ${KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT} bytes of code, as src/noldova.ui.components.angular/README.md, Lazy pages, says.`;
   private static readonly PARSER_RULE: string = "an app without provideMarkdown() ships no markdown-it, and an app with it loads it lazily, as src/noldova.ui.components.angular/README.md, Markdown, says.";
 
   private readonly root: string;
@@ -184,6 +184,10 @@ export class KitBundleCheck implements ICheck {
       .map(([name]) => `${project}: its chunk ${name} holds KaTeX or markdown-it; ${KitBundleCheck.CODE_BLOCK_ENTRY_RULE}`);
     const bytes = [...outputs].filter(([name]) => initial.has(name)).reduce((sum, [, t]) => sum + [...t.inputBytes.values()].reduce((total, u) => total + u, 0), 0);
     output.write(`${project}: its initial chunks hold ${bytes} bytes of code, of at most ${KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT}.\n`);
+    const blockBytes = [...outputs].filter(([name]) => initial.has(name))
+      .reduce((sum, [, t]) => sum + [...t.inputBytes].filter(([u]) => KitBundleCheck.CODE_BLOCK_PARTS.some(v => u.includes(v))).reduce((total, [, u]) => total + u, 0), 0);
+    if (blockBytes === 0)
+      findings.push(`${project}: its initial chunks hold no bytes of the code block, its toolbar or its tooltip, though its start shows the block; ${KitBundleCheck.CODE_BLOCK_ENTRY_RULE}`);
     if (bytes > KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT)
       findings.push(`${project}: its initial chunks hold ${bytes} bytes of code; ${KitBundleCheck.CODE_BLOCK_ENTRY_RULE}`);
     return findings;
