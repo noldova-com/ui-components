@@ -17,6 +17,7 @@ export class DocsSourceGenerator {
 
   private static readonly COMPONENTS_FOLDER: string = "src/noldova.ui.components.angular.docs/src/app/components";
   private static readonly INDEX_FILE: string = "src/noldova.ui.components.angular.docs/src/index.html";
+  private static readonly FAVICON_FILE: string = "src/noldova.ui.components.angular.docs/public/favicon.svg";
   // The kit's stylesheets that declare tokens on the root, which the tokens page lists.
   private static readonly BASE_STYLES_FILES: readonly string[] = [
     "src/noldova.ui.components.angular/src/styles/base.css",
@@ -26,6 +27,7 @@ export class DocsSourceGenerator {
   private static readonly EXAMPLES_FOLDER: string = "examples";
   private static readonly DOCUMENTS_FOLDER: string = "documents";
   private static readonly INDEX_MODULE: string = "index-page.ts";
+  private static readonly FAVICON_MODULE: string = "favicon.ts";
   private static readonly BASE_STYLES_MODULE: string = "kit-base-styles.ts";
   private static readonly MODULE_EXTENSION: string = ".ts";
   private static readonly DOCUMENT_EXTENSION: string = ".md";
@@ -33,6 +35,7 @@ export class DocsSourceGenerator {
   private static readonly EXAMPLE_EXPORT: string = "exampleFiles";
   private static readonly DOCUMENT_EXPORT: string = "kitDocument";
   private static readonly INDEX_EXPORT: string = "indexPage";
+  private static readonly FAVICON_EXPORT: string = "favicon";
   private static readonly BASE_STYLES_EXPORT: string = "kitBaseStyles";
   private static readonly REPOSITORY_FILES: string = "https://github.com/noldova-com/ui-components/blob/main";
   private static readonly LANGUAGES: ReadonlyMap<string, string> = new Map([[".html", "html"], [".ts", "typescript"], [".css", "css"]]);
@@ -76,6 +79,8 @@ export class DocsSourceGenerator {
   public async writeIndexAsync(): Promise<void> {
     const index = await readFile(path.join(this.root, DocsSourceGenerator.INDEX_FILE), DocsSourceGenerator.TEXT_ENCODING);
     await this.writer.writeAsync(DocsSourceGenerator.locate(DocsSourceGenerator.INDEX_MODULE), DocsSourceGenerator.INDEX_EXPORT, index);
+    const favicon = await readFile(path.join(this.root, DocsSourceGenerator.FAVICON_FILE), DocsSourceGenerator.TEXT_ENCODING);
+    await this.writer.writeAsync(DocsSourceGenerator.locate(DocsSourceGenerator.FAVICON_MODULE), DocsSourceGenerator.FAVICON_EXPORT, favicon);
   }
 
   public async writeBaseStylesAsync(): Promise<void> {

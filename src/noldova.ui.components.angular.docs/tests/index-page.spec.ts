@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { favicon } from "@docs-generated/favicon.js";
 import { indexPage } from "@docs-generated/index-page.js";
 
 describe("The page shell", () => {
@@ -62,6 +63,14 @@ describe("The page shell", () => {
     }
 
     expect(served).toEqual(["favicon.svg 200 svg", "favicon-32.png 200 png", "apple-touch-icon.png 200 png"]);
+  });
+
+  it("rounds the SVG icon's square at 22.5% of its side, as Commitline's icon is", () => {
+    const icon = new DOMParser().parseFromString(favicon, "image/svg+xml");
+    const square = icon.querySelector("svg > rect");
+
+    expect([icon.documentElement.getAttribute("viewBox"), square?.getAttribute("width"), square?.getAttribute("height"), square?.getAttribute("rx")])
+      .toEqual(["0 0 270 270", "270", "270", String(270 * 0.225)]);
   });
 
   it("draws the PNG icons with rounded corners, transparent outside them, as Commitline's are", async () => {

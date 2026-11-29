@@ -29,6 +29,7 @@ The docs app imports its modules by the path alias `@docs-generated/*`, which th
 | `examples/<example>.ts` | `scripts/docs/docs-source-generator.ts`, from each `src/app/components/*-example/` folder: the template, class and stylesheet the page shows under the example, without the license header. |
 | `documents/<component>.ts` | The same, from `documents/kit/<component>.md`, without its title and with its relative links pointing at the repository. |
 | `index-page.ts` | The same, from `src/index.html`, so that the tests check the page shell's mode script. |
+| `favicon.ts` | The same, from `public/favicon.svg`, so that the tests check the icon's square and corners, which the browser test runner's own icon hides at the site's root. |
 | `kit-base-styles.ts` | The same, from the kit's `src/styles/base.css` and `src/styles/site.css`, without their license headers, so that the theme tokens page lists the tokens their root rules declare at the top level. |
 
 ## Pages
