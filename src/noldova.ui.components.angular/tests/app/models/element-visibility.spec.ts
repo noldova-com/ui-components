@@ -15,7 +15,9 @@ describe("ElementVisibility", () => {
     host = document.createElement("div");
     host.innerHTML = "<p class=\"shown\">Shown</p><p class=\"none\" style=\"display: none\">None</p>"
       + "<div style=\"display: none\"><p class=\"inside\">Inside</p></div><p class=\"hidden\" style=\"visibility: hidden\">Hidden</p>"
-      + "<p class=\"collapsed\" style=\"visibility: collapse\">Collapsed</p>";
+      + "<p class=\"collapsed\" style=\"visibility: collapse\">Collapsed</p>"
+      + "<div style=\"content-visibility: hidden\"><p class=\"skipped\">Skipped</p></div><div class=\"found\" hidden=\"until-found\"><p class=\"until\">Until</p></div>"
+      + "<details><summary class=\"summary\">Summary</summary><p class=\"closed\">Closed</p></details>";
     document.body.append(host);
   });
 
@@ -29,13 +31,14 @@ describe("ElementVisibility", () => {
   };
 
   it("answers as checkVisibility does, with and without the visibility property", () => {
-    const selectors = [".shown", ".none", ".inside", ".hidden", ".collapsed"];
+    const selectors = [".shown", ".none", ".inside", ".hidden", ".collapsed", ".skipped", ".found", ".until", ".summary", ".closed"];
 
     expect(selectors.map(t => [read(t, false), read(t, true)])).toEqual(selectors.map(t => {
       const element = host.querySelector(t);
       return [element?.checkVisibility(), element?.checkVisibility({ visibilityProperty: true })];
     }));
-    expect(selectors.map(t => [read(t, false), read(t, true)])).toEqual([[true, true], [false, false], [false, false], [true, false], [true, false]]);
+    expect(selectors.map(t => [read(t, false), read(t, true)])).toEqual([[true, true], [false, false], [false, false], [true, false], [true, false], [false, false], [true, true], [false, false], [true, true],
+      [false, false]]);
   });
 
   it("calls no checkVisibility, which Safari before 17.4 lacks", () => {

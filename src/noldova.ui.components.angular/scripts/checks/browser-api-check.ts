@@ -17,7 +17,7 @@ export class BrowserApiCheck implements ICheck {
   private static readonly SOURCE: RegExp = /\.ts$/;
   private static readonly DECLARATIONS: RegExp = /\.d\.ts$/;
   private static readonly CALLS: readonly (readonly [RegExp, string])[] = [
-    [/\.checkVisibility\s*\(/, "Element.checkVisibility(), which Safari before 17.4 lacks; call ElementVisibility.isDrawn instead"]
+    [/\bcheckVisibility\b/, "Element.checkVisibility(), which Safari before 17.4 lacks; call ElementVisibility.isDrawn instead"]
   ];
   private static readonly ENCODING: BufferEncoding = "utf8";
 
@@ -41,7 +41,7 @@ export class BrowserApiCheck implements ICheck {
         lines.forEach((line, index) => {
           for (const [call, advice] of BrowserApiCheck.CALLS)
             if (call.test(line))
-              findings.push(`${path.posix.join(folder, file.split(path.sep).join(path.posix.sep))}:${index + 1} calls ${advice}.`);
+              findings.push(`${path.posix.join(folder, file.split(path.sep).join(path.posix.sep))}:${index + 1} names ${advice}.`);
         });
       }
     }
