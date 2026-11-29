@@ -24,6 +24,7 @@ import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import { ElementVisibility } from "../../models/element-visibility.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
 import { VirtualListChoice } from "../../models/virtual-list-choice.js";
@@ -534,7 +535,7 @@ export class VirtualListComponent<T> {
   private focusBeside(isAfter: boolean): void {
     const feed = this.viewport().nativeElement;
     const tabbable = [...this.document.querySelectorAll<HTMLElement>(Resources.focusableSelector)]
-      .filter(t => t.tabIndex >= 0 && !feed.contains(t) && !t.matches(":disabled") && t.checkVisibility({ visibilityProperty: true }));
+      .filter(t => t.tabIndex >= 0 && !feed.contains(t) && !t.matches(":disabled") && ElementVisibility.isDrawn(t, true));
     const target = isAfter
       ? tabbable.find(t => (feed.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
       : tabbable.findLast(t => (feed.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING) !== 0);
