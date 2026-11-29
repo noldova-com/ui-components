@@ -16,7 +16,6 @@
   color: var(--nol-text);
 }
 
-/* Where the header has measured that its row doesn't fit, it draws its menu, as it does below 47.5rem. */
 /* Once the page scrolls under it, a translucent header lets the page show through, blurred, where the browser can blur
  * it and the visitor hasn't asked for less transparency; an open menu or search stays opaque. The panel keeps 92% of its
  * color, so every text, icon and focus ring on it keeps its contrast over black or white content in both modes. The
