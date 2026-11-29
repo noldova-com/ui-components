@@ -78,6 +78,10 @@
       "types": "./api/site-stage.d.ts",
       "default": "./api/site-stage.js"
     },
+    "./symbols": {
+      "types": "./api/symbols.d.ts",
+      "default": "./api/symbols.js"
+    },
     "./testing": {
       "types": "./api/testing.d.ts",
       "default": "./api/testing.js"

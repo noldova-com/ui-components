@@ -11,6 +11,9 @@
     "tests/**/*.ts"
   ],
   "exclude": [
+    "src/api/symbols.ts",
+    "src/symbols/**",
+    "tests/node/**",
     "tests/coverage/**",
     "tests/network/**",
     "tests/screenshots/**",

@@ -61,6 +61,9 @@
       "@noldova/ui.components.angular/site/stage": [
         "./src/api/site-stage.ts"
       ],
+      "@noldova/ui.components.angular/symbols": [
+        "./src/api/symbols.ts"
+      ],
       "@noldova/ui.components.angular/testing": [
         "./src/api/testing.ts"
       ],

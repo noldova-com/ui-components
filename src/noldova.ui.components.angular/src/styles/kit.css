@@ -7,15 +7,4 @@
  */
 
 @import "material-symbols/rounded.css";
-@import "katex/dist/katex.css";
-@import "./fonts.css";
-@import "./base.css";
-@import "./drop-line.css";
-@import "./mention-field.css";
-@import "./overlays.css";
-@import "./popover.css";
-@import "./scroll.css";
-@import "./site.css";
-@import "./terminal.css";
-@import "./status.css";
-@import "@angular/cdk/a11y-prebuilt.css";
+@import "./kit-without-symbol-font.css";
