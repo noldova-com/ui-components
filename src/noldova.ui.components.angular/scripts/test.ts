@@ -15,6 +15,7 @@ import { AngularCoverageReport } from "./angular/angular-coverage-report.ts";
 import { AngularTestReport } from "./angular/angular-test-report.ts";
 import { CoverageMerge } from "./angular/coverage-merge.ts";
 import { AngularNewestCheck } from "./checks/angular-newest-check.ts";
+import { BrowserApiCheck } from "./checks/browser-api-check.ts";
 import { FailureScreenshotCheck } from "./checks/failure-screenshot-check.ts";
 import { IconNamesCheck } from "./checks/icon-names-check.ts";
 import type { ICheck } from "./checks/interfaces/i-check.ts";
@@ -106,6 +107,7 @@ export class Test extends Script {
     const isFiltered = filters.length > 0;
     if (!isFiltered && (Object.isNull(shard) || shard.part === 1)) {
       await this.runCheckAsync(new NativeElementAssertionCheck(Test.ROOT));
+      await this.runCheckAsync(new BrowserApiCheck(Test.ROOT));
       await this.runCheckAsync(new OnPushCheck(Test.ROOT, new ProcessRunner()));
       await this.runCheckAsync(new PollBoundCheck(Test.ROOT));
       await this.runCheckAsync(new IconNamesCheck(Test.ROOT));

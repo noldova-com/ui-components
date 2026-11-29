@@ -37,6 +37,7 @@ export class KitBundleCheck implements ICheck {
   private static readonly BUTTON_BUNDLE: string = "bundle-button";
   private static readonly LAZY_CODE_BLOCK_BUNDLE: string = "bundle-lazy-code-block";
   private static readonly CODE_BLOCK_ENTRY_BUNDLE: string = "bundle-code-block-entry";
+  private static readonly SITE_CODE_BLOCK_BUNDLE: string = "bundle-site-code-block";
   private static readonly MATH_LIBRARY: string = "/katex/";
   private static readonly CODE_BLOCK_ENTRY_LIMIT: number = 345_000;
   private static readonly CODE_BLOCK_PARTS: readonly string[] = ["/@noldova/ui.components.angular/app/components/code-block/", "/@noldova/ui.components.angular/app/components/toolbar/",
@@ -54,6 +55,8 @@ export class KitBundleCheck implements ICheck {
   private static readonly ICON_LIST: string = "/@noldova/ui.components.angular/app/models/icon-names.js";
   private static readonly ANGULAR_CDK: string = "/@angular/cdk/";
   private static readonly TOOLTIP_ENGINE: string = "/@noldova/ui.components.angular/app/components/tooltip/tooltip-engine.js";
+  private static readonly TOOLTIP_ENGINE_PARTS: readonly string[] = [KitBundleCheck.TOOLTIP_ENGINE, "/@noldova/ui.components.angular/app/services/anchored-overlay.js",
+    "/@angular/cdk/fesm2022/dialog.mjs", "/@angular/cdk/fesm2022/overlay.mjs", "/@angular/cdk/fesm2022/_overlay-module-chunk.mjs", "/@angular/cdk/fesm2022/portal.mjs"];
   private static readonly STRINGS_FILE: string = "resources.js";
   private static readonly BUTTON_STRINGS: readonly string[] = ["/@noldova/ui.components.angular/dom-resources.js", "/@noldova/ui.components.angular/app/components/progress/reveal-delay.resources.js",
     "/@noldova/ui.components.angular/app/models/clock-tokens.resources.js", "/@noldova/ui.components.angular/app/services/busy-guard.resources.js",
@@ -64,6 +67,7 @@ export class KitBundleCheck implements ICheck {
     ["bundle-typography", false],
     ["bundle-code-block", false],
     [KitBundleCheck.CODE_BLOCK_ENTRY_BUNDLE, false],
+    [KitBundleCheck.SITE_CODE_BLOCK_BUNDLE, false],
     ["bundle-highlighted-code-block", true],
     [KitBundleCheck.WORKER_BUNDLE, true],
     [KitBundleCheck.MESSAGE_BUNDLE, false],
@@ -81,6 +85,7 @@ export class KitBundleCheck implements ICheck {
   private static readonly SITE_RULE: string = "an app whose start imports only the site entry ships in its start only the site's header and footer and the parts they show, the site hero, sections, cards and closing, the button, the icon button, the tooltip's directives, the choice pills, the spinner and the progress bar, none of the kit's shared strings in src/resources.ts, nor its icon list, nor the Angular CDK; the tooltip's engine, with the CDK, comes in a lazy chunk, and the code block in the chunk of the lazy page that shows it, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly SITE_FRAME_RULE: string = "an app whose start imports only the site header, footer and stage entries ships in its start neither the site hero, sections, cards nor closing, which come in the chunk of the lazy page that imports them from their own entries, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly CODE_BLOCK_ENTRY_RULE: string = `an app that imports the code block and its ClipboardWriter from the code-block entry alone, never the main one, ships neither KaTeX nor markdown-it, and its initial chunks hold the code block and at most ${KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT} bytes of code, as src/noldova.ui.components.angular/README.md, Lazy pages, says.`;
+  private static readonly SITE_CODE_BLOCK_RULE: string = "an app that shows the code block from the site code-block entry, never the main one, holds the block in its start but neither KaTeX, markdown-it, the tooltip's engine, nor the anchored overlay and the Angular CDK's dialog, overlay and portal the engine brings, which come in a lazy chunk once the block renders, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly PARSER_RULE: string = "an app without provideMarkdown() ships no markdown-it, and an app with it loads it lazily, as src/noldova.ui.components.angular/README.md, Markdown, says.";
 
   private readonly root: string;
@@ -190,6 +195,23 @@ export class KitBundleCheck implements ICheck {
       findings.push(`${project}: its initial chunks hold no bytes of the code block, its toolbar or its tooltip, though its start shows the block; ${KitBundleCheck.CODE_BLOCK_ENTRY_RULE}`);
     if (bytes > KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT)
       findings.push(`${project}: its initial chunks hold ${bytes} bytes of code; ${KitBundleCheck.CODE_BLOCK_ENTRY_RULE}`);
+    return findings;
+  }
+
+  private static inspectSiteCodeBlock(project: string, outputs: ReadonlyMap<string, BundleOutput>, initial: ReadonlySet<string>, output: Writable): readonly string[] {
+    if (project !== KitBundleCheck.SITE_CODE_BLOCK_BUNDLE)
+      return [];
+    const findings = [...outputs].filter(([, t]) => KitBundleCheck.holds(t, [KitBundleCheck.MATH_LIBRARY, KitBundleCheck.MARKDOWN_PARSER]))
+      .map(([name]) => `${project}: its chunk ${name} holds KaTeX or markdown-it; ${KitBundleCheck.SITE_CODE_BLOCK_RULE}`);
+    const start = [...outputs].filter(([name]) => initial.has(name)).flatMap(([name, t]) => [...t.inputBytes].map(([u, bytes]) => new ChunkFile(name, u, bytes)));
+    output.write(`${project}: its initial chunks hold ${start.reduce((sum, t) => sum + t.bytes, 0)} bytes of code.
+`);
+    if (!start.some(t => t.file.includes(KitBundleCheck.CODE_BLOCK) && t.bytes > 0))
+      findings.push(`${project}: its initial chunks hold no bytes of the code block, though its start shows the block; ${KitBundleCheck.SITE_CODE_BLOCK_RULE}`);
+    findings.push(...start.filter(t => KitBundleCheck.TOOLTIP_ENGINE_PARTS.some(u => t.file.endsWith(u)))
+      .map(t => `${project}: its initial chunk ${t.chunk} holds ${t.file}, ${t.bytes} bytes, which only the tooltip's engine needs; ${KitBundleCheck.SITE_CODE_BLOCK_RULE}`));
+    if (![...outputs].some(([name, t]) => !initial.has(name) && KitBundleCheck.holds(t, [KitBundleCheck.TOOLTIP_ENGINE])))
+      findings.push(`${project}: emits no lazy chunk of the tooltip's engine, though its code block's toolbar shows tooltips; ${KitBundleCheck.SITE_CODE_BLOCK_RULE}`);
     return findings;
   }
 
@@ -310,6 +332,7 @@ export class KitBundleCheck implements ICheck {
       findings.push(`${project}: emits no lazy grammar chunk, though the app provides code highlighting; ${KitBundleCheck.RULE}`);
     findings.push(...KitBundleCheck.inspectCodeBlock(project, outputs, initial));
     findings.push(...KitBundleCheck.inspectCodeBlockEntry(project, outputs, initial, output));
+    findings.push(...KitBundleCheck.inspectSiteCodeBlock(project, outputs, initial, output));
     findings.push(...KitBundleCheck.inspectSite(project, outputs, initial, output));
     findings.push(...KitBundleCheck.inspectSiteFrame(project, outputs, initial, output));
     findings.push(...KitBundleCheck.inspectParser(project, outputs, initial));

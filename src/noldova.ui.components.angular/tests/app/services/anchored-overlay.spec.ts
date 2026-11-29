@@ -393,11 +393,11 @@ describe("AnchoredOverlay", () => {
     // The overlay's observer of its anchor asks whether the anchor still renders each time it sees it resize.
     const seen = new ChangeSignalFixture();
     let checks = 0;
-    const isVisible = origin.checkVisibility.bind(origin);
-    vi.spyOn(origin, "checkVisibility").mockImplementation(options => {
+    const rects = origin.getClientRects.bind(origin);
+    vi.spyOn(origin, "getClientRects").mockImplementation(() => {
       checks++;
       seen.fire();
-      return isVisible(options);
+      return rects();
     });
     overlay.openComponent(new ComponentPortal(ContentComponent), origin, below());
     origin.style.width = "200px";
