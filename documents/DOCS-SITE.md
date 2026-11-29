@@ -29,6 +29,7 @@ The docs app imports its modules by the path alias `@docs-generated/*`, which th
 | `examples/<example>.ts` | `scripts/docs/docs-source-generator.ts`, from each `src/app/components/*-example/` folder: the template, class and stylesheet the page shows under the example, without the license header. |
 | `documents/<component>.ts` | The same, from `documents/kit/<component>.md`, without its title and with its relative links pointing at the repository. |
 | `index-page.ts` | The same, from `src/index.html`, so that the tests check the page shell's mode script. |
+| `favicon.ts` | The same, from `public/favicon.svg`, so that the tests check the icon's square and corners, which the browser test runner's own icon hides at the site's root. |
 | `kit-base-styles.ts` | The same, from the kit's `src/styles/base.css` and `src/styles/site.css`, without their license headers, so that the theme tokens page lists the tokens their root rules declare at the top level. |
 
 ## Pages
@@ -37,7 +38,7 @@ The docs app imports its modules by the path alias `@docs-generated/*`, which th
   The header shows the Noldova wordmark and "UI Components", linking to the site's root; then the kit's version as `v<version>`, read from the root's `version.json` when the site builds and linking to that version's section of the CHANGELOG; then the docs search, as the header's search; then the theme switch and the GitHub and X links. It has no page links and no download button.
   The footer shows the same lockup and three groups: UI Components, with Getting started, Theme tokens and the CHANGELOG; Help, with the repository's issues and Noldova's privacy notice at the page's stage; and Follow, with GitHub and X.
   A plain click on a header or footer link to a page of the site moves there through the router, without a reload; a click with a modifier, a link to another site and a link to a part of the same page are left to the browser.
-  The wordmark, `assets/noldova-wordmark.svg`, and the favicons, the Noldova "N" as `favicon.svg` with `favicon-32.png` and the 180px `apple-touch-icon.png`, are in `src/noldova.ui.components.angular.docs/public`, which the build copies to the site's root.
+  The wordmark, `assets/noldova-wordmark.svg`, and the favicons, the Noldova "N" as `favicon.svg` with `favicon-32.png` and the 180px `apple-touch-icon.png`, its square's corners rounded at 22.5% of its side and transparent outside them, are in `src/noldova.ui.components.angular.docs/public`, which the build copies to the site's root.
   The wordmark and the favicons are Noldova's trademarks, not under the MIT License, as the README's [Trademarks](../README.md#trademarks) says.
   The GitHub and X marks are `public/brand/github.svg` and `public/brand/x.svg`, unchanged from each owner's brand page, used only as the icons of the links to Noldova's own accounts there, and named "GitHub" and "X":
   - `github.svg` is the GitHub mark (Invertocat), `GitHub Logos/SVG/GitHub_Invertocat_Black.svg` from https://brand.github.com/GitHub_Logos.zip, under GitHub's terms at https://brand.github.com; its SHA-256 is `693d7abe6f899646cc2e96856723b45e95f71885a54910b2749f6decdf7e1ee1`. GitHub is a trademark of GitHub, Inc.
