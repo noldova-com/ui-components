@@ -10,10 +10,12 @@
 export interface IMaterialSymbolsSite {
   readonly root: string;
   readonly code: string;
+  readonly moreCode: readonly string[];
   readonly styles: string;
   readonly fonts: string;
   readonly licenses: string;
   readonly fontsAddress: string;
   readonly kitGlyphs: string;
   readonly names: readonly string[];
+  readonly wholeFontParts: readonly string[];
 }

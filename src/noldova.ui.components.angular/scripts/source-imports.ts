@@ -11,7 +11,7 @@ import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 
-// The Node.js tests run the kit's source, whose relative imports name the .js file its build writes; this resolves each to the
+// The Node.js tests and the docs site's scripts run the kit's source, whose relative imports name the .js file its build writes; this resolves each to the
 // .ts source beside the importing file, where that exists, as the build's own module resolution does.
 const builtExtension = /\.js$/u;
 

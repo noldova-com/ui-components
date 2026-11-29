@@ -35,6 +35,21 @@ class NamingSite extends MaterialSymbolsSite {
   }
 }
 
+// A site that shows some of the kit's parts only on pages that load the whole font.
+class WholeFontSite extends MaterialSymbolsSite {
+  public override readonly wholeFontParts: readonly string[];
+
+  public constructor(root: string, wholeFontParts: readonly string[]) {
+    super(root);
+    this.wholeFontParts = wholeFontParts;
+  }
+}
+
+// A site whose pages also show code from a folder outside its own.
+class MoreCodeSite extends MaterialSymbolsSite {
+  public override readonly moreCode: readonly string[] = ["shared"];
+}
+
 // A site that keeps its code, stylesheet, font, notice and the kit's glyphs.json in folders of its own.
 class OwnFoldersSite extends MaterialSymbolsSite {
   public override readonly code: string = "site";
@@ -225,6 +240,19 @@ describe("MaterialSymbols.checkAsync", () => {
     assert.equal(await current().refusalAsync(), changed);
   });
 
+  it("reads a glyph the site's code keeps in a field whose name starts with glyph", async () => {
+    await current().writeAsync("src/resources.ts", "export const parts = { glyphShield: \"shield\" };\n");
+    assert.equal(await current().refusalAsync(), changed);
+  });
+
+  it("reads the icons and glyphs of the other folders of code the site shows, and none of their kit imports", async () => {
+    await current().writeAsync("shared/canvas.ts", "import { SiteCanvasComponent } from \"@noldova/ui.components.angular/site\";\n");
+    assert.equal(await current().refusalAsync(new MoreCodeSite(current().root)), "");
+    await current().writeAsync("shared/card.html", "<nol-site-card icon=\"rocket_launch\" title=\"Fast\" />\n");
+    assert.equal(await current().refusalAsync(new MoreCodeSite(current().root)), changed);
+    assert.equal(await current().refusalAsync(), "");
+  });
+
   it("reads a glyph the site's code keeps as a string by name", async () => {
     await current().writeAsync("src/resources.ts", "public static readonly menuGlyph: string = \"toc\";\n");
     assert.equal(await current().refusalAsync(), changed);
@@ -267,8 +295,8 @@ describe("MaterialSymbols.checkAsync", () => {
 
   it("leaves out the lists of the kit parts the site shows only in the whole font, and only theirs", async () => {
     await current().writeAsync("src/app/canvas.ts", "import { SiteCanvasComponent } from \"@noldova/ui.components.angular/site\";\n");
-    assert.equal(await current().refusalAsync({ wholeFontParts: ["SiteCanvasComponent"] }), "");
-    assert.equal(await current().refusalAsync({ wholeFontParts: ["SiteCanvasComponent", "SiteHeaderComponent"] }), changed);
+    assert.equal(await current().refusalAsync(new WholeFontSite(current().root, ["SiteCanvasComponent"])), "");
+    assert.equal(await current().refusalAsync(new WholeFontSite(current().root, ["SiteCanvasComponent", "SiteHeaderComponent"])), changed);
   });
 
   it("reads the site's own folders, stylesheet, font address and glyphs.json", async () => {

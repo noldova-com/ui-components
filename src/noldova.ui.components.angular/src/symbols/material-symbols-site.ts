@@ -13,12 +13,14 @@ import { MaterialSymbolsSiteResources } from "./material-symbols-site.resources.
 export class MaterialSymbolsSite implements IMaterialSymbolsSite {
   public readonly root: string;
   public readonly code: string = MaterialSymbolsSiteResources.code;
+  public readonly moreCode: readonly string[] = [];
   public readonly styles: string = MaterialSymbolsSiteResources.styles;
   public readonly fonts: string = MaterialSymbolsSiteResources.fonts;
   public readonly licenses: string = MaterialSymbolsSiteResources.licenses;
   public readonly fontsAddress: string = MaterialSymbolsSiteResources.fontsAddress;
   public readonly kitGlyphs: string = MaterialSymbolsSiteResources.kitGlyphs;
   public readonly names: readonly string[] = [];
+  public readonly wholeFontParts: readonly string[] = [];
 
   public constructor(root: string) {
     this.root = root;

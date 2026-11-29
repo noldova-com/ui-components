@@ -1,6 +1,6 @@
 # The docs site
 
-**Scope:** The docs site's commands, its generated sources, the rules its pages keep, its theme and what it leaves to hosting.
+**Scope:** The docs site's commands, its symbol font, its generated sources, the rules its pages keep, its theme and what it leaves to hosting.
 
 The docs site shows each component of `@noldova/ui.components.angular` with its description, live examples and their code, its states and its API.
 It is an Angular app in `src/noldova.ui.components.angular.docs`, built against the kit's source, never published as a package, and drawn only with the kit's own components, tokens, fonts and icons, apart from the GitHub and X marks its header shows.
@@ -11,12 +11,20 @@ It is an Angular app in `src/noldova.ui.components.angular.docs`, built against 
 |---|---|
 | `npm run docs:api -w src/noldova.ui.components.angular.docs` | Writes the API reference alone. |
 | `npm run docs:build -w src/noldova.ui.components.angular.docs` | Writes the generated sources, then prerenders every page into `_build/docs`. |
-| `npm run docs:test -w src/noldova.ui.components.angular.docs` | Writes the generated sources, then runs the site's tests in Chromium, held to 100% coverage of `src/` without the files the README's coverage table names, and fails when a spec file reports no result or a function, statement or branch goes unreached. It then serves the site `npm run docs:build` wrote to `_build/docs/browser`, which must run first, opens each page the menu links in Chromium, and fails when a page or a favicon the page links isn't served, a favicon's type isn't an image, its one h1 isn't its menu title, a component page shows no example or an empty one, an example's code shows no highlighted token, a table, the docs' own or a Markdown one, breaks a word across lines or wraps a name, a key name or a type but before a `|`, at 1280 or 375px wide, or the browser logs an error, as a failed hydration does. |
+| `npm run symbols -w src/noldova.ui.components.angular.docs` | Refreshes the site's subset of the symbol font, as the [kit's symbols tool](KIT.md) does for any site, then needs `npm run docs:build` again. |
+| `npm run symbols:check -w src/noldova.ui.components.angular.docs` | Fails when the committed subset, its record, `src/styles.css` or the glyphs the site draws disagree. |
+| `npm run docs:test -w src/noldova.ui.components.angular.docs` | Writes the generated sources, then runs the site's tests in Chromium, held to 100% coverage of `src/` without the files the README's coverage table names, and fails when a spec file reports no result or a function, statement or branch goes unreached. It then serves the site `npm run docs:build` wrote to `_build/docs/browser`, which must run first, opens each page the menu links in Chromium, and fails when a page or a favicon the page links isn't served, a favicon's type isn't an image, its one h1 isn't its menu title, a component page shows no example or an empty one, an example's code shows no highlighted token, a page draws a glyph the subset lacks or loads another copy of the symbol font, the icon chooser's page aside, a table, the docs' own or a Markdown one, breaks a word across lines or wraps a name, a key name or a type but before a `|`, at 1280 or 375px wide, or the browser logs an error, as a failed hydration does. |
 
 The site compiles the kit's source, through the docs package's `tsconfig.json` paths and the kit's stylesheets in its `angular.json`, not the kit that `npm run build:components` installs; still, each command needs `npm run build:components` first, which installs the root's packages and the browser the site's tests use, and checks only that the kit is installed at the root as the sign that it ran; the root's `npm run build:docs` runs only this package's `docs:build`, which fails with a line saying to run `npm run build:components` first when the kit isn't built, and the root's `npm run build` runs `npm run build:components` then `npm run build:docs`; the API reference is read from the kit's declarations, `src/noldova.ui.components.angular/src/api/*.d.ts`, and its source.
 The docs package's own `test`, which an unfiltered `npm test` runs after the kit's, builds and tests the site on Linux; on other platforms, in a filtered run, and with `NOLDOVA_SEPARATE_TEST=docs`, which the CI targets set, it leaves them out, and the CI run's "Separate test" job checks the site once, on Linux x64, with `npm run build` and `npm run test:docs`, as the [README](../README.md#checks) says.
 Its spec run prints each test as it ends, with its file and name, through Vitest's `verbose` reporter, so a long spec file, such as the component page's, shows its progress, and a run that stops making progress shows the last test that ended.
 The commands' scripts are in the package's `scripts/`, and its Angular workspace is its own `angular.json`.
+
+## Symbol font
+
+The site loads the kit's `styles/kit-without-symbol-font.css` and its own subset of Material Symbols Rounded, `public/assets/fonts/material-symbols-<SHA-256>.woff2`, with its notice and license in `public/assets/licenses`, rather than the whole font, as [KIT.md](KIT.md) says.
+`scripts/docs/docs-symbols.ts` reads the site's `src/`, the kit's gallery source the site renders and the `glyphs.json` the kit's source gives, written to `_build/docs-symbols`, and leaves the icon chooser's list out: only its page shows it, and `src/styles.css` gives its glyphs the whole font from `node_modules/material-symbols` under a family of their own, which the build copies to `media/`.
+The docs package's scripts load the kit's `scripts/source-imports.ts`, which resolves the kit source's `.js` imports to its `.ts` files.
 
 ## Generated sources
 

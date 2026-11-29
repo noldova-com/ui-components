@@ -34,8 +34,8 @@ export class MaterialSymbols {
   private static readonly DRAWN_ICON: RegExp = /<span[^>]*material-symbols-rounded[^>]*>\s*([a-z0-9_]+)\s*<\/span\s*>/gu;
   // An icon a template hands a part by its name, as its icon attribute.
   private static readonly GIVEN_ICON: RegExp = /\sicon="([a-z0-9_]+)"/gu;
-  // A glyph the site's code keeps by its name, in a field or constant whose name ends in glyph or Glyph.
-  private static readonly KEPT_GLYPH: RegExp = /[gG]lyph(?:: (?:IconName|string) =|:) "([a-z0-9_]+)"/gu;
+  // A glyph the site's code keeps by its name, in a field or constant whose name ends in glyph or Glyph, or starts with glyph.
+  private static readonly KEPT_GLYPH: RegExp = /(?:[gG]lyph|\bglyph[A-Z]\w*)(?:: (?:IconName|string) =|:) "([a-z0-9_]+)"/gu;
   // The names the site's code imports from any of the kit's entry points.
   private static readonly KIT_IMPORT: RegExp = /import (?:type )?\{([^}]+)\} from "@noldova\/ui\.components\.angular(?:\/[a-z-]+)*";/gu;
   private static readonly FONT_NAME: RegExp = /^material-symbols-([a-f0-9]{8})\.woff2$/u;
@@ -151,7 +151,8 @@ export class MaterialSymbols {
     const names = await this.kitIconNamesAsync();
     for (const name of this.site.names)
       names.add(name);
-    await this.collectAsync(this.at(this.site.code), names);
+    for (const folder of [this.site.code, ...this.site.moreCode])
+      await this.collectAsync(this.at(folder), names);
     return names;
   }
 
@@ -173,7 +174,8 @@ export class MaterialSymbols {
   }
 
   // The glyphs the kit's parts the site's code imports can draw: the union of their lists in the kit's glyphs.json. A name the
-  // site imports that is no part, such as a model or a type, has no list there.
+  // site imports that is no part, such as a model or a type, has no list there, and a part the site shows only in the whole font
+  // adds nothing.
   private async kitIconNamesAsync(): Promise<Set<string>> {
     const kitGlyphs = this.site.kitGlyphs;
     const parts = MaterialSymbols.field(await this.kitGlyphListAsync(), MaterialSymbolsResources.partsField);
@@ -184,7 +186,7 @@ export class MaterialSymbols {
     await this.collectKitImportsAsync(this.at(this.site.code), imported);
     const names = new Set<string>();
     for (const part of imported) {
-      if (!lists.has(part))
+      if (!lists.has(part) || this.site.wholeFontParts.includes(part))
         continue;
       const list = lists.get(part);
       if (!Array.isArray(list))

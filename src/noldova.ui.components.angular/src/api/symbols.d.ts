@@ -29,6 +29,14 @@ export interface IMaterialSymbolsSite {
   readonly code: string;
 
   /**
+   * Other folders of code the site's pages show, such as the kit's own
+   * source a documentation site renders, read as `code` is for the icons
+   * their templates draw or give and the glyphs their code keeps, but not for
+   * the kit's parts they import.
+   */
+  readonly moreCode: readonly string[];
+
+  /**
    * The stylesheet whose `@font-face` loads the subset, which a refresh
    * points at the new font.
    */
@@ -61,6 +69,14 @@ export interface IMaterialSymbolsSite {
    * reading finds them, such as an icon its code builds or reads from data.
    */
   readonly names: readonly string[];
+
+  /**
+   * The kit's parts, by class name, that the site shows only on pages that
+   * load the whole font under a family of their own, such as
+   * `IconChooserComponent`, whose list holds every glyph of the set: the
+   * subset leaves their `glyphs.json` lists out.
+   */
+  readonly wholeFontParts: readonly string[];
 }
 
 /**
@@ -87,6 +103,11 @@ export declare class MaterialSymbolsSite implements IMaterialSymbolsSite {
    * The folder of the site's code, `src`.
    */
   public readonly code: string;
+
+  /**
+   * No other folders of code.
+   */
+  public readonly moreCode: readonly string[];
 
   /**
    * The stylesheet whose `@font-face` loads the subset, `src/styles.css`.
@@ -119,6 +140,11 @@ export declare class MaterialSymbolsSite implements IMaterialSymbolsSite {
    * No icons beyond those the site's code names.
    */
   public readonly names: readonly string[];
+
+  /**
+   * No parts left to the whole font.
+   */
+  public readonly wholeFontParts: readonly string[];
 
   /**
    * @param root The site's own folder.
@@ -161,8 +187,8 @@ export declare class MaterialSymbolsException extends UiComponentsException {
  *
  * The subset holds the union of the `glyphs.json` lists of the kit's parts the
  * site's code imports, with the icons its templates draw or give a part's
- * `icon`, the glyphs its code keeps in a field whose name ends in glyph, and
- * the site's own `names`. A refresh asks Google Fonts for that subset, keeps
+ * `icon`, the glyphs its code keeps in a field whose name ends or starts in
+ * glyph, and the site's own `names`. A refresh asks Google Fonts for that subset, keeps
  * it in the fonts folder named by its SHA-256, points the stylesheet at it
  * and records its served address, SHA-256 and source address in the license
  * notice; the check reads it all again and fails where any of it disagrees,
