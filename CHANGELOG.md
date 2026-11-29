@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.46
+
+- `@noldova/ui.components.angular`: the site header draws its menu wherever its lockup, links and actions don't fit on one row with at least the links' own gap between them, which it measures at any width and for any number of links, as well as below 47.5rem; drawn so above 47.5rem, it keeps its own height and insets (#228).
+
 ## 0.0.45
 
 - `@noldova/ui.components.angular`: on a screen 47.5rem and wider, a site section's copy takes the right half of its row, starting at the middle of the content, and its title the left half less the 1.875rem gap, in place of the copy filling what the title leaves; below 47.5rem the copy stays under the title (#222).

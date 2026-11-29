@@ -16,6 +16,11 @@
   color: var(--nol-text);
 }
 
+/* Where the header has measured that its row doesn't fit, it draws its menu, as it does below 47.5rem. */
+:host(.nol-site-header-collapsed) {
+  --nol-site-header-collapsed: true;
+}
+
 /* Once the page scrolls under it, a translucent header lets the page show through, blurred, where the browser can blur
  * it and the visitor hasn't asked for less transparency; an open menu or search stays opaque. The panel keeps 92% of its
  * color, so every text, icon and focus ring on it keeps its contrast over black or white content in both modes. The
@@ -72,6 +77,9 @@
 /* The bar keeps its content to the site's content width, with the site's gutter at each side: the lockup at one end,
  * the links centred between it and the actions, and the theme switch, the social links and Download at the other. */
 .nol-site-header-bar {
+  --nol-site-header-bar-height: var(--nol-site-header-height);
+  --nol-site-header-gutter: var(--nol-site-padding-inline);
+
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -359,10 +367,19 @@ nol-site-theme-switch {
   }
 }
 
-/* On a phone the bar keeps the lockup, the theme switch, Download, a search button and the menu button; the links,
- * the social links and, on a documentation site, Download move into the menu, and so does the theme switch where the
- * bar can't hold it beside the product's whole name, as below. */
-@container (width <= 47.5rem) {
+/* A phone's header is lower, with the phone's gutter. */
+@container nol-site-header (width <= 47.5rem) {
+  .nol-site-header-bar {
+    --nol-site-header-bar-height: var(--nol-site-header-height-phone);
+    --nol-site-header-gutter: var(--nol-site-padding-inline-phone);
+  }
+}
+
+/* On a phone, or wherever the header has measured that its row doesn't fit, the bar keeps the lockup, the theme switch,
+ * Download, a search button and the menu button; the links, the social links and, on a documentation site, Download move
+ * into the menu, and so does the theme switch where the bar can't hold it beside the product's whole name, as below. The
+ * bar keeps the height and gutter of its width, so its lockup stays at the page's edge. */
+@container nol-site-header (width <= 47.5rem) or style(--nol-site-header-collapsed: true) {
   .nol-site-header-bar {
     display: grid;
     grid-template-areas:
@@ -373,10 +390,10 @@ nol-site-theme-switch {
       "social social social social social"
       "action action action action action";
     grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-    grid-template-rows: calc(var(--nol-site-header-height-phone) - 2 * var(--nol-space-3));
+    grid-template-rows: calc(var(--nol-site-header-bar-height) - 2 * var(--nol-space-3));
     gap: 0;
-    min-height: var(--nol-site-header-height-phone);
-    padding: var(--nol-space-3) var(--nol-site-padding-inline-phone);
+    min-height: var(--nol-site-header-bar-height);
+    padding: var(--nol-space-3) var(--nol-site-header-gutter);
   }
 
   .nol-site-header-brand {

@@ -313,9 +313,11 @@ export declare class SiteFooterComponent {
  * read the saved one, and until the page hydrates it draws as chosen the
  * one `data-nol-theme-mode` names, or System when it names none.
  *
- * When the header is narrower than 48rem, as on a phone, the bar keeps the
- * wordmark, Download, a search button when the site projects a search, and
- * a menu button. The search button opens the search below the bar, focused
+ * When the header is narrower than 48rem, as on a phone, or wider but its
+ * lockup, links and actions don't fit on one row with at least the links'
+ * own gap between them, which it measures at any width and for any links,
+ * the bar keeps the wordmark, Download, a search button when the site
+ * projects a search, and a menu button. The search button opens the search below the bar, focused
  * on its field; the menu button opens the links, social links and theme
  * switch below it, with Download among them on a wide site. Opening one
  * closes the other, and Escape closes either and returns the focus to its

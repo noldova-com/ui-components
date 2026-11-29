@@ -82,6 +82,7 @@ export class SiteHeaderComponent {
   private readonly searchPanel: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("searchPanel", { read: ElementRef });
   private readonly menuPanel: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("menuPanel", { read: ElementRef });
   private readonly brand: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("brand", { read: ElementRef });
+  private readonly nav: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("nav");
   private readonly width: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("width", { read: ElementRef });
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
@@ -92,7 +93,7 @@ export class SiteHeaderComponent {
     // fonts load, and on any change of what it measures.
     afterNextRender(() => {
       this.readScroll();
-      const fit = (): void => this.fitBrand();
+      const fit = (): void => this.fitHeader();
       const observer = this.observers.create(fit);
       observer.observe(this.width().nativeElement);
       this.document.fonts.addEventListener(SiteHeaderResources.fontsLoadedEvent, fit);
@@ -113,7 +114,9 @@ export class SiteHeaderComponent {
       this.downloadLabel();
       this.hasSearch();
       this.wide();
-      untracked(() => this.fitBrand());
+      this.links();
+      this.social();
+      untracked(() => this.fitHeader());
     });
   }
 
@@ -179,6 +182,30 @@ export class SiteHeaderComponent {
 
   protected leaveMenu(): void {
     this.menuOpen.set(false);
+  }
+
+  // The header draws its row only where the lockup, the links and the actions stand apart by at least the links' own gap
+  // with no part cut, and its menu otherwise, as below 47.5rem, where the width alone draws the menu. The row is read
+  // without the collapsed class, whatever the last reading was, and the class changes before the page paints.
+  private fitHeader(): void {
+    this.host.classList.remove(SiteHeaderResources.collapsedClass);
+    this.host.classList.toggle(SiteHeaderResources.collapsedClass, !this.rowFits());
+    this.fitBrand();
+  }
+
+  private rowFits(): boolean {
+    if (this.menuButton().nativeElement.checkVisibility())
+      return true;
+    const brand = this.brand().nativeElement;
+    if (brand.scrollWidth > brand.clientWidth)
+      return false;
+    const nav = this.nav()?.nativeElement;
+    if (Object.isUndefined(nav))
+      return true;
+    const links = [...nav.children].map(t => t.getBoundingClientRect());
+    const gap = Number.parseFloat(getComputedStyle(nav).columnGap) - SiteHeaderResources.fitSlack;
+    const actions = [...this.host.querySelectorAll<HTMLElement>(SiteHeaderResources.rowActions)].filter(t => t.checkVisibility()).map(t => t.getBoundingClientRect().left);
+    return Math.min(...links.map(t => t.left)) - brand.getBoundingClientRect().right >= gap && Math.min(...actions) - Math.max(...links.map(t => t.right)) >= gap;
   }
 
   // The lockup gives its width up from the name, which ends with an ellipsis before the version moves, and then from its
