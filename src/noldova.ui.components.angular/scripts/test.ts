@@ -37,6 +37,10 @@ export class Test extends Script {
   private static readonly BLANK_LINE: string = "";
   private static readonly FILTERED_COVERAGE_SKIPPED: string = "Coverage gates, the nativeElement assertions check, the OnPush strategies check, the poll and test limits check, the Failure screenshots check, the Kit bundles, the Kit copies, the Kit manifest and Angular's newest skipped for a filtered run.";
   private static readonly NO_TEST_MATCHED: string = "No test matched the filters.";
+  private static readonly NODE_TESTS_TITLE: string = "The Node.js tests";
+  private static readonly NODE_TESTS_FOLDER: string = "tests/node";
+  private static readonly NODE_TEST_FILE: string = ".test.ts";
+  private static readonly NODE_TEST_OPTION: string = "--test";
   private static readonly KIT_CHECK_PLATFORM: NodeJS.Platform = "linux";
   private static readonly KIT_CHECK_ARCHITECTURE: NodeJS.Architecture = "x64";
   private static readonly KIT_CHECKS_SKIPPED: string = "The Kit bundles, the Kit copies, the Kit manifest and Angular's newest run only on Linux x64; skipped.";
@@ -107,13 +111,14 @@ export class Test extends Script {
         await this.writeLogAsync(Test.KIT_CHECKS_SKIPPED);
       }
     }
+    const nodeTests = await this.runNodeTestsAsync(filters, shard);
     const selected = await this.runAngularTestsAsync(filters, shard);
 
     if (!Object.isNull(shard))
       await this.writeLogAsync(Test.partRun(shard.part, shard.parts, selected));
     if (isFiltered) {
       await this.writeLogAsync(Test.FILTERED_COVERAGE_SKIPPED);
-      if (selected === 0) {
+      if (selected + nodeTests === 0) {
         await this.writeLogAsync(Test.NO_TEST_MATCHED);
         this.failed = true;
       }
@@ -128,6 +133,21 @@ export class Test extends Script {
     await this.writeLogAsync(check.title);
     if (!await check.runAsync(process.stdout))
       this.failed = true;
+  }
+
+  // The Node.js tests, of code that loads in no browser: every one in a whole run and in a shard's first part, and those the filters
+  // match in a filtered run.
+  private async runNodeTestsAsync(filters: readonly string[], shard: TestShard | null): Promise<number> {
+    const files = (await fs.readdir(Test.NODE_TESTS_FOLDER)).filter(t => t.endsWith(Test.NODE_TEST_FILE)).sort().map(t => `${Test.NODE_TESTS_FOLDER}/${t}`);
+    const selected = filters.length === 0
+      ? Object.isNull(shard) || shard.part === 1 ? files : []
+      : files.filter(t => filters.some(u => `${Test.KIT_FOLDER}/${t}`.includes(u)));
+    if (selected.length === 0)
+      return 0;
+    await this.writeLogAsync(Test.BLANK_LINE);
+    await this.writeLogAsync(Test.NODE_TESTS_TITLE);
+    await this.runCommandAsync(process.execPath, [Test.NODE_TEST_OPTION, ...selected], Test.WORKSPACE_FOLDER);
+    return selected.length;
   }
 
   private async runAngularTestsAsync(filters: readonly string[], shard: TestShard | null): Promise<number> {

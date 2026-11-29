@@ -14,6 +14,7 @@
     "../tests/coverage/**/*.ts",
     "../tests/fixtures/layout-trace-suite.ts",
     "../tests/network/**/*.ts",
+    "../tests/node/**/*.ts",
     "../tests/screenshots/**/*.ts"
   ]
 }

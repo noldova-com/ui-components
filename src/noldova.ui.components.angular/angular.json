@@ -40,6 +40,10 @@
             "coverageInclude": [
               "src/**/*.ts"
             ],
+            "coverageExclude": [
+              "src/api/symbols.ts",
+              "src/symbols/**"
+            ],
             "coverageReporters": [
               "text",
               "json-summary",

@@ -281,11 +281,20 @@ A compact row, as tall as an icon button, takes `--nol-icon-button`, 1.375rem, f
 
 ## Icons a site subsets
 
-A site that serves a subset of the symbol font, rather than the whole font, takes the glyphs the kit's parts draw from the package's `glyphs.json`, exported as `@noldova/ui.components.angular/glyphs.json`.
-The kit's build writes it from the kit's source, as the README's [Part glyphs](../README.md#part-glyphs) check reads it; nobody keeps it by hand.
+`kit.css` loads the whole Material Symbols font, about 5.4 MB, so a site that draws a few dozen glyphs, such as a website or a documentation site, serves a subset of it instead, holding only the glyphs its pages and parts draw.
+
+The kit's build writes the glyphs its parts draw, from the kit's source, to the package's `glyphs.json`, exported as `@noldova/ui.components.angular/glyphs.json`, as the README's [Part glyphs](../README.md#part-glyphs) check reads them; nobody keeps it by hand.
 It is `{ "parts": { "<class name>": ["<glyph>", …], … } }`: for each part the package's entries export, by its class name, such as `SiteHeaderComponent`, the sorted names of the glyphs it can draw, those of the kit's parts it shows included.
 A glyph the site passes to a part, such as an icon button's `icon` or a `SiteAction`'s, is in no list.
-A site subsets the font to the union of the lists of the parts it imports, with every icon it names itself.
+The icon chooser's and the gallery's lists hold every name of the set, since they can draw any of them.
+
+A site gets its subset from the entry `@noldova/ui.components.angular/symbols`, a Node.js tool that loads in no browser:
+- Its `MaterialSymbols` reads the union of the `glyphs.json` lists of the kit's parts the site's code imports, the icons its templates draw between the symbol class's span tags or give a part as `icon="…"`, the glyphs its code keeps in a field whose name ends in glyph, and the names the site gives it for icons its code builds; a refresh, which the site runs as `npm run symbols`, downloads that subset from Google Fonts with its license, keeps it in the site's fonts folder named by its SHA-256, points the site's `@font-face` at it and records its SHA-256 and source in the site's license notice.
+- Its check, `npm run symbols -- --check` in the site's checks, fails when the committed font, its record, its stylesheet or the glyphs the site draws disagree.
+- Its `drawnGlyphs` expression and `findPageProblemsAsync` let the site's check of its built pages fail on a page that draws a glyph the subset lacks, or that loads another copy of the font, such as the whole font `kit.css` brings.
+
+Such a site loads `styles/kit-without-symbol-font.css` in place of `styles/kit.css`: everything `kit.css` loads but the whole font, with the symbol class's text rules, `styles/symbols.css`, first, and declares the subset's `@font-face` for the family `Material Symbols Rounded` itself.
+A page that must draw any glyph, such as the icon chooser's, loads the whole font under a family of its own, so the browser fetches it only on that page.
 
 ## Controls
 
