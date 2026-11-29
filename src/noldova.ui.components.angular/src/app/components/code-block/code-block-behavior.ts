@@ -1,0 +1,194 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { isPlatformBrowser } from "@angular/common";
+import { DOCUMENT, DestroyRef, ElementRef, ErrorHandler, PLATFORM_ID, type ResourceRef, type Signal, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject,
+  linkedSignal, resource, signal } from "@angular/core";
+
+import "@noldova/context.core";
+
+import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
+import { CopyState } from "../../enums/copy-state.js";
+import { ShellRunState } from "../../enums/shell-run-state.js";
+import type { ICodeBlockSource } from "../../interfaces/i-code-block-source.js";
+import type { ICodeHighlighter } from "../../interfaces/i-code-highlighter.js";
+import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
+import type { ITimeSource } from "../../interfaces/i-time-source.js";
+import { ClockTokens } from "../../models/clock-tokens.js";
+import type { CodeBlockElements } from "../../models/code-block-elements.js";
+import { CodeHighlighterTokens } from "../../models/code-highlighter-tokens.js";
+import { CodeLines } from "../../models/code-lines.js";
+import { CodeShown } from "../../models/code-shown.js";
+import { CodeShownSource } from "../../models/code-shown-source.js";
+import type { CodeToken } from "../../models/code-token.js";
+import { CodeTokensRequest } from "../../models/code-tokens-request.js";
+import type { IconName } from "../../models/icon-name.js";
+import { ResizeTokens } from "../../models/resize-tokens.js";
+import { ScrollEndFollower } from "../../models/scroll-end-follower.js";
+import { ShellRun } from "../../models/shell-run.js";
+import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
+import { Announcer } from "../../services/announcer.js";
+import { ClipboardWriter } from "../../services/clipboard-writer.js";
+import { CodeHighlights } from "../../services/code-highlights.js";
+import { Resources } from "../../../resources.js";
+import { CodeBlockResources } from "./code-block.resources.js";
+
+// What a code block does, shared by CodeBlockComponent, whose toolbar's buttons take TooltipDirective, and SiteCodeBlockComponent, whose
+// buttons take LazyTooltipDirective; each keeps the same template and styles and builds one of these in its injection context.
+export class CodeBlockBehavior {
+  private readonly source: ICodeBlockSource;
+  private readonly elements: CodeBlockElements;
+  private readonly clipboard: ClipboardWriter = inject(ClipboardWriter);
+  private readonly announcer: Announcer = inject(Announcer);
+  private readonly errors: ErrorHandler = inject(ErrorHandler);
+  private readonly highlighter: ICodeHighlighter | null = inject(CodeHighlighterTokens.highlighter);
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly blocks: ShellRunBlocks | null = inject(ShellRunBlocks, { optional: true });
+  private readonly lines: CodeLines = new CodeLines(inject(DOCUMENT), inject(CodeHighlights));
+  private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
+  private readonly loadedTokens: Signal<readonly CodeToken[] | undefined> = computed(() => {
+    const highlighter = this.highlighter;
+    const language = highlighter?.languageNamed(this.source.language()) ?? null;
+    return Object.isNull(highlighter) || Object.isNull(language) ? undefined : highlighter.tokens(this.source.code(), language);
+  });
+  private readonly shown: Signal<CodeShown> = linkedSignal<CodeShownSource, CodeShown>({
+    source: () => new CodeShownSource(this.source.code(), this.loadedTokens() ?? (this.tokens.hasValue() ? this.tokens.value() : undefined), this.tokens.isLoading()),
+    computation: ({ code, tokens, isLoading }, previous) => {
+      const shown = previous?.value;
+      return !Object.isUndefined(shown) && Object.isUndefined(tokens) && isLoading && !Object.isUndefined(shown.tokens) && code.startsWith(shown.code) ? new CodeShown(shown.code, shown.tokens) : new CodeShown(code, tokens);
+    }
+  });
+  private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
+  private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private cancelCopy: (() => void) | null = null;
+  private isDestroyed: boolean = false;
+  private grewStreaming: boolean = false;
+  private readonly follower: ScrollEndFollower = new ScrollEndFollower(CodeBlockResources.codeBlockFollowDistance);
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
+
+  public readonly isInBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
+
+  public readonly resources: typeof Resources = Resources;
+  public readonly partResources: typeof CodeBlockResources = CodeBlockResources;
+  public readonly runStates: typeof ShellRunState = ShellRunState;
+  public readonly advanceRatio: WritableSignal<string | null> = signal(null);
+  public readonly isCopied: Signal<boolean> = computed(() => this.copyState() === CopyState.Copied);
+  public readonly copyGlyph: Signal<IconName> = computed(() => Resources.copyGlyphs[this.copyState()]);
+  public readonly copyLabel: Signal<string> = computed(() => Resources.copyLabels[this.copyState()]);
+  public readonly runLanguage: Signal<string | null> = computed(() => {
+    const language = this.source.language()?.trim() ?? null;
+    return this.source.runnable() && !Object.isNull(language) && CodeBlockResources.shellLanguages.has(language.toLowerCase()) ? language : null;
+  });
+  public readonly serverLines: Signal<readonly string[]> = computed(() => CodeLines.split(this.source.code()));
+  public readonly shownRunState: Signal<ShellRunState> = computed(() => Object.isNull(this.blocks) ? this.source.runState() : this.blocks.stateOf(this.block()));
+
+  public readonly block: Signal<number> = Object.isNull(this.blocks) ? signal(0).asReadonly() : this.blocks.indexOf(this.host);
+
+  public readonly tokens: ResourceRef<readonly CodeToken[] | undefined> = resource({
+    params: () => {
+      const highlighter = this.highlighter;
+      const language = highlighter?.languageNamed(this.source.language()) ?? null;
+      return !this.isInBrowser || Object.isNull(highlighter) || Object.isNull(language) || !Object.isUndefined(this.loadedTokens()) ? undefined : new CodeTokensRequest(this.source.code(), language, highlighter);
+    },
+    loader: ({ params, abortSignal }) => params.highlighter.tokensAsync(params.code, params.language, abortSignal)
+  });
+
+  public constructor(source: ICodeBlockSource, elements: CodeBlockElements) {
+    this.source = source;
+    this.elements = elements;
+    this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
+      this.clearCopyTimer();
+      this.lines.clear();
+      this.blocks?.delete(this.host);
+    });
+    afterNextRender(() => this.blocks?.add(this.host));
+    effect(() => {
+      const error = this.tokens.error();
+      if (!Object.isUndefined(error))
+        this.errors.handleError(error);
+    });
+    afterRenderEffect(() => {
+      const { tokens } = this.shown();
+      const isStreaming = this.source.streaming();
+      this.lines.show(this.elements.text().nativeElement, this.source.code(), tokens, !isStreaming);
+      this.grewStreaming ||= isStreaming;
+    });
+    afterNextRender(() => {
+      const measureAfterLayout = this.observers.create(() => {
+        this.measureAdvance();
+        this.followEnd();
+      });
+      this.destroyRef.onDestroy(() => measureAfterLayout.disconnect());
+      for (const element of [this.elements.text(), this.elements.advanceOne(), this.elements.advanceRun()])
+        measureAfterLayout.observe(element.nativeElement);
+    });
+  }
+
+  public follow(body: HTMLElement): void {
+    this.follower.see(body);
+  }
+
+  public toggleWrap(): void {
+    this.source.wrapped.update(t => !t);
+  }
+
+  public runLabel(language: string): string {
+    switch (this.shownRunState()) {
+      case ShellRunState.Running:
+        return CodeBlockResources.formatShellRunRunningLabel(language);
+      case ShellRunState.Ended:
+        return CodeBlockResources.formatShellRunAgainLabel(language);
+      default:
+        return CodeBlockResources.formatShellRunLabel(language);
+    }
+  }
+
+  public runCode(language: string): void {
+    this.source.run.emit(new ShellRun(this.source.code(), language, Math.max(this.block(), 0)));
+  }
+
+  public copy(): void {
+    this.clipboard.writeTextAsync(this.source.code()).then(
+      t => this.showCopy(t ? CopyState.Copied : CopyState.Failed),
+      (error: unknown) => {
+        this.showCopy(CopyState.Failed);
+        this.errors.handleError(error);
+      });
+  }
+
+  private measureAdvance(): void {
+    const run = this.elements.advanceRun().nativeElement.getBoundingClientRect().width;
+    if (run > 0)
+      this.advanceRatio.set(String(this.elements.advanceOne().nativeElement.getBoundingClientRect().width * CodeBlockResources.codeAdvanceSample.length / run));
+  }
+
+  private followEnd(): void {
+    if (this.source.code().length > 0 && (this.grewStreaming || this.source.streaming()))
+      this.follower.follow(this.elements.body().nativeElement);
+    this.grewStreaming = false;
+  }
+
+  // A copy that settles once the block is gone shows and announces nothing, and sets no timer.
+  private showCopy(state: CopyState): void {
+    if (this.isDestroyed)
+      return;
+    this.clearCopyTimer();
+    this.copyState.set(state);
+    this.announcer.announce(Resources.copyLabels[state], AnnouncementPoliteness.Polite);
+    this.cancelCopy = this.timeSource.after(() => {
+      this.cancelCopy = null;
+      this.copyState.set(CopyState.Ready);
+    }, Resources.copyFeedbackDuration);
+  }
+
+  private clearCopyTimer(): void {
+    this.cancelCopy?.();
+    this.cancelCopy = null;
+  }
+}

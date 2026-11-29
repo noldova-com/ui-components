@@ -58,6 +58,10 @@
       "types": "./api/site-closing.d.ts",
       "default": "./api/site-closing.js"
     },
+    "./site/code-block": {
+      "types": "./api/site-code-block.d.ts",
+      "default": "./api/site-code-block.js"
+    },
     "./site/footer": {
       "types": "./api/site-footer.d.ts",
       "default": "./api/site-footer.js"
