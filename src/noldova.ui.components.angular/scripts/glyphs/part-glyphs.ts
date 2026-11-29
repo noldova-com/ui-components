@@ -12,7 +12,7 @@ import ts from "typescript";
 
 import "@noldova/context.core";
 
-import { ExportedPart } from "./exported-part.ts";
+import { ExportedClass } from "./exported-class.ts";
 import { GlyphPlace } from "./glyph-place.ts";
 import { IconInput } from "./icon-input.ts";
 import { PartGlyphsFile } from "./part-glyphs-file.ts";
@@ -252,19 +252,19 @@ export class PartGlyphs {
     return !Object.isNull(owner) && PartGlyphs.GLYPH_NAME.test(owner.text) && PartGlyphs.isConstant(node);
   }
 
-  private exportedClasses(entry: string): readonly ExportedPart[] {
+  private exportedClasses(entry: string): readonly ExportedClass[] {
     const source = this.program.getSourceFile(entry);
     const module = Object.isUndefined(source) ? undefined : this.checker.getSymbolAtLocation(source);
     if (Object.isUndefined(module))
       return [];
-    const parts: ExportedPart[] = [];
+    const classes: ExportedClass[] = [];
     for (const exported of this.checker.getExportsOfModule(module)) {
       const symbol = (exported.flags & ts.SymbolFlags.Alias) === 0 ? exported : this.checker.getAliasedSymbol(exported);
       const declaration = symbol.declarations?.[0];
       if (!Object.isUndefined(declaration) && ts.isClassDeclaration(declaration))
-        parts.push(new ExportedPart(exported.name, declaration.getSourceFile(), !Object.isNull(PartGlyphs.componentOf(declaration))));
+        classes.push(new ExportedClass(exported.name, declaration.getSourceFile(), !Object.isNull(PartGlyphs.componentOf(declaration))));
     }
-    return parts;
+    return classes;
   }
 
   private readTemplate(source: ts.SourceFile): PartTemplate | null {

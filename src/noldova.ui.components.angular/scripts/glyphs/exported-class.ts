@@ -9,7 +9,7 @@
 import type ts from "typescript";
 
 // A class an entry of the kit exports: its exported name, the file that declares it, and whether it is a part, a component, or a model.
-export class ExportedPart {
+export class ExportedClass {
   public readonly name: string;
   public readonly source: ts.SourceFile;
   public readonly isPart: boolean;
