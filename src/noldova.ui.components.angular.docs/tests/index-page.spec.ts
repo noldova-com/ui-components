@@ -63,4 +63,21 @@ describe("The page shell", () => {
 
     expect(served).toEqual(["favicon.svg 200 svg", "favicon-32.png 200 png", "apple-touch-icon.png 200 png"]);
   });
+
+  it("draws the PNG icons with rounded corners, transparent outside them, as Commitline's are", async () => {
+    const alphas: (readonly number[])[] = [];
+    for (const [file, size] of [["favicon-32.png", 32], ["apple-touch-icon.png", 180]] as const) {
+      const picture = await createImageBitmap(await (await fetch(new URL(file, document.baseURI))).blob());
+      const context = new OffscreenCanvas(picture.width, picture.height).getContext("2d");
+      if (Object.isNull(context))
+        throw new TypeError("The canvas has no 2D context.");
+      context.drawImage(picture, 0, 0);
+      const alpha = (x: number, y: number): number => context.getImageData(x, y, 1, 1).data[3] ?? -1;
+      const last = size - 1;
+      const middle = Math.floor(size / 2);
+      alphas.push([picture.width, picture.height, alpha(0, 0), alpha(last, 0), alpha(0, last), alpha(last, last), alpha(middle, 0), alpha(0, middle), alpha(middle, middle)]);
+    }
+
+    expect(alphas).toEqual([[32, 32, 0, 0, 0, 0, 255, 255, 255], [180, 180, 0, 0, 0, 0, 255, 255, 255]]);
+  });
 });
