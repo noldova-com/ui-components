@@ -20,6 +20,9 @@ class DocsSymbolsSite extends MaterialSymbolsSite {
   public override readonly moreCode: readonly string[] = ["../noldova.ui.components.angular/src/app/components/gallery"];
   public override readonly kitGlyphs: string;
   public override readonly wholeFontParts: readonly string[] = ["IconChooserComponent"];
+  // The glyphs no reading finds: those the examples give a part's model by position, such as a tree node's or a quick input item's icon, the
+  // gallery's option icons, and a link reference action's default, which belongs to a model and so to no part's list.
+  public override readonly names: readonly string[] = ["book", "bookmark", "groups", "open_in_new", "person"];
 
   public constructor(root: string, kitGlyphs: string) {
     super(root);
@@ -29,7 +32,7 @@ class DocsSymbolsSite extends MaterialSymbolsSite {
 
 // The docs site's subset of the symbol font, from the glyphs of the kit's source as its build writes them to glyphs.json.
 export class DocsSymbols {
-  public static readonly wholeFontPage: string = "/components/icon-chooser";
+  public static readonly wholeFontPage: string = "/components/icon-chooser/";
   public static readonly wholeFontFile: RegExp = /\/material-symbols-rounded[^/]*\.woff2$/u;
   private static readonly SITE_FOLDER: string = "src/noldova.ui.components.angular.docs";
   private static readonly GLYPHS_FILE: string = "_build/docs-symbols/glyphs.json";

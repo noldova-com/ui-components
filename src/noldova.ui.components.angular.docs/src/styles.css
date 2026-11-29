@@ -10,7 +10,7 @@
  * they draw; npm run symbols builds it again and names this file. */
 @font-face {
   font-family: "Material Symbols Rounded";
-  src: url("/assets/fonts/material-symbols.woff2") format("woff2");
+  src: url("/assets/fonts/material-symbols-a10fbdab.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: block;
