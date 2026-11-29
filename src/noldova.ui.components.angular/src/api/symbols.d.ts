@@ -6,9 +6,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { ExceptionOptions } from "@noldova/context.exceptions";
+import { UiComponentsException } from "@noldova/ui.components.angular";
+
 /**
  * Where a site keeps what its subset of the symbol font needs. Every path is
- * relative to `root`, written with forward slashes.
+ * relative to `root`, written with forward slashes. {@link MaterialSymbolsSite}
+ * gives each the kit's default.
  */
 export interface IMaterialSymbolsSite {
   /**
@@ -20,47 +24,134 @@ export interface IMaterialSymbolsSite {
   /**
    * The folder of the site's code, read for the kit's parts it imports, the
    * icons its templates draw or give a part's `icon`, and the glyphs its code
-   * keeps by name; `src` when left out.
+   * keeps by name.
    */
-  readonly code?: string;
+  readonly code: string;
 
   /**
    * The stylesheet whose `@font-face` loads the subset, which a refresh
-   * points at the new font; `src/styles.css` when left out.
+   * points at the new font.
    */
-  readonly styles?: string;
+  readonly styles: string;
 
   /**
-   * The folder that holds the subset and nothing else of the font;
-   * `public/assets/fonts` when left out.
+   * The folder that holds the subset and nothing else of the font.
    */
-  readonly fonts?: string;
+  readonly fonts: string;
 
   /**
    * The folder of the site's license notice, `README.txt`, and of the
-   * font's license, `MATERIAL-SYMBOLS-LICENSE.txt`; `public/assets/licenses`
-   * when left out.
+   * font's license, `MATERIAL-SYMBOLS-LICENSE.txt`.
    */
-  readonly licenses?: string;
+  readonly licenses: string;
 
   /**
    * The address the site serves the fonts folder at, which the stylesheet's
-   * `@font-face` names; `/assets/fonts/` when left out.
+   * `@font-face` and the notice name.
    */
-  readonly fontsAddress?: string;
+  readonly fontsAddress: string;
 
   /**
-   * The kit's `glyphs.json`, the glyphs each part can draw; the installed
-   * kit's, `node_modules/@noldova/ui.components.angular/glyphs.json`, when
-   * left out.
+   * The kit's `glyphs.json`, the glyphs each part can draw.
    */
-  readonly kitGlyphs?: string;
+  readonly kitGlyphs: string;
 
   /**
    * The icons the site draws that its code doesn't name where the subset's
    * reading finds them, such as an icon its code builds or reads from data.
    */
-  readonly names?: readonly string[];
+  readonly names: readonly string[];
+}
+
+/**
+ * A site that keeps its subset where the kit's defaults put it. A site that
+ * keeps it elsewhere, or names icons of its own, extends it and overrides the
+ * fields that differ.
+ *
+ * @example
+ * ```ts
+ * import { MaterialSymbolsSite } from "@noldova/ui.components.angular/symbols";
+ *
+ * export class DocsSymbolsSite extends MaterialSymbolsSite {
+ *   public override readonly kitGlyphs: string = "../../node_modules/@noldova/ui.components.angular/glyphs.json";
+ * }
+ * ```
+ */
+export declare class MaterialSymbolsSite implements IMaterialSymbolsSite {
+  /**
+   * The site's own folder, from which every other path is read.
+   */
+  public readonly root: string;
+
+  /**
+   * The folder of the site's code, `src`.
+   */
+  public readonly code: string;
+
+  /**
+   * The stylesheet whose `@font-face` loads the subset, `src/styles.css`.
+   */
+  public readonly styles: string;
+
+  /**
+   * The folder that holds the subset, `public/assets/fonts`.
+   */
+  public readonly fonts: string;
+
+  /**
+   * The folder of the notice and the font's license,
+   * `public/assets/licenses`.
+   */
+  public readonly licenses: string;
+
+  /**
+   * The address the site serves the fonts folder at, `/assets/fonts/`.
+   */
+  public readonly fontsAddress: string;
+
+  /**
+   * The installed kit's `glyphs.json`,
+   * `node_modules/@noldova/ui.components.angular/glyphs.json`.
+   */
+  public readonly kitGlyphs: string;
+
+  /**
+   * No icons beyond those the site's code names.
+   */
+  public readonly names: readonly string[];
+
+  /**
+   * @param root The site's own folder.
+   */
+  public constructor(root: string);
+}
+
+/**
+ * The exception {@link MaterialSymbols} throws when a refresh's download
+ * fails, the kit's `glyphs.json` can't be read, or the check finds the
+ * subset, its record, its stylesheet or its license wrong.
+ */
+export declare class MaterialSymbolsException extends UiComponentsException {
+  /**
+   * The exception's name, `"MaterialSymbolsException"`, which the class sets
+   * itself so that a minified build keeps it.
+   */
+  public override readonly name: string;
+
+  /**
+   * Creates the exception.
+   *
+   * @param message A sentence naming what failed.
+   * @param options The failure that caused it, as its `cause`, such as the
+   * error reading the kit's `glyphs.json` met.
+   * @example
+   * ```ts
+   * import { MaterialSymbolsException } from "@noldova/ui.components.angular/symbols";
+   *
+   * export const failed: MaterialSymbolsException = new MaterialSymbolsException("Font download failed: 503");
+   * ```
+   */
+  public constructor(message: string, options?: ExceptionOptions);
 }
 
 /**
@@ -73,17 +164,17 @@ export interface IMaterialSymbolsSite {
  * `icon`, the glyphs its code keeps in a field whose name ends in glyph, and
  * the site's own `names`. A refresh asks Google Fonts for that subset, keeps
  * it in the fonts folder named by its SHA-256, points the stylesheet at it
- * and records its SHA-256 and source address in the license notice; the check
- * reads it all again and fails where any of it disagrees, and the site's
- * check of its built pages fails on a page that draws a glyph the subset lacks
- * or loads another copy of the font.
+ * and records its served address, SHA-256 and source address in the license
+ * notice; the check reads it all again and fails where any of it disagrees,
+ * and the site's check of its built pages fails on a page that draws a glyph
+ * the subset lacks or loads another copy of the font.
  *
  * @example
  * ```ts
- * import { MaterialSymbols } from "@noldova/ui.components.angular/symbols";
+ * import { MaterialSymbols, MaterialSymbolsSite } from "@noldova/ui.components.angular/symbols";
  *
  * // npm run symbols refreshes the subset; npm run symbols -- --check checks it.
- * await new MaterialSymbols({ root: process.cwd() }).runAsync(process.argv.slice(2));
+ * await new MaterialSymbols(new MaterialSymbolsSite(process.cwd())).runAsync(process.argv.slice(2));
  * ```
  */
 export declare class MaterialSymbols {
@@ -109,7 +200,8 @@ export declare class MaterialSymbols {
   public static readonly loadedFonts: string;
 
   /**
-   * @param site Where the site keeps its subset.
+   * @param site Where the site keeps its subset, such as a
+   * {@link MaterialSymbolsSite}.
    */
   public constructor(site: IMaterialSymbolsSite);
 
@@ -128,8 +220,9 @@ export declare class MaterialSymbols {
    * the font's license, and writes the font, the stylesheet's address of it
    * and the notice's record of it, keeping the notice's other lines.
    *
-   * @returns Resolves once the subset is written, and rejects, leaving the
-   * notice as it was, when a download fails or answers something else.
+   * @returns Resolves once the subset is written, and rejects with a
+   * {@link MaterialSymbolsException}, leaving the notice as it was, when a
+   * download fails or answers something else.
    */
   public refreshAsync(): Promise<void>;
 
@@ -139,7 +232,8 @@ export declare class MaterialSymbols {
    * loads it, it holds exactly the icons the site draws, and the license is
    * there.
    *
-   * @returns Resolves when the subset agrees with all of it.
+   * @returns Resolves when the subset agrees with all of it, and rejects with
+   * a {@link MaterialSymbolsException} naming each problem otherwise.
    */
   public checkAsync(): Promise<void>;
 

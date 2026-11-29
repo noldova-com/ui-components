@@ -9,11 +9,11 @@
 // Where a site keeps what its subset of the symbol font needs, each path relative to its root.
 export interface IMaterialSymbolsSite {
   readonly root: string;
-  readonly code?: string;
-  readonly styles?: string;
-  readonly fonts?: string;
-  readonly licenses?: string;
-  readonly fontsAddress?: string;
-  readonly kitGlyphs?: string;
-  readonly names?: readonly string[];
+  readonly code: string;
+  readonly styles: string;
+  readonly fonts: string;
+  readonly licenses: string;
+  readonly fontsAddress: string;
+  readonly kitGlyphs: string;
+  readonly names: readonly string[];
 }
