@@ -187,8 +187,9 @@ export declare class MaterialSymbolsException extends UiComponentsException {
  *
  * The subset holds the union of the `glyphs.json` lists of the kit's parts the
  * site's code imports, with the icons its templates draw or give a part's
- * `icon`, the glyphs its code keeps in a field whose name ends or starts in
- * glyph, and the site's own `names`. A refresh asks Google Fonts for that subset, keeps
+ * `icon`, the glyphs its code keeps in a field whose name ends in glyph or
+ * starts with glyph and a capital, such as `glyphShield`, and the site's own
+ * `names`. A refresh asks Google Fonts for that subset, keeps
  * it in the fonts folder named by its SHA-256, points the stylesheet at it
  * and records its served address, SHA-256 and source address in the license
  * notice; the check reads it all again and fails where any of it disagrees,

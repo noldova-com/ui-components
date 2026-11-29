@@ -138,7 +138,11 @@ export class DocsSiteCheck implements ICheck {
         findings.push(DocsSiteCheck.unhighlighted(link, shown.count("plainCode")));
       const drawn = DocsSiteCheck.namesOf(await page.evaluate(MaterialSymbols.drawnGlyphs), link);
       const fonts = DocsSiteCheck.namesOf(await page.evaluate(MaterialSymbols.loadedFonts), link);
-      findings.push(...await symbols.findPageProblemsAsync(link, drawn, link === DocsSymbols.wholeFontPage ? fonts.filter(t => !DocsSymbols.wholeFontFile.test(new URL(t).pathname)) : fonts));
+      const isWholeFontPage = link === DocsSymbols.wholeFontPage;
+      const wholeFonts = fonts.filter(t => DocsSymbols.wholeFontFile.test(new URL(t).pathname));
+      if (isWholeFontPage && wholeFonts.length === 0)
+        findings.push(DocsSiteCheck.noWholeFont(link));
+      findings.push(...await symbols.findPageProblemsAsync(link, drawn, isWholeFontPage ? fonts.filter(t => !wholeFonts.includes(t)) : fonts));
       for (const width of DocsSiteCheck.WIDTHS)
         await DocsSiteCheck.checkWrapsAsync(page, link, width, findings);
       const titles = shown.texts("titles");
@@ -214,6 +218,10 @@ export class DocsSiteCheck implements ICheck {
 
   private static wrongTitle(link: string, title: string, titles: readonly string[]): string {
     return `${link} should have one h1, "${title}", as its menu link names it, and has ${titles.length === 0 ? "none" : titles.map(t => `"${t}"`).join(", ")}.`;
+  }
+
+  private static noWholeFont(link: string): string {
+    return `${link} loads no copy of the whole symbol font, which the icon chooser draws its glyphs in.`;
   }
 
   private static noExamples(link: string): string {
