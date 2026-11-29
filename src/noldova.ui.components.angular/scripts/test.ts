@@ -40,7 +40,7 @@ export class Test extends Script {
   private static readonly NODE_TESTS_TITLE: string = "The Node.js tests";
   private static readonly NODE_TESTS_FOLDER: string = "tests/node";
   private static readonly NODE_TEST_FILE: string = ".test.ts";
-  private static readonly NODE_TEST_OPTIONS: readonly string[] = ["--import", "./tests/node/source-imports.ts", "--test"];
+  private static readonly NODE_TEST_OPTIONS: readonly string[] = ["--import", "./scripts/source-imports.ts", "--test"];
   // The Node.js code's own coverage gate, which a whole run and a shard's first part keep: every line, branch and function of the
   // Node.js entry's code, which no Angular spec loads.
   private static readonly NODE_COVERAGE_OPTIONS: readonly string[] = [

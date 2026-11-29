@@ -6,6 +6,30 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+/* The pages and the kit's parts draw their glyphs in Material Symbols, which the site serves as a subset holding only the glyphs
+ * they draw; npm run symbols builds it again and names this file. */
+@font-face {
+  font-family: "Material Symbols Rounded";
+  src: url("/assets/fonts/material-symbols-a10fbdab.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+/* The icon chooser can draw any glyph, so it draws them in the whole font under a family of its own, which the browser fetches only
+ * on the page that shows it. */
+@font-face {
+  font-family: "Material Symbols Rounded Whole";
+  src: url("../../../node_modules/material-symbols/material-symbols-rounded.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+nol-icon-chooser .material-symbols-rounded {
+  font-family: "Material Symbols Rounded Whole";
+}
+
 :root {
   scroll-padding-block-start: var(--nol-docs-header-height, 0px);
 }

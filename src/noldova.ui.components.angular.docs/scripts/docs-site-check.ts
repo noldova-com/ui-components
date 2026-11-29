@@ -11,9 +11,13 @@ import path from "node:path";
 import type { Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 
+import "@noldova/context.core";
+
 import type { ICheck } from "../../noldova.ui.components.angular/scripts/checks/interfaces/i-check.ts";
 import { JsonFields } from "../../noldova.ui.components.angular/scripts/angular/json-fields.ts";
+import { MaterialSymbols } from "../../noldova.ui.components.angular/src/symbols/material-symbols.ts";
 import { DocsSiteServer } from "./docs/docs-site-server.ts";
+import { DocsSymbols } from "./docs/docs-symbols.ts";
 import type { IPlaywrightModule } from "./docs/interfaces/i-playwright-module.ts";
 import type { ISiteBrowser } from "./docs/interfaces/i-site-browser.ts";
 import type { ISitePage } from "./docs/interfaces/i-site-page.ts";
@@ -62,9 +66,10 @@ export class DocsSiteCheck implements ICheck {
     const browser = await (await this.loadPlaywrightAsync()).default.chromium.launch();
     try {
       const findings: string[] = [];
+      const symbols = await DocsSymbols.createAsync(this.root);
       const links = await this.readMenuAsync(browser, address, findings);
       for (const link of links)
-        await this.checkPageAsync(browser, address, link.link, link.title, findings);
+        await this.checkPageAsync(browser, address, link.link, link.title, symbols, findings);
       for (const finding of findings)
         output.write(`${finding}\n`);
       output.write(`Opened ${links.length} pages of ${DocsSiteCheck.SITE_FOLDER} that the site's menu links.\n`);
@@ -102,7 +107,7 @@ export class DocsSiteCheck implements ICheck {
     }
   }
 
-  private async checkPageAsync(browser: ISiteBrowser, address: string, link: string, title: string, findings: string[]): Promise<void> {
+  private async checkPageAsync(browser: ISiteBrowser, address: string, link: string, title: string, symbols: MaterialSymbols, findings: string[]): Promise<void> {
     const page = await browser.newPage();
     const errors: string[] = [];
     DocsSiteCheck.collectErrors(page, errors);
@@ -131,6 +136,13 @@ export class DocsSiteCheck implements ICheck {
       const shown = JsonFields.parse(String(await page.evaluate(DocsSiteCheck.SHOWN)), link);
       if (!isHighlighted)
         findings.push(DocsSiteCheck.unhighlighted(link, shown.count("plainCode")));
+      const drawn = DocsSiteCheck.namesOf(await page.evaluate(MaterialSymbols.drawnGlyphs), link);
+      const fonts = DocsSiteCheck.namesOf(await page.evaluate(MaterialSymbols.loadedFonts), link);
+      const isWholeFontPage = link === DocsSymbols.wholeFontPage;
+      const wholeFonts = fonts.filter(t => DocsSymbols.wholeFontFile.test(new URL(t).pathname));
+      if (isWholeFontPage && wholeFonts.length === 0)
+        findings.push(DocsSiteCheck.noWholeFont(link));
+      findings.push(...await symbols.findPageProblemsAsync(link, drawn, isWholeFontPage ? fonts.filter(t => !wholeFonts.includes(t)) : fonts));
       for (const width of DocsSiteCheck.WIDTHS)
         await DocsSiteCheck.checkWrapsAsync(page, link, width, findings);
       const titles = shown.texts("titles");
@@ -161,6 +173,15 @@ export class DocsSiteCheck implements ICheck {
 
   private static countServedWithoutCode(html: string): number {
     return html.split(DocsSiteCheck.CODE_BLOCK_START).slice(1).filter(t => !t.slice(0, t.indexOf(DocsSiteCheck.CODE_BLOCK_END)).includes(DocsSiteCheck.CODE_LINE)).length;
+  }
+
+  // The names a page expression gave as a JSON list.
+  private static namesOf(value: unknown, link: string): readonly string[] {
+    const parsed: unknown = JSON.parse(String(value));
+    if (!Array.isArray(parsed))
+      throw new Error(`${link} gave ${String(value)}, not a list of names.`);
+    const items: readonly unknown[] = parsed;
+    return items.filter(t => Object.isString(t));
   }
 
   private static isTimeout(error: unknown): boolean {
@@ -197,6 +218,10 @@ export class DocsSiteCheck implements ICheck {
 
   private static wrongTitle(link: string, title: string, titles: readonly string[]): string {
     return `${link} should have one h1, "${title}", as its menu link names it, and has ${titles.length === 0 ? "none" : titles.map(t => `"${t}"`).join(", ")}.`;
+  }
+
+  private static noWholeFont(link: string): string {
+    return `${link} loads no copy of the whole symbol font, which the icon chooser draws its glyphs in.`;
   }
 
   private static noExamples(link: string): string {

@@ -6,9 +6,11 @@
   "scripts": {
     "docs:api": "node scripts/generate-api.ts",
     "docs:build": "node scripts/build-docs.ts",
-    "docs:test": "node scripts/test-docs.ts",
-    "test": "node scripts/test-docs.ts --suite",
-    "test:timing": "node scripts/test-docs-timing.ts"
+    "docs:test": "node --import ../noldova.ui.components.angular/scripts/source-imports.ts scripts/test-docs.ts",
+    "test": "node --import ../noldova.ui.components.angular/scripts/source-imports.ts scripts/test-docs.ts --suite",
+    "test:timing": "node scripts/test-docs-timing.ts",
+    "symbols": "node --import ../noldova.ui.components.angular/scripts/source-imports.ts scripts/prepare-symbols.ts",
+    "symbols:check": "node --import ../noldova.ui.components.angular/scripts/source-imports.ts scripts/prepare-symbols.ts --check"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
