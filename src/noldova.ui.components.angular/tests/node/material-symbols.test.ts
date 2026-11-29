@@ -222,6 +222,12 @@ describe("MaterialSymbols.checkAsync", () => {
     assert.equal(await current().refusalAsync(), changed);
   });
 
+  it("leaves out the lists of the kit parts the site shows only in the whole font, and only theirs", async () => {
+    await current().writeAsync("src/app/canvas.ts", "import { SiteCanvasComponent } from \"@noldova/ui.components.angular/site\";\n");
+    assert.equal(await current().refusalAsync({ wholeFontParts: ["SiteCanvasComponent"] }), "");
+    assert.equal(await current().refusalAsync({ wholeFontParts: ["SiteCanvasComponent", "SiteHeaderComponent"] }), changed);
+  });
+
   it("reads the site's own folders, stylesheet, font address and glyphs.json", async () => {
     await current().writeAsync(`web/fonts/${filename}`, font);
     await current().writeAsync("web/notices/README.txt", Site.notice(digest, filename, source));

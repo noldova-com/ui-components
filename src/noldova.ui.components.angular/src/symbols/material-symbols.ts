@@ -70,6 +70,7 @@ export class MaterialSymbols {
   private readonly fontsAddress: string;
   private readonly kitGlyphs: string;
   private readonly names: readonly string[];
+  private readonly wholeFontParts: ReadonlySet<string>;
 
   public constructor(site: IMaterialSymbolsSite) {
     this.root = site.root;
@@ -82,6 +83,7 @@ export class MaterialSymbols {
     this.fontsAddress = site.fontsAddress ?? MaterialSymbols.DEFAULT_FONTS_ADDRESS;
     this.kitGlyphs = site.kitGlyphs ?? MaterialSymbols.DEFAULT_KIT_GLYPHS;
     this.names = site.names ?? [];
+    this.wholeFontParts = new Set(site.wholeFontParts);
   }
 
   // What the command line asks for: with --check, the check, and otherwise the refresh.
@@ -198,7 +200,8 @@ export class MaterialSymbols {
   }
 
   // The glyphs the kit's parts the site's code imports can draw: the union of their lists in the kit's glyphs.json. A name the
-  // site imports that is no part, such as a model or a type, has no list there.
+  // site imports that is no part, such as a model or a type, has no list there, and a part the site shows only in the whole font
+  // adds nothing.
   private async kitIconNamesAsync(): Promise<Set<string>> {
     const parts = MaterialSymbols.field(await this.kitGlyphListAsync(), "parts");
     if (!Object.isObject(parts))
@@ -208,7 +211,7 @@ export class MaterialSymbols {
     await this.collectKitImportsAsync(this.at(this.code), imported);
     const names = new Set<string>();
     for (const part of imported) {
-      if (!lists.has(part))
+      if (!lists.has(part) || this.wholeFontParts.has(part))
         continue;
       const list = lists.get(part);
       if (!Array.isArray(list))

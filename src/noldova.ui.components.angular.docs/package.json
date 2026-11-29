@@ -8,7 +8,9 @@
     "docs:build": "node scripts/build-docs.ts",
     "docs:test": "node scripts/test-docs.ts",
     "test": "node scripts/test-docs.ts --suite",
-    "test:timing": "node scripts/test-docs-timing.ts"
+    "test:timing": "node scripts/test-docs-timing.ts",
+    "symbols": "node scripts/prepare-symbols.ts",
+    "symbols:check": "node scripts/prepare-symbols.ts --check"
   },
   "dependencies": {
     "@angular/common": "22.3.0",

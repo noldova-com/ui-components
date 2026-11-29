@@ -16,6 +16,7 @@ import { AngularCoverageReport } from "../../noldova.ui.components.angular/scrip
 import { AngularTestReport } from "../../noldova.ui.components.angular/scripts/angular/angular-test-report.ts";
 import { DocsSiteCheck } from "./docs-site-check.ts";
 import { DocsPreparation } from "./docs/docs-preparation.ts";
+import { DocsSymbols } from "./docs/docs-symbols.ts";
 
 export class TestDocs extends Script {
   private static readonly ANGULAR_PROJECT: string = "docs";
@@ -27,6 +28,7 @@ export class TestDocs extends Script {
   private static readonly COVERAGE_FILE: string = "../../_build/angular-coverage/coverage-final.json";
   private static readonly COVERAGE_OWNER: string = "The docs site's";
   private static readonly BLANK_LINE: string = "";
+  private static readonly SYMBOLS_TITLE: string = "The docs site's subset of the symbol font";
   private static readonly WORKSPACE_FOLDER: string = ".";
   private static readonly PLATFORM: NodeJS.Platform = "linux";
   private static readonly SUITE_OPTION: string = "--suite";
@@ -75,12 +77,28 @@ export class TestDocs extends Script {
     const findings = [...await report.checkAsync(file, specs), ...await coverage.listUnhitAsync()];
     for (const finding of findings)
       await this.writeLogAsync(finding);
+    await this.writeLogAsync(TestDocs.BLANK_LINE);
+    await this.writeLogAsync(TestDocs.SYMBOLS_TITLE);
+    const isSubsetSound = await this.checkSubsetAsync();
     const site = new DocsSiteCheck(TestDocs.ROOT);
     await this.writeLogAsync(TestDocs.BLANK_LINE);
     await this.writeLogAsync(site.title);
     const isSiteSound = await site.runAsync(process.stdout);
-    if (failed || findings.length > 0 || !isSiteSound)
+    if (failed || findings.length > 0 || !isSubsetSound || !isSiteSound)
       process.exitCode = 1;
+  }
+
+  private async checkSubsetAsync(): Promise<boolean> {
+    try {
+      await (await DocsSymbols.createAsync(TestDocs.ROOT)).checkAsync();
+      return true;
+    }
+    catch (error) {
+      if (!(error instanceof Error))
+        throw error;
+      await this.writeLogAsync(error.message);
+      return false;
+    }
   }
 }
 

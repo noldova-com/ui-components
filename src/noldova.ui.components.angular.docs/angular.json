@@ -31,7 +31,7 @@
             ],
             "styles": [
               "../noldova.ui.components.angular/src/styles/theme.css",
-              "../noldova.ui.components.angular/src/styles/kit.css",
+              "../noldova.ui.components.angular/src/styles/kit-without-symbol-font.css",
               "src/styles.css"
             ]
           },

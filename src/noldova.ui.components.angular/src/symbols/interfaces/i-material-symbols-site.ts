@@ -16,4 +16,5 @@ export interface IMaterialSymbolsSite {
   readonly fontsAddress?: string;
   readonly kitGlyphs?: string;
   readonly names?: readonly string[];
+  readonly wholeFontParts?: readonly string[];
 }

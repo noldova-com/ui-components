@@ -61,6 +61,14 @@ export interface IMaterialSymbolsSite {
    * reading finds them, such as an icon its code builds or reads from data.
    */
   readonly names?: readonly string[];
+
+  /**
+   * The kit's parts, by class name, that the site shows only on pages that
+   * load the whole font under a family of their own, such as
+   * `IconChooserComponent`, whose list holds every glyph of the set: the
+   * subset leaves their `glyphs.json` lists out.
+   */
+  readonly wholeFontParts?: readonly string[];
 }
 
 /**
