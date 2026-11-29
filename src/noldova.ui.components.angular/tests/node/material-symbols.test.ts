@@ -182,6 +182,11 @@ describe("MaterialSymbols.checkAsync", () => {
     assert.equal(await current().refusalAsync(), changed);
   });
 
+  it("reads a glyph the site's code keeps as a string by name", async () => {
+    await current().writeAsync("src/resources.ts", "public static readonly menuGlyph: string = \"toc\";\n");
+    assert.equal(await current().refusalAsync(), changed);
+  });
+
   it("passes the data's glyphs once the subset holds them", async () => {
     await current().writeAsync("src/resources.ts", "const card = { glyph: \"menu\" };\n");
     assert.equal(await current().refusalAsync(), "");

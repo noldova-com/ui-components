@@ -102,6 +102,13 @@ export declare class MaterialSymbols {
   public static readonly drawnGlyphs: string;
 
   /**
+   * An expression to evaluate in a built page, as {@link MaterialSymbols.drawnGlyphs}
+   * is, that waits for the page's fonts to be ready and gives as JSON the
+   * full addresses of the WOFF2 fonts it loaded.
+   */
+  public static readonly loadedFonts: string;
+
+  /**
    * @param site Where the site keeps its subset.
    */
   public constructor(site: IMaterialSymbolsSite);
@@ -143,7 +150,7 @@ export declare class MaterialSymbols {
    *
    * @param page The page's address, which each problem names.
    * @param drawn The glyphs {@link MaterialSymbols.drawnGlyphs} gave.
-   * @param fonts The full addresses of the fonts the page loaded.
+   * @param fonts The fonts {@link MaterialSymbols.loadedFonts} gave.
    * @returns The problems, none when the page is right.
    */
   public findPageProblemsAsync(page: string, drawn: readonly string[], fonts: readonly string[]): Promise<readonly string[]>;

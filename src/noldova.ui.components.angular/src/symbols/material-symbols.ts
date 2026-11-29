@@ -21,6 +21,9 @@ export class MaterialSymbols {
   // A page expression that gives, as JSON, the sorted names each element drawn in the symbol font's own family shows as its text.
   public static readonly drawnGlyphs: string =
     `JSON.stringify([...new Set([...document.querySelectorAll('body *')].filter(t => getComputedStyle(t).fontFamily.split(',')[0].replaceAll('"', '').replaceAll("'", '').trim() === '${MaterialSymbols.family}' && [...t.childNodes].some(u => u.nodeType === Node.TEXT_NODE && (u.textContent ?? '').trim() !== '')).map(t => (t.textContent ?? '').trim()))].sort())`;
+  // A page expression that gives, as JSON, the addresses of the fonts the page loaded, once its fonts are ready.
+  public static readonly loadedFonts: string =
+    "document.fonts.ready.then(() => JSON.stringify(performance.getEntriesByType('resource').map(t => t.name).filter(t => new URL(t).pathname.endsWith('.woff2'))))";
   private static readonly KIT_NAME: string = "@noldova/ui.components.angular";
   private static readonly DEFAULT_CODE: string = "src";
   private static readonly DEFAULT_STYLES: string = "src/styles.css";
@@ -43,7 +46,7 @@ export class MaterialSymbols {
   // An icon a template hands a part by its name, as its icon attribute.
   private static readonly GIVEN_ICON: RegExp = /\sicon="([a-z0-9_]+)"/gu;
   // A glyph the site's code keeps by its name, in a field or constant whose name ends in glyph or Glyph.
-  private static readonly KEPT_GLYPH: RegExp = /[gG]lyph(?:: IconName =|:) "([a-z0-9_]+)"/gu;
+  private static readonly KEPT_GLYPH: RegExp = /[gG]lyph(?:: (?:IconName|string) =|:) "([a-z0-9_]+)"/gu;
   // The names the site's code imports from any of the kit's entry points.
   private static readonly KIT_IMPORT: RegExp = /import (?:type )?\{([^}]+)\} from "@noldova\/ui\.components\.angular(?:\/[a-z-]+)*";/gu;
   private static readonly FONT_NAME: RegExp = /^material-symbols-([a-f0-9]{8})\.woff2$/u;
@@ -150,7 +153,7 @@ export class MaterialSymbols {
   }
 
   // What is wrong with one built page: each glyph it draws that the recorded subset lacks, and each copy of the symbol font it loads
-  // other than the recorded subset, given the glyphs drawnGlyphs read and the addresses of the fonts the page loaded.
+  // other than the recorded subset, given the glyphs drawnGlyphs read and the fonts loadedFonts read.
   public async findPageProblemsAsync(page: string, drawn: readonly string[], fonts: readonly string[]): Promise<readonly string[]> {
     const notice = await readFile(this.at(this.notice), MaterialSymbols.ENCODING);
     const record = MaterialSymbols.RECORD.exec(notice)?.[2];
