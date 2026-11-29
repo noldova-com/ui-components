@@ -531,12 +531,12 @@ nol-site-theme-switch {
  * and where they don't it takes the compact class: the switch moves into the menu, under the links, at the menu's row
  * size. Until it has measured, as on a prerendered page, whose switch can't be used yet, the switch is in the menu too,
  * so the first paint keeps the whole name. */
-:host(.nol-site-header-collapsed.nol-site-header-compact) nol-site-theme-switch {
+:host(.nol-site-header-collapsed:is(.nol-site-header-compact, :not(.nol-site-header-measured))) nol-site-theme-switch {
   display: none;
   grid-area: switch;
 }
 
-:host(.nol-site-header-collapsed.nol-site-header-compact.nol-site-header-open) nol-site-theme-switch {
+:host(.nol-site-header-collapsed:is(.nol-site-header-compact, :not(.nol-site-header-measured)).nol-site-header-open) nol-site-theme-switch {
   --nol-site-theme-pill: var(--nol-site-menu-row);
   --nol-site-header-icon: var(--nol-site-menu-icon);
 
@@ -548,9 +548,9 @@ nol-site-theme-switch {
 
 /* Until the header has measured, as on a prerendered page, a phone's header draws the same bar with its menu closed,
  * the theme switch in the menu, by its width alone; the rules are the closed menu's above, keyed on the width in place of
- * the class, and change with them. */
+ * the class, and change with them. They give way to the class wherever the header has it. */
 @container nol-site-header (width <= 47.5rem) {
-  :host(:not(.nol-site-header-measured)) .nol-site-header-bar {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-bar {
     display: grid;
     grid-template-areas:
       "brand theme download find menu"
@@ -566,25 +566,25 @@ nol-site-theme-switch {
     padding: var(--nol-space-3) var(--nol-site-header-gutter);
   }
 
-  :host(:not(.nol-site-header-measured)) .nol-site-header-brand {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-brand {
     grid-area: brand;
   }
 
-  :host(:not(.nol-site-header-measured)) .nol-site-header-brand nol-site-lockup {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-brand nol-site-lockup {
     min-width: 0;
   }
 
-  :host(:not(.nol-site-header-measured)) nol-site-theme-switch {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) nol-site-theme-switch {
     grid-area: theme;
     margin-inline-start: var(--nol-site-actions-gap-phone);
   }
 
-  :host(:not(.nol-site-header-measured)) .nol-site-download {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-download {
     grid-area: download;
     margin-inline-start: var(--nol-site-actions-gap-phone);
   }
 
-  :host(:not(.nol-site-header-measured)) .nol-site-menu-button {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-menu-button {
     --nol-icon-color: var(--nol-text);
 
     display: inline-grid;
@@ -592,35 +592,35 @@ nol-site-theme-switch {
     margin-inline-start: var(--nol-site-actions-gap-phone);
   }
 
-  :host(:not(.nol-site-header-measured).nol-site-header-with-search) .nol-site-search-button {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-with-search) .nol-site-search-button {
     display: inline-grid;
     grid-area: find;
     margin-inline-start: var(--nol-site-actions-gap-phone);
   }
 
-  :host(:not(.nol-site-header-measured)) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button) {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button) {
     position: relative;
   }
 
-  :host(:not(.nol-site-header-measured)) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button)::after {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button)::after {
     content: "";
     position: absolute;
     inset-block: min(0px, calc(50% - var(--nol-site-menu-row) / 2));
     inset-inline: max(min(0px, calc(50% - var(--nol-site-menu-row) / 2)), calc(var(--nol-site-actions-gap-phone) / -2));
   }
 
-  :host(:not(.nol-site-header-measured).nol-site-header-with-search) .nol-site-header-search,
-  :host(:not(.nol-site-header-measured)) .nol-site-header-nav,
-  :host(:not(.nol-site-header-measured)) .nol-site-header-social {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-with-search) .nol-site-header-search,
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-nav,
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-social {
     display: none;
   }
 
-  :host(:not(.nol-site-header-measured).nol-site-header-wide) .nol-site-download {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-wide) .nol-site-download {
     display: none;
     grid-area: action;
   }
 
-  :host(:not(.nol-site-header-measured)) nol-site-theme-switch {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) nol-site-theme-switch {
     display: none;
     grid-area: switch;
   }
