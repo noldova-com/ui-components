@@ -38,6 +38,8 @@ export class MaterialSymbols {
   private static readonly KEPT_GLYPH: RegExp = /(?:[gG]lyph|\bglyph[A-Z]\w*)(?:: (?:IconName|string) =|:) "([a-z0-9_]+)"/gu;
   // The names the site's code imports from any of the kit's entry points.
   private static readonly KIT_IMPORT: RegExp = /import (?:type )?\{([^}]+)\} from "@noldova\/ui\.components\.angular(?:\/[a-z-]+)*";/gu;
+  // Any named import, such as the kit's own source's relative imports of its models.
+  private static readonly ANY_IMPORT: RegExp = /import (?:type )?\{([^}]+)\} from "[^"]+";/gu;
   private static readonly FONT_NAME: RegExp = /^material-symbols-([a-f0-9]{8})\.woff2$/u;
   private static readonly ANY_FONT_NAME: RegExp = /^material-symbols(?:-[a-f0-9]{8})?\.woff2$/u;
   private static readonly STYLES_FONT: RegExp = /material-symbols(?:-[a-f0-9]{8})?\.woff2/gu;
@@ -173,32 +175,46 @@ export class MaterialSymbols {
     }
   }
 
-  // The glyphs the kit's parts the site's code imports can draw: the union of their lists in the kit's glyphs.json. A name the
-  // site imports that is no part, such as a model or a type, has no list there, and a part the site shows only in the whole font
-  // adds nothing.
+  // The glyphs the kit's parts and models the site's code imports can draw: the union of their lists in the kit's glyphs.json, with
+  // those of the models the other folders of code import by any path. A name the site imports that is neither, such as a type, has
+  // no list there, a part the site shows only in the whole font adds nothing, and a glyphs.json from before models has none.
   private async kitIconNamesAsync(): Promise<Set<string>> {
     const kitGlyphs = this.site.kitGlyphs;
-    const parts = MaterialSymbols.field(await this.kitGlyphListAsync(), MaterialSymbolsResources.partsField);
+    const file = await this.kitGlyphListAsync();
+    const parts = MaterialSymbols.field(file, MaterialSymbolsResources.partsField);
     if (!Object.isObject(parts))
       throw new MaterialSymbolsException(MaterialSymbolsResources.formatNoParts(kitGlyphs));
-    const lists = new Map(Object.entries(parts));
+    const models = MaterialSymbols.field(file, MaterialSymbolsResources.modelsField) ?? {};
+    if (!Object.isObject(models))
+      throw new MaterialSymbolsException(MaterialSymbolsResources.formatModelsNotObject(kitGlyphs));
+    const partLists = new Map(Object.entries(parts));
+    const modelLists = new Map(Object.entries(models));
     const imported = new Set<string>();
-    await this.collectKitImportsAsync(this.at(this.site.code), imported);
+    await this.collectImportsAsync(this.at(this.site.code), MaterialSymbols.KIT_IMPORT, imported);
+    const modelImports = new Set(imported);
+    for (const folder of this.site.moreCode)
+      await this.collectImportsAsync(this.at(folder), MaterialSymbols.ANY_IMPORT, modelImports);
     const names = new Set<string>();
-    for (const part of imported) {
-      if (!lists.has(part) || this.site.wholeFontParts.includes(part))
-        continue;
-      const list = lists.get(part);
-      if (!Array.isArray(list))
-        throw new MaterialSymbolsException(MaterialSymbolsResources.formatListNotList(kitGlyphs, part));
-      const glyphs: readonly unknown[] = list;
-      for (const glyph of glyphs) {
-        if (!Object.isString(glyph))
-          throw new MaterialSymbolsException(MaterialSymbolsResources.formatListNotNames(kitGlyphs, part));
-        names.add(glyph);
-      }
-    }
+    for (const part of imported)
+      if (!this.site.wholeFontParts.includes(part))
+        this.addList(partLists, part, names);
+    for (const model of modelImports)
+      this.addList(modelLists, model, names);
     return names;
+  }
+
+  private addList(lists: ReadonlyMap<string, unknown>, name: string, names: Set<string>): void {
+    const list = lists.get(name);
+    if (Object.isUndefined(list))
+      return;
+    if (!Array.isArray(list))
+      throw new MaterialSymbolsException(MaterialSymbolsResources.formatListNotList(this.site.kitGlyphs, name));
+    const glyphs: readonly unknown[] = list;
+    for (const glyph of glyphs) {
+      if (!Object.isString(glyph))
+        throw new MaterialSymbolsException(MaterialSymbolsResources.formatListNotNames(this.site.kitGlyphs, name));
+      names.add(glyph);
+    }
   }
 
   // The kit's glyphs.json, which kits from 0.0.37 on publish.
@@ -218,13 +234,13 @@ export class MaterialSymbols {
     }
   }
 
-  private async collectKitImportsAsync(directory: string, imported: Set<string>): Promise<void> {
+  private async collectImportsAsync(directory: string, pattern: RegExp, imported: Set<string>): Promise<void> {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const filename = path.join(directory, entry.name);
       if (entry.isDirectory())
-        await this.collectKitImportsAsync(filename, imported);
+        await this.collectImportsAsync(filename, pattern, imported);
       else if (filename.endsWith(MaterialSymbolsResources.codeExtension))
-        for (const list of MaterialSymbols.groupsOf(await readFile(filename, MaterialSymbolsResources.encoding), MaterialSymbols.KIT_IMPORT))
+        for (const list of MaterialSymbols.groupsOf(await readFile(filename, MaterialSymbolsResources.encoding), pattern))
           for (const name of list.split(","))
             imported.add(name.trim());
     }

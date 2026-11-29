@@ -18,6 +18,7 @@ export class MaterialSymbolsResources {
   public static readonly woff2Signature: string = "wOF2";
   public static readonly licenseTitle: string = "Apache License";
   public static readonly partsField: string = "parts";
+  public static readonly modelsField: string = "models";
   public static readonly iconNamesParameter: string = "icon_names";
   public static readonly htmlExtension: string = ".html";
   public static readonly codeExtension: string = ".ts";
@@ -73,6 +74,9 @@ export class MaterialSymbolsResources {
   }
   public static formatNoParts(kitGlyphs: string): string {
     return `${kitGlyphs} lists no parts.`;
+  }
+  public static formatModelsNotObject(kitGlyphs: string): string {
+    return `${kitGlyphs} lists its models as something other than an object.`;
   }
   public static formatListNotList(kitGlyphs: string, part: string): string {
     return `${kitGlyphs} lists ${part}'s glyphs as something other than a list.`;

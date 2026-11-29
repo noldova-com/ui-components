@@ -23,6 +23,8 @@ import { PartTemplate } from "./part-template.ts";
 // its code uses or its template names, the names its template draws as written, and the same of the kit's parts it shows. A glyph is a string
 // literal typed `IconName`, or, in a constant written `as const`, an icon name under a property whose name holds glyph or icon, or an icon name a
 // template gives an input of a part that the input's type, `IconName` or a list of them, says is an icon. Icons a site passes in are the site's own.
+// Each other class the package's entries export, a model such as a link reference action, has a list of the same glyphs of its files when it has
+// any, such as the glyph it defaults to, since a part draws what the model holds.
 export class PartGlyphs {
   private static readonly ICON_TYPE: string = "IconName";
   private static readonly COMPONENT_DECORATOR: string = "Component";
@@ -74,12 +76,11 @@ export class PartGlyphs {
     this.readText = readText;
   }
 
-  public static render(parts: ReadonlyMap<string, readonly string[]>): string {
-    const sorted = new Map([...parts.keys()].sort().map(t => [t, parts.get(t) ?? []]));
-    return `${JSON.stringify(new PartGlyphsFile(Object.fromEntries(sorted)), null, 2)}\n`;
+  public static render(reading: PartGlyphsReading): string {
+    return `${JSON.stringify(new PartGlyphsFile(PartGlyphs.sorted(reading.parts), PartGlyphs.sorted(reading.models)), null, 2)}\n`;
   }
 
-  // Reads every part the entries export, and every glyph of the source files under the folder that no part's list took.
+  // Reads every part and model the entries export, and every glyph of the source files under the folder that no list took.
   public read(entries: readonly string[], folder: string): PartGlyphsReading {
     const sources = this.program.getSourceFiles().filter(t => PartGlyphs.isUnder(t.fileName, folder));
     const iconType = this.findIconType(sources);
@@ -89,12 +90,22 @@ export class PartGlyphs {
     for (const source of sources)
       this.collectGlyphs(source, iconType, folder);
     const parts = new Map<string, readonly string[]>();
+    const models = new Map<string, readonly string[]>();
     for (const entry of entries)
-      for (const part of this.exportedParts(entry))
-        parts.set(part.name, this.glyphsOf(part.source, folder));
+      for (const exported of this.exportedClasses(entry)) {
+        const glyphs = this.glyphsOf(exported.source, folder);
+        if (exported.isPart)
+          parts.set(exported.name, glyphs);
+        else if (glyphs.length > 0)
+          models.set(exported.name, glyphs);
+      }
     const orphans = this.places.filter(t => t.isDrawn ? !this.usedTemplates.has(t.file) : Object.isNull(t.owner) || !this.usedOwners.has(t.owner))
       .map(t => `${t.place}: ${t.name}`);
-    return new PartGlyphsReading(parts, [...new Set(orphans)].sort());
+    return new PartGlyphsReading(parts, models, [...new Set(orphans)].sort());
+  }
+
+  private static sorted(lists: ReadonlyMap<string, readonly string[]>): Readonly<Record<string, readonly string[]>> {
+    return Object.fromEntries([...lists.keys()].sort().map(t => [t, lists.get(t) ?? []]));
   }
 
   private static isUnder(file: string, folder: string): boolean {
@@ -241,7 +252,7 @@ export class PartGlyphs {
     return !Object.isNull(owner) && PartGlyphs.GLYPH_NAME.test(owner.text) && PartGlyphs.isConstant(node);
   }
 
-  private exportedParts(entry: string): readonly ExportedPart[] {
+  private exportedClasses(entry: string): readonly ExportedPart[] {
     const source = this.program.getSourceFile(entry);
     const module = Object.isUndefined(source) ? undefined : this.checker.getSymbolAtLocation(source);
     if (Object.isUndefined(module))
@@ -250,8 +261,8 @@ export class PartGlyphs {
     for (const exported of this.checker.getExportsOfModule(module)) {
       const symbol = (exported.flags & ts.SymbolFlags.Alias) === 0 ? exported : this.checker.getAliasedSymbol(exported);
       const declaration = symbol.declarations?.[0];
-      if (!Object.isUndefined(declaration) && ts.isClassDeclaration(declaration) && !Object.isNull(PartGlyphs.componentOf(declaration)))
-        parts.push(new ExportedPart(exported.name, declaration.getSourceFile()));
+      if (!Object.isUndefined(declaration) && ts.isClassDeclaration(declaration))
+        parts.push(new ExportedPart(exported.name, declaration.getSourceFile(), !Object.isNull(PartGlyphs.componentOf(declaration))));
     }
     return parts;
   }

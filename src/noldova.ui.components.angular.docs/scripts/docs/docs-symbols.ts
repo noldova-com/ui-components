@@ -20,9 +20,9 @@ class DocsSymbolsSite extends MaterialSymbolsSite {
   public override readonly moreCode: readonly string[] = ["../noldova.ui.components.angular/src/app/components/gallery"];
   public override readonly kitGlyphs: string;
   public override readonly wholeFontParts: readonly string[] = ["IconChooserComponent"];
-  // The glyphs no reading finds: those the examples give a part's model by position, such as a tree node's or a quick input item's icon, the
-  // gallery's option icons, and a link reference action's default, which belongs to a model and so to no part's list.
-  public override readonly names: readonly string[] = ["book", "bookmark", "groups", "open_in_new", "person"];
+  // The glyphs no reading finds: those the examples give a part's model by position, such as a tree node's or a quick input item's icon, and
+  // the gallery's option icons.
+  public override readonly names: readonly string[] = ["book", "bookmark", "groups", "person"];
 
   public constructor(root: string, kitGlyphs: string) {
     super(root);
@@ -40,7 +40,7 @@ export class DocsSymbols {
   public static async createAsync(root: string): Promise<MaterialSymbols> {
     const glyphs = path.join(root, DocsSymbols.GLYPHS_FILE);
     await mkdir(path.dirname(glyphs), { recursive: true });
-    await writeFile(glyphs, PartGlyphs.render((await KitGlyphs.readAsync(root)).parts));
+    await writeFile(glyphs, PartGlyphs.render(await KitGlyphs.readAsync(root)));
     const site = path.join(root, DocsSymbols.SITE_FOLDER);
     return new MaterialSymbols(new DocsSymbolsSite(site, path.relative(site, glyphs).split(path.sep).join(path.posix.sep)));
   }

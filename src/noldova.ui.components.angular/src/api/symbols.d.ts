@@ -31,8 +31,9 @@ export interface IMaterialSymbolsSite {
   /**
    * Other folders of code the site's pages show, such as the kit's own
    * source a documentation site renders, read as `code` is for the icons
-   * their templates draw or give and the glyphs their code keeps, but not for
-   * the kit's parts they import.
+   * their templates draw or give and the glyphs their code keeps, and for the
+   * kit's models they import by any path, but not for the kit's parts they
+   * import.
    */
   readonly moreCode: readonly string[];
 
@@ -60,7 +61,8 @@ export interface IMaterialSymbolsSite {
   readonly fontsAddress: string;
 
   /**
-   * The kit's `glyphs.json`, the glyphs each part can draw.
+   * The kit's `glyphs.json`, the glyphs each part can draw and each model
+   * holds.
    */
   readonly kitGlyphs: string;
 
@@ -185,8 +187,8 @@ export declare class MaterialSymbolsException extends UiComponentsException {
  * whole font, about 5.4 MB, that `styles/kit.css` loads: a Node.js tool,
  * which loads in no browser.
  *
- * The subset holds the union of the `glyphs.json` lists of the kit's parts the
- * site's code imports, with the icons its templates draw or give a part's
+ * The subset holds the union of the `glyphs.json` lists of the kit's parts and
+ * models the site's code imports, with the icons its templates draw or give a part's
  * `icon`, the glyphs its code keeps in a field whose name ends in glyph or
  * starts with glyph and a capital, such as `glyphShield`, and the site's own
  * `names`. A refresh asks Google Fonts for that subset, keeps
