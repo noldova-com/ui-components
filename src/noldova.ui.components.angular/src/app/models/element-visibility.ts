@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 export class ElementVisibility {
   public static isDrawn(element: Element, isVisibilityAsked: boolean = false): boolean {
     return element.getClientRects().length > 0 && !ElementVisibility.isSkipped(element) && (!isVisibilityAsked || getComputedStyle(element).visibility === "visible");
@@ -13,7 +15,7 @@ export class ElementVisibility {
 
   private static isSkipped(element: Element): boolean {
     let child = element;
-    for (let parent = ElementVisibility.parentOf(element); parent !== null; child = parent, parent = ElementVisibility.parentOf(parent))
+    for (let parent = ElementVisibility.parentOf(element); !Object.isNull(parent); child = parent, parent = ElementVisibility.parentOf(parent))
       if (getComputedStyle(parent).getPropertyValue("content-visibility") === "hidden" || ElementVisibility.isClosedContent(parent, child))
         return true;
     return false;
