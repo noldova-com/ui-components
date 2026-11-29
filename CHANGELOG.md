@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.46
+
+- `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `actionsShown`, false by default, which shows its actions at rest in the place and spacing they take while hovered, for an action people should find without hovering, such as a side panel's add button; and `caretPosition`, a new `SectionHeaderCaretPosition`, `End` by default, whose `Start` draws a collapsible header's caret before the label, 0.5rem from the header's start edge. The new `SectionHeaderDetailDirective`, `nolSectionHeaderDetail`, marks text that always shows after the heading and before any actions, such as a count, in `--nol-text-small` and `text-muted`, ending with an ellipsis where the room runs out; the heading role then moves to an element holding the icon, the label and the caret (#186).
+- `@noldova/ui.components.angular`: the `code-block` entry exports `ClipboardWriter`, the same class as the main entry's, so an app that shows the code block provides its Copy's writer without importing the main entry; a check builds an app from that entry alone and fails if it ships KaTeX (#224, #17).
+- The docs site's icon has the rounded corners of Commitline's, a 60.75 radius on its 270-unit square, in its SVG and its PNGs (#226).
+
 ## 0.0.45
 
 - `@noldova/ui.components.angular`: on a screen 47.5rem and wider, a site section's copy takes the right half of its row, starting at the middle of the content, and its title the left half less the 1.875rem gap, in place of the copy filling what the title leaves; below 47.5rem the copy stays under the title (#222).
