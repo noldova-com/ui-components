@@ -54,6 +54,24 @@ class SiteCardColumnsHostComponent {
   public readonly cards: readonly string[] = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
 }
 
+// Three cards with an action each in a three-column grid: on a tablet's two columns the first two share a row, a short
+// text beside a long one, and the third spans the row alone.
+@Component({
+  imports: [SiteCardComponent, SiteCardGridComponent],
+  template: `
+    <nol-site-card-grid [columns]="3">
+      <nol-site-card title="Short." text="Approve what they do."><div class="action">Download</div></nol-site-card>
+      <nol-site-card title="Long." [text]="long"><div class="action">Download</div></nol-site-card>
+      <nol-site-card title="Spanning." [text]="spanning()"><div class="action">Download</div></nol-site-card>
+    </nol-site-card-grid>
+  `
+})
+class SiteCardSpanHostComponent {
+  public readonly long = "Every agent reads the same chat, so the one you ask next already knows what the last one did, which files it touched and "
+    + "why, which answers you approved and which you sent back, and what is still waiting on you before the work goes on.";
+  public readonly spanning = signal("Approve what they do.");
+}
+
 // A window width, the columns a four-column grid sets that wide and the columns its seventh card spans.
 class GridWidth {
   public readonly width: number;
@@ -114,6 +132,82 @@ describe("SiteCardComponent", () => {
       other.destroy();
     });
   }
+
+  describe("with an action under each card's text", () => {
+    const spanningText = "Each agent reads the same chat, so the one you ask next already knows what the last one did. It sees which files "
+      + "were touched and why, which answers you approved and which you sent back, and what is still waiting on you. You approve a "
+      + "change before it lands, take back the one you regret, and hand the rest to whoever is free next, without saying it all again.";
+    let span: ComponentFixture<SiteCardSpanHostComponent>;
+
+    async function renderSpanAsync(width: number, spanning: string): Promise<HTMLElement[]> {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      span = TestBed.createComponent(SiteCardSpanHostComponent);
+      span.componentInstance.spanning.set(spanning);
+      span.detectChanges();
+      await span.whenStable();
+      return DomFixture.all(DomFixture.host(span), "nol-site-card");
+    }
+
+    const lineLengths = (element: HTMLElement): number[] => {
+      const nodes: Node[] = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode())
+        nodes.push(walker.currentNode);
+      const lines = new Map<number, number>();
+      for (const node of nodes)
+        for (let index = 0; index < (node.textContent ?? "").length; index++) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          for (const rect of [...range.getClientRects()].slice(0, 1))
+            lines.set(Math.round(rect.top), (lines.get(Math.round(rect.top)) ?? 0) + 1);
+        }
+      return [...lines.values()];
+    };
+
+    afterEach(() => span.destroy());
+
+    it("keeps a spanning card's text to a 36em measure, at most 75 characters a line, at 900 pixels", async () => {
+      const card = DomFixture.at(await renderSpanAsync(900, spanningText), 2);
+      const text = DomFixture.one(card, ".nol-site-card-text");
+      const lines = lineLengths(text);
+
+      expect(card.getBoundingClientRect().width).toBeGreaterThan(rem(29.25) * 1.5);
+      AppearanceFixture.expectPixels(text.getBoundingClientRect().width, rem(0.8125 * 36));
+      expect(lines.length).toBeGreaterThan(3);
+      expect(Math.max(...lines)).toBeLessThanOrEqual(75);
+    });
+
+    it("draws a spanning card's short text with no least height over its action, and keeps it in a card beside another, at 900 pixels", async () => {
+      const boxes = await renderSpanAsync(900, "Approve what they do.");
+      const textToAction = (card: HTMLElement): number =>
+        DomFixture.one(card, ".action").getBoundingClientRect().top - DomFixture.one(card, ".nol-site-card-text").getBoundingClientRect().top;
+
+      AppearanceFixture.expectPixels(textToAction(DomFixture.at(boxes, 2)), rem(0.8125 * 1.8 + 0.8125));
+      expect(textToAction(DomFixture.at(boxes, 0))).toBeGreaterThanOrEqual(rem(4.625 + 0.8125) - 1);
+    });
+
+    for (const [width, count] of [[900, 2], [1280, 3]] as const)
+      it(`ends each of the ${count} cards of a row with its action on the card's bottom edge, a short card's room over the action, at ${width} pixels`, async () => {
+        const boxes = (await renderSpanAsync(width, "Approve what they do.")).slice(0, count);
+        const actions = boxes.map(t => DomFixture.one(t, ".action").getBoundingClientRect());
+        const texts = boxes.map(t => DomFixture.one(t, ".nol-site-card-text"));
+        const ends = texts.map(t => {
+          const range = document.createRange();
+          range.selectNodeContents(t);
+          return range.getBoundingClientRect().bottom;
+        });
+
+        expect(new Set(boxes.map(t => Math.round(t.getBoundingClientRect().top))).size).toBe(1);
+        for (const [index, card] of boxes.entries())
+          AppearanceFixture.expectPixels(DomFixture.at(actions, index).bottom,
+            card.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(card).borderBottomWidth));
+        expect(new Set(actions.map(t => Math.round(t.top))).size).toBe(1);
+        expect(new Set(texts.map(t => Math.round(t.getBoundingClientRect().top))).size).toBe(1);
+        expect(DomFixture.at(actions, 0).top - DomFixture.at(ends, 0)).toBeGreaterThan(DomFixture.at(actions, 1).top - DomFixture.at(ends, 1) + rem(1));
+      });
+  });
 
   it("draws each card as an article with its icon, index, title, text and content, the icon hidden from assistive tech", async () => {
     await renderAsync();

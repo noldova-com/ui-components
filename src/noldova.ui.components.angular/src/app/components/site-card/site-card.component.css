@@ -6,13 +6,19 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/* The last card of a grid with set columns spans what its row leaves; one column anywhere else. */
+/* The last card of a grid with set columns spans what its row leaves; one column anywhere else. A card that spans keeps
+ * no least height for its text, which only lines up the content under it with the cards beside it. */
 :host(:last-child) {
+  --nol-site-card-text-least: max(0rem, calc(4.625rem * (2 - var(--nol-site-card-grid-last-span, 1))));
+
   grid-column: span var(--nol-site-card-grid-last-span, 1);
 }
 
+/* A column as tall as its row, whose text takes a short card's room, so what is projected under it ends each card of the
+ * row at the same line. */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
   padding: 1.6875rem 1.6875rem 0;
@@ -54,8 +60,11 @@
   white-space: pre-line;
 }
 
+/* The text keeps a reading measure, about 75 characters, however wide the card. */
 .nol-site-card-text {
-  min-height: 4.625rem;
+  flex-grow: 1;
+  max-inline-size: 36em;
+  min-height: var(--nol-site-card-text-least, 4.625rem);
   margin: 0 0 1em;
   color: var(--nol-text-muted);
   font-size: var(--nol-site-text-small);

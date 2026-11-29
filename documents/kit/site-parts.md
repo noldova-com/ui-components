@@ -53,7 +53,9 @@ The shot is a `SiteShot`, drawn as the hero's is: framed by a 1px `border` line 
 ## Cards
 
 **Default geometry.** A card grid sets as many columns of at least 18rem as fit, 1.25rem apart, the cards in a row as tall as each other, and one column when it is narrower. With `columns`, it sets that many on a screen 75rem and wider, two below that and one below 47.5rem, and the last card spans the columns its row leaves, so seven cards in four columns are set four and three with the last across two.
-A card is 1.6875rem inside its border at the top and sides, with its icon, 1.4375rem, and its index on a row 2.125rem over its title, the title 0.875rem over its text, which takes at least 4.625rem.
+A card is 1.6875rem inside its border at the top and sides, with its icon, 1.4375rem, and its index on a row 2.125rem over its title, the title 0.875rem over its text, which takes at least 4.625rem, so what the cards of a row project under their text starts at one line.
+A card's text keeps a reading measure, 36em, about 75 characters a line, however wide the card, and a card that spans more than one column keeps no least height for it.
+A card shorter than its row gives the room to its text, so what it projects under the text, such as an action, ends at its bottom edge, level with its row's.
 Below 68.75em the sides are 1.25rem; below 47.5em the card is min(1.5625rem, 6vw) inside its border all round, the row 1.5rem over the title and the text as tall as it is.
 
 **Text roles.** The icon in `accent`; the index at `--nol-site-text-small` in the monospace font in `text-muted`; the title at `--nol-site-card-title-size` on a 1.2 line, spaced −0.035em, at the emphasis weight, in `setting-title`; the text at `--nol-site-text-small` on a 1.8 line in `text-muted`.
