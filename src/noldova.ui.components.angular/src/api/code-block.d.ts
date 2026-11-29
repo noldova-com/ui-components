@@ -7,7 +7,57 @@
  */
 
 import type { InputSignal, ModelSignal, OutputEmitterRef, Signal, TemplateRef } from "@angular/core";
-import type { ClipboardWriter, IconButtonComponent, MessageComponent } from "@noldova/ui.components.angular";
+import type { IconButtonComponent, MessageComponent } from "@noldova/ui.components.angular";
+
+/**
+ * Writes text, and an image where the window supports it, to the system
+ * clipboard for the kit's controls that copy, such as a
+ * {@link CodeBlockComponent}. The window provides it through the main
+ * process's clipboard; a test provides a double.
+ */
+export declare abstract class ClipboardWriter {
+  /**
+   * Replaces the clipboard's content with text.
+   *
+   * @param text The text to write, exactly as given.
+   * @returns Whether the clipboard took the text.
+   *
+   * @example
+   * ```ts
+   * import { ClipboardWriter } from "@noldova/ui.components.angular/code-block";
+   *
+   * export class RecordingClipboard extends ClipboardWriter {
+   *   public readonly texts: string[] = [];
+   *
+   *   public writeTextAsync(text: string): Promise<boolean> {
+   *     this.texts.push(text);
+   *     return Promise.resolve(true);
+   *   }
+   * }
+   * ```
+   */
+  public abstract writeTextAsync(text: string): Promise<boolean>;
+
+  /**
+   * Replaces the clipboard's content with an image. A writer that can't copy
+   * images, such as one in a window whose host has no image clipboard, keeps
+   * this default, which resolves false without touching the clipboard.
+   *
+   * @param _bytes The bytes of an image file, such as a PNG or JPEG file.
+   * @returns Whether the clipboard took the image: false when it refused the
+   * image or the writer doesn't support images.
+   *
+   * @example
+   * ```ts
+   * import { ClipboardWriter } from "@noldova/ui.components.angular/code-block";
+   *
+   * export async function copyPictureAsync(clipboard: ClipboardWriter, picture: Blob): Promise<boolean> {
+   *   return clipboard.writeImageAsync(new Uint8Array(await picture.arrayBuffer()));
+   * }
+   * ```
+   */
+  public writeImageAsync(_bytes: Uint8Array): Promise<boolean>;
+}
 
 /**
  * What became of a shell code block's latest Run, which an app gives a

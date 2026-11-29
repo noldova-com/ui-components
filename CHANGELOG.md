@@ -4,9 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
-## 0.0.46
+## 0.0.47
 
 - `@noldova/ui.components.angular`: the site header draws its menu wherever its lockup, links and actions don't fit on one row with at least the links' own gap between them, which it measures at any width and for any number of links, as well as below 47.5rem; drawn so above 47.5rem, it keeps its own height and insets. Until it has measured, as on a prerendered page, its row hides a link that doesn't fit rather than draw it over the lockup or under the actions. The menu is drawn by a class the header sets, not a container style query, so every supported browser draws it, Safari from 16.5 and Firefox from 117 included (#228).
+
+## 0.0.46
+
+- `@noldova/ui.components.angular`: `SectionHeaderComponent` takes `actionsShown`, false by default, which shows its actions at rest in the place and spacing they take while hovered, for an action people should find without hovering, such as a side panel's add button; and `caretPosition`, a new `SectionHeaderCaretPosition`, `End` by default, whose `Start` draws a collapsible header's caret before the label, 0.5rem from the header's start edge. The new `SectionHeaderDetailDirective`, `nolSectionHeaderDetail`, marks text that always shows after the heading and before any actions, such as a count, in `--nol-text-small` and `text-muted`, ending with an ellipsis where the room runs out; the heading role then moves to an element holding the icon, the label and the caret (#186).
+- `@noldova/ui.components.angular`: the `code-block` entry exports `ClipboardWriter`, the same class as the main entry's, so an app that shows the code block provides its Copy's writer without importing the main entry; a check builds an app from that entry alone and fails if it ships KaTeX (#224, #17).
+- The docs site's icon has the rounded corners of Commitline's, a 60.75 radius on its 270-unit square, in its SVG and its PNGs (#226).
 
 ## 0.0.45
 

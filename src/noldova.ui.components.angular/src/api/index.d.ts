@@ -954,6 +954,23 @@ export declare enum SashOrientation {
 }
 
 /**
+ * Where a collapsible {@link SectionHeaderComponent} shows its caret.
+ */
+export declare enum SectionHeaderCaretPosition {
+  /**
+   * Before the label: the caret 0.5rem from the header's start edge, and the
+   * icon, or the label, 0.25rem after it, as a side panel's sections read.
+   */
+  Start = "Start",
+
+  /**
+   * After the label, 0.25rem after it, with the icon and the label where a
+   * header that isn't collapsible has them; the default.
+   */
+  End = "End"
+}
+
+/**
  * What became of a shell code block's latest Run, which an app gives a
  * {@link MessageComponent}, a `MarkdownViewComponent` from `@noldova/ui.components.angular/markdown` or a
  * {@link CodeBlockComponent} for the block; the kit only shows it.
@@ -3490,7 +3507,7 @@ export declare abstract class ClipboardWriter {
    *
    * @example
    * ```ts
-   * import { ClipboardWriter } from "@noldova/ui.components.angular";
+   * import { ClipboardWriter } from "@noldova/ui.components.angular/code-block";
    *
    * export class RecordingClipboard extends ClipboardWriter {
    *   public readonly texts: string[] = [];
@@ -3515,7 +3532,7 @@ export declare abstract class ClipboardWriter {
    *
    * @example
    * ```ts
-   * import { ClipboardWriter } from "@noldova/ui.components.angular";
+   * import { ClipboardWriter } from "@noldova/ui.components.angular/code-block";
    *
    * export async function copyPictureAsync(clipboard: ClipboardWriter, picture: Blob): Promise<boolean> {
    *   return clipboard.writeImageAsync(new Uint8Array(await picture.arrayBuffer()));
@@ -11570,9 +11587,9 @@ export declare class ScrollEndFollower {
  * heading and its button, each its own Tab stop, named by its own label.
  * They show while the pointer is over the header or the focus is inside it,
  * and keep their place, hidden, otherwise, so the label and the caret never
- * move; under forced colors, and where the pointer can't hover, they always
- * show. The header's height, insets, label and caret are a header's without
- * actions.
+ * move; under forced colors, where the pointer can't hover, and while the
+ * header's `actionsShown` input is true, they always show. The header's
+ * height, insets, label and caret are a header's without actions.
  *
  * @example
  * ```ts
@@ -11610,9 +11627,11 @@ export declare class SectionHeaderActionDirective {
  * and turns to the end while it is closed; the owner holds the open state
  * and shows or removes the rows. Elements the owner marks
  * {@link SectionHeaderActionDirective}, such as icon buttons, follow the
- * heading at the header's end; the heading role then moves from the header
- * to an element holding the icon, the label and the caret, so the actions are
- * outside it.
+ * heading at the header's end, and text it marks
+ * {@link SectionHeaderDetailDirective}, such as a count, shows before them;
+ * the heading role then moves from the header to an element holding the
+ * icon, the label and the caret, so the actions and the detail are outside
+ * it.
  *
  * @example
  * ```ts
@@ -11691,12 +11710,57 @@ export declare class SectionHeaderComponent {
   public readonly controls: InputSignal<string | null>;
 
   /**
+   * Whether the header's actions show at rest, its `actionsShown` input, for
+   * an action people should find without hovering, such as a side panel's
+   * add button: in the place and spacing they take while hovered. False when
+   * not bound, when they show only while the pointer is over the header or
+   * the focus is inside it.
+   */
+  public readonly actionsShown: InputSignal<boolean>;
+
+  /**
+   * Where a collapsible header shows its caret, its `caretPosition` input: a
+   * {@link SectionHeaderCaretPosition}, after the label when not bound.
+   */
+  public readonly caretPosition: InputSignal<SectionHeaderCaretPosition>;
+
+  /**
    * Whether a collapsible header's group is open, its two-way `expanded`
    * model; true when not bound. Pressing the button, or Enter or Space on
    * it, flips it; the caret points down while it is true and turns a quarter
    * to the end, right or in a right-to-left layout left, while it is false.
    */
   public readonly expanded: ModelSignal<boolean>;
+}
+
+/**
+ * Marks the detail of a {@link SectionHeaderComponent}, `nolSectionHeaderDetail`,
+ * text that always shows, such as a group's count or a short status: the
+ * header shows it after the heading and before any actions, in
+ * `--nol-text-small` at the normal weight in `text-muted`, never in
+ * capitals, on one line centered on the label's first line, ending 0.5rem
+ * from the header's end, or 0.25rem before its first action. A detail too
+ * long for the room left shrinks and ends with an ellipsis, while the label
+ * keeps at least its longest word on a line. It is outside
+ * the heading and its button, so the heading is named by its label alone,
+ * and the header's height, insets, label, icon and caret are a header's
+ * without it.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { SectionHeaderComponent, SectionHeaderDetailDirective } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-tag-list",
+ *   imports: [SectionHeaderComponent, SectionHeaderDetailDirective],
+ *   template: "<nol-section-header label=\"Tags\" [uppercase]=\"true\"><span nolSectionHeaderDetail>12</span></nol-section-header>"
+ * })
+ * export class TagListComponent {
+ * }
+ * ```
+ */
+export declare class SectionHeaderDetailDirective {
 }
 
 /**

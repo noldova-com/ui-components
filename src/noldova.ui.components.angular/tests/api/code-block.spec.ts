@@ -20,8 +20,9 @@ import { DomFixture } from "../fixtures/dom.fixture";
 class EntryCodeBlockHostComponent {}
 
 describe("the kit's code block entry", () => {
-  it("publishes the code block and what an app binds on it, the same classes as the kit's API", () => {
+  it("publishes the code block, what an app binds on it and the clipboard writer it provides, the same classes as the kit's API", () => {
     expect({ ...codeBlock }).toEqual({
+      ClipboardWriter: kit.ClipboardWriter,
       CodeBlockComponent: kit.CodeBlockComponent,
       ShellRun: kit.ShellRun,
       ShellRunOutputDirective: kit.ShellRunOutputDirective,

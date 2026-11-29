@@ -11,3 +11,4 @@ export { ShellRunOutputDirective } from "../app/components/code-block/shell-run-
 export { ShellRunState } from "../app/enums/shell-run-state.js";
 export type { IShellRunOutputContext } from "../app/interfaces/i-shell-run-output-context.js";
 export { ShellRun } from "../app/models/shell-run.js";
+export { ClipboardWriter } from "../app/services/clipboard-writer.js";

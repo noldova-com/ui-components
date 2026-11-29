@@ -43,7 +43,7 @@ export class DocsPreparation {
     const documents = await sources.writeDocumentsAsync();
     await sources.writeIndexAsync();
     await sources.writeBaseStylesAsync();
-    output.write(`Wrote the sources of ${examples} examples, ${documents} kit documents, the page shell and the kit's base styles to ${DocsSourceGenerator.GENERATED_FOLDER}.\n`);
+    output.write(`Wrote the sources of ${examples} examples, ${documents} kit documents, the page shell, its favicon and the kit's base styles to ${DocsSourceGenerator.GENERATED_FOLDER}.\n`);
   }
 
   // npm links the kit's workspace at the root until npm run build:components unpacks the packed kit there, so a link, or nothing, means the kit isn't built.
