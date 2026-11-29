@@ -125,6 +125,26 @@
         }
       }
     },
+    "bundle-code-block-entry": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": ".",
+      "prefix": "nol",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "../../_build/kit-bundles/bundle-code-block-entry",
+            "browser": "tests/fixtures/kit-bundles/code-block-entry-app.fixture.ts",
+            "index": false,
+            "tsConfig": "tests/fixtures/kit-bundles/tsconfig.code-block-entry.json",
+            "optimization": true,
+            "outputHashing": "none",
+            "statsJson": true
+          }
+        }
+      }
+    },
     "bundle-highlighted-code-block": {
       "projectType": "application",
       "root": "",

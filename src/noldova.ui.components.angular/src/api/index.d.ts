@@ -3490,7 +3490,7 @@ export declare abstract class ClipboardWriter {
    *
    * @example
    * ```ts
-   * import { ClipboardWriter } from "@noldova/ui.components.angular";
+   * import { ClipboardWriter } from "@noldova/ui.components.angular/code-block";
    *
    * export class RecordingClipboard extends ClipboardWriter {
    *   public readonly texts: string[] = [];
@@ -3515,7 +3515,7 @@ export declare abstract class ClipboardWriter {
    *
    * @example
    * ```ts
-   * import { ClipboardWriter } from "@noldova/ui.components.angular";
+   * import { ClipboardWriter } from "@noldova/ui.components.angular/code-block";
    *
    * export async function copyPictureAsync(clipboard: ClipboardWriter, picture: Blob): Promise<boolean> {
    *   return clipboard.writeImageAsync(new Uint8Array(await picture.arrayBuffer()));
