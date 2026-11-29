@@ -41,7 +41,7 @@ Below 47.5em the hero is 2.6875rem under its top and 1.9375rem over its end, the
 
 ## Section
 
-**Default geometry.** A section keeps to the shell, `--nol-site-section-space` above and below, its title and its copy on one row, the copy at the row's end and 0.25rem over the title's foot, at least 1.875rem apart, its content 2.625rem under them, and its shot, when the site gives one, the shell's full width and 2.625rem under the content, or in the content's place when there is none.
+**Default geometry.** A section keeps to the shell, `--nol-site-section-space` above and below, its title and its copy on one row, the copy in the row's right half, from the content's middle to its end, and 0.25rem over the title's foot, the title in the left half less 1.875rem, its content 2.625rem under them, and its shot, when the site gives one, the shell's full width and 2.625rem under the content, or in the content's place when there is none.
 Below 47.5em the copy goes 1.4375rem under the title, its lines running on, and the content is 1.8125rem under it, as the shot is under the content.
 
 **Text roles.** The line above: as `.nol-site-eyebrow`, 1em over the title. The title: `--nol-site-title-size` at the emphasis weight, balanced, in `setting-title`. The copy: `--nol-site-text` on a 1.7 line in `text-muted`.

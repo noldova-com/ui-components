@@ -220,10 +220,70 @@ describe("SiteSectionComponent", () => {
       AppearanceFixture.expectPixels(block.bottom - part(".body").getBoundingClientRect().bottom, rem(6.875));
       AppearanceFixture.expectPixels(title.left, block.left);
       AppearanceFixture.expectPixels(copy.right, block.right);
-      expect(copy.left - title.right).toBeGreaterThanOrEqual(rem(1.875) - 1 / 32);
+      AppearanceFixture.expectPixels(copy.left, block.left + block.width / 2);
+      AppearanceFixture.expectPixels(copy.width, block.width / 2);
+      AppearanceFixture.expectPixels(box(".nol-site-section-titles").width, block.width / 2 - rem(1.875));
       AppearanceFixture.expectPixels(title.bottom - (copy.bottom + rem(0.25)), 0);
       expect(DomFixture.at(lines, 1).top).toBeGreaterThan(DomFixture.at(lines, 0).top);
       AppearanceFixture.expectPixels(part(".body").getBoundingClientRect().top - title.bottom, rem(2.625));
+    });
+
+    for (const width of [800, 1280]) {
+      it(`starts the copy at the content's middle and keeps the title in the left half less the gap, whatever the title's length, at ${String(width)} pixels, ${mode}`, async () => {
+        await page.viewport(width, 800);
+        await renderAsync(host => host.title.set("Teams."), mode);
+        const block = box("section");
+        const copy = box(".nol-site-section-copy");
+
+        AppearanceFixture.expectPixels(copy.left, block.left + block.width / 2);
+        AppearanceFixture.expectPixels(copy.right, block.right);
+        AppearanceFixture.expectPixels(box(".nol-site-section-titles").left, block.left);
+        AppearanceFixture.expectPixels(box(".nol-site-section-titles").width, block.width / 2 - rem(1.875));
+      });
+    }
+
+    it(`keeps the default title inside its half, no word split across lines, with the copy at the middle, in a section just 47.5rem wide, ${mode}`, async () => {
+      await page.viewport(1280, 800);
+      await renderAsync(undefined, mode);
+      section().style.setProperty("width", `${String(rem(47.5))}px`);
+      const block = box("section");
+      const titles = box(".nol-site-section-titles");
+      const text = DomFixture.one(section(), "h2").firstChild;
+      if (!(text instanceof Text))
+        throw new TypeError("The title has no text.");
+      const span = (start: number, end: number): DOMRectList => {
+        const range = document.createRange();
+        range.setStart(text, start);
+        range.setEnd(text, end);
+        return range.getClientRects();
+      };
+      const words = [...text.data.matchAll(/\S+/gu)].map(t => span(t.index, t.index + t[0].length).length);
+
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h2")).fontSize), rem(2));
+      AppearanceFixture.expectPixels(box(".nol-site-section-copy").left, block.left + block.width / 2);
+      AppearanceFixture.expectPixels(titles.width, block.width / 2 - rem(1.875));
+      expect(Math.max(...[...span(0, text.data.length)].map(t => t.right))).toBeLessThanOrEqual(titles.right + 1 / 32);
+      expect(words).toEqual(words.map(() => 1));
+    });
+
+    it(`puts the copy under the title at the content's start in a section just under 47.5rem wide, ${mode}`, async () => {
+      await page.viewport(1280, 800);
+      await renderAsync(undefined, mode);
+      section().style.setProperty("width", `${String(rem(47.5) - 1)}px`);
+      const block = box("section");
+      const copy = box(".nol-site-section-copy");
+
+      AppearanceFixture.expectPixels(copy.left, block.left);
+      AppearanceFixture.expectPixels(copy.width, block.width);
+      AppearanceFixture.expectPixels(copy.top - box("h2").bottom, rem(1.4375));
+    });
+
+    it(`gives the title the whole row when the section has no copy, at 1280 pixels, ${mode}`, async () => {
+      await page.viewport(1280, 800);
+      await renderAsync(host => host.copy.set(null), mode);
+      const block = box("section");
+
+      AppearanceFixture.expectPixels(box(".nol-site-section-titles").width, block.width);
     });
 
     it(`puts the copy under the title, its lines running on, at 375 pixels, ${mode}`, async () => {
@@ -237,6 +297,7 @@ describe("SiteSectionComponent", () => {
       AppearanceFixture.expectPixels(box(".nol-site-eyebrow").top - block.top, rem(4.375));
       AppearanceFixture.expectPixels(copy.top - box("h2").bottom, rem(1.4375));
       AppearanceFixture.expectPixels(copy.left, block.left);
+      AppearanceFixture.expectPixels(copy.width, block.width);
       const lines = DomFixture.all(section(), ".nol-site-section-copy-line");
       expect(lines.map(t => [getComputedStyle(t).display, getComputedStyle(t, "::before").content])).toEqual([["inline", "none"], ["inline", '" "']]);
       // The copy's own space under it falls within the heading's, as on a page.

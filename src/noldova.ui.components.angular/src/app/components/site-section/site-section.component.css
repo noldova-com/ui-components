@@ -24,6 +24,7 @@
 }
 
 .nol-site-section-titles {
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -43,7 +44,9 @@
   white-space: pre-line;
 }
 
+/* The copy takes the row's right half, so it starts at the content's middle whatever the title's length. */
 .nol-site-section-copy {
+  flex: 0 0 50%;
   margin: 0 0 0.25rem;
   color: var(--nol-text-muted);
   font-size: var(--nol-site-text);
