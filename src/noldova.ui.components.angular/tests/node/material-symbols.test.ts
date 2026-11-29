@@ -91,8 +91,8 @@ class Site {
     await this.writeAsync(`node_modules/@noldova/ui.components.angular/${relative}`, content);
   }
 
-  public async writeKitGlyphsAsync(parts: Readonly<Record<string, readonly unknown[]>>): Promise<void> {
-    await this.writeKitAsync("glyphs.json", JSON.stringify({ parts }));
+  public async writeKitGlyphsAsync(parts: Readonly<Record<string, readonly unknown[]>>, models: Readonly<Record<string, unknown>> = {}): Promise<void> {
+    await this.writeKitAsync("glyphs.json", JSON.stringify({ parts, models }));
   }
 
   public static notice(sha: string, name: string, address: string): string {
@@ -253,6 +253,29 @@ describe("MaterialSymbols.checkAsync", () => {
     assert.equal(await current().refusalAsync(), "");
   });
 
+  it("reads the glyphs.json list of a kit model the site's code imports, and none of a model it doesn't", async () => {
+    const parts = { SiteHeaderComponent: ["close", "dark_mode", "desktop_windows", "download", "light_mode", "menu", "search"] };
+    await current().writeKitGlyphsAsync(parts, { LinkReferenceAction: ["open_in_new"] });
+    assert.equal(await current().refusalAsync(), "");
+    await current().writeKitGlyphsAsync(parts, { SiteLink: ["open_in_new"] });
+    assert.equal(await current().refusalAsync(), changed);
+  });
+
+  it("reads the lists of the kit models the other folders of code import by any path, and none of the parts they import", async () => {
+    const parts = { SiteCanvasComponent: ["zoom_in"], SiteHeaderComponent: ["close", "dark_mode", "desktop_windows", "download", "light_mode", "menu", "search"] };
+    await current().writeKitGlyphsAsync(parts, { LinkReferenceAction: ["open_in_new"] });
+    await current().writeAsync("shared/canvas.ts", "import { SiteCanvasComponent } from \"../site/site-canvas.component.js\";\n");
+    assert.equal(await current().refusalAsync(new MoreCodeSite(current().root)), "");
+    await current().writeAsync("shared/references.ts", "import { LinkReferenceAction } from \"../models/link-reference-action.js\";\n");
+    assert.equal(await current().refusalAsync(new MoreCodeSite(current().root)), changed);
+    assert.equal(await current().refusalAsync(), "");
+  });
+
+  it("reads the glyphs.json of a kit from before models, which lists none", async () => {
+    await current().writeKitAsync("glyphs.json", JSON.stringify({ parts: { SiteHeaderComponent: ["close", "dark_mode", "desktop_windows", "download", "light_mode", "menu", "search"] } }));
+    assert.equal(await current().refusalAsync(), "");
+  });
+
   it("reads a glyph the site's code keeps as a string by name", async () => {
     await current().writeAsync("src/resources.ts", "public static readonly menuGlyph: string = \"toc\";\n");
     assert.equal(await current().refusalAsync(), changed);
@@ -337,6 +360,16 @@ describe("MaterialSymbols.checkAsync", () => {
   it("stops when the kit's glyphs.json lists a part's glyphs as anything but a list", async () => {
     await current().writeKitAsync("glyphs.json", JSON.stringify({ parts: { ButtonComponent: [], SiteHeaderComponent: "close" } }));
     await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists SiteHeaderComponent's glyphs as something other than a list.` });
+  });
+
+  it("stops when the kit's glyphs.json lists its models as anything but an object", async () => {
+    await current().writeKitAsync("glyphs.json", JSON.stringify({ parts: { SiteHeaderComponent: [] }, models: 7 }));
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists its models as something other than an object.` });
+  });
+
+  it("stops when the kit's glyphs.json lists a model's glyphs as anything but a list", async () => {
+    await current().writeKitGlyphsAsync({ SiteHeaderComponent: [] }, { SiteLink: "open_in_new" });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists SiteLink's glyphs as something other than a list.` });
   });
 
   it("stops when the kit's glyphs.json isn't JSON", async () => {

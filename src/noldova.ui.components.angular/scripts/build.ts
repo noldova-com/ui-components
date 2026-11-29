@@ -180,7 +180,7 @@ export class Build extends Script {
     const { KitGlyphs } = await import("./glyphs/kit-glyphs.ts");
     const { PartGlyphs } = await import("./glyphs/part-glyphs.ts");
     const file = path.join(output, KitGlyphs.FILE_NAME);
-    await this.writeFileAsync(file, PartGlyphs.render((await KitGlyphs.readAsync(Build.ROOT)).parts));
+    await this.writeFileAsync(file, PartGlyphs.render(await KitGlyphs.readAsync(Build.ROOT)));
     return new PackageFile(file, KitGlyphs.FILE_NAME);
   }
 

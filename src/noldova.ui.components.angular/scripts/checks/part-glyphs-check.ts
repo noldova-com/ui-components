@@ -18,8 +18,9 @@ import { KitGlyphs } from "../glyphs/kit-glyphs.ts";
 import { PartGlyphs } from "../glyphs/part-glyphs.ts";
 import type { PartGlyphsReading } from "../glyphs/part-glyphs-reading.ts";
 
-// Reads the glyphs each exported part can draw, as the build writes them to the package's glyphs.json, first from a small source of its own, then
-// from the kit's, and fails when a glyph of the kit's source is in no part's list: a part would draw it and a site's subset of the font leave it out.
+// Reads the glyphs each exported part can draw, and each exported model holds, as the build writes them to the package's glyphs.json, first from a
+// small source of its own, then from the kit's, and fails when a glyph of the kit's source is in no list: a part would draw it and a site's subset
+// of the font leave it out.
 export class PartGlyphsCheck implements ICheck {
   private static readonly OWN_FOLDER: string = "_build/part-glyphs-check";
   private static readonly OWN_NAMES: readonly string[] = ["add", "close", "delete", "edit", "forum", "home", "menu", "refresh", "search", "share", "star", "sync",
@@ -94,8 +95,26 @@ export class PartGlyphsCheck implements ICheck {
       "}",
       ""
     ].join("\n")],
+    ["action.ts", [
+      "import { HeaderResources } from \"./header.resources.js\";",
+      "import type { IconName } from \"./icon-name.js\";",
+      "export class Action {",
+      "  public readonly glyph: IconName;",
+      "  public constructor(glyph: IconName = HeaderResources.searchGlyph) {",
+      "    this.glyph = glyph;",
+      "  }",
+      "}",
+      ""
+    ].join("\n")],
+    ["plain.ts", "export class Plain {\n  public readonly label: string = \"add\";\n}\n"],
     ["unused.ts", "import type { IconName } from \"./icon-name.js\";\nexport const zoomGlyph: IconName = \"zoom_in\";\n"],
-    [PartGlyphsCheck.OWN_ENTRY, "export { HeaderComponent } from \"./header.component.js\";\nexport { PanelComponent } from \"./panel.component.js\";\n"]
+    [PartGlyphsCheck.OWN_ENTRY, [
+      "export { Action } from \"./action.js\";",
+      "export { HeaderComponent } from \"./header.component.js\";",
+      "export { PanelComponent } from \"./panel.component.js\";",
+      "export { Plain } from \"./plain.js\";",
+      ""
+    ].join("\n")]
   ]);
   private static readonly OWN_LIST: string = [
     "{",
@@ -114,11 +133,16 @@ export class PartGlyphsCheck implements ICheck {
     "      \"add\",",
     "      \"star\"",
     "    ]",
+    "  },",
+    "  \"models\": {",
+    "    \"Action\": [",
+    "      \"search\"",
+    "    ]",
     "  }",
     "}",
     ""
   ].join("\n");
-  private static readonly OWN_ORPHANS: string = "header.resources.ts:4: search,unused.ts:2: zoom_in";
+  private static readonly OWN_ORPHANS: string = "unused.ts:2: zoom_in";
 
   private readonly root: string;
 
@@ -130,18 +154,19 @@ export class PartGlyphsCheck implements ICheck {
 
   public async runAsync(output: Writable): Promise<boolean> {
     const own = this.readOwn();
-    const isOwnRight = PartGlyphs.render(own.parts) === PartGlyphsCheck.OWN_LIST && own.orphans.join(",") === PartGlyphsCheck.OWN_ORPHANS;
+    const isOwnRight = PartGlyphs.render(own) === PartGlyphsCheck.OWN_LIST && own.orphans.join(",") === PartGlyphsCheck.OWN_ORPHANS;
     if (!isOwnRight)
-      output.write(`The check's own test read ${JSON.stringify(PartGlyphs.render(own.parts))} with the glyphs in no list ${JSON.stringify(own.orphans)} ` +
+      output.write(`The check's own test read ${JSON.stringify(PartGlyphs.render(own))} with the glyphs in no list ${JSON.stringify(own.orphans)} ` +
         `from a small source, not ${JSON.stringify(PartGlyphsCheck.OWN_LIST)} with ${PartGlyphsCheck.OWN_ORPHANS}.\n`);
     const kit = await KitGlyphs.readAsync(this.root);
     for (const orphan of kit.orphans)
-      output.write(`${orphan} is a glyph no exported part's list in ${KitGlyphs.FILE_NAME} holds; ` +
+      output.write(`${orphan} is a glyph no exported part's or model's list in ${KitGlyphs.FILE_NAME} holds; ` +
         "name it in a resources class's field that the part that draws it uses, or in its template.\n");
     if (kit.parts.size === 0)
       output.write(`The kit's entries export no part, so ${KitGlyphs.FILE_NAME} would list none.\n`);
     else
-      output.write(`${KitGlyphs.FILE_NAME} lists the glyphs of ${kit.parts.size} parts, ${new Set([...kit.parts.values()].flat()).size} glyphs in all.\n`);
+      output.write(`${KitGlyphs.FILE_NAME} lists the glyphs of ${kit.parts.size} parts and ${kit.models.size} models, ` +
+        `${new Set([...kit.parts.values(), ...kit.models.values()].flat()).size} glyphs in all.\n`);
     return isOwnRight && kit.orphans.length === 0 && kit.parts.size > 0;
   }
 
