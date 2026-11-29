@@ -41,6 +41,21 @@ describe("ElementVisibility", () => {
       [false, false]]);
   });
 
+  it("reads past a shadow root to its host, as checkVisibility does", () => {
+    const shown = document.createElement("div");
+    const skipping = document.createElement("div");
+    skipping.style.setProperty("content-visibility", "hidden");
+    host.append(shown, skipping);
+    const inside = [shown, skipping].map(t => {
+      const element = document.createElement("p");
+      element.textContent = "Inside";
+      t.attachShadow({ mode: "open" }).append(element);
+      return element;
+    });
+
+    expect(inside.map(t => [ElementVisibility.isDrawn(t), t.checkVisibility()])).toEqual([[true, true], [false, false]]);
+  });
+
   it("calls no checkVisibility, which Safari before 17.4 lacks", () => {
     const check = vi.spyOn(Element.prototype, "checkVisibility").mockImplementation(() => {
       throw new TypeError("checkVisibility is not a function");
