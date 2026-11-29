@@ -787,7 +787,7 @@ describe("DocsShellComponent", () => {
       const margin = (element: HTMLElement): number => Number.parseFloat(getComputedStyle(element).marginTop);
 
       expect(menu.map(t => margin(t))).toEqual(menu.map(() => expect.closeTo(12 * scale, 2)));
-      expect(example.map(t => margin(t))).toEqual([12]);
+      expect(example.map(t => margin(t))).toEqual([12, 12]);
       if (width >= DocsFixture.DESKTOP_WIDTH)
         expect(menu.map(t => t.getBoundingClientRect().top - (t.previousElementSibling?.getBoundingClientRect().bottom ?? Number.NaN)))
           .toEqual(menu.map(() => expect.closeTo((12 + 4) * scale, 1)));

@@ -1,0 +1,266 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Component, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { userEvent } from "vitest/browser";
+
+import { IconButtonComponent } from "../../../../src/app/components/icon-button/icon-button.component";
+import { SectionHeaderActionDirective } from "../../../../src/app/components/section-header/section-header-action.directive";
+import { SectionHeaderComponent } from "../../../../src/app/components/section-header/section-header.component";
+import { SectionHeaderDetailDirective } from "../../../../src/app/components/section-header/section-header-detail.directive";
+import { TreeComponent } from "../../../../src/app/components/tree/tree.component";
+import { SectionHeaderCaretPosition } from "../../../../src/app/enums/section-header-caret-position";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import type { IconName } from "../../../../src/app/models/icon-name";
+import type { Theme } from "../../../../src/app/models/theme";
+import { TreeNode } from "../../../../src/app/models/tree.node";
+import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomFixture } from "../../../fixtures/dom.fixture";
+
+@Component({
+  imports: [IconButtonComponent, SectionHeaderActionDirective, SectionHeaderComponent, SectionHeaderDetailDirective, TreeComponent],
+  template: `
+    <div class="list" [attr.dir]="direction()" [style.width.rem]="width()">
+      <nol-section-header class="counted" [label]="label()" [uppercase]="true" [collapsible]="true" [level]="4" controls="counted-rows" [(expanded)]="isOpen">
+        <span nolSectionHeaderDetail>{{ count() }}</span>
+      </nol-section-header>
+      <div id="counted-rows"><nol-tree label="Tags" [nodes]="rows" /></div>
+      <nol-section-header class="acting" label="Branches" [uppercase]="true" [collapsible]="true" [actionsShown]="actionsShown()">
+        <span nolSectionHeaderDetail>origin, upstream</span>
+        <button type="button" nol-icon-button nolSectionHeaderAction icon="add" label="New branch"></button>
+      </nol-section-header>
+      <nol-section-header class="bare" [label]="label()" [uppercase]="true" [collapsible]="true" />
+    </div>
+  `
+})
+class DetailSectionHeaderHostComponent {
+  public readonly label = signal("Tags");
+  public readonly count = signal(12);
+  public readonly direction = signal("ltr");
+  public readonly width = signal(16);
+  public readonly isOpen = signal(true);
+  public readonly actionsShown = signal(false);
+  public readonly rows: readonly TreeNode[] = [new TreeNode("v1", "v1.0.0", "sell")];
+}
+
+describe("SectionHeaderComponent with a detail", () => {
+  let fixture: ComponentFixture<DetailSectionHeaderHostComponent>;
+  let host: DetailSectionHeaderHostComponent;
+
+  async function renderAsync(theme?: Theme, mode?: ThemeMode): Promise<void> {
+    AppearanceFixture.apply(theme, mode);
+    fixture = TestBed.createComponent(DetailSectionHeaderHostComponent);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  }
+
+  async function changeAsync(change: () => void): Promise<void> {
+    change();
+    await fixture.whenStable();
+  }
+
+  const header = (name: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), `.${name}`);
+  const part = (name: string, selector: string): DOMRect => DomFixture.oneOf(header(name), selector, Element).getBoundingClientRect();
+  const detail = (name: string): HTMLElement => DomFixture.one(header(name), ".nol-section-header-detail");
+  const lineHeight = (name: string): number => Number.parseFloat(getComputedStyle(DomFixture.one(header(name), ".nol-section-header-label")).lineHeight);
+  const actions = (): HTMLElement => DomFixture.one(header("acting"), ".nol-section-header-actions");
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  it("moves the heading role and level to an element holding the label and the button, with the detail outside it, read after the heading", async () => {
+    await renderAsync();
+    const heading = DomFixture.one(header("counted"), ".nol-section-header-heading");
+
+    expect([header("counted").getAttribute("role"), header("counted").getAttribute("aria-level"), heading.getAttribute("role"), heading.getAttribute("aria-level"),
+      heading.contains(detail("counted")), heading.textContent?.includes("12"), detail("counted").textContent?.trim(), header("bare").getAttribute("role")])
+      .toEqual([null, null, "heading", "4", false, false, "12", "heading"]);
+  });
+
+  it("keeps its group open when the person presses its detail, and folds it from its button", async () => {
+    await renderAsync();
+
+    detail("counted").click();
+    await fixture.whenStable();
+    const afterDetail = host.isOpen();
+    DomFixture.oneOf(header("counted"), ".nol-section-header-toggle", HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect([afterDetail, host.isOpen()]).toEqual([true, false]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`ends its detail 0.5rem from its end, or 0.25rem before its action, in the small muted text on the label's first line, never in capitals, from the ${theme.id} theme in ${mode} mode`,
+        async () => {
+          await renderAsync(theme, mode);
+          const box = header("counted").getBoundingClientRect();
+          const plain = header("bare").getBoundingClientRect();
+          const text = part("counted", ".nol-section-header-label");
+          const count = detail("counted").getBoundingClientRect();
+          const names = detail("acting").getBoundingClientRect();
+          const button = part("acting", "[nolSectionHeaderAction]");
+          const style = getComputedStyle(detail("counted"));
+
+          AppearanceFixture.expectLook(`${box.height}px`, theme, "section-header-height", "height");
+          AppearanceFixture.expectPixels(box.height, plain.height);
+          AppearanceFixture.expectPixels(text.left - box.left, part("bare", ".nol-section-header-label").left - plain.left);
+          AppearanceFixture.expectPixels(box.right - count.right, AppearanceFixture.measureLook("space-2"));
+          AppearanceFixture.expectPixels(button.left - names.right, AppearanceFixture.measureLook("space-1"));
+          AppearanceFixture.expectPixels(count.top + count.height / 2, text.top + lineHeight("counted") / 2);
+          AppearanceFixture.expectPixels(names.top + names.height / 2, part("acting", ".nol-section-header-label").top + lineHeight("acting") / 2);
+          AppearanceFixture.expectRem(style.fontSize, 0.75);
+          expect([style.color, style.fontWeight, style.textTransform, style.letterSpacing, style.whiteSpace])
+            .toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), "400", "none", "normal", "nowrap"]);
+        });
+
+  it("ends its detail 0.5rem from its start in a right-to-left layout, before the label", async () => {
+    await renderAsync();
+    await changeAsync(() => host.direction.set("rtl"));
+    const box = header("counted").getBoundingClientRect();
+    const count = detail("counted").getBoundingClientRect();
+
+    AppearanceFixture.expectPixels(count.left - box.left, AppearanceFixture.measureLook("space-2"));
+    expect(part("counted", ".nol-section-header-label").left).toBeGreaterThan(count.right);
+  });
+
+  it("wraps a long label before its whole detail in a narrow header, keeping the detail on the label's first line", async () => {
+    await renderAsync();
+    await changeAsync(() => {
+      host.width.set(8);
+      host.label.set("Tags from every remote");
+    });
+    const text = part("counted", ".nol-section-header-label");
+    const count = detail("counted").getBoundingClientRect();
+
+    expect(Math.round(text.height / lineHeight("counted"))).toBeGreaterThan(1);
+    expect(text.right).toBeLessThanOrEqual(count.left);
+    AppearanceFixture.expectPixels(count.top + count.height / 2, text.top + lineHeight("counted") / 2);
+  });
+
+  it("holds no detail and no heading element of its own, at the same height, when its owner gives it none", async () => {
+    await renderAsync();
+
+    expect([header("bare").querySelector(".nol-section-header-detail"), header("bare").querySelector(".nol-section-header-heading")]).toEqual([null, null]);
+    AppearanceFixture.expectPixels(header("counted").getBoundingClientRect().height, header("bare").getBoundingClientRect().height);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`shows its actions at rest, in the place they take while hovered, when its owner asks, from the ${theme.id} theme in ${mode} mode`, async () => {
+        await renderAsync(theme, mode);
+        const hidden = getComputedStyle(actions()).opacity;
+        await changeAsync(() => host.actionsShown.set(true));
+        const rest = getComputedStyle(actions()).opacity;
+        const place = part("acting", "[nolSectionHeaderAction]");
+        await userEvent.hover(DomFixture.oneOf(header("acting"), ".nol-section-header-label", Element));
+        const hovered = part("acting", "[nolSectionHeaderAction]");
+        await userEvent.unhover(header("acting"));
+        const box = header("acting").getBoundingClientRect();
+
+        expect([hidden, rest, getComputedStyle(actions()).opacity]).toEqual(["0", "1", "1"]);
+        expect([hovered.left, hovered.top].map(Math.round)).toEqual([place.left, place.top].map(Math.round));
+        AppearanceFixture.expectPixels(box.right - place.right, AppearanceFixture.measureLook("space-1"));
+      });
+});
+
+@Component({
+  imports: [SectionHeaderComponent],
+  template: `
+    <div class="list" [attr.dir]="direction()">
+      <nol-section-header class="start" label="Stashes" [icon]="icon()" [uppercase]="true" [collapsible]="true" [caretPosition]="position()" [(expanded)]="isOpen" />
+      <nol-section-header class="end" label="Stashes" [icon]="icon()" [uppercase]="true" [collapsible]="true" />
+    </div>
+  `,
+  styles: [".list { width: 16rem; }"]
+})
+class CaretSectionHeaderHostComponent {
+  public readonly icon = signal<IconName | null>(null);
+  public readonly direction = signal("ltr");
+  public readonly isOpen = signal(true);
+  public readonly position = signal(SectionHeaderCaretPosition.Start);
+}
+
+describe("SectionHeaderComponent with its caret at the start", () => {
+  let fixture: ComponentFixture<CaretSectionHeaderHostComponent>;
+  let host: CaretSectionHeaderHostComponent;
+
+  async function renderAsync(theme?: Theme, mode?: ThemeMode): Promise<void> {
+    AppearanceFixture.apply(theme, mode);
+    fixture = TestBed.createComponent(CaretSectionHeaderHostComponent);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  }
+
+  async function changeAsync(change: () => void): Promise<void> {
+    change();
+    await fixture.whenStable();
+  }
+
+  const header = (name: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), `.${name}`);
+  const part = (name: string, selector: string): DOMRect => DomFixture.oneOf(header(name), selector, Element).getBoundingClientRect();
+  const caret = (): HTMLElement => DomFixture.one(header("start"), ".nol-section-header-caret");
+  const lineHeight = (): number => Number.parseFloat(getComputedStyle(DomFixture.one(header("start"), ".nol-section-header-label")).lineHeight);
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`puts its caret 0.5rem from its start and its label 0.25rem after it, on the label's first line, at a header's height, from the ${theme.id} theme in ${mode} mode`, async () => {
+        await renderAsync(theme, mode);
+        const box = header("start").getBoundingClientRect();
+        const glyph = caret().getBoundingClientRect();
+        const text = part("start", ".nol-section-header-label");
+        const toggle = DomFixture.one(header("start"), ".nol-section-header-toggle");
+
+        expect([toggle.firstElementChild === caret(), caret().getAttribute("aria-hidden"), caret().textContent]).toEqual([true, "true", "keyboard_arrow_down"]);
+        AppearanceFixture.expectPixels(box.height, header("end").getBoundingClientRect().height);
+        AppearanceFixture.expectPixels(glyph.left - box.left, AppearanceFixture.measureLook("space-2"));
+        AppearanceFixture.expectPixels(text.left - glyph.right, AppearanceFixture.measureLook("space-1"));
+        AppearanceFixture.expectLook(`${glyph.width}px`, theme, "section-header-caret", "width");
+        AppearanceFixture.expectPixels(glyph.top + glyph.height / 2, text.top + lineHeight() / 2);
+      });
+
+  it("puts an icon 0.25rem after its caret, and the label where it follows the icon in a header with its caret at the end", async () => {
+    await renderAsync();
+    await changeAsync(() => host.icon.set("inventory_2"));
+    const glyph = caret().getBoundingClientRect();
+    const icon = part("start", ".nol-section-header-icon");
+
+    AppearanceFixture.expectPixels(icon.left - glyph.right, AppearanceFixture.measureLook("space-1"));
+    AppearanceFixture.expectPixels(part("start", ".nol-section-header-label").left - icon.right, part("end", ".nol-section-header-label").left - part("end", ".nol-section-header-icon").right);
+  });
+
+  it("turns its caret a quarter to the end while closed, and puts it 0.5rem from the right edge in a right-to-left layout", async () => {
+    await renderAsync();
+    await changeAsync(() => host.isOpen.set(false));
+    const closed = getComputedStyle(caret()).rotate;
+    await changeAsync(() => host.direction.set("rtl"));
+    const closedBackwards = getComputedStyle(caret()).rotate;
+    await changeAsync(() => host.isOpen.set(true));
+    const box = header("start").getBoundingClientRect();
+    const glyph = caret().getBoundingClientRect();
+
+    expect([closed, closedBackwards, getComputedStyle(caret()).rotate]).toEqual(["-90deg", "90deg", "none"]);
+    AppearanceFixture.expectPixels(box.right - glyph.right, AppearanceFixture.measureLook("space-2"));
+    expect(part("start", ".nol-section-header-label").right).toBeLessThan(glyph.left);
+  });
+
+  it("puts its caret after its label again when its owner moves it to the end", async () => {
+    await renderAsync();
+    await changeAsync(() => host.position.set(SectionHeaderCaretPosition.End));
+
+    AppearanceFixture.expectPixels(caret().getBoundingClientRect().left - part("start", ".nol-section-header-label").right, AppearanceFixture.measureLook("space-1"));
+  });
+});

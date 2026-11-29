@@ -71,6 +71,7 @@ export { RevealDelayDirective } from "../app/components/progress/reveal-delay.di
 export { SashComponent } from "../app/components/sash/sash.component.js";
 export { SectionHeaderActionDirective } from "../app/components/section-header/section-header-action.directive.js";
 export { SectionHeaderComponent } from "../app/components/section-header/section-header.component.js";
+export { SectionHeaderDetailDirective } from "../app/components/section-header/section-header-detail.directive.js";
 export { SelectComponent } from "../app/components/select/select.component.js";
 export { SiteCardGridComponent } from "../app/components/site-card/site-card-grid.component.js";
 export { SiteCardComponent } from "../app/components/site-card/site-card.component.js";
@@ -134,6 +135,7 @@ export { PermissionStatus } from "../app/enums/permission-status.js";
 export { PlanStepStatus } from "../app/enums/plan-step-status.js";
 export { PopoverOpening } from "../app/enums/popover-opening.js";
 export { SashOrientation } from "../app/enums/sash-orientation.js";
+export { SectionHeaderCaretPosition } from "../app/enums/section-header-caret-position.js";
 export { ShellRunState } from "../app/enums/shell-run-state.js";
 export { SiteStage } from "../app/enums/site-stage.js";
 export { SiteWordmarkSize } from "../app/enums/site-wordmark-size.js";
