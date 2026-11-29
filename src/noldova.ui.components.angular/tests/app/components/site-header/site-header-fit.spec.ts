@@ -182,6 +182,17 @@ describe("SiteHeaderComponent's fit", () => {
       expect(header().classList.contains("nol-site-header-measured")).toBe(false);
     });
 
+  for (const width of [20, 40, 47.5])
+    it(`draws a phone's bar at ${String(width)}rem before it has measured, as on a prerendered page, its menu button showing and no link`, async () => {
+      await renderAsync(company, ThemeMode.Light);
+      header().classList.remove("nol-site-header-measured", "nol-site-header-collapsed");
+      header().style.setProperty("width", `${String(rem(width))}px`);
+      const bar = DomFixture.one(header(), ".nol-site-header-bar");
+      const shown = (selector: string): number => DomFixture.all(bar, selector).filter(t => t.getClientRects().length > 0).length;
+
+      expect([shown(".nol-site-menu-button"), shown(".nol-site-nav-link"), shown(".nol-site-social"), shown("nol-site-theme-switch")]).toEqual([1, 0, 0, 0]);
+    });
+
   it("draws the menu for six links at 768 pixels, where their row would run under the lockup and the theme switch, and the row once it fits", async () => {
     await renderAsync(company, ThemeMode.Light);
 
@@ -201,6 +212,32 @@ describe("SiteHeaderComponent's fit", () => {
     await renderAsync(product, ThemeMode.Light);
 
     expect([readAt(rem(47.5) + 1), readAt(rem(64))].map(t => [t.isCollapsed, t.linkCount])).toEqual([[false, 3], [false, 3]]);
+  });
+
+  it("draws the menu at 768 pixels in a browser without checkVisibility, as Safari before 17.4, with no error", async () => {
+    const check = vi.spyOn(Element.prototype, "checkVisibility").mockImplementation(() => {
+      throw new TypeError("checkVisibility is not a function");
+    });
+    try {
+      await renderAsync(company, ThemeMode.Light);
+      header().style.setProperty("width", "768px");
+      observers.notify([]);
+
+      expect([header().classList.contains("nol-site-header-collapsed"), check.mock.calls.length]).toEqual([true, 0]);
+    } finally {
+      check.mockRestore();
+    }
+  });
+
+  it("draws its menu with no container style query, which Safari before 18 and Firefox before 151 don't have", async () => {
+    await renderAsync(company, ThemeMode.Light);
+    const conditions = (rules: CSSRuleList): string[] => [...rules].flatMap(t => t instanceof CSSContainerRule
+      ? [t.conditionText, ...conditions(t.cssRules)]
+      : t instanceof CSSGroupingRule ? conditions(t.cssRules) : []);
+    const queries = [...document.styleSheets].flatMap(t => conditions(t.cssRules)).filter(t => t.includes("nol-site-header"));
+
+    expect(queries.length).toBeGreaterThan(0);
+    expect(queries.filter(t => t.includes("style("))).toEqual([]);
   });
 
   it("measures its row as soon as it renders, before the page paints, with no reading of its observer", async () => {

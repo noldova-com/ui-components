@@ -6,7 +6,7 @@ Each version's section is written by the pull request that changes the version, 
 
 ## 0.0.46
 
-- `@noldova/ui.components.angular`: the site header draws its menu wherever its lockup, links and actions don't fit on one row with at least the links' own gap between them, which it measures at any width and for any number of links, as well as below 47.5rem; drawn so above 47.5rem, it keeps its own height and insets. Until it has measured, as on a prerendered page, its row hides a link that doesn't fit rather than draw it over the lockup or under the actions (#228).
+- `@noldova/ui.components.angular`: the site header draws its menu wherever its lockup, links and actions don't fit on one row with at least the links' own gap between them, which it measures at any width and for any number of links, as well as below 47.5rem; drawn so above 47.5rem, it keeps its own height and insets. Until it has measured, as on a prerendered page, its row hides a link that doesn't fit rather than draw it over the lockup or under the actions. The menu is drawn by a class the header sets, not a container style query, so every supported browser draws it, Safari from 16.5 and Firefox from 117 included (#228).
 
 ## 0.0.45
 

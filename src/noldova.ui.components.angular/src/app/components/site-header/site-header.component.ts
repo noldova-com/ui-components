@@ -184,20 +184,25 @@ export class SiteHeaderComponent {
     this.menuOpen.set(false);
   }
 
-  // The header draws its row only where the lockup, the links and the actions stand apart by at least the links' own gap
-  // with no part cut, and its menu otherwise, as below 47.5rem, where the width alone draws the menu. The row is read
-  // without the collapsed class, whatever the last reading was, and with the measured class, so its links stand on one line
-  // as the row draws them; the classes change before the page paints.
+  // The header draws its menu up to 47.5rem wide, and wider only where its lockup, links and actions don't stand apart by
+  // at least the links' own gap with no part cut. The row is read without the collapsed class, whatever the last reading
+  // was, and with the measured class, so its links stand on one line as the row draws them; the classes change before the
+  // page paints. The class, not a style query, draws the menu, so browsers without style queries draw it too.
   private fitHeader(): void {
     this.host.classList.add(SiteHeaderResources.measuredClass);
     this.host.classList.remove(SiteHeaderResources.collapsedClass);
-    this.host.classList.toggle(SiteHeaderResources.collapsedClass, !this.rowFits());
+    this.host.classList.toggle(SiteHeaderResources.collapsedClass, this.isNarrow() || !this.rowFits());
     this.fitBrand();
   }
 
+  private isNarrow(): boolean {
+    const fontSize = Number.parseFloat(getComputedStyle(this.host.ownerDocument.documentElement).fontSize);
+    return this.width().nativeElement.getBoundingClientRect().width <= SiteHeaderResources.collapsedWidth * fontSize;
+  }
+
+  // Whether the row's lockup, links and actions stand apart. An action counts where it draws a box, a check every
+  // supported browser has.
   private rowFits(): boolean {
-    if (this.menuButton().nativeElement.checkVisibility())
-      return true;
     const brand = this.brand().nativeElement;
     if (brand.scrollWidth > brand.clientWidth)
       return false;
@@ -206,7 +211,7 @@ export class SiteHeaderComponent {
       return true;
     const links = [...nav.children].map(t => t.getBoundingClientRect());
     const gap = Number.parseFloat(getComputedStyle(nav).columnGap) - SiteHeaderResources.fitSlack;
-    const actions = [...this.host.querySelectorAll<HTMLElement>(SiteHeaderResources.rowActions)].filter(t => t.checkVisibility()).map(t => t.getBoundingClientRect().left);
+    const actions = [...this.host.querySelectorAll<HTMLElement>(SiteHeaderResources.rowActions)].filter(t => t.getClientRects().length > 0).map(t => t.getBoundingClientRect().left);
     return Math.min(...links.map(t => t.left)) - brand.getBoundingClientRect().right >= gap && Math.min(...actions) - Math.max(...links.map(t => t.right)) >= gap;
   }
 

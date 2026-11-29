@@ -30,6 +30,7 @@ export class SiteHeaderResources {
   public static readonly lockupWordmark: string = ".nol-site-wordmark";
   public static readonly fontsLoadedEvent: string = "loadingdone";
   public static readonly fitSlack: number = 0.5;
+  public static readonly collapsedWidth: number = 47.5;
 
   public static formatTarget(id: string): string {
     return `#${id}`;
