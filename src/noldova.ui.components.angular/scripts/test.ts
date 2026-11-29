@@ -40,7 +40,18 @@ export class Test extends Script {
   private static readonly NODE_TESTS_TITLE: string = "The Node.js tests";
   private static readonly NODE_TESTS_FOLDER: string = "tests/node";
   private static readonly NODE_TEST_FILE: string = ".test.ts";
-  private static readonly NODE_TEST_OPTION: string = "--test";
+  private static readonly NODE_TEST_OPTIONS: readonly string[] = ["--import", "./tests/node/source-imports.ts", "--test"];
+  // The Node.js code's own coverage gate, which a whole run and a shard's first part keep: every line, branch and function of the
+  // Node.js entry's code, which no Angular spec loads.
+  private static readonly NODE_COVERAGE_OPTIONS: readonly string[] = [
+    "--experimental-test-coverage",
+    "--test-coverage-include=src/symbols/**/*.ts",
+    "--test-coverage-include=src/api/symbols.ts",
+    "--test-coverage-include=src/app/exceptions/material-symbols.exception.ts",
+    "--test-coverage-lines=100",
+    "--test-coverage-branches=100",
+    "--test-coverage-functions=100"
+  ];
   private static readonly KIT_CHECK_PLATFORM: NodeJS.Platform = "linux";
   private static readonly KIT_CHECK_ARCHITECTURE: NodeJS.Architecture = "x64";
   private static readonly KIT_CHECKS_SKIPPED: string = "The Kit bundles, the Kit copies, the Kit manifest and Angular's newest run only on Linux x64; skipped.";
@@ -146,7 +157,7 @@ export class Test extends Script {
       return 0;
     await this.writeLogAsync(Test.BLANK_LINE);
     await this.writeLogAsync(Test.NODE_TESTS_TITLE);
-    await this.runCommandAsync(process.execPath, [Test.NODE_TEST_OPTION, ...selected], Test.WORKSPACE_FOLDER);
+    await this.runCommandAsync(process.execPath, [...Test.NODE_TEST_OPTIONS, ...filters.length === 0 ? Test.NODE_COVERAGE_OPTIONS : [], ...selected], Test.WORKSPACE_FOLDER);
     return selected.length;
   }
 

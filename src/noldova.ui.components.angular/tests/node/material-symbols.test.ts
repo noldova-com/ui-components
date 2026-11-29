@@ -14,8 +14,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
-import type { IMaterialSymbolsSite } from "../../src/symbols/interfaces/i-material-symbols-site.ts";
-import { MaterialSymbols } from "../../src/symbols/material-symbols.ts";
+import { UiComponentsException } from "../../src/app/exceptions/ui-components.exception.ts";
+import { MaterialSymbols, MaterialSymbolsException, MaterialSymbolsSite } from "../../src/api/symbols.ts";
 
 const font = Buffer.from("wOF2 a subset of two icons");
 const digest = createHash("sha256").update(font).digest("hex");
@@ -24,6 +24,26 @@ const source =
   "https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=arrow_forward,close,dark_mode,desktop_windows,download,light_mode,menu,search&display=swap";
 const changed = "The icons the site draws differ from the recorded subset; run npm run symbols.";
 const kitGlyphs = "node_modules/@noldova/ui.components.angular/glyphs.json";
+
+// A site that names icons its code builds, which no template or field shows.
+class NamingSite extends MaterialSymbolsSite {
+  public override readonly names: readonly string[];
+
+  public constructor(root: string, names: readonly string[]) {
+    super(root);
+    this.names = names;
+  }
+}
+
+// A site that keeps its code, stylesheet, font, notice and the kit's glyphs.json in folders of its own.
+class OwnFoldersSite extends MaterialSymbolsSite {
+  public override readonly code: string = "site";
+  public override readonly styles: string = "site/theme.css";
+  public override readonly fonts: string = "web/fonts";
+  public override readonly licenses: string = "web/notices";
+  public override readonly fontsAddress: string = "/static/";
+  public override readonly kitGlyphs: string = "kit/glyphs.json";
+}
 
 // A site whose subset agrees with its record, its notice and its code; each test breaks one of them.
 class Site {
@@ -74,16 +94,16 @@ class Site {
     await rm(path.join(this.root, relative));
   }
 
-  public symbols(site: Omit<IMaterialSymbolsSite, "root"> = {}): MaterialSymbols {
-    return new MaterialSymbols({ root: this.root, ...site });
+  public symbols(site: MaterialSymbolsSite = new MaterialSymbolsSite(this.root)): MaterialSymbols {
+    return new MaterialSymbols(site);
   }
 
-  public async refusalAsync(site: Omit<IMaterialSymbolsSite, "root"> = {}): Promise<string> {
+  public async refusalAsync(site: MaterialSymbolsSite = new MaterialSymbolsSite(this.root)): Promise<string> {
     try {
       await this.symbols(site).checkAsync();
     }
     catch (error) {
-      if (error instanceof Error)
+      if (error instanceof MaterialSymbolsException)
         return error.message;
       throw error;
     }
@@ -117,7 +137,7 @@ describe("MaterialSymbols.checkAsync", () => {
   it("checks, and changes nothing, when the command line asks with --check", async () => {
     await current().writeAsync("public/assets/licenses/README.txt", "Material Symbols\n");
 
-    await assert.rejects(current().symbols().runAsync(["--check"]), { message: "public/assets/licenses/README.txt records no SHA-256 or source." });
+    await assert.rejects(current().symbols().runAsync(["--check"]), { name: "MaterialSymbolsException", message: "public/assets/licenses/README.txt records no SHA-256 or source." });
     assert.equal(await readFile(path.join(current().root, "public/assets/licenses/README.txt"), "utf8"), "Material Symbols\n");
   });
 
@@ -134,6 +154,29 @@ describe("MaterialSymbols.checkAsync", () => {
   it("reads an icon a template gives a part by its icon attribute", async () => {
     await current().writeAsync("src/app/home/home.html", "<nol-site-card icon=\"rocket_launch\" title=\"Fast\" />\n");
     assert.equal(await current().refusalAsync(), changed);
+  });
+
+  it("reads a drawn icon whose name holds a digit", async () => {
+    await current().writeAsync("src/app/home/home.html", "<span class=\"material-symbols-rounded\">looks_3</span>\n");
+    assert.equal(await current().refusalAsync(), changed);
+  });
+
+  it("reads a given icon whose name holds a digit", async () => {
+    await current().writeAsync("src/app/home/home.html", "<nol-site-card icon=\"filter_9_plus\" title=\"Nine\" />\n");
+    assert.equal(await current().refusalAsync(), changed);
+  });
+
+  it("reads a kept glyph whose name holds a digit", async () => {
+    await current().writeAsync("src/resources.ts", "public static readonly stepGlyph: IconName = \"counter_2\";\n");
+    assert.equal(await current().refusalAsync(), changed);
+  });
+
+  it("fails as a MaterialSymbolsException, which is a UiComponentsException", async () => {
+    await current().writeAsync("public/assets/licenses/README.txt", "Material Symbols\n");
+    const failure = await current().symbols().checkAsync().then(() => null, (error: unknown) => error);
+    assert.ok(failure instanceof MaterialSymbolsException);
+    assert.ok(failure instanceof UiComponentsException);
+    assert.equal(failure.name, "MaterialSymbolsException");
   });
 
   it("refuses a notice with no record", async () => {
@@ -204,8 +247,8 @@ describe("MaterialSymbols.checkAsync", () => {
 
   it("reads the icons the site names itself", async () => {
     await current().writeAsync("src/app/page.html", "<p>No icons.</p>\n");
-    assert.equal(await current().refusalAsync({ names: ["arrow_forward"] }), "");
-    assert.equal(await current().refusalAsync({ names: ["arrow_forward", "star"] }), changed);
+    assert.equal(await current().refusalAsync(new NamingSite(current().root, ["arrow_forward"])), "");
+    assert.equal(await current().refusalAsync(new NamingSite(current().root, ["arrow_forward", "star"])), changed);
   });
 
   it("reads the union of the glyphs.json lists of the kit's parts the site imports, the header's search included, and none of the parts it doesn't", async () => {
@@ -240,37 +283,37 @@ describe("MaterialSymbols.checkAsync", () => {
     await rm(path.join(current().root, "public"), { recursive: true });
     await rm(path.join(current().root, "node_modules"), { recursive: true });
 
-    assert.equal(await current().refusalAsync({ code: "site", styles: "site/theme.css", fonts: "web/fonts", licenses: "web/notices", fontsAddress: "/static/", kitGlyphs: "kit/glyphs.json" }), "");
+    assert.equal(await current().refusalAsync(new OwnFoldersSite(current().root)), "");
   });
 
   it("stops when the installed kit publishes no glyphs.json", async () => {
     await current().removeAsync(kitGlyphs);
-    await assert.rejects(current().symbols().checkAsync(), { message: `${kitGlyphs} can't be read; the site needs @noldova/ui.components.angular 0.0.37 or later.` });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} can't be read; the site needs @noldova/ui.components.angular 0.0.37 or later.` });
   });
 
   it("stops when the kit's glyphs.json lists no parts", async () => {
     await current().writeKitAsync("glyphs.json", "{}");
-    await assert.rejects(current().symbols().checkAsync(), { message: `${kitGlyphs} lists no parts.` });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists no parts.` });
   });
 
   it("stops when the kit's glyphs.json is no object", async () => {
     await current().writeKitAsync("glyphs.json", "7");
-    await assert.rejects(current().symbols().checkAsync(), { message: `${kitGlyphs} lists no parts.` });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists no parts.` });
   });
 
   it("stops when the kit's glyphs.json lists a part's glyphs as anything but names", async () => {
     await current().writeKitGlyphsAsync({ SiteHeaderComponent: ["close", 7] });
-    await assert.rejects(current().symbols().checkAsync(), { message: `${kitGlyphs} lists SiteHeaderComponent's glyphs as something other than names.` });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists SiteHeaderComponent's glyphs as something other than names.` });
   });
 
   it("stops when the kit's glyphs.json lists a part's glyphs as anything but a list", async () => {
     await current().writeKitAsync("glyphs.json", JSON.stringify({ parts: { ButtonComponent: [], SiteHeaderComponent: "close" } }));
-    await assert.rejects(current().symbols().checkAsync(), { message: `${kitGlyphs} lists SiteHeaderComponent's glyphs as something other than a list.` });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} lists SiteHeaderComponent's glyphs as something other than a list.` });
   });
 
   it("stops when the kit's glyphs.json isn't JSON", async () => {
     await current().writeKitAsync("glyphs.json", "{ \"parts\": ");
-    await assert.rejects(current().symbols().checkAsync(), { message: `${kitGlyphs} isn't JSON.` });
+    await assert.rejects(current().symbols().checkAsync(), { name: "MaterialSymbolsException", message: `${kitGlyphs} isn't JSON.` });
   });
 
   it("refuses a missing license", async () => {
@@ -315,6 +358,12 @@ describe("MaterialSymbols.findPageProblemsAsync", () => {
     await current().writeAsync("public/assets/licenses/README.txt", "Material Symbols\n");
     assert.deepEqual(await current().symbols().findPageProblemsAsync("/c", ["close"], []),
       ["public/assets/licenses/README.txt records no subset, so /c can't be checked."]);
+  });
+
+  it("names every glyph a page draws when the recorded source names no icons", async () => {
+    await current().writeAsync("public/assets/licenses/README.txt", Site.notice(digest, filename, "https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded"));
+    assert.deepEqual(await current().symbols().findPageProblemsAsync("/d", ["close"], []),
+      [`/d draws close, which the subset ${filename} lacks; run npm run symbols.`]);
   });
 });
 
@@ -392,14 +441,14 @@ describe("MaterialSymbols.refreshAsync", () => {
       mock.method(globalThis, "fetch", (input: string | URL | Request) => Promise.resolve(answer(addressOf(input), failure)));
       const before = await readFile(path.join(current().root, notice), "utf8");
 
-      await assert.rejects(current().symbols().refreshAsync(), { message: failure.message });
+      await assert.rejects(current().symbols().refreshAsync(), { name: "MaterialSymbolsException", message: failure.message });
       assert.equal(await readFile(path.join(current().root, notice), "utf8"), before);
     });
 
   // The subset's record exactly as the refresh writes it, for a font and the address it came from.
   const record = (fontName: string, sha: string, address: string): string[] => [
     "Material Symbols is from Google material-design-icons, under the Apache 2.0 license in MATERIAL-SYMBOLS-LICENSE.txt.",
-    `The site serves a subset of it, public/assets/fonts/${fontName}, holding only the icons it draws; refresh it with npm run symbols after adding an icon.`,
+    `The site serves a subset of it, /assets/fonts/${fontName}, holding only the icons it draws; refresh it with npm run symbols after adding an icon.`,
     `SHA-256: ${sha}  ${fontName}`,
     `Source: ${address}`
   ];

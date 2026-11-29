@@ -6,19 +6,22 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/* The Material Symbols class's text rules with no font, for a site that serves its own subset of the font and declares the
- * subset's @font-face itself. */
+/* The Material Symbols class's rule from material-symbols' rounded.css, with every declaration but no font, for a site that serves
+ * its own subset of the font and declares the subset's @font-face itself; loaded after the package's rule, it changes nothing. */
 .material-symbols-rounded {
   font-family: "Material Symbols Rounded";
-  font-weight: 400;
+  font-weight: normal;
   font-style: normal;
+  font-size: 24px;
+  line-height: 1;
   letter-spacing: normal;
   text-transform: none;
   display: inline-block;
   white-space: nowrap;
   word-wrap: normal;
   direction: ltr;
-  font-feature-settings: "liga";
   -webkit-font-smoothing: antialiased;
-  flex-shrink: 0;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "liga";
 }

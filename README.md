@@ -117,7 +117,7 @@ The repository's automation, in each package's `scripts/`, has no coverage requi
 
 | Scope | Requirement |
 |---|---|
-| `src/noldova.ui.components.angular` | 100% of executable production code, measured by the component and service specs through the Angular unit-test builder, without the enum files and class-metadata calls that the Angular standard leaves out; the coverage plugin under `src/noldova.ui.components.angular/tests/coverage` marks those calls and reports how many it skipped. |
+| `src/noldova.ui.components.angular` | 100% of executable production code, measured by the component and service specs through the Angular unit-test builder, without the enum files and class-metadata calls that the Angular standard leaves out; the coverage plugin under `src/noldova.ui.components.angular/tests/coverage` marks those calls and reports how many it skipped. The Node.js entry's code, `src/symbols/`, `src/api/symbols.ts` and `src/app/exceptions/material-symbols.exception.ts`, loads in no browser, so the Angular specs leave it out and the Node.js tests measure it instead: `node --test --experimental-test-coverage` fails below 100% of its lines, branches and functions, in a whole run and in a shard's first part. |
 | `src/noldova.ui.components.angular.docs` | 100% of executable production code, measured by the docs site's specs the same way, without its enum files and class-metadata calls and its entry points and server settings, `main.ts`, `main.server.ts`, `app.config.server.ts` and `app.routes.server.ts`, which run only in the browser's start and the prerender; the built-site check in `npm run docs:test` opens every page they produce. |
 
 ### OnPush strategies

@@ -54,6 +54,7 @@
             "coverageExclude": [
               "src/app/enums/**",
               "src/api/symbols.ts",
+              "src/app/exceptions/material-symbols.exception.ts",
               "src/symbols/**"
             ]
           },
