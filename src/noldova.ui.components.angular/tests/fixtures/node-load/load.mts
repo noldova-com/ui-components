@@ -20,6 +20,7 @@ await import("@noldova/ui.components.angular/package.json", { with: { type: "jso
 await import("@noldova/ui.components.angular/site");
 await import("@noldova/ui.components.angular/site/card");
 await import("@noldova/ui.components.angular/site/closing");
+await import("@noldova/ui.components.angular/site/code-block");
 await import("@noldova/ui.components.angular/site/footer");
 await import("@noldova/ui.components.angular/site/header");
 await import("@noldova/ui.components.angular/site/hero");

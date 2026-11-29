@@ -5,6 +5,8 @@
 The themes, the tokens and the rules every control shares are in [KIT.md](../KIT.md), whose [Controls](../KIT.md#controls) section says how this specification reads.
 
 A page an app loads lazily imports the code block from its own entry, `@noldova/ui.components.angular/code-block`, and the main entry exports it too; it stays in that page's chunk only while the app's start never imports the main entry, as the kit's README, [Lazy pages](../../src/noldova.ui.components.angular/README.md#lazy-pages), says.
+Those entries give `CodeBlockComponent`, `nol-code-block`, whose toolbar's tooltips hold their engine, with the Angular CDK's dialog, overlay and portal, in the start of an app that shows the block there.
+A website imports `SiteCodeBlockComponent`, `nol-site-code-block`, from `@noldova/ui.components.angular/site/code-block` instead: the same block, by every rule below, whose tooltips load their engine once the block renders, as the site header's do, so a start that shows it holds none of them.
 
 ## Default geometry
 

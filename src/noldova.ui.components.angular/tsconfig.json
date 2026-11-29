@@ -46,6 +46,9 @@
       "@noldova/ui.components.angular/site/closing": [
         "./src/api/site-closing.ts"
       ],
+      "@noldova/ui.components.angular/site/code-block": [
+        "./src/api/site-code-block.ts"
+      ],
       "@noldova/ui.components.angular/site/footer": [
         "./src/api/site-footer.ts"
       ],

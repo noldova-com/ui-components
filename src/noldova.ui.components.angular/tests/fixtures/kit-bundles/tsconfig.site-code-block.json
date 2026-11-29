@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "files": [
+    "site-code-block-app.fixture.ts"
+  ]
+}

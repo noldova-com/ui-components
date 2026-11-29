@@ -135,6 +135,7 @@ export class DocsCatalog {
     "SiteCardComponent",
     "SiteCardGridComponent",
     "SiteClosingComponent",
+    "SiteCodeBlockComponent",
     "SiteFooterComponent",
     "SiteHeaderComponent",
     "SiteHeroComponent",
