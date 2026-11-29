@@ -71,6 +71,7 @@ Text the owner marks `nolSectionHeaderDetail` that always shows, such as a group
 - It is in `--nol-text-small` at the normal weight in `text-muted`, on one line, centered on the label's first line, and never in capitals, even under an uppercase header.
 - It is outside the heading and its button, as actions are, so the heading is named by its label alone, and a press on it doesn't fold the group.
 - The header's height, insets, label, icon and caret are a header's without it, and a long label wraps before it.
+- A detail too long for the room left shrinks and ends with an ellipsis, while the label keeps at least its longest word on a line.
 - Without it, the header is as above.
 
 ## Actions

@@ -32,7 +32,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
       </nol-section-header>
       <div id="counted-rows"><nol-tree label="Tags" [nodes]="rows" /></div>
       <nol-section-header class="acting" label="Branches" [uppercase]="true" [collapsible]="true" [actionsShown]="actionsShown()">
-        <span nolSectionHeaderDetail>origin, upstream</span>
+        <span nolSectionHeaderDetail>{{ names() }}</span>
         <button type="button" nol-icon-button nolSectionHeaderAction icon="add" label="New branch"></button>
       </nol-section-header>
       <nol-section-header class="bare" [label]="label()" [uppercase]="true" [collapsible]="true" />
@@ -42,6 +42,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 class DetailSectionHeaderHostComponent {
   public readonly label = signal("Tags");
   public readonly count = signal(12);
+  public readonly names = signal("origin, upstream");
   public readonly direction = signal("ltr");
   public readonly width = signal(16);
   public readonly isOpen = signal(true);
@@ -144,6 +145,24 @@ describe("SectionHeaderComponent with a detail", () => {
     expect(Math.round(text.height / lineHeight("counted"))).toBeGreaterThan(1);
     expect(text.right).toBeLessThanOrEqual(count.left);
     AppearanceFixture.expectPixels(count.top + count.height / 2, text.top + lineHeight("counted") / 2);
+  });
+
+  it("keeps a short label whole in a 15rem header and ends a long detail with an ellipsis, 0.25rem before the action", async () => {
+    await renderAsync();
+    await changeAsync(() => {
+      host.width.set(15);
+      host.names.set("origin, upstream, backup, mirror, archive, fork");
+    });
+    const label = DomFixture.one(header("acting"), ".nol-section-header-label");
+    const names = detail("acting");
+    const box = names.getBoundingClientRect();
+    const action = part("acting", "[nolSectionHeaderAction]");
+
+    expect([Math.round(label.getBoundingClientRect().height / lineHeight("acting")), label.scrollWidth <= label.clientWidth]).toEqual([1, true]);
+    expect([names.scrollWidth > names.clientWidth, getComputedStyle(names).textOverflow]).toEqual([true, "ellipsis"]);
+    expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(box.left);
+    AppearanceFixture.expectPixels(action.left - box.right, AppearanceFixture.measureLook("space-1"));
+    AppearanceFixture.expectPixels(header("acting").getBoundingClientRect().right - action.right, AppearanceFixture.measureLook("space-1"));
   });
 
   it("holds no detail and no heading element of its own, at the same height, when its owner gives it none", async () => {

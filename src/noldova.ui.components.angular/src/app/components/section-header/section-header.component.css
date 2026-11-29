@@ -149,8 +149,15 @@
   padding: 0;
 }
 
+.nol-section-header-heading:has(+ .nol-section-header-detail) {
+  flex-basis: 0;
+  min-width: min-content;
+}
+
 .nol-section-header-detail {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   margin-inline-end: var(--nol-space-1);
   padding-block: calc((var(--nol-section-header-height) - var(--nol-line-label)) / 2);
   color: var(--nol-text-muted);
@@ -158,6 +165,7 @@
   font-weight: normal;
   line-height: var(--nol-line-label);
   letter-spacing: normal;
+  text-overflow: ellipsis;
   text-transform: none;
   white-space: nowrap;
 }
