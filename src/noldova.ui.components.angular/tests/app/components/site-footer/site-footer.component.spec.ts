@@ -473,7 +473,7 @@ describe("SiteFooterComponent", () => {
   });
 
   for (const theme of AppearanceFixture.themes)
-    it(`puts the groups under the lockup's column on a phone, from its edge, a phone group gap apart, with the ${theme.id} theme's phone insets`, async () => {
+    it(`puts the groups under the lockup's column on a phone, from its edge, a phone group gap apart, and the notice under them, with the ${theme.id} theme's phone insets`, async () => {
       await page.viewport(375, 812);
       await renderAsync(t => t.groups.set([
         new SiteLinkGroup("Product", [new SiteLink("Download", "#download"), new SiteLink("Releases", "#releases")]),
@@ -491,7 +491,8 @@ describe("SiteFooterComponent", () => {
       AppearanceFixture.expectPixels(DomFixture.at(groups, 1).left - DomFixture.at(groups, 0).right, AppearanceFixture.measureLook("site-footer-group-gap-phone"));
       for (const link of links)
         expect(link.height).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("pointer-target") - 1 / 32);
-      AppearanceFixture.expectPixels(edges().bottom - Math.max(...groups.map(t => t.bottom)), AppearanceFixture.measureLook("site-footer-padding-end"));
+      AppearanceFixture.expectPixels(shownNotice().getBoundingClientRect().top - Math.max(...groups.map(t => t.bottom)), AppearanceFixture.measureLook("site-footer-gap"));
+      AppearanceFixture.expectPixels(edges().bottom - shownNotice().getBoundingClientRect().bottom, AppearanceFixture.measureLook("site-footer-padding-end"));
     });
 
   for (const mode of AppearanceFixture.modes)
