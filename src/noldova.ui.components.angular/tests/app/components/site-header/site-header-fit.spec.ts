@@ -162,6 +162,14 @@ describe("SiteHeaderComponent's fit", () => {
     expect([readAt(rem(160))].map(t => [t.isCollapsed, t.linkCount])).toEqual([[false, 6]]);
   });
 
+  it("draws the menu where its large wordmark would be cut short, though its one link fits beside it", async () => {
+    await renderAsync(new HeaderSite("a site with a very wide wordmark and one link", 40, SiteWordmarkSize.Large, [new SiteLink("Docs", "#docs")], null), ThemeMode.Light);
+    const reading = readAt(rem(56));
+    const brand = DomFixture.one(header(), ".nol-site-header-brand");
+
+    expect([reading.isCollapsed, reading.linkCount, reading.isOutside, reading.isOverlapping, brand.scrollWidth <= brand.clientWidth]).toEqual([true, 0, false, false, true]);
+  });
+
   it("keeps three links and Download in the row from just over 47.5rem, as a product's site draws them today", async () => {
     await renderAsync(product, ThemeMode.Light);
 
