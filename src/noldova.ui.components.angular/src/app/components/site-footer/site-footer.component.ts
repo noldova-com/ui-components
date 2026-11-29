@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { NgTemplateOutlet } from "@angular/common";
 import { Component, inject, input } from "@angular/core";
 
 import { SiteWordmarkSize } from "../../enums/site-wordmark-size.js";
@@ -21,7 +22,7 @@ import { SiteFooterResources } from "./site-footer.resources.js";
   selector: "nol-site-footer",
   templateUrl: "./site-footer.component.html",
   styleUrl: "./site-footer.component.css",
-  imports: [SiteLockupComponent],
+  imports: [NgTemplateOutlet, SiteLockupComponent],
   host: {
     "class": "nol-site-footer",
     "role": "contentinfo",
