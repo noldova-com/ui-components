@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { Component, PLATFORM_ID, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { page } from "vitest/browser";
 
@@ -85,6 +85,7 @@ describe("SiteHeroComponent", () => {
     AppearanceFixture.reset();
     document.documentElement.removeAttribute("data-nol-theme-mode");
     await EmulatedMediaFixture.resetAsync();
+    vi.unstubAllGlobals();
     await page.viewport(windowWidth, windowHeight);
   });
 
@@ -95,7 +96,7 @@ describe("SiteHeroComponent", () => {
     const images = DomFixture.allOf(hero(), "img", HTMLImageElement);
 
     expect([part("section").getAttribute("aria-labelledby"), title.id, title.textContent, part(".nol-site-hero-accent").textContent]).toEqual([
-      "nol-site-hero-title", "nol-site-hero-title", "Your AI agents,working as one team.", "working as one team."]);
+      "nol-site-hero-title", "nol-site-hero-title", "Your AI agents, working as one team.", "working as one team."]);
     expect([part(".nol-site-eyebrow").textContent?.trim(), part(".nol-site-hero-copy").textContent, part(".nol-site-hero-closing").innerText]).toEqual([
       "Your agents. One team.", "Put your agents in the same chat.Less copying between agents.\nMore work done.", "Less copying between agents.\nMore work done."]);
     expect(links.map(t => [t.textContent, t.getAttribute("href"), t.classList.contains("nol-button-secondary")])).toEqual([
@@ -127,6 +128,18 @@ describe("SiteHeroComponent", () => {
     expect([".nol-site-eyebrow", ".nol-site-hero-accent", ".nol-site-hero-closing", ".nol-site-hero-actions", ".nol-site-hero-shot"].map(t => DomFixture.maybe(hero(), t)))
       .toEqual([null, null, null, null, null]);
     expect(part("h1").textContent).toBe("Your AI agents,");
+  });
+
+  it("reads the headline as words apart where its accent line starts in the prerendered page, and with nothing after it when it has no accent", async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
+    vi.stubGlobal("ngServerMode", true);
+    const prerendered = (): string | null => new DOMParser().parseFromString(part("h1").outerHTML, "text/html").body.textContent;
+    await renderAsync();
+    const withAccent = prerendered();
+    fixture.destroy();
+    await renderAsync(t => t.accent.set(null));
+
+    expect([withAccent, prerendered()]).toEqual(["Your AI agents, working as one team.", "Your AI agents,"]);
   });
 
   for (const scheme of ["light", "dark"]) {
@@ -166,6 +179,13 @@ describe("SiteHeroComponent", () => {
         const outer = hero().getBoundingClientRect();
         const intro = box("section");
         const title = box("h1");
+        const texts = Array.from(part("h1").childNodes).filter(t => t.nodeType === Node.TEXT_NODE);
+        const words = document.createRange();
+        words.selectNode(DomFixture.at(texts, 0));
+        const join = document.createRange();
+        join.selectNode(DomFixture.at(texts, 1));
+        const accent = box(".nol-site-hero-accent");
+        const lineHeight = Number.parseFloat(getComputedStyle(part("h1")).lineHeight);
         const copy = box(".nol-site-hero-copy");
         const actions = DomFixture.all(hero(), "a[nol-button]").map(t => t.getBoundingClientRect());
         const shot = box(mode === ThemeMode.Dark ? ".nol-site-hero-shot-dark" : ".nol-site-hero-shot-light");
@@ -176,6 +196,10 @@ describe("SiteHeroComponent", () => {
         AppearanceFixture.expectPixels(intro.left - outer.left, outer.right - intro.right);
         AppearanceFixture.expectPixels(box(".nol-site-eyebrow").top - intro.top, rem(size.paddingTop));
         AppearanceFixture.expectPixels(title.left, intro.left);
+        expect(join.getClientRects().length).toBe(0);
+        AppearanceFixture.expectPixels(accent.left, title.left);
+        AppearanceFixture.expectPixels(accent.top - title.top, words.getClientRects().length * lineHeight);
+        AppearanceFixture.expectPixels(accent.bottom, title.bottom);
         AppearanceFixture.expectPixels(first.left, intro.left);
         AppearanceFixture.expectPixels(first.height, rem(2.5));
         AppearanceFixture.expectPixels(first.top - box(".nol-site-hero-grid").bottom, rem(size.actionsTop));
