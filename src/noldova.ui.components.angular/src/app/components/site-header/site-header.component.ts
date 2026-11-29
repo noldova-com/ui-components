@@ -186,8 +186,10 @@ export class SiteHeaderComponent {
 
   // The header draws its row only where the lockup, the links and the actions stand apart by at least the links' own gap
   // with no part cut, and its menu otherwise, as below 47.5rem, where the width alone draws the menu. The row is read
-  // without the collapsed class, whatever the last reading was, and the class changes before the page paints.
+  // without the collapsed class, whatever the last reading was, and with the measured class, so its links stand on one line
+  // as the row draws them; the classes change before the page paints.
   private fitHeader(): void {
+    this.host.classList.add(SiteHeaderResources.measuredClass);
     this.host.classList.remove(SiteHeaderResources.collapsedClass);
     this.host.classList.toggle(SiteHeaderResources.collapsedClass, !this.rowFits());
     this.fitBrand();
@@ -214,7 +216,6 @@ export class SiteHeaderComponent {
   // before it. The observer watches only an element across the header's width, which neither class resizes, and the
   // classes change before the page paints.
   private fitBrand(): void {
-    this.host.classList.add(SiteHeaderResources.measuredClass);
     this.host.classList.remove(SiteHeaderResources.compactClass);
     const brand = this.brand().nativeElement;
     const name = brand.querySelector<HTMLElement>(SiteHeaderResources.lockupName);

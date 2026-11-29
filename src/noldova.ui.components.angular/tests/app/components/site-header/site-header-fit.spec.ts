@@ -155,6 +155,33 @@ describe("SiteHeaderComponent's fit", () => {
         expect(readings.slice(firstRow).every(t => t.linkCount > 0 && !t.isCollapsed)).toBe(true);
       });
 
+  for (const mode of AppearanceFixture.modes)
+    it(`draws six links, before it has measured, as on a prerendered page, only between the lockup and the actions, a link that doesn't fit out of sight below the row, from 47.5rem to 70rem, ${mode}`, async () => {
+      await renderAsync(company, mode);
+      header().classList.remove("nol-site-header-measured", "nol-site-header-collapsed");
+      const bar = DomFixture.one(header(), ".nol-site-header-bar");
+      const failures: number[] = [];
+      const hidden: number[] = [];
+      for (let width = rem(47.5) + 1; width <= rem(70); width += rem(0.5)) {
+        header().style.setProperty("width", `${String(width)}px`);
+        const brand = DomFixture.one(bar, ".nol-site-header-brand").getBoundingClientRect();
+        const nav = DomFixture.one(bar, ".nol-site-header-nav").getBoundingClientRect();
+        const actions = DomFixture.all(bar, "nol-site-theme-switch, .nol-site-social").filter(t => t.checkVisibility()).map(t => t.getBoundingClientRect().left);
+        const links = DomFixture.all(bar, ".nol-site-nav-link").map(t => t.getBoundingClientRect());
+        const shown = links.filter(t => t.top < nav.bottom - 0.5);
+        const isInside = shown.every(t => t.left >= nav.left - 0.5 && t.right <= nav.right + 0.5 && t.bottom <= nav.bottom + 0.5);
+        const isApart = shown.every((t, i) => i === 0 || t.left >= DomFixture.at(shown, i - 1).right - 0.5);
+        if (nav.left < brand.right - 0.5 || nav.right > Math.min(...actions) + 0.5 || !isInside || !isApart)
+          failures.push(width);
+        if (shown.length < links.length)
+          hidden.push(width);
+      }
+
+      expect(failures).toEqual([]);
+      expect(hidden).toContain(rem(47.5) + 1);
+      expect(header().classList.contains("nol-site-header-measured")).toBe(false);
+    });
+
   it("draws the menu for six links at 768 pixels, where their row would run under the lockup and the theme switch, and the row once it fits", async () => {
     await renderAsync(company, ThemeMode.Light);
 
