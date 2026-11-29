@@ -82,6 +82,7 @@ export class SiteHeaderComponent {
   private readonly searchPanel: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("searchPanel", { read: ElementRef });
   private readonly menuPanel: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("menuPanel", { read: ElementRef });
   private readonly brand: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("brand", { read: ElementRef });
+  private readonly nav: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("nav");
   private readonly width: Signal<ElementRef<HTMLElement>> = viewChild.required<string, ElementRef<HTMLElement>>("width", { read: ElementRef });
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
@@ -92,7 +93,7 @@ export class SiteHeaderComponent {
     // fonts load, and on any change of what it measures.
     afterNextRender(() => {
       this.readScroll();
-      const fit = (): void => this.fitBrand();
+      const fit = (): void => this.fitHeader();
       const observer = this.observers.create(fit);
       observer.observe(this.width().nativeElement);
       this.document.fonts.addEventListener(SiteHeaderResources.fontsLoadedEvent, fit);
@@ -113,7 +114,9 @@ export class SiteHeaderComponent {
       this.downloadLabel();
       this.hasSearch();
       this.wide();
-      untracked(() => this.fitBrand());
+      this.links();
+      this.social();
+      untracked(() => this.fitHeader());
     });
   }
 
@@ -181,13 +184,43 @@ export class SiteHeaderComponent {
     this.menuOpen.set(false);
   }
 
+  // The header draws its menu up to 47.5rem wide, and wider only where its lockup, links and actions don't stand apart by
+  // at least the links' own gap with no part cut. The row is read without the collapsed class, whatever the last reading
+  // was, and with the measured class, so its links stand on one line as the row draws them; the classes change before the
+  // page paints. The class, not a style query, draws the menu, so browsers without style queries draw it too.
+  private fitHeader(): void {
+    this.host.classList.add(SiteHeaderResources.measuredClass);
+    this.host.classList.remove(SiteHeaderResources.collapsedClass);
+    this.host.classList.toggle(SiteHeaderResources.collapsedClass, this.isNarrow() || !this.rowFits());
+    this.fitBrand();
+  }
+
+  private isNarrow(): boolean {
+    const fontSize = Number.parseFloat(getComputedStyle(this.host.ownerDocument.documentElement).fontSize);
+    return this.width().nativeElement.getBoundingClientRect().width <= SiteHeaderResources.collapsedWidth * fontSize;
+  }
+
+  // Whether the row's lockup, links and actions stand apart. An action counts where it draws a box, a check every
+  // supported browser has.
+  private rowFits(): boolean {
+    const brand = this.brand().nativeElement;
+    if (brand.scrollWidth > brand.clientWidth)
+      return false;
+    const nav = this.nav()?.nativeElement;
+    if (Object.isUndefined(nav))
+      return true;
+    const links = [...nav.children].map(t => t.getBoundingClientRect());
+    const gap = Number.parseFloat(getComputedStyle(nav).columnGap) - SiteHeaderResources.fitSlack;
+    const actions = [...this.host.querySelectorAll<HTMLElement>(SiteHeaderResources.rowActions)].filter(t => t.getClientRects().length > 0).map(t => t.getBoundingClientRect().left);
+    return Math.min(...links.map(t => t.left)) - brand.getBoundingClientRect().right >= gap && Math.min(...actions) - Math.max(...links.map(t => t.right)) >= gap;
+  }
+
   // The lockup gives its width up from the name, which ends with an ellipsis before the version moves, and then from its
   // wordmark, which narrows below its height in its proportions; so the lockup and the version fit while neither is cut.
   // That is read with the theme switch in the bar, whatever the last reading was, so a reading never depends on the one
   // before it. The observer watches only an element across the header's width, which neither class resizes, and the
   // classes change before the page paints.
   private fitBrand(): void {
-    this.host.classList.add(SiteHeaderResources.measuredClass);
     this.host.classList.remove(SiteHeaderResources.compactClass);
     const brand = this.brand().nativeElement;
     const name = brand.querySelector<HTMLElement>(SiteHeaderResources.lockupName);

@@ -24,7 +24,7 @@ LICENSE file in the root directory of this source tree.
   </div>
   <div #menuPanel class="nol-site-header-panel" [id]="menuId">
     @if (links().length > 0) {
-      <nav class="nol-site-header-nav" [attr.aria-label]="partResources.navLabel">
+      <nav #nav class="nol-site-header-nav" [attr.aria-label]="partResources.navLabel">
         @for (link of links(); track link.href) {
           <a class="nol-site-nav-link" [class.nol-site-nav-link-current]="link.isCurrent" [href]="link.href"
             [attr.aria-current]="link.isCurrent ? partResources.currentPage : null" (click)="leaveMenu()">{{ link.label }}</a>
