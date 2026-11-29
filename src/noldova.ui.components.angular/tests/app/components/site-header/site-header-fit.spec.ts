@@ -125,6 +125,21 @@ describe("SiteHeaderComponent's fit", () => {
     return new HeaderReading(width, header().getBoundingClientRect(), header().classList.contains("nol-site-header-collapsed"), parts, shown.filter(t => t.classList.contains("nol-site-nav-link")).length);
   }
 
+  // Each part the phone bar lays out, with its box from the header's top left corner in rem and the tap area drawn after
+  // it, or that it is hidden.
+  function readPhoneBar(): readonly string[] {
+    const origin = header().getBoundingClientRect();
+    const round = (value: number): string => String(Math.round(value / rem(1) * 1000) / 1000);
+    return [".nol-site-header-bar", ".nol-site-header-brand", "nol-site-lockup", ".nol-site-nav-link", "nol-site-theme-switch", ".nol-site-social", ".nol-site-download",
+      ".nol-site-menu-button"].flatMap(t => DomFixture.all(header(), t).map(u => {
+      if (u.getClientRects().length === 0)
+        return `${t} hidden`;
+      const box = u.getBoundingClientRect();
+      const after = getComputedStyle(u, "::after");
+      return `${t} ${[box.left - origin.left, box.top - origin.top, box.width, box.height].map(round).join(" ")} ${after.content} ${after.getPropertyValue("inset-block-start")} ${after.getPropertyValue("inset-inline-start")}`;
+    }));
+  }
+
   const windowWidth = window.innerWidth;
   const windowHeight = window.innerHeight;
 
@@ -192,6 +207,21 @@ describe("SiteHeaderComponent's fit", () => {
 
       expect([shown(".nol-site-menu-button"), shown(".nol-site-nav-link"), shown(".nol-site-social"), shown("nol-site-theme-switch")]).toEqual([1, 0, 0, 0]);
     });
+
+  for (const site of [company, product])
+    for (const width of [20, 40, 47.5])
+      for (const mode of AppearanceFixture.modes)
+        it(`draws the same phone bar at ${String(width)}rem before it has measured as once it has, with the theme switch in the menu, for ${site.id}, ${mode}`, async () => {
+          await renderAsync(site, mode);
+          const reading = readAt(rem(width));
+          header().classList.add("nol-site-header-compact");
+          const measured = readPhoneBar();
+          header().classList.remove("nol-site-header-measured", "nol-site-header-collapsed", "nol-site-header-compact");
+
+          expect([reading.isCollapsed, readPhoneBar()]).toEqual([true, measured]);
+          expect(measured.filter(t => !t.endsWith(" hidden")).map(t => t.split(" ")[0])).toEqual([".nol-site-header-bar", ".nol-site-header-brand", "nol-site-lockup",
+            ...Object.isNull(site.downloadHref) || width <= 30 ? [] : [".nol-site-download"], ".nol-site-menu-button"]);
+        });
 
   it("draws the menu for six links at 768 pixels, where their row would run under the lockup and the theme switch, and the row once it fits", async () => {
     await renderAsync(company, ThemeMode.Light);
