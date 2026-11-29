@@ -1,0 +1,23 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-section-header label="Remotes" [uppercase]="true">
+  <span nolSectionHeaderDetail>{{ remotes.join(", ") }}</span>
+</nol-section-header>
+<nol-section-header label="Tags" controls="nol-docs-section-header-tags" [uppercase]="true" [collapsible]="true" [caretPosition]="caretPosition.Start" [(expanded)]="isOpen">
+  <span nolSectionHeaderDetail>{{ tags.length }}</span>
+</nol-section-header>
+<div id="nol-docs-section-header-tags">
+  @if (isOpen()) {
+    <ul>
+      @for (tag of tags; track tag) {
+        <li>{{ tag }}</li>
+      }
+    </ul>
+  }
+</div>
