@@ -6,13 +6,20 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-@if (hasActions()) {
+@if (hasEnd()) {
   <div class="nol-section-header-heading" role="heading" [attr.aria-level]="level()">
     <ng-container [ngTemplateOutlet]="content" />
   </div>
-  <div class="nol-section-header-actions">
-    <ng-content select="[nolSectionHeaderAction]" />
-  </div>
+  @if (hasDetail()) {
+    <span class="nol-section-header-detail">
+      <ng-content select="[nolSectionHeaderDetail]" />
+    </span>
+  }
+  @if (hasActions()) {
+    <div class="nol-section-header-actions">
+      <ng-content select="[nolSectionHeaderAction]" />
+    </div>
+  }
 } @else {
   <ng-container [ngTemplateOutlet]="content" />
 }
@@ -20,11 +27,16 @@ LICENSE file in the root directory of this source tree.
 <ng-template #content>
   @if (collapsible()) {
     <button type="button" class="nol-section-header-toggle" [attr.aria-expanded]="expanded()" [attr.aria-controls]="controls()" (click)="toggle()">
+      @if (caretAtStart()) {
+        <span class="nol-section-header-caret material-symbols-rounded" aria-hidden="true">{{ partResources.sectionHeaderCaretGlyph }}</span>
+      }
       @if (icon(); as glyph) {
         <span class="nol-section-header-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
       }
       <span class="nol-section-header-label">{{ label() }}</span>
-      <span class="nol-section-header-caret material-symbols-rounded" aria-hidden="true">{{ partResources.sectionHeaderCaretGlyph }}</span>
+      @if (!caretAtStart()) {
+        <span class="nol-section-header-caret material-symbols-rounded" aria-hidden="true">{{ partResources.sectionHeaderCaretGlyph }}</span>
+      }
     </button>
   } @else if (icon(); as glyph) {
     <span class="nol-section-header-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span><span class="nol-section-header-label">{{ label() }}</span>

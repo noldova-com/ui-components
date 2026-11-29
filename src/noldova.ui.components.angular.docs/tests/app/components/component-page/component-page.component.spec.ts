@@ -338,7 +338,7 @@ describe("ComponentPageComponent", () => {
         "nol-section-header[role=\"heading\"] > button.nol-section-header-toggle[aria-expanded=\"true\"][aria-controls=\"nol-docs-section-header-drafts\"]",
         "button.nol-section-header-toggle .nol-section-header-caret[aria-hidden=\"true\"]"],
       keys: ["Enter", "Space"],
-      inputs: ["label", "level", "icon", "collapsible", "uppercase", "quiet", "controls", "expanded"],
+      inputs: ["label", "level", "icon", "collapsible", "uppercase", "quiet", "controls", "actionsShown", "caretPosition", "expanded"],
       outputs: []
     },
     GroupHeaderComponent: {
@@ -1362,6 +1362,18 @@ describe("ComponentPageComponent", () => {
 
       await userEvent.click(DocsFixture.one(preview, "button[aria-label=\"New list\"]"));
       await DomChangeFixture.untilAsync(() => expect(DocsFixture.all(preview, "li").map(t => t.textContent?.trim())).toEqual(["Groceries", "Packing list", "List 3"]));
+    });
+
+    it("adds a workspace from the section header's action, shown at rest, and shows the count and names beside the other example's headers", async () => {
+      const host = await renderAsync(expectPage("SectionHeaderComponent"));
+      const examples = section(host, "Examples");
+      const shown = DocsFixture.one(examples, "nol-docs-section-header-shown-action-example");
+      const detail = DocsFixture.one(examples, "nol-docs-section-header-detail-example");
+
+      expect([getComputedStyle(DocsFixture.one(shown, ".nol-section-header-actions")).opacity, DocsFixture.all(detail, ".nol-section-header-detail").map(t => t.textContent?.trim())])
+        .toEqual(["1", ["origin, upstream", "3"]]);
+      await userEvent.click(DocsFixture.one(shown, "button[aria-label=\"New workspace\"]"));
+      await DomChangeFixture.untilAsync(() => expect(DocsFixture.all(shown, "li").map(t => t.textContent?.trim())).toEqual(["Website", "Release notes", "Workspace 3"]));
     });
 
     it("fills Sort and the icon-only More with the toolbar hover while their menus are open, More square with no chevron, and idles both once the menu closes", async () => {
