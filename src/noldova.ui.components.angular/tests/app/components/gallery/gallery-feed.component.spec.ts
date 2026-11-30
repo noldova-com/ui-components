@@ -70,13 +70,20 @@ describe("GalleryFeedComponent", () => {
 
   const element = (): HTMLElement => DomFixture.host(fixture);
 
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideMarkdown()] }).overrideComponent(GalleryFeedComponent, {
-    remove: { imports: [GalleryMessageComponent, GalleryVirtualFeedComponent] },
-    add: { imports: [GalleryMessageStandIn, GalleryVirtualFeedStandIn] }
-  }));
+  beforeEach(() => {
+    const t0 = performance.now();
+    TestBed.configureTestingModule({ providers: [provideMarkdown()] }).overrideComponent(GalleryFeedComponent, {
+      remove: { imports: [GalleryMessageComponent, GalleryVirtualFeedComponent] },
+      add: { imports: [GalleryMessageStandIn, GalleryVirtualFeedStandIn] }
+    });
+    console.log(`PROBE beforeEach ${(performance.now() - t0).toFixed(1)}`);
+  });
 
   afterEach(() => {
+    const t0 = performance.now();
     AppearanceFixture.reset();
+    TestBed.resetTestingModule();
+    console.log(`PROBE afterEach+reset ${(performance.now() - t0).toFixed(1)}`);
   });
 
   it("shows the messages, the reference chips, the work item states and the virtual feed in turn, each in its own section component, the virtual feed's right under the states and as wide as the chips' specimen, and marks the chips' Focus cell's chip, drawn before any parser loads, keeping the gallery in place when it is clicked", async () => {
