@@ -1,0 +1,42 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-gallery-specimen [name]="text.siteQuestions" [size]="sizes.Full">
+  <nol-gallery-cell [caption]="text.siteProduct">
+    <nol-site-questions class="nol-gallery-site" [eyebrow]="text.siteQuestionsEyebrow" [title]="text.siteQuestionsTitle" [copy]="text.siteQuestionsCopy" [link]="questionsLink"
+      headingId="nol-gallery-questions-product">
+      <nol-site-question [question]="text.siteQuestions1">{{ text.siteAnswers1 }}</nol-site-question>
+      <nol-site-question [question]="text.siteQuestions2">{{ text.siteAnswers2 }}</nol-site-question>
+    </nol-site-questions>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.sitePhone">
+    <div class="nol-gallery-site nol-gallery-site-phone">
+      <nol-site-questions [eyebrow]="text.siteQuestionsEyebrow" [title]="text.siteQuestionsTitle" [copy]="text.siteQuestionsCopy" [link]="questionsLink" headingId="nol-gallery-questions-phone">
+        <nol-site-question [question]="text.siteQuestions1">{{ text.siteAnswers1 }}</nol-site-question>
+        <nol-site-question [question]="text.siteQuestions2">{{ text.siteAnswers2 }}</nol-site-question>
+      </nol-site-questions>
+    </div>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.hover">
+    <nol-site-questions class="nol-gallery-site" [nolGalleryHover]="questionRowPart" [title]="text.siteQuestionsTitle" headingId="nol-gallery-questions-hover">
+      <nol-site-question [question]="text.siteQuestions1">{{ text.siteAnswers1 }}</nol-site-question>
+    </nol-site-questions>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.focus">
+    <nol-site-questions class="nol-gallery-site" [nolGalleryFocus]="questionRowPart" [title]="text.siteQuestionsTitle" headingId="nol-gallery-questions-focus">
+      <nol-site-question [question]="text.siteQuestions1">{{ text.siteAnswers1 }}</nol-site-question>
+    </nol-site-questions>
+  </nol-gallery-cell>
+  <nol-gallery-cell long [caption]="text.longCaption">
+    <div class="nol-gallery-site nol-gallery-narrow">
+      <nol-site-questions [title]="text.siteQuestionsTitle" headingId="nol-gallery-questions-long">
+        <nol-site-question [question]="text.siteQuestionsLong">{{ text.siteAnswers1 }}</nol-site-question>
+      </nol-site-questions>
+    </div>
+  </nol-gallery-cell>
+</nol-gallery-specimen>

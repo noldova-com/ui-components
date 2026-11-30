@@ -1,0 +1,82 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  display: block;
+}
+
+.nol-site-question-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.4375rem;
+  box-sizing: border-box;
+  padding: 1rem var(--nol-site-question-inset, 1.5rem);
+  color: var(--nol-text);
+  font-size: var(--nol-site-text);
+  font-weight: var(--nol-weight-emphasis);
+  line-height: 1.5;
+  letter-spacing: 0.009em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.nol-site-question-summary::-webkit-details-marker {
+  display: none;
+}
+
+.nol-site-question-summary:is(:hover, [data-nol-state="Hover"]) {
+  background: color-mix(in srgb, var(--nol-text) 8%, transparent);
+
+  @media (forced-colors: active) {
+    outline: var(--nol-border-width) dashed Highlight;
+    outline-offset: calc(var(--nol-border-width) * -1);
+  }
+}
+
+/* The ring sits inside the row, which the list's neighbours would otherwise cover. */
+.nol-site-question-summary:is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: 2px solid var(--nol-accent);
+  outline-offset: -2px;
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
+.nol-site-question-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The chevron points down on a closed question and up on the open one. */
+.nol-site-question-icon {
+  flex: none;
+  margin-inline: -0.5rem;
+  color: var(--nol-text-muted);
+  transition: transform 225ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.nol-site-question-block[open] .nol-site-question-icon {
+  transform: rotate(180deg);
+}
+
+.nol-site-question-answer {
+  margin: 0 0 0.9375rem;
+  padding: 0 var(--nol-site-question-inset, 1.5rem) 1rem;
+  color: var(--nol-text);
+  font-size: var(--nol-site-text);
+  line-height: 1.8;
+  letter-spacing: 0.031em;
+  overflow-wrap: anywhere;
+}

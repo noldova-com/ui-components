@@ -1,0 +1,44 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<section class="nol-site-repository-block nol-site-shell" [attr.aria-labelledby]="headingId()">
+  <div class="nol-site-repository-copy">
+    @if (eyebrow(); as eyebrowText) {
+      <p class="nol-site-eyebrow nol-site-repository-eyebrow">{{ eyebrowText }}</p>
+    }
+    <h2 class="nol-site-repository-title" [id]="headingId()">{{ title() }}</h2>
+    @if (copy(); as copyText) {
+      <p class="nol-site-repository-text">{{ copyText }}</p>
+    }
+    @if (link(); as textLink) {
+      <a class="nol-site-repository-link" [href]="textLink.href">{{ textLink.label }}@if (textLink.icon; as glyph) {<span class="material-symbols-rounded nol-site-repository-link-icon" aria-hidden="true">{{ glyph }}</span>}</a>
+    }
+  </div>
+  <div class="nol-site-repository-card">
+    <div class="nol-site-repository-bar">
+      <span class="nol-site-repository-name">{{ name() }}</span>
+      @if (badge(); as badgeText) {
+        <span class="nol-site-repository-badge">{{ badgeText }}</span>
+      }
+    </div>
+    <div class="nol-site-repository-body">
+      @if (mark(); as markFile) {
+        <img class="nol-site-repository-mark" [class.nol-site-repository-mark-light]="hasDarkMark()" [src]="markFile" alt="" loading="lazy" />@if (darkMark(); as darkFile) {<img
+          class="nol-site-repository-mark nol-site-repository-mark-dark" [src]="darkFile" alt="" loading="lazy" />}
+      }
+      <h3 class="nol-site-repository-heading">{{ heading() }}</h3>
+      @if (facts().length > 0) {
+        <ul class="nol-site-repository-facts">
+          @for (fact of facts(); track $index) {
+            <li class="nol-site-repository-fact"><span class="material-symbols-rounded nol-site-repository-fact-icon" aria-hidden="true">{{ fact.glyph }}</span>{{ fact.text }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>

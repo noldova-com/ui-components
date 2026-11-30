@@ -1,0 +1,66 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--nol-text);
+  font-size: 1.4375rem;
+  font-weight: var(--nol-weight-emphasis);
+  letter-spacing: -0.0375rem;
+}
+
+/* A name too long for the strip's width wraps beside its mark. */
+.nol-site-strip-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A mask draws the mark in the name's color, so one file serves both modes. */
+.nol-site-strip-mask {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.nol-site-strip-mark {
+  flex: none;
+  width: auto;
+}
+
+.nol-site-strip-mark-dark {
+  display: none;
+}
+
+:host-context(:root[data-nol-theme-mode="Dark"]) .nol-site-strip-mark-light {
+  display: none;
+}
+
+:host-context(:root[data-nol-theme-mode="Dark"]) .nol-site-strip-mark-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host-context(:root:not([data-nol-theme-mode="Light"])) .nol-site-strip-mark-light {
+    display: none;
+  }
+
+  :host-context(:root:not([data-nol-theme-mode="Light"])) .nol-site-strip-mark-dark {
+    display: block;
+  }
+}
+
+@container (width < 47.5rem) {
+  :host {
+    font-size: var(--nol-site-text-large);
+  }
+}

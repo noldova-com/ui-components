@@ -1,0 +1,55 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.nol-site-strip-block {
+  padding-top: var(--nol-site-section-space);
+  text-align: center;
+}
+
+.nol-site-strip-title {
+  margin: 0 0 1.5625rem;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-site-text-small);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.nol-site-strip-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem 3.75rem;
+}
+
+.nol-site-strip-note {
+  margin: 1.5rem 0 0;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-site-text-small);
+  line-height: var(--nol-site-line);
+  text-wrap: pretty;
+}
+
+@container (width < 47.5rem) {
+  .nol-site-strip-block {
+    --nol-site-shell-gutter: 1.25rem;
+    --nol-site-section-space: 4.375rem;
+  }
+
+  .nol-site-strip-names {
+    gap: 1.5rem;
+  }
+}

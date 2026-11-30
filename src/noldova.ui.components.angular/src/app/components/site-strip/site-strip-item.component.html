@@ -1,0 +1,17 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+@if (maskImage(); as image) {
+  <span class="nol-site-strip-mask" aria-hidden="true" [style.mask-image]="image"></span>
+} @else if (mark(); as images) {
+  <img class="nol-site-strip-mark nol-site-strip-mark-light" [src]="images.light" [attr.width]="images.width" [attr.height]="images.height" [style.height.rem]="images.size"
+    alt="" loading="lazy" decoding="async" /><img class="nol-site-strip-mark nol-site-strip-mark-dark" [src]="images.dark" [attr.width]="images.width" [attr.height]="images.height"
+    [style.height.rem]="images.size" alt="" loading="lazy" decoding="async" />
+}
+<ng-content />
+<span class="nol-site-strip-name">{{ name() }}</span>

@@ -12,5 +12,6 @@ export enum DocsGroup {
   Overlays = "Overlays",
   Content = "Content",
   Status = "Status",
-  Layout = "Layout"
+  Layout = "Layout",
+  Site = "Site"
 }

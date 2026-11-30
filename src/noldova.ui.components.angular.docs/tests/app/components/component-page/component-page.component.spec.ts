@@ -490,6 +490,33 @@ describe("ComponentPageComponent", () => {
       inputs: ["text", "streaming", "entering", "paced", "revealBurst", "mentions", "mentionNames", "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates",
         "shellRunOutputs", "math"],
       outputs: ["linkActivate", "linkOpen", "linkMenu", "fileActivate", "filePathsChange", "shellRun"]
+    },
+    SiteStripComponent: {
+      specimen: "Site strip",
+      controls: "nol-site-strip",
+      roles: ["nol-site-strip section[aria-labelledby=\"docs-strip-title\"] h2#docs-strip-title", "nol-site-strip [role=\"list\"] > nol-site-strip-item[role=\"listitem\"]",
+        "nol-site-strip-item .material-symbols-rounded[aria-hidden=\"true\"]"],
+      keys: [],
+      inputs: ["title", "headingId", "note"],
+      outputs: []
+    },
+    SiteRepositoryComponent: {
+      specimen: "Site repository",
+      controls: "nol-site-repository",
+      roles: ["nol-site-repository section[aria-labelledby=\"docs-repository-title\"] h2#docs-repository-title", "nol-site-repository h3",
+        "nol-site-repository a .material-symbols-rounded[aria-hidden=\"true\"]", "nol-site-repository ul > li .material-symbols-rounded[aria-hidden=\"true\"]"],
+      keys: [],
+      inputs: ["eyebrow", "title", "headingId", "copy", "link", "name", "badge", "mark", "markDark", "heading", "facts"],
+      outputs: []
+    },
+    SiteQuestionsComponent: {
+      specimen: "Site questions",
+      controls: "nol-site-questions",
+      roles: ["nol-site-questions section[aria-labelledby=\"docs-questions-title\"] h2#docs-questions-title", "nol-site-question details[name] > summary",
+        "nol-site-question summary .material-symbols-rounded[aria-hidden=\"true\"]"],
+      keys: ["Enter", "Space"],
+      inputs: ["eyebrow", "title", "headingId", "copy", "link"],
+      outputs: []
     }
   };
 

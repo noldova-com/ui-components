@@ -24,8 +24,11 @@ await import("@noldova/ui.components.angular/site/code-block");
 await import("@noldova/ui.components.angular/site/footer");
 await import("@noldova/ui.components.angular/site/header");
 await import("@noldova/ui.components.angular/site/hero");
+await import("@noldova/ui.components.angular/site/questions");
+await import("@noldova/ui.components.angular/site/repository");
 await import("@noldova/ui.components.angular/site/section");
 await import("@noldova/ui.components.angular/site/stage");
+await import("@noldova/ui.components.angular/site/strip");
 await import("@noldova/ui.components.angular/symbols");
 await import("@noldova/ui.components.angular/typography");
 

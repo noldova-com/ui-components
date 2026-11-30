@@ -77,7 +77,8 @@ export class Resources {
     [DocsGroup.Overlays]: "Overlays and menus",
     [DocsGroup.Content]: "Content",
     [DocsGroup.Status]: "Status",
-    [DocsGroup.Layout]: "Layout"
+    [DocsGroup.Layout]: "Layout",
+    [DocsGroup.Site]: "Site"
   };
   public static readonly tokenGroupLabels: Readonly<Record<DocsTokenGroup, string>> = {
     [DocsTokenGroup.Colors]: "Colors",

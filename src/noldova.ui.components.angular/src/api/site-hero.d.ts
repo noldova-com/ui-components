@@ -12,7 +12,9 @@ import type { ButtonVariant, IconName } from "@noldova/ui.components.angular";
 /**
  * A call to action of a site hero, `SiteHeroComponent`, or a site
  * closing, `SiteClosingComponent`: a button link with its
- * label and an optional Material Symbols icon after it.
+ * label and an optional Material Symbols icon after it. A site repository,
+ * `SiteRepositoryComponent`, and a site's questions,
+ * `SiteQuestionsComponent`, draw it as a text link.
  */
 export declare class SiteAction {
   /**

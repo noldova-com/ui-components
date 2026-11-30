@@ -6,6 +6,8 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 A website imports the parts from the site entry, `@noldova/ui.components.angular/site`, as it does the [site header](site-header.md) and [footer](site-footer.md), or each from its own, `@noldova/ui.components.angular/site/hero`, `/site/section`, `/site/card` and `/site/closing`, as a lazy page does to keep them out of a start that shows only the header and footer, and loads `styles/site.css` after the kit's own styles; `styles/kit.css` imports it too.
 
+The [strip](site-strip.md), the [repository section](site-repository.md) and the [questions](site-questions.md) share the type scale and spacing below, each with a specification of its own.
+
 ## Type scale and spacing
 
 `styles/site.css` holds the parts' own properties, which the site's own pages use as well; they are not the kit's tokens and stay out of KIT.md's token table.
