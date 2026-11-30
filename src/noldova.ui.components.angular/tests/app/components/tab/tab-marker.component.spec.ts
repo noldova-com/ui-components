@@ -15,6 +15,7 @@ import { TabMarkerPlacement } from "../../../../src/app/enums/tab-marker-placeme
 import { TabMarkerTone } from "../../../../src/app/enums/tab-marker-tone";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import type { IconName } from "../../../../src/app/models/icon-name";
 import { TabMarker } from "../../../../src/app/models/tab-marker";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -45,6 +46,36 @@ class ToneCase {
   public constructor(tone: TabMarkerTone, key: string) {
     this.tone = tone;
     this.key = key;
+  }
+}
+
+class Point {
+  public readonly x: number;
+  public readonly y: number;
+
+  public constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+}
+
+class CloseMarkCase {
+  public readonly glyph: IconName | null;
+  public readonly size: number;
+
+  public constructor(glyph: IconName | null, size: number) {
+    this.glyph = glyph;
+    this.size = size;
+  }
+}
+
+class RevealCase {
+  public readonly reveal: "hover" | "focus";
+  public readonly selected: boolean;
+
+  public constructor(reveal: "hover" | "focus", selected: boolean) {
+    this.reveal = reveal;
+    this.selected = selected;
   }
 }
 
@@ -79,9 +110,9 @@ describe("TabComponent's marker", () => {
   const tab = (): HTMLElement => DomFixture.one(DomFixture.host(fixture), "nol-tab");
   const part = (selector: string): HTMLElement => DomFixture.one(tab(), selector);
   const pixels = (rem: number): number => AppearanceFixture.toPixels(rem);
-  const centre = (element: Element): readonly [number, number] => {
+  const centre = (element: Element): Point => {
     const box = element.getBoundingClientRect();
-    return [box.left + box.width / 2, box.top + box.height / 2];
+    return new Point(box.left + box.width / 2, box.top + box.height / 2);
   };
   const color = (mode: ThemeMode, key: string): string => AppearanceFixture.readColor(DefaultTheme.theme, mode, key);
   const isShown = (selector: string): boolean => getComputedStyle(part(selector)).visibility === "visible";
@@ -133,16 +164,14 @@ describe("TabComponent's marker", () => {
       render(t => t.marker.set(new TabMarker(null, "Unsaved changes")), mode);
       const dot = part(".nol-tab-dot");
       const box = dot.getBoundingClientRect();
-      const [, dotY] = centre(dot);
-      const [, labelY] = centre(part(".nol-tab-label"));
 
       expect([box.width, box.height, getComputedStyle(dot).borderTopLeftRadius, dot.textContent?.trim()]).toEqual([pixels(0.5), pixels(0.5), "50%", ""]);
       AppearanceFixture.expectPixels(part(".nol-tab-icon").getBoundingClientRect().left - box.right, pixels(0.375));
-      AppearanceFixture.expectPixels(dotY, labelY);
+      AppearanceFixture.expectPixels(centre(dot).y, centre(part(".nol-tab-label")).y);
     });
 
   for (const mode of AppearanceFixture.modes)
-    for (const [glyph, size] of [[null, 0.5], ["fiber_manual_record", 0.875]] as const)
+    for (const { glyph, size } of [new CloseMarkCase(null, 0.5), new CloseMarkCase("fiber_manual_record", 0.875)])
       for (const selected of [false, true])
         it(`draws a close marker ${glyph ?? "dot"} ${size}rem square centred where the close glyph is, keeping the tab's width at rest and on hover, ${selected ? "selected" : "not selected"}, in ${mode} mode`, async () => {
           render(t => t.selected.set(selected), mode);
@@ -152,18 +181,18 @@ describe("TabComponent's marker", () => {
           const box = marker.getBoundingClientRect();
           const marked = tab().getBoundingClientRect().width;
           await userEvent.hover(tab());
-          const [markerX, markerY] = centre(marker);
-          const [glyphX, glyphY] = centre(part(".nol-tab-close > span"));
+          const markerCentre = centre(marker);
+          const glyphCentre = centre(part(".nol-tab-close > span"));
 
           expect([marker.textContent?.trim(), box.width, box.height, marker.getAttribute("aria-hidden"), tab().querySelector(".nol-tab-pill > .nol-tab-marker")])
             .toEqual([glyph ?? "", pixels(size), pixels(size), "true", null]);
-          AppearanceFixture.expectPixels(markerX, glyphX);
-          AppearanceFixture.expectPixels(markerY, glyphY);
+          AppearanceFixture.expectPixels(markerCentre.x, glyphCentre.x);
+          AppearanceFixture.expectPixels(markerCentre.y, glyphCentre.y);
           for (const width of [marked, tab().getBoundingClientRect().width])
             AppearanceFixture.expectPixels(width, plain);
         });
 
-  for (const [reveal, selected] of [["hover", false], ["hover", true], ["focus", true]] as const)
+  for (const { reveal, selected } of [new RevealCase("hover", false), new RevealCase("hover", true), new RevealCase("focus", true)])
     it(`shows the close marker in place of the close button until ${reveal}, then the close button, which closes the tab, ${selected ? "selected" : "not selected"}`, async () => {
       render(t => {
         t.marker.set(unsaved);
