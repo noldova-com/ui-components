@@ -181,7 +181,7 @@ describe("SiteFooterComponent", () => {
   });
 
   for (const width of [90, 120])
-    it(`keeps a long fine print to a reading measure, 21.75rem, 58 digits or about 75 characters, on a ${String(width)}rem window, from the lockup's edge`, async () => {
+    it(`keeps a long fine print to a reading measure, 58 digits, about 21.75rem or 75 characters, on a ${String(width)}rem window, from the lockup's edge`, async () => {
       const finePrint = "Product names, logos and trademarks belong to their owners, and naming them here is only to say which products work together; it implies no endorsement, partnership or affiliation of any kind.";
       await page.viewport(AppearanceFixture.toPixels(width), 800);
       await renderAsync(t => t.finePrint.set(finePrint));
@@ -203,9 +203,9 @@ describe("SiteFooterComponent", () => {
       digits.remove();
 
       AppearanceFixture.expectPixels(fine.width, measure);
-      AppearanceFixture.expectPixels(fine.width, AppearanceFixture.toPixels(21.75));
+      const rem = fine.width / AppearanceFixture.toPixels(1);
       AppearanceFixture.expectPixels(fine.left, box("nol-site-lockup").left);
-      expect([longest <= 75, longest >= 60, new Set(tops).size > 2]).toEqual([true, true, true]);
+      expect([rem >= 21.5, rem <= 22, longest <= 75, longest >= 60, new Set(tops).size > 2]).toEqual([true, true, true, true, true]);
     });
 
   for (const mode of AppearanceFixture.modes)
