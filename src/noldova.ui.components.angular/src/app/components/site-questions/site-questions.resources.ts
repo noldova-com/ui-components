@@ -9,7 +9,6 @@
 import "@noldova/context.core";
 
 export class SiteQuestionsResources {
-  public static readonly groupToken: string = "SiteQuestionsGroup";
   public static readonly groupPrefix: string = "nol-site-questions-";
   public static readonly openAttribute: string = "open";
 

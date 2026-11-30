@@ -10,7 +10,8 @@ import "@noldova/context.core";
 
 import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
 
-import { SiteQuestionsTokens } from "./site-questions-tokens.js";
+import { SiteQuestionsGroups } from "./site-questions-groups.js";
+import { SiteQuestionsComponent } from "./site-questions.component.js";
 import { SiteQuestionsResources } from "./site-questions.resources.js";
 
 @Component({
@@ -24,8 +25,9 @@ import { SiteQuestionsResources } from "./site-questions.resources.js";
 export class SiteQuestionComponent {
   public readonly question = input<string | null>(null);
 
+  private readonly list = inject(SiteQuestionsComponent, { optional: true });
   // The name of the list it is in, shared with the other questions there; none outside a list.
-  protected readonly group: string | null = inject(SiteQuestionsTokens.group, { optional: true });
+  protected readonly group: string | null = Object.isNull(this.list) ? null : SiteQuestionsGroups.nameOf(this.list);
   private readonly block = viewChild.required<ElementRef<HTMLDetailsElement>>("block");
 
   // Opening a question closes the list's other open one. The browsers that know a details' name do it themselves; the kit's older
