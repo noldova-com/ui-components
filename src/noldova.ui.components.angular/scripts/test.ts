@@ -66,7 +66,6 @@ export class Test extends Script {
   private static readonly ROOT: string = path.resolve(Config.ROOT);
   private static readonly BUILD_FOLDER: string = "_build";
   private static readonly PART_RUNNER: ProcessRunner = new ProcessRunner();
-  private static readonly DEBUG_VARIABLE: string = "DEBUG";
   private static readonly ANGULAR_CLI_PATH: string = path.join(Test.ROOT, "node_modules/@angular/cli/bin/ng.js");
   private static readonly ANGULAR_PROJECT: string = "components";
   private static readonly ANGULAR_TEST_ARGUMENTS: readonly string[] = ["test", Test.ANGULAR_PROJECT, "--reporters=default", "--reporters=json", "--output-file"];
@@ -240,9 +239,8 @@ export class Test extends Script {
     // Vitest's browser debug lines, a few per session once the per-command ones are left out, show how far each browser session got, so a
     // part whose sessions don't connect names the stage each one reached and what its orchestrator did.
     const stages = new BrowserSessionStages();
-    const environment = { ...process.env, [Test.DEBUG_VARIABLE]: BrowserSessionStages.debugOf(process.env[Test.DEBUG_VARIABLE]) };
-    const exitCode = await Test.PART_RUNNER.runReadingLinesAsync(process.execPath, [Test.ANGULAR_CLI_PATH, ...Test.ANGULAR_TEST_ARGUMENTS, report, ...selection], path.resolve(Test.WORKSPACE_FOLDER),
-      environment, t => stages.read(t));
+    const exitCode = await stages.runAsync(Test.PART_RUNNER, process.execPath, [Test.ANGULAR_CLI_PATH, ...Test.ANGULAR_TEST_ARGUMENTS, report, ...selection],
+      path.resolve(Test.WORKSPACE_FOLDER));
     for (const line of stages.report())
       await this.writeLogAsync(line);
     if (exitCode !== 0)
