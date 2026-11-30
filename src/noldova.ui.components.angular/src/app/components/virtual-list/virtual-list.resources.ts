@@ -22,7 +22,8 @@ export class VirtualListResources {
   public static readonly virtualListResizesRowSelector: string = "[data-nol-resizes-row]";
   public static readonly virtualListResizesRowLaterSelector: string = `[data-nol-resizes-row="${Resources.resizesRowLater}"]`;
   public static readonly virtualListLineStep: number = 40;
-  // Each pass adds rows for the view still unfilled at the estimate, so rows a quarter of it, such as 40 px under a 160 px estimate, take about 8.
+  // Each pass renders the rows its measures reach, counting rows not yet measured at the mean measured height, so rows settle in a few passes;
+  // the bound stops rows that change at every check.
   public static readonly virtualListMeasurePasses: number = 16;
   public static readonly virtualListPageFraction: number = 0.875;
   public static readonly virtualListRowSelector: string = ".nol-virtual-list-slot > .nol-virtual-list-row";
