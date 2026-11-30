@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { ArmedPage } from "./armed-page.ts";
 import type { IDebuggerPausedEvent } from "./interfaces/i-debugger-paused-event.ts";
 import type { IPageDebugger } from "./interfaces/i-page-debugger.ts";
 
@@ -24,7 +25,7 @@ export class PageStack {
   private static readonly ANONYMOUS: string = "<anonymous>";
 
   private readonly wait: number;
-  private readonly debuggers: Map<string, Promise<IPageDebugger | null>> = new Map();
+  private readonly debuggers: Map<string, Promise<ArmedPage | null>> = new Map();
 
   public constructor(wait: number) {
     this.wait = wait;
@@ -46,10 +47,11 @@ export class PageStack {
 
   public async readAsync(session: string): Promise<readonly string[]> {
     const deadline = performance.now() + this.wait;
-    const debuggerOf = await (this.debuggers.get(session) ?? Promise.resolve(null));
-    if (Object.isNull(debuggerOf))
+    const armed = await (this.debuggers.get(session) ?? Promise.resolve(null));
+    if (Object.isNull(armed))
       return [PageStack.OFF];
-    const paused = new Promise<readonly string[]>(resolve => debuggerOf.once("Debugger.paused", t => resolve(PageStack.framesOf(t))));
+    const debuggerOf = armed.session;
+    const paused = new Promise<readonly string[]>(resolve => debuggerOf.once("Debugger.paused", t => resolve(PageStack.framesOf(t, armed))));
     if (Object.isNull(await PageStack.withinAsync(debuggerOf.send("Debugger.pause"), deadline)))
       return [PageStack.SILENT.replace("%d", String(this.wait))];
     const frames = await PageStack.withinAsync(paused, deadline);
@@ -63,16 +65,16 @@ export class PageStack {
     return [PageStack.BUSY, ...frames];
   }
 
-  private static async enableAsync(openAsync: () => Promise<IPageDebugger>): Promise<IPageDebugger> {
-    const opened = await openAsync();
-    await opened.send("Debugger.enable");
-    await opened.send("Debugger.setBreakpointsActive", { active: false });
-    return opened;
+  private static async enableAsync(openAsync: () => Promise<IPageDebugger>): Promise<ArmedPage> {
+    const armed = new ArmedPage(await openAsync());
+    await armed.session.send("Debugger.enable");
+    await armed.session.send("Debugger.setBreakpointsActive", { active: false });
+    return armed;
   }
 
-  private static framesOf(event: IDebuggerPausedEvent): readonly string[] {
-    return event.callFrames.map(t =>
-      `  at ${t.functionName.length === 0 ? PageStack.ANONYMOUS : t.functionName} (${t.url}:${t.location.lineNumber + 1}:${(t.location.columnNumber ?? 0) + 1})`);
+  private static framesOf(event: IDebuggerPausedEvent, armed: ArmedPage): readonly string[] {
+    return event.callFrames.map(t => `  at ${t.functionName.length === 0 ? PageStack.ANONYMOUS : t.functionName} ` +
+      `(${armed.urlOf(t.location.scriptId)}:${t.location.lineNumber + 1}:${(t.location.columnNumber ?? 0) + 1})`);
   }
 
   // The promise's value, or null once the deadline passes first; a promise that rejects counts as one that never answered.

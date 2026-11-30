@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts";
 import type { IDebuggerPausedEvent } from "../../scripts/angular/interfaces/i-debugger-paused-event.ts";
+import type { IDebuggerScriptParsedEvent } from "../../scripts/angular/interfaces/i-debugger-script-parsed-event.ts";
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
 import { PageStack } from "../../scripts/angular/page-stack.ts";
 import type { ProcessResult } from "../../scripts/process-result.ts";
@@ -27,13 +28,14 @@ const runFixtureAsync = async (name: string): Promise<ProcessResult> => await ne
   [vitest, "run", "--config", "vitest.config.mts"], fixture, runLimit, { ...process.env, NOLDOVA_STUCK_FIXTURE: name });
 const linesOf = (run: ProcessResult): readonly string[] => run.text.split(/\r?\n/u);
 
-// A page's Chrome DevTools Protocol session as the debugger's own replies make it: one that answers the pause, then sends the stack or nothing, or one
-// that never answers it.
+// A page's Chrome DevTools Protocol session as the debugger's own replies make it: one that names its script once its debugger is on, then answers
+// the pause and sends the stack or nothing, or one that never answers it.
 class FakePageDebugger implements IPageDebugger {
   public readonly sent: string[] = [];
   private readonly answersPause: boolean;
   private readonly paused: IDebuggerPausedEvent | null;
   private listener: ((event: IDebuggerPausedEvent) => void) | null = null;
+  private parsed: ((event: IDebuggerScriptParsedEvent) => void) | null = null;
 
   public constructor(answersPause: boolean, paused: IDebuggerPausedEvent | null) {
     this.answersPause = answersPause;
@@ -42,6 +44,8 @@ class FakePageDebugger implements IPageDebugger {
 
   public async send(method: string, params?: object): Promise<unknown> {
     this.sent.push(Object.isUndefined(params) ? method : `${method} ${JSON.stringify(params)}`);
+    if (method === "Debugger.enable")
+      this.parsed?.({ scriptId: "7", url: "http://localhost/busy.js" });
     if (method !== "Debugger.pause")
       return {};
     if (!this.answersPause)
@@ -51,6 +55,11 @@ class FakePageDebugger implements IPageDebugger {
     if (!Object.isNull(paused) && !Object.isNull(listener))
       setImmediate(() => listener(paused));
     return {};
+  }
+
+  public on(_event: "Debugger.scriptParsed", listener: (event: IDebuggerScriptParsedEvent) => void): unknown {
+    this.parsed = listener;
+    return this;
   }
 
   public once(_event: "Debugger.paused", listener: (event: IDebuggerPausedEvent) => void): unknown {
@@ -80,17 +89,17 @@ describe("BrowserCommandLog", () => {
 });
 
 describe("PageStack", () => {
-  it("turns a page's debugger on with its breakpoints off, then gives the stack its pause stops and resumes it, without a detach", async () => {
+  it("turns a page's debugger on with its breakpoints off, then gives the stack its pause stops, with each script's URL, and resumes it, without a detach", async () => {
     const page = new FakePageDebugger(true, { callFrames: [
-      { functionName: "spinForever", url: "http://localhost/busy.js", location: { lineNumber: 2, columnNumber: 4 } },
-      { functionName: "", url: "http://localhost/busy.js", location: { lineNumber: 9 } }
+      { functionName: "spinForever", location: { scriptId: "7", lineNumber: 2, columnNumber: 4 } },
+      { functionName: "", location: { scriptId: "8", lineNumber: 9 } }
     ] });
     const stack = new PageStack(5_000);
     await stack.armAsync("session", async () => page);
 
     assert.deepEqual([stack.sessions(), await stack.readAsync("session"), page.sent], [
       ["session"],
-      ["busy, its JavaScript stack:", "  at spinForever (http://localhost/busy.js:3:5)", "  at <anonymous> (http://localhost/busy.js:10:1)"],
+      ["busy, its JavaScript stack:", "  at spinForever (http://localhost/busy.js:3:5)", "  at <anonymous> (:10:1)"],
       ["Debugger.enable", "Debugger.setBreakpointsActive {\"active\":false}", "Debugger.pause", "Debugger.resume"]
     ]);
   });
@@ -126,11 +135,12 @@ describe("PageStack", () => {
 });
 
 describe("StuckTestReporter", () => {
-  it("names a test whose page never yields, with its page's stack, and stops the run with exit code 1", async () => {
+  it("names the file of a test whose page never yields, with the page's stack, which names the test's line, and stops the run with exit code 1", async () => {
     const run = await runFixtureAsync("busy");
     const lines = linesOf(run);
 
-    assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts > spins without yielding"), lines.some(t => t.startsWith("  page: busy")),
+    // The browser sends a file's tests to Vitest's main process as they run, so a file whose first test stops its page is named alone.
+    assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts"), lines.some(t => t.startsWith("  page: busy")),
       lines.some(t => /^ +at spinForever \(.+busy\.fixture\.ts:\d+:\d+\)$/u.test(t))], [1, true, true, true], run.text);
   });
 
