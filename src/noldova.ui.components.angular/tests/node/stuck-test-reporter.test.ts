@@ -15,7 +15,10 @@ import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts"
 import type { IDebuggerPausedEvent } from "../../scripts/angular/interfaces/i-debugger-paused-event.ts";
 import type { IDebuggerScriptParsedEvent } from "../../scripts/angular/interfaces/i-debugger-script-parsed-event.ts";
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
+import type { IVitestTestProject } from "../../scripts/angular/interfaces/i-vitest-test-project.ts";
 import { PageStack } from "../../scripts/angular/page-stack.ts";
+import { StuckTestLimits } from "../../scripts/angular/stuck-test-limits.ts";
+import StuckTestReporter from "../../scripts/angular/stuck-test-reporter.ts";
 import type { ProcessResult } from "../../scripts/process-result.ts";
 import { ProcessRunner } from "../../scripts/processes/process-runner.ts";
 
@@ -26,7 +29,7 @@ const runLimit = 120_000;
 
 const runFixtureAsync = async (name: string, settings: Readonly<Record<string, string>> = {}): Promise<ProcessResult> => await new ProcessRunner().captureAsync(
   process.execPath, [vitest, "run", "--config", "vitest.config.mts"], fixture, runLimit, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
-const armedEarly: Readonly<Record<string, string>> = { NOLDOVA_STUCK_ARM_EARLY: "true" };
+const armedEarly: Readonly<Record<string, string>> = { NOLDOVA_STUCK_ARM_EARLY: "1" };
 const linesOf = (run: ProcessResult): readonly string[] => run.text.split(/\r?\n/u);
 
 // A page's Chrome DevTools Protocol session as the debugger's own replies make it: one that names its script once its debugger is on, then answers
@@ -183,6 +186,45 @@ describe("PageStack", () => {
 });
 
 describe("StuckTestReporter", () => {
+  it("turns a page's debugger on only once the run stops, by default, and reads a page that answers then", async t => {
+    const page = new FakePageDebugger(true, null);
+    const opened: string[] = [];
+    const reporter = new StuckTestReporter(new StuckTestLimits(50, 1_000, 200, 200));
+    const project: IVitestTestProject = {
+      config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 },
+      browser: {
+        provider: { getCDPSession: async (session: string) => {
+          opened.push(session);
+          return page;
+        } },
+        triggerCommand: async () => "done"
+      }
+    };
+    let exited: () => void = () => undefined;
+    const exiting = new Promise<void>(resolve => {
+      exited = resolve;
+    });
+    const written: string[] = [];
+    t.mock.method(console, "error", (text: string) => {
+      written.push(text);
+    });
+    reporter.onInit({ config: { root: "/repository", reporters: [] }, exit: async () => exited() });
+    reporter.onBrowserInit(project);
+    await project.browser?.triggerCommand("readFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+    const before = [...opened];
+    reporter.onTestRunStart([{ moduleId: "/repository/waiting.spec.ts", project }]);
+    await exiting;
+    const exitCode = process.exitCode;
+    process.exitCode = undefined;
+
+    assert.deepEqual([before, opened, exitCode, written.join("\n").split("\n").slice(1)], [[], ["session"], 1, [
+      "  waiting.spec.ts",
+      "Browser session session:",
+      "  no command running",
+      "  page: idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it"
+    ]]);
+  });
+
   it("names a page that never yields as unread when its debugger turns on only once the run stops, as it does by default", async () => {
     const run = await runFixtureAsync("busy");
     const lines = linesOf(run);
