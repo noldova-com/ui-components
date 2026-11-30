@@ -971,7 +971,7 @@ export class VirtualListComponent<T> {
       if (!this.applyMeasures(measured))
         return;
       this.changeDetector.detectChanges();
-      this.unobserveRemoved();
+      this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
       const rows = this.slots().map(t => t.nativeElement).filter(t => !seen.has(t));
       if (rows.length === 0)
@@ -1129,11 +1129,14 @@ export class VirtualListComponent<T> {
     }
   }
 
-  // A row the render removed, out of the page, is shallower than any row the observer delivered in this frame, so while it is still observed, the
-  // browser would leave its last size undelivered and report a ResizeObserver loop error; the next render observes the rows it keeps.
-  private unobserveRemoved(): void {
+  // The browser delivers sizes in a frame's later passes only to boxes deeper than the shallowest it just delivered, and reports a ResizeObserver
+  // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box, which may be in the same batch as
+  // its rows, and removes rows, which are out of the page, so neither is observed until the next render observes them again; its first size
+  // then comes in the next frame, as the box's change after the render did before.
+  private unobserveRendered(): void {
+    const list = this.list().nativeElement;
     for (const element of this.observed)
-      if (!element.isConnected) {
+      if (element === list || !element.isConnected) {
         this.observer.unobserve(element);
         this.observed.delete(element);
       }
