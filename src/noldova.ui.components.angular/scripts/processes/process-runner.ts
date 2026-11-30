@@ -47,25 +47,39 @@ export class ProcessRunner {
     });
   }
 
-  // Runs the command with its output shown as it comes, and hands read each whole line of its error output too.
-  public runReadingErrorsAsync(command: string, commandArguments: readonly string[], directory: string, environment: NodeJS.ProcessEnv, read: (line: string) => void): Promise<number | null> {
+  // Runs the command, hands read each whole line of its output and its error output, and shows each line read keeps, on the stream it came on.
+  public runReadingLinesAsync(command: string, commandArguments: readonly string[], directory: string, environment: NodeJS.ProcessEnv, read: (line: string) => boolean): Promise<number | null> {
     return new Promise<number | null>((resolve, reject) => {
-      const child = spawn(command, [...commandArguments], { cwd: directory, shell: false, stdio: ["inherit", "inherit", "pipe"], env: environment });
-      let rest = "";
-      child.stderr.setEncoding("utf8");
-      child.stderr.on("data", (t: string) => {
-        process.stderr.write(t);
-        const lines = `${rest}${t}`.split("\n");
-        rest = lines.pop() ?? "";
-        lines.forEach(read);
-      });
+      const child = spawn(command, [...commandArguments], { cwd: directory, shell: false, stdio: ["inherit", "pipe", "pipe"], env: environment });
+      const flushes = [ProcessRunner.readLines(child.stdout, process.stdout, read), ProcessRunner.readLines(child.stderr, process.stderr, read)];
       child.on("error", t => reject(new ProcessException(`"${command}" could not start.`, { cause: t })));
       child.on("close", t => {
-        if (rest.length > 0)
-          read(rest);
+        for (const flush of flushes)
+          flush();
         resolve(t);
       });
     });
+  }
+
+  // Hands read each whole line from the stream and writes those it keeps to the output; gives what reads and writes an unended last line.
+  private static readLines(stream: NodeJS.ReadableStream, output: NodeJS.WritableStream, read: (line: string) => boolean): () => void {
+    let rest = "";
+    const show = (line: string, end: string): void => {
+      if (read(line))
+        output.write(`${line}${end}`);
+    };
+    stream.setEncoding("utf8");
+    stream.on("data", (t: string) => {
+      const lines = `${rest}${t}`.split("\n");
+      rest = lines.pop() ?? "";
+      for (const line of lines)
+        show(line, "\n");
+    });
+    return () => {
+      if (rest.length > 0)
+        show(rest, "");
+      rest = "";
+    };
   }
 
   public runAsync(command: string, commandArguments: readonly string[], directory: string, environment?: NodeJS.ProcessEnv): Promise<number | null> {
