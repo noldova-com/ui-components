@@ -66,7 +66,7 @@ export class Test extends Script {
   private static readonly DEBUG_VARIABLE: string = "DEBUG";
   private static readonly ANGULAR_CLI_PATH: string = path.join(Test.ROOT, "node_modules/@angular/cli/bin/ng.js");
   private static readonly ANGULAR_PROJECT: string = "components";
-  private static readonly ANGULAR_TEST_ARGUMENTS: readonly string[] = ["test", Test.ANGULAR_PROJECT, "--reporters=default", "--reporters=json", "--output-file"];
+  private static readonly ANGULAR_TEST_ARGUMENTS: readonly string[] = ["test", Test.ANGULAR_PROJECT, "--reporters=default", "--reporters=json", Config.STUCK_TEST_REPORTER, "--output-file"];
   private static readonly ANGULAR_REPORT_FILE: string = "../../_build/angular-tests.json";
   private static readonly ANGULAR_COVERAGE_FILE: string = "../../_build/angular-coverage/coverage-final.json";
   private static readonly COVERAGE_OWNER: string = "The kit's";
