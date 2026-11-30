@@ -11,6 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { page } from "vitest/browser";
 
 import { SiteHeaderComponent } from "../../../../src/app/components/site-header/site-header.component";
+import { SiteSearchDirective } from "../../../../src/app/components/site-header/site-search.directive";
 import { SiteWordmarkSize } from "../../../../src/app/enums/site-wordmark-size";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
@@ -26,20 +27,23 @@ const formatWordmark = (width: number, height: number): string =>
 const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E";
 const social = [new SiteSocialLink("GitHub", "#github", icon), new SiteSocialLink("X", "#x", icon)];
 
-// A site's header: its wordmark, in its proportions and size, its links, and whether it offers Download.
+// A site's header: its wordmark, in its proportions and size, its links, whether it offers Download, and whether it is a
+// documentation site, wide with a search.
 class HeaderSite {
   public readonly id: string;
   public readonly wordmarkRatio: number;
   public readonly wordmarkSize: SiteWordmarkSize;
   public readonly links: readonly SiteLink[];
   public readonly downloadHref: string | null;
+  public readonly isDocs: boolean;
 
-  public constructor(id: string, wordmarkRatio: number, wordmarkSize: SiteWordmarkSize, links: readonly SiteLink[], downloadHref: string | null) {
+  public constructor(id: string, wordmarkRatio: number, wordmarkSize: SiteWordmarkSize, links: readonly SiteLink[], downloadHref: string | null, isDocs: boolean = false) {
     this.id = id;
     this.wordmarkRatio = wordmarkRatio;
     this.wordmarkSize = wordmarkSize;
     this.links = links;
     this.downloadHref = downloadHref;
+    this.isDocs = isDocs;
   }
 }
 
@@ -48,10 +52,19 @@ const company = new HeaderSite("a company's site with six links", 1311.818 / 197
   ["TeamRun", "Commitline", "UI Components", "Context", "About", "Contact"].map(t => new SiteLink(t, `#${t.toLowerCase().replaceAll(" ", "-")}`)), null);
 const product = new HeaderSite("a product's site with three links and Download", 4, SiteWordmarkSize.Large,
   ["Product", "Docs", "Changelog"].map(t => new SiteLink(t, `#${t.toLowerCase()}`)), "#download");
+// A documentation site, wide, with a search, three links and Download.
+const docs = new HeaderSite("a documentation site with a search, three links and Download", 4, SiteWordmarkSize.Small,
+  ["Guide", "API", "Changelog"].map(t => new SiteLink(t, `#${t.toLowerCase()}`)), "#download", true);
 
 @Component({
-  imports: [SiteHeaderComponent],
-  template: `<nol-site-header [wordmark]="wordmark()" [wordmarkRatio]="ratio()" [wordmarkSize]="size()" [links]="links()" [social]="social" [downloadHref]="downloadHref()" />`
+  imports: [SiteHeaderComponent, SiteSearchDirective],
+  template: `
+    <nol-site-header [wordmark]="wordmark()" [wordmarkRatio]="ratio()" [wordmarkSize]="size()" [links]="links()" [social]="social" [downloadHref]="downloadHref()" [wide]="isDocs()">
+      @if (isDocs()) {
+        <input nolSiteSearch type="search" aria-label="Search" />
+      }
+    </nol-site-header>
+  `
 })
 class SiteHeaderFitHostComponent {
   public readonly wordmark = signal(formatWordmark(800, 200));
@@ -60,6 +73,7 @@ class SiteHeaderFitHostComponent {
   public readonly links = signal<readonly SiteLink[]>([]);
   public readonly social: readonly SiteSocialLink[] = social;
   public readonly downloadHref = signal<string | null>(null);
+  public readonly isDocs = signal(false);
 }
 
 // What a header shows in its bar at one width: its box, whether it draws its menu, the box of each part it shows, in order,
@@ -108,6 +122,7 @@ describe("SiteHeaderComponent's fit", () => {
     host.size.set(site.wordmarkSize);
     host.links.set(site.links);
     host.downloadHref.set(site.downloadHref);
+    host.isDocs.set(site.isDocs);
     fixture.detectChanges();
     await fixture.whenStable();
     await Promise.all(DomFixture.allOf(DomFixture.host(fixture), "img", HTMLImageElement).map(t => t.decode()));
@@ -123,6 +138,21 @@ describe("SiteHeaderComponent's fit", () => {
       .filter(t => t.checkVisibility());
     const parts = shown.map(t => t.getBoundingClientRect()).sort((a, b) => a.left - b.left);
     return new HeaderReading(width, header().getBoundingClientRect(), header().classList.contains("nol-site-header-collapsed"), parts, shown.filter(t => t.classList.contains("nol-site-nav-link")).length);
+  }
+
+  // Each part the phone bar lays out, with its box from the header's top left corner in rem and the tap area drawn after
+  // it, or that it is hidden.
+  function readPhoneBar(): readonly string[] {
+    const origin = header().getBoundingClientRect();
+    const round = (value: number): string => String(Math.round(value / rem(1) * 1000) / 1000);
+    return [".nol-site-header-bar", ".nol-site-header-brand", "nol-site-lockup", ".nol-site-nav-link", "nol-site-theme-switch", ".nol-site-social", ".nol-site-download",
+      ".nol-site-header-search", ".nol-site-search-button", ".nol-site-menu-button"].flatMap(t => DomFixture.all(header(), t).map(u => {
+      if (u.getClientRects().length === 0)
+        return `${t} hidden`;
+      const box = u.getBoundingClientRect();
+      const after = getComputedStyle(u, "::after");
+      return `${t} ${[box.left - origin.left, box.top - origin.top, box.width, box.height].map(round).join(" ")} ${after.content} ${after.getPropertyValue("inset-block-start")} ${after.getPropertyValue("inset-inline-start")}`;
+    }));
   }
 
   const windowWidth = window.innerWidth;
@@ -192,6 +222,21 @@ describe("SiteHeaderComponent's fit", () => {
 
       expect([shown(".nol-site-menu-button"), shown(".nol-site-nav-link"), shown(".nol-site-social"), shown("nol-site-theme-switch")]).toEqual([1, 0, 0, 0]);
     });
+
+  for (const site of [company, product, docs])
+    for (const width of [20, 40, 47.5])
+      for (const mode of AppearanceFixture.modes)
+        it(`draws the same phone bar at ${String(width)}rem before it has measured as once it has, with the theme switch, and a wide site's Download, in the menu, for ${site.id}, ${mode}`, async () => {
+          await renderAsync(site, mode);
+          const reading = readAt(rem(width));
+          header().classList.add("nol-site-header-compact");
+          const measured = readPhoneBar();
+          header().classList.remove("nol-site-header-measured", "nol-site-header-collapsed", "nol-site-header-compact");
+
+          expect([reading.isCollapsed, readPhoneBar()]).toEqual([true, measured]);
+          expect(measured.filter(t => !t.endsWith(" hidden")).map(t => t.split(" ")[0])).toEqual([".nol-site-header-bar", ".nol-site-header-brand", "nol-site-lockup",
+            ...Object.isNull(site.downloadHref) || site.isDocs || width <= 30 ? [] : [".nol-site-download"], ...site.isDocs ? [".nol-site-search-button"] : [], ".nol-site-menu-button"]);
+        });
 
   it("draws the menu for six links at 768 pixels, where their row would run under the lockup and the theme switch, and the row once it fits", async () => {
     await renderAsync(company, ThemeMode.Light);

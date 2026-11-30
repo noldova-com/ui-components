@@ -380,13 +380,11 @@ nol-site-theme-switch {
   }
 }
 
-/* On a phone, or wherever the header has measured that its row doesn't fit, it takes the collapsed class, and the bar
- * keeps the lockup, the theme switch, Download, a search button and the menu button; the links, the social links and, on a
- * documentation site, Download move into the menu, and so does the theme switch where the bar can't hold it beside the
- * product's whole name, as below. The bar keeps the height and gutter of its width, so its lockup stays at the page's
- * edge. */
-:host(.nol-site-header-collapsed) .nol-site-header-bar {
-  display: grid;
+/* The phone bar's grid, the places of its parts in it, the menu glyph's color and its buttons' taps, which show only
+ * where a rule below makes the bar a grid and shows the search and menu buttons: the lockup, the theme switch, Download, a
+ * search button and the menu button in its row, and under it the search field, the links, the theme switch, the social
+ * links and, on a documentation site, Download, as the menu opens. */
+.nol-site-header-bar {
   grid-template-areas:
     "brand theme download find menu"
     "search search search search search"
@@ -396,72 +394,105 @@ nol-site-theme-switch {
     "action action action action action";
   grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   grid-template-rows: calc(var(--nol-site-header-bar-height) - 2 * var(--nol-space-3));
-  gap: 0;
-  min-height: var(--nol-site-header-bar-height);
-  padding: var(--nol-space-3) var(--nol-site-header-gutter);
 }
 
-:host(.nol-site-header-collapsed) .nol-site-header-brand {
+.nol-site-header-brand {
   grid-area: brand;
 }
 
-/* The lockup may narrow below its wordmark's full width, so the gap before the bar's next part holds at any width. */
-:host(.nol-site-header-collapsed) .nol-site-header-brand nol-site-lockup {
-  min-width: 0;
-}
-
-:host(.nol-site-header-collapsed) nol-site-theme-switch {
+nol-site-theme-switch {
   grid-area: theme;
-  margin-inline-start: var(--nol-site-actions-gap-phone);
 }
 
-:host(.nol-site-header-collapsed) .nol-site-download {
+:host(:is(.nol-site-header-compact, :not(.nol-site-header-measured))) nol-site-theme-switch {
+  grid-area: switch;
+}
+
+.nol-site-download {
   grid-area: download;
-  margin-inline-start: var(--nol-site-actions-gap-phone);
+}
+
+:host(.nol-site-header-wide) .nol-site-download {
+  grid-area: action;
+}
+
+.nol-site-header-search {
+  grid-area: search;
+}
+
+.nol-site-search-button {
+  grid-area: find;
 }
 
 /* The menu glyph is in the text color, where the other icon buttons take the icon color. */
-:host(.nol-site-header-collapsed) .nol-site-menu-button {
+.nol-site-menu-button {
   --nol-icon-color: var(--nol-text);
 
-  display: inline-grid;
   grid-area: menu;
-  margin-inline-start: var(--nol-site-actions-gap-phone);
-}
-
-:host(.nol-site-header-collapsed.nol-site-header-with-search) .nol-site-search-button {
-  display: inline-grid;
-  grid-area: find;
-  margin-inline-start: var(--nol-site-actions-gap-phone);
 }
 
 /* The bar's buttons take taps at least a menu row tall, and as wide or out to halfway to the next button, drawn
- * nowhere, so a thumb that lands just beside one still presses it and never the one beside it. */
-:host(.nol-site-header-collapsed) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button) {
+ * nowhere, so a thumb that lands just beside one still presses it and never the one beside it; Download takes them in
+ * the phone bar alone. */
+.nol-site-search-button,
+.nol-site-menu-button {
   position: relative;
 }
 
-:host(.nol-site-header-collapsed) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button)::after {
-  content: "";
+:is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button)::after {
   position: absolute;
   inset-block: min(0px, calc(50% - var(--nol-site-menu-row) / 2));
   inset-inline: max(min(0px, calc(50% - var(--nol-site-menu-row) / 2)), calc(var(--nol-site-actions-gap-phone) / -2));
 }
 
-:host(.nol-site-header-collapsed.nol-site-header-with-search) .nol-site-header-search,
-:host(.nol-site-header-collapsed) .nol-site-header-nav,
-:host(.nol-site-header-collapsed) .nol-site-header-social {
-  display: none;
+.nol-site-search-button::after,
+.nol-site-menu-button::after {
+  content: "";
 }
 
-:host(.nol-site-header-collapsed.nol-site-header-wide) .nol-site-download {
+/* On a phone, or wherever the header has measured that its row doesn't fit, it takes the collapsed class, and the bar
+ * becomes that grid, with the links, the social links and, on a documentation site, Download in the menu, and so the
+ * theme switch where the bar can't hold it beside the product's whole name, as below. The bar keeps the height and
+ * gutter of its width, so its lockup stays at the page's edge. The same rules, keyed on the width in place of the class,
+ * draw a phone's bar until the header has measured, at the end of this file; they change together. */
+:host(.nol-site-header-collapsed) .nol-site-header-bar {
+  display: grid;
+  gap: 0;
+  min-height: var(--nol-site-header-bar-height);
+  padding: var(--nol-space-3) var(--nol-site-header-gutter);
+}
+
+:host(.nol-site-header-collapsed) .nol-site-header-brand nol-site-lockup {
+  min-width: 0;
+}
+
+:host(.nol-site-header-collapsed) :is(nol-site-theme-switch, .nol-site-download, .nol-site-search-button, .nol-site-menu-button) {
+  margin-inline-start: var(--nol-site-actions-gap-phone);
+}
+
+:host(.nol-site-header-collapsed) .nol-site-menu-button,
+:host(.nol-site-header-collapsed.nol-site-header-with-search) .nol-site-search-button {
+  display: inline-grid;
+}
+
+:host(.nol-site-header-collapsed) .nol-site-download {
+  position: relative;
+}
+
+:host(.nol-site-header-collapsed) .nol-site-download::after {
+  content: "";
+}
+
+:host(.nol-site-header-collapsed.nol-site-header-with-search) .nol-site-header-search,
+:host(.nol-site-header-collapsed) .nol-site-header-nav,
+:host(.nol-site-header-collapsed) .nol-site-header-social,
+:host(.nol-site-header-collapsed.nol-site-header-wide) .nol-site-download,
+:host(.nol-site-header-collapsed:is(.nol-site-header-compact, :not(.nol-site-header-measured))) nol-site-theme-switch {
   display: none;
-  grid-area: action;
 }
 
 :host(.nol-site-header-collapsed.nol-site-header-searching.nol-site-header-with-search) .nol-site-header-search {
   display: block;
-  grid-area: search;
   width: auto;
   margin-block-start: var(--nol-space-3);
   margin-inline-end: 0;
@@ -530,11 +561,6 @@ nol-site-theme-switch {
  * and where they don't it takes the compact class: the switch moves into the menu, under the links, at the menu's row
  * size. Until it has measured, as on a prerendered page, whose switch can't be used yet, the switch is in the menu too,
  * so the first paint keeps the whole name. */
-:host(.nol-site-header-collapsed:is(.nol-site-header-compact, :not(.nol-site-header-measured))) nol-site-theme-switch {
-  display: none;
-  grid-area: switch;
-}
-
 :host(.nol-site-header-collapsed:is(.nol-site-header-compact, :not(.nol-site-header-measured)).nol-site-header-open) nol-site-theme-switch {
   --nol-site-theme-pill: var(--nol-site-menu-row);
   --nol-site-header-icon: var(--nol-site-menu-icon);
@@ -545,83 +571,44 @@ nol-site-theme-switch {
   margin-inline-start: 0;
 }
 
-/* Until the header has measured, as on a prerendered page, a phone's header draws the same bar with its menu closed,
- * the theme switch in the menu, by its width alone; the rules are the closed menu's above, keyed on the width in place of
- * the class, and change with them. They give way to the class wherever the header has it. */
+/* Until the header has measured, as on a prerendered page, a phone's header draws the same bar with its menu closed and
+ * the theme switch in the menu, by its width alone: the collapsed class's rules above, keyed on the width in place of the
+ * class, which change with them. They give way to the class wherever the header has it. */
 @container nol-site-header (width <= 47.5rem) {
   :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-bar {
     display: grid;
-    grid-template-areas:
-      "brand theme download find menu"
-      "search search search search search"
-      "nav nav nav nav nav"
-      "switch switch switch switch switch"
-      "social social social social social"
-      "action action action action action";
-    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-    grid-template-rows: calc(var(--nol-site-header-bar-height) - 2 * var(--nol-space-3));
     gap: 0;
     min-height: var(--nol-site-header-bar-height);
     padding: var(--nol-space-3) var(--nol-site-header-gutter);
-  }
-
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-brand {
-    grid-area: brand;
   }
 
   :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-brand nol-site-lockup {
     min-width: 0;
   }
 
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) nol-site-theme-switch {
-    grid-area: theme;
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) :is(nol-site-theme-switch, .nol-site-download, .nol-site-search-button, .nol-site-menu-button) {
     margin-inline-start: var(--nol-site-actions-gap-phone);
+  }
+
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-menu-button,
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-with-search) .nol-site-search-button {
+    display: inline-grid;
   }
 
   :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-download {
-    grid-area: download;
-    margin-inline-start: var(--nol-site-actions-gap-phone);
-  }
-
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-menu-button {
-    --nol-icon-color: var(--nol-text);
-
-    display: inline-grid;
-    grid-area: menu;
-    margin-inline-start: var(--nol-site-actions-gap-phone);
-  }
-
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-with-search) .nol-site-search-button {
-    display: inline-grid;
-    grid-area: find;
-    margin-inline-start: var(--nol-site-actions-gap-phone);
-  }
-
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button) {
     position: relative;
   }
 
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) :is(.nol-site-download, .nol-site-search-button, .nol-site-menu-button)::after {
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-download::after {
     content: "";
-    position: absolute;
-    inset-block: min(0px, calc(50% - var(--nol-site-menu-row) / 2));
-    inset-inline: max(min(0px, calc(50% - var(--nol-site-menu-row) / 2)), calc(var(--nol-site-actions-gap-phone) / -2));
   }
 
   :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-with-search) .nol-site-header-search,
   :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-nav,
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-social {
-    display: none;
-  }
-
-  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-wide) .nol-site-download {
-    display: none;
-    grid-area: action;
-  }
-
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) .nol-site-header-social,
+  :host(:not(.nol-site-header-measured, .nol-site-header-collapsed).nol-site-header-wide) .nol-site-download,
   :host(:not(.nol-site-header-measured, .nol-site-header-collapsed)) nol-site-theme-switch {
     display: none;
-    grid-area: switch;
   }
 }
 
