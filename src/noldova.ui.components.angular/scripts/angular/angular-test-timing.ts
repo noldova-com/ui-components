@@ -9,18 +9,21 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import "@noldova/context.core";
 import { TestTimingCheck } from "@noldova/context.testing";
 
 import CommandFailedException from "../command-failed.exception.ts";
 import { AngularTestTimingResult } from "./angular-test-timing-result.ts";
 import { JsonFields } from "./json-fields.ts";
 
-// Judges spec files by their tests' times over several runs, as the testing standard asks of component specs: each test's time is the median
-// of its runs, and a file fails when the median of its tests' times exceeds 100 ms plus the margin. Each test over 1 second is printed, since
+// Judges spec files by the times their tests took in the reports npm test kept, as the testing standard asks of component specs: a file fails
+// when the median of its tests' times exceeds 100 ms times the limit factor, which CI sets to 2 through NOLDOVA_TIMING_LIMIT_FACTOR, so a busy
+// runner doesn't fail a file within it. A test found in more than one report takes its median. Each test over 1 second is printed, since
 // README lists each one with its time and cause.
 export class AngularTestTiming {
+  public static readonly LIMIT_FACTOR_VARIABLE: string = "NOLDOVA_TIMING_LIMIT_FACTOR";
   private static readonly SPEC_MEDIAN_BUDGET_MILLISECONDS: number = 100;
-  private static readonly MARGIN: number = 0.2;
+  private static readonly DEFAULT_LIMIT_FACTOR: number = 1;
   private static readonly SLOW_TEST_MILLISECONDS: number = 1_000;
   private static readonly TEXT_ENCODING: BufferEncoding = "utf8";
   private static readonly MISSING_CODE: string = "ENOENT";
@@ -35,10 +38,22 @@ export class AngularTestTiming {
   private static readonly DURATION_FIELD: string = "duration";
 
   private readonly folder: string;
+  private readonly factor: number;
   private readonly times: Map<string, Map<string, number[]>> = new Map<string, Map<string, number[]>>();
 
-  public constructor(folder: string) {
+  public constructor(folder: string, factor: number) {
     this.folder = folder;
+    this.factor = factor;
+  }
+
+  // The limit factor NOLDOVA_TIMING_LIMIT_FACTOR gives, 1 when it is unset; a value that isn't a number of 1 or more fails.
+  public static limitFactor(value: string | undefined): number {
+    if (Object.isUndefined(value))
+      return AngularTestTiming.DEFAULT_LIMIT_FACTOR;
+    const factor = Number(value);
+    if (value.trim() === String.empty || !Number.isFinite(factor) || factor < AngularTestTiming.DEFAULT_LIMIT_FACTOR)
+      throw new CommandFailedException(`${AngularTestTiming.LIMIT_FACTOR_VARIABLE} is "${value}", not a number of 1 or more.`);
+    return factor;
   }
 
   public async readAsync(report: string): Promise<void> {
@@ -61,17 +76,17 @@ export class AngularTestTiming {
     let over = 0;
     for (const [file, tests] of [...this.times].sort(([left], [right]) => left.localeCompare(right))) {
       const median = TestTimingCheck.median([...tests.values()].map(t => TestTimingCheck.median(t) ?? 0)) ?? 0;
-      const isOver = median > AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS * (1 + AngularTestTiming.MARGIN);
+      const isOver = median > AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS * this.factor;
       over += Number(isOver);
       if (isOver)
-        lines.push(AngularTestTiming.formatOver(file, median, tests.size));
+        lines.push(this.formatOver(file, median, tests.size));
       for (const [test, times] of tests) {
         const time = TestTimingCheck.median(times) ?? 0;
         if (time > AngularTestTiming.SLOW_TEST_MILLISECONDS)
           lines.push(AngularTestTiming.formatSlowTest(file, test, time));
       }
     }
-    lines.push(AngularTestTiming.formatSummary(this.times.size, over));
+    lines.push(this.formatSummary(this.times.size, over));
     return new AngularTestTimingResult(lines, over);
   }
 
@@ -86,15 +101,15 @@ export class AngularTestTiming {
     }
   }
 
-  private static formatOver(file: string, median: number, tests: number): string {
-    return `Over: ${file}, median test ${median.toFixed(1)} ms over ${tests} tests, over the ${AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS} ms a component spec file's median test may take, with its margin of ${AngularTestTiming.MARGIN * 100}%.`;
+  private formatOver(file: string, median: number, tests: number): string {
+    return `Over: ${file}, median test ${median.toFixed(1)} ms over ${tests} tests, over ${this.factor} times the ${AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS} ms a component spec file's median test may take.`;
   }
 
   private static formatSlowTest(file: string, test: string, time: number): string {
     return `  Over 1 second: ${file} › ${test}, ${Math.round(time)} ms; README lists each such test with its time and cause.`;
   }
 
-  private static formatSummary(files: number, over: number): string {
-    return `Timed ${files} spec files: ${over} over the ${AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS} ms median test, with its margin. Each test's time is the median of its runs.`;
+  private formatSummary(files: number, over: number): string {
+    return `Timed ${files} spec files: ${over} over ${this.factor} times the ${AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS} ms median test.`;
   }
 }

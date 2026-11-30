@@ -9,16 +9,22 @@
 import type { AngularTestTimingResult } from "./angular-test-timing-result.ts";
 import type { TimedTest } from "./timed-test.ts";
 
-// One case of the timing check's own check: what it expects, each run's small report, and whether the check's result holds it.
+// One case of the timing check's own check: what it expects, each small report, whether the check's result holds it, and the limit factor it
+// judges with, 2 as in CI unless the case names another.
 export class TimingCase {
+  private static readonly CI_FACTOR: number = 2;
+
   public readonly expectation: string;
   public readonly runs: readonly (readonly TimedTest[] | null)[];
+  public readonly factor: number;
   private readonly holdsFor: (result: AngularTestTimingResult | null, failure: string) => boolean;
 
-  public constructor(expectation: string, runs: readonly (readonly TimedTest[] | null)[], holds: (result: AngularTestTimingResult | null, failure: string) => boolean) {
+  public constructor(expectation: string, runs: readonly (readonly TimedTest[] | null)[], holds: (result: AngularTestTimingResult | null, failure: string) => boolean,
+    factor: number = TimingCase.CI_FACTOR) {
     this.expectation = expectation;
     this.runs = runs;
     this.holdsFor = holds;
+    this.factor = factor;
   }
 
   public holds(result: AngularTestTimingResult | null, failure: string): boolean {

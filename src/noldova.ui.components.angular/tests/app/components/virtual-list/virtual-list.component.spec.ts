@@ -273,14 +273,6 @@ describe("VirtualListComponent", () => {
     await settleAsync();
   }
 
-  // Answers the source's reads, and those the answers bring, until none waits.
-  async function answerReadsAsync(source: VirtualListSourceFixture): Promise<void> {
-    for (let read = source.reads.find(t => !t.isSettled); !Object.isUndefined(read); read = source.reads.find(t => !t.isSettled)) {
-      await read.answerAsync();
-      await settleAsync();
-    }
-  }
-
   async function scrollAsync(top: number): Promise<void> {
     viewport().dispatchEvent(new WheelEvent("wheel"));
     viewport().scrollTop = top;
@@ -548,6 +540,16 @@ describe("VirtualListComponent", () => {
     expect([row?.top, row?.bottom].map(t => (t ?? 0) - view.top)).toEqual([270, 296]);
   });
 
+  it("focuses a row asked for while the focus is outside the list, as from a toolbar button", async () => {
+    await renderAsync();
+    DomFixture.one(element(), ".outside").focus();
+
+    host.list().focusRow(500);
+    await settleAsync();
+
+    expect([focused(), stops()]).toEqual(["item 500", ["501"]]);
+  });
+
   it("focuses the row at the nearer end for a position out of range, and nothing while the list has no rows", async () => {
     await renderAsync();
     host.list().focusRow(-5);
@@ -621,12 +623,12 @@ describe("VirtualListComponent", () => {
   it("focuses the next row a feed draws for a row it was asked for that turns out hidden once it loads", async () => {
     const source = new VirtualListSourceFixture(200, 30);
     await renderFeedAsync(source, null, VirtualListEdge.End, "ltr", t => t === "item 10");
-    await answerReadsAsync(source);
+    await source.answerAllAsync(settleAsync);
 
     feed.list().focusRow(10);
     await settleAsync();
     const waiting = document.activeElement === document.body;
-    await answerReadsAsync(source);
+    await source.answerAllAsync(settleAsync);
 
     expect([waiting, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([true, "item 11", "12"]);
   });
@@ -649,7 +651,7 @@ describe("VirtualListComponent", () => {
     it(isMoved ? "leaves the focus outside the list when it moved there before the row it was asked for loaded" : "focuses a feed's row it was asked for once the row loads, while the focus stays where it was", async () => {
       const source = new VirtualListSourceFixture(200, 30);
       await renderFeedAsync(source);
-      await answerReadsAsync(source);
+      await source.answerAllAsync(settleAsync);
       const outside = DomFixture.one(element(), ".outside");
 
       feed.list().focusRow(10);
@@ -657,7 +659,7 @@ describe("VirtualListComponent", () => {
       const waiting = document.activeElement === document.body;
       if (isMoved)
         outside.focus();
-      await answerReadsAsync(source);
+      await source.answerAllAsync(settleAsync);
 
       expect([waiting, document.activeElement === outside, focused() ?? null]).toEqual(isMoved ? [true, true, null] : [true, false, "item 10"]);
     });
