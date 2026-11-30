@@ -12,6 +12,7 @@ import type { CodeToTokensBaseOptions, GrammarState, LanguageInput, ThemeRegistr
 import "@noldova/context.core";
 
 import { CodeTokenKind } from "../enums/code-token-kind.js";
+import { CodeCompiledPatterns } from "./code-compiled-patterns.js";
 import { CodeSettledLines } from "./code-settled-lines.js";
 import { CodeToken } from "./code-token.js";
 import { Resources } from "../../resources.js";
@@ -31,7 +32,7 @@ export class CodeTokenizer {
       { scope: [...CodeTokenizerResources.codePlainScopes], settings: { foreground: CodeTokenizerResources.codePlainMarker } }
     ]
   };
-  private static readonly patterns: Map<string, RegExp | Error> = new Map();
+  private static readonly patterns: Map<string, RegExp | Error> = new CodeCompiledPatterns();
 
   private readonly shiki: typeof import("@shikijs/primitive");
   private readonly primitive: ShikiPrimitive;
