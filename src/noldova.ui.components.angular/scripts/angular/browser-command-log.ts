@@ -8,22 +8,17 @@
 
 import "@noldova/context.core";
 
-interface IRunningCommand {
-  readonly name: string;
-  readonly session: string;
-  readonly file: string | undefined;
-  readonly started: number;
-}
+import { RunningCommand } from "./running-command.ts";
 
 // The browser commands still running, each with its session, the test file that sent it, if any, and when it started: a test's click, or its
 // viewport's resize, runs as a command in Vitest's main process, so a test waiting on one that never ends shows here.
 export class BrowserCommandLog {
   private static readonly ORCHESTRATOR: string = "the session's orchestrator";
-  private readonly running: Set<IRunningCommand> = new Set();
+  private readonly running: Set<RunningCommand> = new Set();
 
   // Records a command that started at the given time, and returns what ends it.
   public start(name: string, session: string, file: string | undefined, now: number): () => void {
-    const command: IRunningCommand = { name, session, file, started: now };
+    const command = new RunningCommand(name, session, file, now);
     this.running.add(command);
     return () => {
       this.running.delete(command);

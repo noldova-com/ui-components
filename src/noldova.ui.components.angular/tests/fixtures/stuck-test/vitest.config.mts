@@ -9,12 +9,13 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+import { StuckTestLimits } from "../../../scripts/angular/stuck-test-limits.ts";
 import StuckTestReporter from "../../../scripts/angular/stuck-test-reporter.ts";
 
 // The stuck test reporter's run, in tests/node/stuck-test-reporter.test.ts: Vitest's own browser mode on the one fixture NOLDOVA_STUCK_FIXTURE names,
 // with short limits, so a file that stops its page, or never loads, is named within seconds. Its port is its own, as the Node tests run side by side.
 export default defineConfig({
-  reporters: ["default", new StuckTestReporter({ check: 250, margin: 1_000, load: 3_000, debugger: 2_000 })],
+  reporters: ["default", new StuckTestReporter(new StuckTestLimits(250, 1_000, 3_000, 2_000))],
   test: {
     include: [`${process.env["NOLDOVA_STUCK_FIXTURE"]}.fixture.ts`],
     api: { port: 24318, host: "127.0.0.1" },

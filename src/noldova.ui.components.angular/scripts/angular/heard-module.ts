@@ -6,15 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { TestModule } from "vitest/node";
+import type { IVitestTestModule } from "./interfaces/i-vitest-test-module.ts";
 
 // A test file the stuck test reporter watches: when it last heard from the file, and whether its tests have started, which ends its loading.
 export class HeardModule {
-  public readonly module: TestModule;
+  public readonly module: IVitestTestModule;
   public heard: number;
   public isLoaded: boolean = false;
 
-  public constructor(module: TestModule, heard: number) {
+  public constructor(module: IVitestTestModule, heard: number) {
     this.module = module;
     this.heard = heard;
   }

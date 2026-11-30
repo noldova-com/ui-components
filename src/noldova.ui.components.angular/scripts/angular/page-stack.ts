@@ -8,12 +8,14 @@
 
 import "@noldova/context.core";
 
-import type { CDPSession, Page } from "playwright";
+import type { IDebuggerPausedEvent } from "./interfaces/i-debugger-paused-event.ts";
+import type { IPageDebugger } from "./interfaces/i-page-debugger.ts";
 
-// What a browser page's main thread is doing, read through the Chrome DevTools Protocol. A renderer answers Debugger.enable on its main thread only,
-// so a page that is already busy never turns its debugger on, and its debugger is turned on while the page still answers, with its breakpoints and
-// `debugger` statements off so they never stop it. The debugger's pause then stops JavaScript that is running, even a loop that never yields, and
-// gives its stack; a page whose JavaScript doesn't run within the wait is idle, waiting on something outside it, such as a message that never comes.
+// What each browser session's page's main thread is doing, read through the Chrome DevTools Protocol. A renderer answers Debugger.enable on its main
+// thread only, so a page that is already busy never turns its debugger on, and its debugger is turned on while the page still answers, with its
+// breakpoints and `debugger` statements off so they never stop it. The debugger's pause then stops JavaScript that is running, even a loop that
+// never yields, and gives its stack; a page whose JavaScript doesn't run within the wait is idle, waiting on something outside it, such as a message
+// that never comes.
 export class PageStack {
   private static readonly IDLE: string = "idle: no JavaScript ran within %d ms of the debugger's pause, so it waits on something outside it";
   private static readonly SILENT: string = "silent: it didn't answer the debugger's pause within %d ms";
@@ -22,47 +24,55 @@ export class PageStack {
   private static readonly ANONYMOUS: string = "<anonymous>";
 
   private readonly wait: number;
-  private readonly sessions: WeakMap<Page, Promise<CDPSession | null>> = new WeakMap();
+  private readonly debuggers: Map<string, Promise<IPageDebugger | null>> = new Map();
 
   public constructor(wait: number) {
     this.wait = wait;
   }
 
-  // Turns the page's debugger on, once; a page that doesn't answer within the wait is tried again on the next call.
-  public async armAsync(page: Page): Promise<void> {
-    if (this.sessions.has(page))
-      return;
-    const session = PageStack.withinAsync(this.openAsync(page), performance.now() + this.wait);
-    this.sessions.set(page, session);
-    if (Object.isNull(await session))
-      this.sessions.delete(page);
+  public sessions(): readonly string[] {
+    return [...this.debuggers.keys()];
   }
 
-  public async readAsync(page: Page): Promise<readonly string[]> {
+  // Turns the session's page's debugger on, once; a page that doesn't answer within the wait is tried again on the next call.
+  public async armAsync(session: string, openAsync: () => Promise<IPageDebugger>): Promise<void> {
+    if (this.debuggers.has(session))
+      return;
+    const opened = PageStack.withinAsync(PageStack.enableAsync(openAsync), performance.now() + this.wait);
+    this.debuggers.set(session, opened);
+    if (Object.isNull(await opened))
+      this.debuggers.delete(session);
+  }
+
+  public async readAsync(session: string): Promise<readonly string[]> {
     const deadline = performance.now() + this.wait;
-    const session = await (this.sessions.get(page) ?? Promise.resolve(null));
-    if (Object.isNull(session))
+    const debuggerOf = await (this.debuggers.get(session) ?? Promise.resolve(null));
+    if (Object.isNull(debuggerOf))
       return [PageStack.OFF];
-    const paused = new Promise<readonly string[]>(resolve => session.once("Debugger.paused", t => resolve(t.callFrames.map(f =>
-      `  at ${f.functionName.length === 0 ? PageStack.ANONYMOUS : f.functionName} (${f.url}:${f.location.lineNumber + 1}:${(f.location.columnNumber ?? 0) + 1})`))));
-    if (Object.isNull(await PageStack.withinAsync(session.send("Debugger.pause"), deadline)))
+    const paused = new Promise<readonly string[]>(resolve => debuggerOf.once("Debugger.paused", t => resolve(PageStack.framesOf(t))));
+    if (Object.isNull(await PageStack.withinAsync(debuggerOf.send("Debugger.pause"), deadline)))
       return [PageStack.SILENT.replace("%d", String(this.wait))];
     const frames = await PageStack.withinAsync(paused, deadline);
-    // Detaching drops a pause still pending, which would stop an idle page's next JavaScript; a busy page never answers a detach, so it isn't awaited.
-    this.sessions.delete(page);
+    this.debuggers.delete(session);
+    // Detaching drops the pause still pending, which would stop an idle page's next JavaScript; a busy page, which never answers a detach, resumes.
     if (Object.isNull(frames)) {
-      await PageStack.withinAsync(session.detach(), deadline);
+      await PageStack.withinAsync(debuggerOf.detach(), deadline);
       return [PageStack.IDLE.replace("%d", String(this.wait))];
     }
-    void session.send("Debugger.resume").catch(() => undefined);
+    void debuggerOf.send("Debugger.resume").catch(() => undefined);
     return [PageStack.BUSY, ...frames];
   }
 
-  private async openAsync(page: Page): Promise<CDPSession> {
-    const session = await page.context().newCDPSession(page);
-    await session.send("Debugger.enable");
-    await session.send("Debugger.setBreakpointsActive", { active: false });
-    return session;
+  private static async enableAsync(openAsync: () => Promise<IPageDebugger>): Promise<IPageDebugger> {
+    const opened = await openAsync();
+    await opened.send("Debugger.enable");
+    await opened.send("Debugger.setBreakpointsActive", { active: false });
+    return opened;
+  }
+
+  private static framesOf(event: IDebuggerPausedEvent): readonly string[] {
+    return event.callFrames.map(t =>
+      `  at ${t.functionName.length === 0 ? PageStack.ANONYMOUS : t.functionName} (${t.url}:${t.location.lineNumber + 1}:${(t.location.columnNumber ?? 0) + 1})`);
   }
 
   // The promise's value, or null once the deadline passes first; a promise that rejects counts as one that never answered.
