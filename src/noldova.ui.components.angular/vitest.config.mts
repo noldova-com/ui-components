@@ -14,6 +14,7 @@ import { defineConfig } from "vitest/config";
 import { ClassMetadataCoverage } from "./tests/coverage/class-metadata-coverage.ts";
 import { ClosedPort } from "./tests/network/closed-port.ts";
 import { FailedModuleRequests } from "./tests/network/failed-module-requests.ts";
+import { KeptConnections } from "./tests/network/kept-connections.ts";
 import { ScriptedRefusal } from "./tests/network/scripted-refusal.ts";
 import { ScriptedResourceError } from "./tests/network/scripted-resource-error.ts";
 import { ScriptedStall } from "./tests/network/scripted-stall.ts";
@@ -45,7 +46,7 @@ const failedModuleRequests = new FailedModuleRequests();
 // The Angular builder makes each test project from this file's test, resolve, optimizeDeps and plugins alone, so the project's Vite cache comes from a plugin;
 // "pre" sets it before Vitest adds its vitest/<project> folder under it.
 export default defineConfig({
-  plugins: [new ClassMetadataCoverage(), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
+  plugins: [new ClassMetadataCoverage(), new KeptConnections(), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
   resolve: {
     alias: Object.entries(compilerOptions.paths).map(([name, targets]) => aliasOf(name, String(targets[0])))
   },
