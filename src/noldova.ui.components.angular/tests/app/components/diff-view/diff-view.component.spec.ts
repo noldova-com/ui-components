@@ -248,8 +248,8 @@ describe("DiffViewComponent", () => {
     } finally {
       await userEvent.unhover(item(all(".nol-diff-file-path"), 1));
     }
-    plain.focus();
-    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    find(".nol-diff-view-layout").focus();
+    await userEvent.keyboard("{Tab}");
     expect(document.activeElement).toBe(described);
     await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/logo.png"));
     AppearanceFixture.expectPixels(centre(shown()), centre(path));
