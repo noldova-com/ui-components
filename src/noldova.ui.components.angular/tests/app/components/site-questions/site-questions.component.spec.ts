@@ -28,7 +28,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
       <nol-site-question><span nolSiteQuestionText>What does <kbd>Ctrl+Z</kbd> undo?</span>The last commit, with <kbd class="answer-key">Ctrl+Z</kbd>.</nol-site-question>
     </nol-site-questions>
     <nol-site-questions class="second" title="More questions" headingId="more-title">
-      <nol-site-question question="Another list?">Its own.</nol-site-question>
+      <nol-site-question question="Another list?"><p class="answer-first">Its own.</p><p class="answer-last">In two paragraphs.</p></nol-site-question>
     </nol-site-questions>
     <nol-site-question class="alone" question="Outside a list?">It opens on its own.</nol-site-question>
   `
@@ -151,6 +151,20 @@ describe("SiteQuestionsComponent", () => {
         "Yes, and its code is on GitHub.", color(mode, "accent"), "underline"]);
       expect(DomFixture.closest(DomFixture.one(detail(2), ".answer-key"), "div").className).toBe("nol-site-question-answer");
       expect(DomFixture.maybe(DomFixture.one(detail(2), ".nol-site-question-answer"), "[nolSiteQuestionText]")).toBeNull();
+    });
+
+    it(`sets projected paragraphs flush under the question and the answer's padding after the last one, ${mode}`, async () => {
+      await renderAsync(undefined, mode);
+      const question = DomFixture.oneOf(DomFixture.host(fixture), "nol-site-questions.second details", HTMLDetailsElement);
+      await userEvent.click(DomFixture.one(question, "summary"));
+      const answer = box(DomFixture.one(question, ".nol-site-question-answer"));
+      const first = box(DomFixture.one(question, ".answer-first"));
+      const last = box(DomFixture.one(question, ".answer-last"));
+
+      AppearanceFixture.expectPixels(answer.top - box(DomFixture.one(question, "summary")).bottom, 0);
+      AppearanceFixture.expectPixels(first.top, answer.top);
+      AppearanceFixture.expectPixels(answer.bottom - last.bottom, rem(1));
+      AppearanceFixture.expectPixels(last.top - first.bottom, Number.parseFloat(getComputedStyle(DomFixture.one(question, ".answer-first")).fontSize));
     });
 
     it(`draws the line above and the link in the accent color, the title in the title color, the copy and the chevrons muted and the questions in the text color, ${mode}`, async () => {

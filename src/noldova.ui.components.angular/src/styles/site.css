@@ -76,6 +76,16 @@
   text-decoration: underline;
 }
 
+/* A projected paragraph or list keeps its margins between blocks, but none at the answer's edges: the first one's would fall
+ * between the question and its answer, and the last one's would add to the answer's padding. */
+.nol-site-question-answer > :first-child {
+  margin-block-start: 0;
+}
+
+.nol-site-question-answer > :last-child {
+  margin-block-end: 0;
+}
+
 /* A website draws every icon at one optical size, weight, fill and grade, whatever its size, so each site's icons look
  * alike: the variable font would otherwise take its optical size from each icon's size. */
 .material-symbols-rounded {
