@@ -126,6 +126,12 @@ A component, an example or a spec here writes a change detection strategy only a
 The OnPush strategies check, `src/noldova.ui.components.angular/scripts/checks/on-push-check.ts`, reads every TypeScript file, `.ts` and `.mts`, that git tracks under `src`, and fails on each `changeDetection` key, bare or quoted, whose value isn't `ChangeDetectionStrategy.Eager`, however its line is split, and on a shorthand `{ changeDetection }`, naming the file and line.
 It first tests its own pattern on `ChangeDetectionStrategy.Eager` with and without spaces, which it accepts, and on other values, a quoted key and a shorthand, which it refuses, and fails when that test does.
 
+### Product names
+
+The kit is shared by every Noldova product, so its examples, specs, comments and documents name none of them: a product is `Example`, a host `example.com` or `example.noldova.com`.
+The product names check, `src/noldova.ui.components.angular/scripts/checks/product-names-check.ts`, reads every text file git tracks, [CHANGELOG.md](CHANGELOG.md) too but its sections of version 0.0.47 and before, released before the check and kept as released, and fails on each of Noldova's product names in any case, written whole or with any run of spaces, hyphens and underscores between its words, naming the file and line; so a new version's notes name no product either.
+Its Node.js test, `src/noldova.ui.components.angular/tests/node/product-names-check.test.ts`, runs it over a repository of its own.
+
 ### nativeElement assertions
 
 A component fixture's `nativeElement` is typed `any`, so a spec reads its host through `DomFixture.host(fixture)`, in `src/noldova.ui.components.angular/tests/fixtures/dom.fixture.ts`, which narrows it with `instanceof HTMLElement` and throws when the host is anything else.

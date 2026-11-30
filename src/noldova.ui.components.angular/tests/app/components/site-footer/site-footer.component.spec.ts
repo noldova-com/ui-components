@@ -44,7 +44,7 @@ class SiteFooterHostComponent {
   public readonly icon = signal<string | null>(null);
   public readonly iconDark = signal<string | null>(null);
   public readonly size = signal(SiteWordmarkSize.Small);
-  public readonly line = signal<string | null>("Run a team of agents.");
+  public readonly line = signal<string | null>("Build what you need.");
   public readonly groups = signal<readonly SiteLinkGroup[]>([
     new SiteLinkGroup("Product", [new SiteLink("Download", "#download"), new SiteLink("Releases", "#releases", true)]),
     new SiteLinkGroup("Resources", [new SiteLink("Docs", "#docs")]),
@@ -483,7 +483,7 @@ describe("SiteFooterComponent", () => {
   for (const theme of AppearanceFixture.themes)
     it(`keeps the line to the ${theme.id} theme's line width, and puts each group's title and links a link gap apart, the title a space step further`, async () => {
       await page.viewport(1920, 1000);
-      await renderAsync(t => t.line.set("Run a team of agents, each in its own worktree, and review what they change before it lands."), theme);
+      await renderAsync(t => t.line.set("Build what you need, each part in its own place, and review what they change before it lands."), theme);
       const links = all(".nol-site-footer-link").map(t => t.getBoundingClientRect());
       const first = DomFixture.at(links, 0);
       const gap = AppearanceFixture.measureLook("site-footer-link-gap");

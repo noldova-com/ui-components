@@ -27,7 +27,7 @@ const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewB
 @Component({
   imports: [SiteHeaderComponent, SiteSearchDirective],
   template: `
-    <nol-site-header [wordmark]="wordmark" name="TeamRun" version="v0.0.9" [links]="links" [social]="social" downloadHref="#download" [translucent]="translucent()" [(menuOpen)]="menuOpen">
+    <nol-site-header [wordmark]="wordmark" name="Example" version="v0.0.9" [links]="links" [social]="social" downloadHref="#download" [translucent]="translucent()" [(menuOpen)]="menuOpen">
       <input nolSiteSearch type="search" aria-label="Search" />
     </nol-site-header>
     <main class="page">Content</main>

@@ -65,7 +65,7 @@ describe("The page shell", () => {
     expect(served).toEqual(["favicon.svg 200 svg", "favicon-32.png 200 png", "apple-touch-icon.png 200 png"]);
   });
 
-  it("rounds the SVG icon's square at 22.5% of its side, as Commitline's icon is", () => {
+  it("rounds the SVG icon's square at 22.5% of its side, as a product's app icon is", () => {
     const icon = new DOMParser().parseFromString(favicon, "image/svg+xml");
     const square = icon.querySelector("svg > rect");
 
@@ -73,7 +73,7 @@ describe("The page shell", () => {
       .toEqual(["0 0 270 270", "270", "270", String(270 * 0.225)]);
   });
 
-  it("draws the PNG icons with rounded corners, transparent outside them, as Commitline's are", async () => {
+  it("draws the PNG icons with rounded corners, transparent outside them, as a product's app icons are", async () => {
     const alphas: (readonly number[])[] = [];
     for (const [file, size] of [["favicon-32.png", 32], ["apple-touch-icon.png", 180]] as const) {
       const picture = await createImageBitmap(await (await fetch(new URL(file, document.baseURI))).blob());

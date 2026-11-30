@@ -28,7 +28,7 @@ import type { InputSignal } from "@angular/core";
  * @Component({
  *   selector: "nol-page-footer",
  *   imports: [SiteFooterComponent],
- *   template: "<nol-site-footer wordmark=\"/noldova-wordmark.svg\" name=\"Example\" line=\"Run a team of agents.\" [groups]=\"groups\" />"
+ *   template: "<nol-site-footer wordmark=\"/noldova-wordmark.svg\" name=\"Example\" line=\"Build what you need.\" [groups]=\"groups\" />"
  * })
  * export class PageFooterComponent {
  *   protected readonly groups: readonly SiteLinkGroup[] = [new SiteLinkGroup("Product", [new SiteLink("Download", "/download")])];
