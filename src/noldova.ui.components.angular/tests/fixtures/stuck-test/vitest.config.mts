@@ -14,7 +14,8 @@ import { StuckTestPlugin } from "../../../scripts/angular/stuck-test-plugin.ts";
 
 // The stuck test reporter's run, in tests/node/stuck-test-reporter.test.ts: Vitest's own browser mode on the one fixture NOLDOVA_STUCK_FIXTURE names,
 // with short limits, so a file that stops its page, or never loads, is named within seconds. Its port is its own, as the Node tests run side by side.
-// The reporter comes from its plugin, as in the kit's configuration.
+// The reporter comes from its plugin, as in the kit's configuration. A stopped run waits up to its teardown limit for its browser to close, which a
+// stopped page holds, so that limit is short too.
 export default defineConfig({
   plugins: [new StuckTestPlugin(new StuckTestLimits(250, 1_000, 3_000, 2_000))],
   test: {
@@ -22,6 +23,7 @@ export default defineConfig({
     api: { port: 24318, host: "127.0.0.1" },
     testTimeout: 1_000,
     hookTimeout: 1_000,
+    teardownTimeout: 1_000,
     browser: {
       enabled: true,
       headless: true,
