@@ -9,6 +9,7 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, type Signal, ViewEncapsulation, type WritableSignal, afterRenderEffect, computed, inject, input, linkedSignal, output, untracked,
   viewChild } from "@angular/core";
 
+import { TabMarkerPlacement } from "../../enums/tab-marker-placement.js";
 import { ComposingKey } from "../../models/composing-key.js";
 import type { IconName } from "../../models/icon-name.js";
 import type { TabMarker } from "../../models/tab-marker.js";
@@ -41,6 +42,7 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
     "[class.nol-tab-selected]": "selected()",
     "[class.nol-tab-preview]": "preview()",
     "[class.nol-tab-working]": "working() && !hasLeadingSpinner()",
+    "[class.nol-tab-close-marked]": "closeMarker() !== null",
     "[class.nol-tab-underlined]": "underline() !== null",
     "[class.nol-tab-waiting]": "waiting()",
     "[class.nol-tab-editing]": "editing()",
@@ -55,7 +57,13 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
 export class TabComponent {
   protected readonly resources: typeof Resources = Resources;
   protected readonly partResources: typeof TabResources = TabResources;
-  protected readonly closeLabel: Signal<string> = computed(() => Resources.formatCloseTab(this.label()));
+  protected readonly startMarker: Signal<TabMarker | null> = computed(() => this.marker()?.placement === TabMarkerPlacement.Start ? this.marker() : null);
+  protected readonly closeMarker: Signal<TabMarker | null> = computed(() => this.marker()?.placement === TabMarkerPlacement.Close ? this.marker() : null);
+  protected readonly closeLabel: Signal<string> = computed(() => {
+    const close = Resources.formatCloseTab(this.label());
+    const marker = this.closeMarker();
+    return Object.isNull(marker) ? close : TabResources.formatMarkedClose(marker.label, close);
+  });
   protected readonly accessibleName: Signal<string> = computed(() => [this.status()?.description, this.marker()?.label, this.underline(), this.badge(),
     this.waiting() ? TabResources.tabWaitingDescription : null].reduce<string>((name, part) => Object.isNullOrUndefined(part) ? name : TabResources.formatBadged(name, part), this.label()));
   protected readonly hasLeadingSpinner: Signal<boolean> = computed(() => this.leadingSpinner() && this.working() && !this.waiting());

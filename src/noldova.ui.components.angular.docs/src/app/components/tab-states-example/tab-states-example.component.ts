@@ -7,7 +7,7 @@
  */
 
 import { Component } from "@angular/core";
-import { TabComponent } from "@noldova/ui.components.angular";
+import { TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone } from "@noldova/ui.components.angular";
 
 @Component({
   selector: "nol-docs-tab-states-example",
@@ -16,4 +16,5 @@ import { TabComponent } from "@noldova/ui.components.angular";
   styleUrl: "./tab-states-example.component.css"
 })
 export class TabStatesExampleComponent {
+  protected readonly unsaved: TabMarker = new TabMarker("fiber_manual_record", "Unsaved changes", TabMarkerTone.Neutral, TabMarkerPlacement.Close);
 }

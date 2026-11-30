@@ -131,6 +131,18 @@
   color: var(--nol-accent);
 }
 
+.nol-tab-marker[data-nol-tone="Neutral"] {
+  color: var(--nol-icon-color);
+}
+
+.nol-tab-marker[data-nol-tone="Warning"] {
+  color: var(--nol-warning);
+}
+
+.nol-tab-marker[data-nol-tone="Danger"] {
+  color: var(--nol-error);
+}
+
 .nol-tab-status {
   color: inherit;
 }
@@ -184,7 +196,7 @@
 }
 
 @media (forced-colors: active) {
-  .nol-tab-marker,
+  .nol-tab-marker[data-nol-tone],
   .nol-tab-status[data-nol-tone] {
     color: inherit;
   }
@@ -315,6 +327,18 @@
 }
 
 .nol-tab:is(.nol-tab-working, .nol-tab-waiting):is(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-action:has(> .nol-tab-close) > :is(.nol-tab-spinner, .nol-tab-waiting-glyph) {
+  visibility: hidden;
+}
+
+.nol-tab-action > .nol-tab-close-marker {
+  margin: 0;
+}
+
+.nol-tab.nol-tab-close-marked:not(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-close {
+  visibility: hidden;
+}
+
+.nol-tab.nol-tab-close-marked:is(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-action:has(> .nol-tab-close) > .nol-tab-close-marker {
   visibility: hidden;
 }
 
