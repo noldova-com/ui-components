@@ -117,6 +117,8 @@ export class VirtualListComponent<T> {
   private toldFollowing: boolean = false;
   private arrived: number = 0;
   private isFocusPending: boolean = false;
+  // What held the focus when a row's focus was asked for, which it may still hold when the row comes.
+  private focusFrom: Element | null = null;
   private isPointing: boolean = false;
   private isJumped: boolean = false;
   private heldJump: VirtualListJump | null = null;
@@ -695,7 +697,7 @@ export class VirtualListComponent<T> {
       return;
     }
     this.focusIndex.set(visible.start);
-    this.isFocusPending = true;
+    this.pendFocus();
   }
 
   private renderRange(margin: number): VirtualRange {
@@ -867,7 +869,12 @@ export class VirtualListComponent<T> {
   private moveTo(index: number): void {
     this.show(index, VirtualListAlign.Nearest);
     this.focusIndex.set(index);
+    this.pendFocus();
+  }
+
+  private pendFocus(): void {
     this.isFocusPending = true;
+    this.focusFrom = this.document.activeElement;
   }
 
   private drag(top: number, moved: number, held: number): void {
@@ -1138,6 +1145,20 @@ export class VirtualListComponent<T> {
       if (this.isFeed() && this.isFocused() && this.isFocusOnPage()) {
         this.isFocused.set(false);
         viewport.focus({ preventScroll: true });
+      }
+      return;
+    }
+    // A row waiting for its item gives up the focus it waits for once the person, or the app, has put the focus anywhere else outside the list.
+    const active = this.document.activeElement;
+    if (this.isFocusPending && !this.isFocusOnPage() && active !== this.focusFrom && !viewport.contains(active))
+      this.isFocusPending = false;
+    // A feed's row found hidden once its item came hands the focus waiting for it to the next row the feed draws.
+    const item = this.state().cache.itemAt(stop);
+    if (this.isFocusPending && !Object.isUndefined(item) && this.hides()(item)) {
+      const shown = this.shownNear(stop, this.state().source.length());
+      if (shown !== stop) {
+        this.show(shown, VirtualListAlign.Nearest);
+        this.focusIndex.set(shown);
       }
       return;
     }
