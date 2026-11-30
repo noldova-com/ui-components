@@ -524,6 +524,10 @@ Vitest ignores port 0, so it can't ask the system for a free port.
 - A machine whose reserved ranges, or whose lowered dynamic range, cover 24315 or 24316 still fails with `EACCES`.
 - It also sets `test.api.host` to 127.0.0.1, which Angular's builder gives the browser project too, so both servers listen there and the test page loads from `http://127.0.0.1:24316`, with no name for the browser to resolve, as `tests/test-server-address.spec.ts` checks; the Failure screenshots check's own config, `tests/fixtures/failure-screenshot/vitest.config.mts`, sets the same host.
 - On `localhost` the servers listened on `::1` alone, the address Node takes first for it on Windows, and on GitHub's Windows runners a browser request was at times refused, a module such as a grammar chunk or a spec file then failing to load, while Node, a moment later, connected on `::1` and was refused on 127.0.0.1; which address the browser had tried isn't recorded.
+- Its plugin `KeptConnections`, in `tests/network/kept-connections.ts`, keeps both servers' idle connections for 10 minutes, past any gap between a run's requests, where Node's default is 5 seconds.
+  With the default, the servers closed most of the browser's connections between spec files, and the browser opened new ones: a whole run on Windows 11 opened about 120 on the shared page, where it now opens about 30, all at the page's start.
+  On Windows each new connection takes a random local port, which at times fails with `net::ERR_NO_BUFFER_SPACE`, and every spec file importing the module it was for then failed to import ([#30](https://github.com/noldova-com/ui-components/issues/30)).
+  Chromium closes a connection it has used after 5 minutes idle, so the servers never close one first.
 
 ### Tests that run alone
 
