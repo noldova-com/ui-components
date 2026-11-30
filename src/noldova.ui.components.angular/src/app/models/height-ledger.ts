@@ -17,6 +17,8 @@ export class HeightLedger {
   private readonly measured: (number | undefined)[];
   private end: number = 0;
   private sum: number;
+  private measuredSum: number = 0;
+  private measuredCount: number = 0;
 
   public constructor(count: number, estimate: number) {
     this.estimate = estimate;
@@ -65,6 +67,29 @@ export class HeightLedger {
     return new VirtualRange(start, end, this.offsetOf(start), Math.max(0, this.total - this.offsetOf(end)));
   }
 
+  // The rows to render: rangeFor's, reaching further where rows aren't measured yet, as far as rows of the measured rows' mean height would fill,
+  // so rows far below the estimate fill the view and its margins in one render rather than a few rows at a time.
+  public renderRangeFor(scrollTop: number, viewport: number, margin: number): VirtualRange {
+    const range = this.rangeFor(scrollTop, viewport, margin);
+    if (this.measuredCount === 0)
+      return range;
+    const typical = Math.max(1, this.measuredSum / this.measuredCount);
+    const first = this.indexAt(scrollTop);
+    let start = first;
+    for (let need = margin - (scrollTop - this.offsetOf(first)); need > 0 && start > 0;) {
+      start--;
+      need -= this.measured[start] ?? typical;
+    }
+    let end = first;
+    for (let need = scrollTop + viewport + margin - this.offsetOf(first); need > 0 && end < this.count; end++)
+      need -= this.measured[end] ?? typical;
+    if (start >= range.start && end <= range.end)
+      return range;
+    start = Math.min(start, range.start);
+    end = Math.max(end, range.end);
+    return new VirtualRange(start, end, this.offsetOf(start), Math.max(0, this.total - this.offsetOf(end)));
+  }
+
   public anchorAt(scrollTop: number): VirtualListAnchor {
     if (this.count === 0)
       return new VirtualListAnchor(0, 0);
@@ -88,7 +113,10 @@ export class HeightLedger {
       throw new VirtualListException(HeightLedgerResources.formatVirtualListHeightInvalid(height));
     if (!Number.isInteger(index) || index < 0 || index >= this.count || this.measured[index] === height)
       return false;
+    const was = this.measured[index];
     this.sum += height - this.heightOf(index);
+    this.measuredSum += height - (was ?? 0);
+    this.measuredCount += Object.isUndefined(was) ? 1 : 0;
     this.measured[index] = height;
     this.unsettle(index);
     return true;
@@ -104,8 +132,13 @@ export class HeightLedger {
   }
 
   public remove(at: number, count: number): void {
-    for (const height of this.measured.splice(at, count))
+    for (const height of this.measured.splice(at, count)) {
       this.sum -= height ?? this.estimate;
+      if (!Object.isUndefined(height)) {
+        this.measuredSum -= height;
+        this.measuredCount--;
+      }
+    }
     this.unsettle(at);
   }
 
