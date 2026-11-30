@@ -596,11 +596,10 @@ describe("VirtualListComponent", () => {
         page.remove();
         for (let frame = 0; frame < frames; frame++)
           await RenderedFrameFixture.nextAsync();
-        // The view restarts its animation when the browser draws it again, which tells the list to scroll back.
-        const drawn = new Promise<unknown>(resolve => viewport().addEventListener("animationstart", resolve, { once: true }));
         parent.insertBefore(page, next);
         fixture.componentRef.changeDetectorRef.reattach();
-        await drawn;
+        // Put back within the task, the list scrolls back a frame later, when its view's animation restarts.
+        await DomChangeFixture.untilAsync(() => expect([firstInView(), selectedLabel()]).toEqual(before));
         await settleAsync();
         const after = [firstInView(), selectedLabel()];
         await scrollAsync(viewport().scrollTop + 30);
