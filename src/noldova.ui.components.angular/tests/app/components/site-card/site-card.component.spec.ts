@@ -433,6 +433,7 @@ describe("SiteCardComponent", () => {
       expect(isPhone).toBe(width === 375);
       AppearanceFixture.expectPixels(inset, (isPhone ? Math.min(rem(1.5625), frame.width * 0.06) : rem(1.6875)) + 1);
       AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, "h3")).fontSize), rem(isPhone ? 1.6875 : 1.5));
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, ".nol-site-card-text")).minHeight), isPhone ? 0 : rem(4.625));
     });
 
   for (const width of [1150, 800])
