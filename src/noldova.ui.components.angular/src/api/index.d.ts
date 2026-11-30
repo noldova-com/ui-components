@@ -15906,9 +15906,7 @@ export declare class VirtualListJump {
  *
  * A list taken out of the document and put back, as an app moves a page,
  * shows the same first row in view at the same offset, with its selection
- * unchanged; put back within the task that took it out, it does so a frame
- * later, when its view's animation restarts, so a page whose styles turn
- * off every animation comes back at its top in that case.
+ * unchanged, from the first frame it paints.
  *
  * The module sizes the list; it scrolls inside the height it is given.
  *

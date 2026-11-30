@@ -9,6 +9,7 @@
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { ApplicationRef, Component, Directive, ElementRef, afterNextRender, inject, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { cdp, userEvent } from "vitest/browser";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
@@ -39,6 +40,7 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 import type { VirtualListReadFixture } from "../../../fixtures/virtual-list-read.fixture";
 import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.fixture";
+import { VirtualListViewFixture } from "../../../fixtures/virtual-list-view.fixture";
 
 function numbered(count: number): ArrayVirtualListSource<string> {
   return new ArrayVirtualListSource(Array.from({ length: count }, (_, t) => `item ${t}`), t => t, 30);
@@ -353,14 +355,6 @@ describe("VirtualListComponent", () => {
   const failure = (): HTMLElement | null => element().querySelector(".nol-virtual-list-failure");
   const stops = (): string[] => options().filter(t => t.tabIndex === 0).map(t => t.getAttribute("aria-posinset") ?? String.empty);
   const articles = (): HTMLElement[] => [...element().querySelectorAll<HTMLElement>("[role=article]")];
-  // The label of the first row whose box reaches into the view, and how far above the view's top that box starts, in whole pixels.
-  const firstInView = (): string => {
-    const top = viewport().getBoundingClientRect().top;
-    const shown = [...options(), ...articles()].filter(t => t.getBoundingClientRect().bottom > top).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
-    const first = shown.at(0);
-    return Object.isUndefined(first) ? "none" : `${first.querySelector(".label")?.textContent ?? "?"} ${Math.round(top - first.getBoundingClientRect().top)}`;
-  };
-  const selectedLabel = (): string | null => element().querySelector("[aria-selected=true] .label")?.textContent ?? null;
   const article = (label: string): HTMLElement => {
     const found = articles().find(t => t.querySelector(".label")?.textContent === label);
     if (Object.isUndefined(found))
@@ -579,36 +573,34 @@ describe("VirtualListComponent", () => {
 
   for (const kind of [VirtualListKind.Options, VirtualListKind.Feed])
     for (const frames of [0, 2])
-      it(`shows the same first row in view at the same offset, with its selection, when its page is put back into the document ${frames === 0 ? "in the task that took it out" : `${frames} frames after`}, as a ${kind} list, and scrolls on from there`, async () => {
-        if (kind === VirtualListKind.Feed)
-          await renderFeedAsync();
-        else {
-          await renderAsync();
-          host.selected.set(43);
-        }
-        await scrollAsync(1234);
-        const before = [firstInView(), selectedLabel()];
-        const page = element();
-        const parent = page.parentNode;
-        if (Object.isNull(parent))
-          throw new Error("The list's page has no parent.");
-        const next = page.nextSibling;
+      for (const isAnimated of [true, false])
+        it(`shows the same first row in view at the same offset, with its selection, in the task that puts its page back into the document ${frames === 0 ? "it was taken out of" : `${frames} frames later`}, as a ${kind} list${isAnimated ? "" : " on a page that turns off every animation"}, and scrolls on from there`, async () => {
+          if (!isAnimated) {
+            const still = document.createElement("style");
+            still.textContent = "*, *::before, *::after { animation: none !important; }";
+            document.head.append(still);
+            onTestFinished(() => still.remove());
+          }
+          if (kind === VirtualListKind.Feed)
+            await renderFeedAsync();
+          else {
+            await renderAsync();
+            host.selected.set(43);
+          }
+          await scrollAsync(1234);
+          const before = [VirtualListViewFixture.firstInView(element()), VirtualListViewFixture.selectedLabel(element())];
 
-        fixture.componentRef.changeDetectorRef.detach();
-        page.remove();
-        for (let frame = 0; frame < frames; frame++)
-          await RenderedFrameFixture.nextAsync();
-        parent.insertBefore(page, next);
-        fixture.componentRef.changeDetectorRef.reattach();
-        // Put back within the task, the list scrolls back a frame later, when its view's animation restarts.
-        await DomChangeFixture.untilAsync(() => expect([firstInView(), selectedLabel()]).toEqual(before));
-        await settleAsync();
-        const after = [firstInView(), selectedLabel()];
-        await scrollAsync(viewport().scrollTop + 30);
+          fixture.componentRef.changeDetectorRef.detach();
+          const back = await VirtualListViewFixture.putBackAsync(element(), frames);
+          fixture.componentRef.changeDetectorRef.reattach();
+          await settleAsync();
+          const after = [VirtualListViewFixture.firstInView(element()), VirtualListViewFixture.selectedLabel(element())];
+          await scrollAsync(viewport().scrollTop + 30);
 
-        // A feed scrolled on by 30px from here comes to the next row 8px down, as one never taken out does.
-        expect([before, after, firstInView()]).toEqual([["item 41 4", kind === VirtualListKind.Feed ? null : "item 43"], before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
-      });
+          // A feed scrolled on by 30px from here comes to the next row 8px down, as one never taken out does.
+          expect([before, back, after, VirtualListViewFixture.firstInView(element())])
+            .toEqual([["item 41 4", kind === VirtualListKind.Feed ? null : "item 43"], before, before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
+        });
 
   it("focuses the next row a feed draws for a hidden row", async () => {
     await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 10");

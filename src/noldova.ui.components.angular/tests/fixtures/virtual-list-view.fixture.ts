@@ -1,0 +1,40 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { DomFixture } from "./dom.fixture";
+import { RenderedFrameFixture } from "./rendered-frame.fixture";
+
+export class VirtualListViewFixture {
+  // The label of the first row whose box reaches into the list's view, and how far above the view's top that box starts, in whole pixels.
+  public static firstInView(host: HTMLElement): string {
+    const top = DomFixture.one(host, ".nol-virtual-list-viewport").getBoundingClientRect().top;
+    const shown = [...host.querySelectorAll<HTMLElement>("[role=option], [role=article]")].filter(t => t.getBoundingClientRect().bottom > top)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const first = shown.at(0);
+    return Object.isUndefined(first) ? "none" : `${first.querySelector(".label")?.textContent ?? "?"} ${Math.round(top - first.getBoundingClientRect().top)}`;
+  }
+
+  // The label of the list's selected row, or null while none is selected.
+  public static selectedLabel(host: HTMLElement): string | null {
+    return host.querySelector("[aria-selected=true] .label")?.textContent ?? null;
+  }
+
+  // Takes the page out of the document and puts it back where it was the given number of frames later, then reads the first row in view and the
+  // selection in the task that put it back, before the browser paints.
+  public static async putBackAsync(page: HTMLElement, frames: number): Promise<readonly [string, string | null]> {
+    const parent = page.parentNode;
+    if (Object.isNull(parent))
+      throw new Error("The page has no parent.");
+    const next = page.nextSibling;
+    page.remove();
+    for (let frame = 0; frame < frames; frame++)
+      await RenderedFrameFixture.nextAsync();
+    parent.insertBefore(page, next);
+    return [VirtualListViewFixture.firstInView(page), VirtualListViewFixture.selectedLabel(page)];
+  }
+}

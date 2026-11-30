@@ -26,7 +26,8 @@ export class VirtualListResources {
   // the bound stops rows that change at every check.
   public static readonly virtualListMeasurePasses: number = 16;
   public static readonly virtualListPageFraction: number = 0.875;
-  public static readonly virtualListReturnEvent: "animationstart" = "animationstart";
+  public static readonly virtualListReturnTag: string = "nol-virtual-list-return";
+  public static readonly virtualListReturnEvent: string = "nol-virtual-list-return";
   public static readonly virtualListTabIndexAttribute: string = "tabindex";
   public static readonly virtualListRowSelector: string = ".nol-virtual-list-slot > .nol-virtual-list-row";
   public static readonly virtualListPressEnds: readonly string[] = ["pointerup", "pointercancel"];

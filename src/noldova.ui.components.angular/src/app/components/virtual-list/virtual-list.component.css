@@ -18,13 +18,6 @@
   overflow-y: auto;
   overflow-anchor: none;
   scrollbar-gutter: stable;
-  /* Restarts each time the view is drawn again, which tells the list a view put back into the document lost its scroll. */
-  animation: nol-virtual-list-drawn 1ms;
-}
-
-@keyframes nol-virtual-list-drawn {
-  from {}
-  to {}
 }
 
 .nol-virtual-list-rows {

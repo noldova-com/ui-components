@@ -34,6 +34,7 @@ import { VirtualListChoice } from "../../models/virtual-list-choice.js";
 import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
 import { VirtualListPosition } from "../../models/virtual-list-position.js";
+import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
 import type { VirtualListSource } from "../../models/virtual-list-source.js";
 import { VirtualListState } from "../../models/virtual-list-state.js";
@@ -215,7 +216,11 @@ export class VirtualListComponent<T> {
           this.hasPersonInput = true;
         }, { capture: true, passive: true, signal: this.inputs.signal });
       this.viewport().nativeElement.addEventListener(Resources.rowAnsweredEvent, event => this.answered(event), { signal: this.inputs.signal });
-      this.viewport().nativeElement.addEventListener(VirtualListResources.virtualListReturnEvent, event => this.keepPlaceOnReturn(event), { signal: this.inputs.signal });
+      VirtualListReturn.define(customElements);
+      const marker = this.document.createElement(VirtualListResources.virtualListReturnTag);
+      marker.hidden = true;
+      marker.addEventListener(VirtualListResources.virtualListReturnEvent, () => this.keepPlaceOnReturn(), { signal: this.inputs.signal });
+      this.viewport().nativeElement.prepend(marker);
     });
     effect(onCleanup => {
       const state = this.state();
@@ -1183,12 +1188,12 @@ export class VirtualListComponent<T> {
     this.list().nativeElement.style.paddingTop = `${top}px`;
   }
 
-  // A view taken out of the document and put back within one task, as an app moves a page, comes back scrolled to 0, and no size change or scroll
-  // event tells the list. Its view restarts an empty animation each time the browser draws it again, which does, a frame later, and the list
-  // scrolls back to where it was.
-  private keepPlaceOnReturn(event: AnimationEvent): void {
+  // A view taken out of the document and put back, as an app moves a page, comes back scrolled to 0, and within one task no size change or scroll
+  // event tells the list. The element it keeps in its view does, as the view goes back in, and the list scrolls back to where it was before the
+  // browser paints.
+  private keepPlaceOnReturn(): void {
     const viewport = this.viewport().nativeElement;
-    if (event.target !== viewport || this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
+    if (this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
       return;
     viewport.scrollTop = this.domTop;
     this.domTop = viewport.scrollTop;
