@@ -31,7 +31,7 @@ export class TestDocs extends Script {
   private static readonly BLANK_LINE: string = "";
   private static readonly SYMBOLS_TITLE: string = "The docs site's subset of the symbol font";
   private static readonly WORKSPACE_FOLDER: string = ".";
-  private static readonly RUNNER: ProcessRunner = new ProcessRunner();
+  private static readonly TEST_RUNNER: ProcessRunner = new ProcessRunner();
   private static readonly PLATFORM: NodeJS.Platform = "linux";
   private static readonly SUITE_OPTION: string = "--suite";
   private static readonly ACCEPTED_OPTIONS: readonly string[] = [TestDocs.SUITE_OPTION, "--skip-test-details", "--skip-coverage-details"];
@@ -69,7 +69,7 @@ export class TestDocs extends Script {
     await fs.rm(TestDocs.DEPENDENCY_CACHE, { recursive: true, force: true });
     // The kit's browser debug lines, so a stalled run's log shows how far each browser session got, its provider's and its socket's last events (#270).
     const stages = new BrowserSessionStages();
-    const failed = await stages.runAsync(TestDocs.RUNNER, process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER) !== 0;
+    const failed = await stages.runAsync(TestDocs.TEST_RUNNER, process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER) !== 0;
     for (const line of stages.report())
       await this.writeLogAsync(line);
     const findings = [...await report.checkAsync(file, specs), ...await coverage.listUnhitAsync()];
