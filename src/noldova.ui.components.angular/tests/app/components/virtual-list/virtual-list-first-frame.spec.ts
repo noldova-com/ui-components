@@ -118,7 +118,9 @@ describe("VirtualListComponent's first painted frame, as a chat's feed opens", (
 
   async function openAsync(heights: readonly number[]): Promise<PaintedFrames> {
     const created = TestBed.createComponent(ChatHostComponent);
-    const root = created.nativeElement as HTMLElement;
+    const root: unknown = created.nativeElement;
+    if (!(root instanceof HTMLElement))
+      throw new Error("The feed's host is not an element.");
     const frames = new PaintedFrames(root);
     created.componentInstance.source.set(new ArrayVirtualListSource(heights.map((h, t) => `${h} ${t}`), t => t, estimate));
     await vi.waitFor(() => expect(frames.first).toBeDefined(), HangLimitFixture.wait);
