@@ -33,7 +33,7 @@ const keepAliveHeaderOfAsync = async (server: Server): Promise<string | undefine
     return await new Promise<string | undefined>((resolve, reject) => {
       get({ host: "127.0.0.1", port: address.port, agent }, response => {
         response.resume();
-        response.once("end", () => resolve(response.headers["keep-alive"]));
+        response.once("end", () => resolve(response.headersDistinct["keep-alive"]?.join(", ")));
       }).once("error", reject);
     });
   } finally {
