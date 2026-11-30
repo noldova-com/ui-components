@@ -16,7 +16,7 @@ import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
 import type { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
-import type { VirtualListSource } from "../../../../src/app/models/virtual-list-source";
+import { VirtualListSource } from "../../../../src/app/models/virtual-list-source";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
@@ -68,32 +68,44 @@ class FeedCase {
   }
 }
 
-// What each frame paints, read by a ResizeObserver made after the list's: in a frame, it runs after the list's measure, the last script before the
-// paint. A marker it observes changes size every frame, so it runs in each.
-class PaintedFrames {
-  public readonly shown: string[] = [];
-  private readonly root: HTMLElement;
+// A feed's rows, whose reads finish only when released, so a spec chooses when in a frame the rows' items arrive.
+class GatedSource extends VirtualListSource<string> {
+  private readonly items: readonly string[];
+  private readonly pending: (() => void)[] = [];
+
+  public constructor(items: readonly string[]) {
+    super(items.length, estimate);
+    this.items = items;
+  }
+
+  public readAsync(start: number, end: number): Promise<readonly string[]> {
+    return new Promise(resolve => this.pending.push(() => resolve(this.items.slice(start, end))));
+  }
+
+  public keyOf(item: string): string {
+    return item;
+  }
+
+  public release(): void {
+    for (const finish of this.pending.splice(0))
+      finish();
+  }
+}
+
+// Runs a callback in every frame, from a ResizeObserver: in a frame, observers run in the order they were made, after the frame's animation callbacks.
+// A marker it observes changes size every frame, so it runs in each.
+class FrameTicker {
   private readonly marker: HTMLElement = document.createElement("div");
   private readonly observer: ResizeObserver;
   private frame: number = 0;
   private isRunning: boolean = true;
 
-  public constructor(root: HTMLElement) {
-    this.root = root;
+  public constructor(tick: () => void) {
     this.marker.style.cssText = "position: fixed; left: 0; top: 0; height: 1px; width: 1px; visibility: hidden;";
     document.body.append(this.marker);
-    this.observer = new ResizeObserver(() => this.read());
+    this.observer = new ResizeObserver(tick);
     this.observer.observe(this.marker);
     requestAnimationFrame(() => this.next());
-  }
-
-  // The visible rows, as index@top from the view's top, and the scroll, of the first painted frame that rendered any row.
-  public get first(): string | undefined {
-    return this.shown.find(t => t !== String.empty);
-  }
-
-  public get last(): string {
-    return this.shown.at(-1) ?? String.empty;
   }
 
   public stop(): void {
@@ -108,6 +120,31 @@ class PaintedFrames {
     this.frame++;
     this.marker.style.width = `${1 + this.frame % 2}px`;
     requestAnimationFrame(() => this.next());
+  }
+}
+
+// What each frame paints, read by a FrameTicker made after the list's observer: it runs after the list's measure, the last script before the paint.
+class PaintedFrames {
+  public readonly shown: string[] = [];
+  private readonly root: HTMLElement;
+  private readonly ticker: FrameTicker;
+
+  public constructor(root: HTMLElement) {
+    this.root = root;
+    this.ticker = new FrameTicker(() => this.read());
+  }
+
+  // The visible rows, as index@top from the view's top, and the scroll, of the first painted frame that rendered any row.
+  public get first(): string | undefined {
+    return this.shown.find(t => t !== String.empty);
+  }
+
+  public get last(): string {
+    return this.shown.at(-1) ?? String.empty;
+  }
+
+  public stop(): void {
+    this.ticker.stop();
   }
 
   private read(): void {
@@ -156,14 +193,31 @@ class FeedOpening {
     return this.errors.filter(t => t.includes("ResizeObserver loop completed with undelivered notifications"));
   }
 
-  public async openAsync(heights: readonly number[]): Promise<OpenedFeed> {
+  public openAsync(heights: readonly number[]): Promise<OpenedFeed> {
+    return this.openSourceAsync(new ArrayVirtualListSource(heights.map((h, t) => `${h} ${t}`), t => t, estimate));
+  }
+
+  // Its reads finish in a ResizeObserver made before the list's, so the items come within the frame's observers, after the rows were drawn without them
+  // and before the list measures them.
+  public async openGatedAsync(heights: readonly number[]): Promise<OpenedFeed> {
+    const source = new GatedSource(heights.map((h, t) => `${h} ${t}`));
+    const gate = new FrameTicker(() => source.release());
+    try {
+      return await this.openSourceAsync(source);
+    }
+    finally {
+      gate.stop();
+    }
+  }
+
+  private async openSourceAsync(source: VirtualListSource<string>): Promise<OpenedFeed> {
     const created = TestBed.createComponent(ChatHostComponent);
     const root: unknown = created.nativeElement;
     if (!(root instanceof HTMLElement))
       throw new Error("The feed's host is not an element.");
     const frames = new PaintedFrames(root);
     try {
-      created.componentInstance.source.set(new ArrayVirtualListSource(heights.map((h, t) => `${h} ${t}`), t => t, estimate));
+      created.componentInstance.source.set(source);
       await vi.waitFor(() => expect(frames.first).toBeDefined(), HangLimitFixture.wait);
       await LayoutSettleFixture.settledAsync("The feed's painted frame", () => frames.last, () => RenderedFrameFixture.nextAsync());
     }
@@ -216,6 +270,13 @@ describe("VirtualListComponent's first painted frame, as a chat's feed opens", (
     const { positions } = await opening.openAsync(Array.from({ length: 1000 }, () => 60));
 
     expect(positions.map(t => [t.index, t.distance, t.isFollowing].join(" "))).toEqual(["990 0 true"]);
+  });
+
+  it("reports its position once, at its end, when the rows' items arrive after the rows are drawn and before the list measures them", async () => {
+    const warn = vi.spyOn(console, "warn");
+    const { frames, positions } = await opening.openGatedAsync(Array.from({ length: 1000 }, () => 60));
+
+    expect([positions.map(t => [t.index, t.distance, t.isFollowing].join(" ")), frames.first, opening.loopErrors(), warn.mock.calls]).toEqual([["990 0 true"], frames.last, [], []]);
   });
 
   it("reports no position when its first measure leaves its scroll where it was", async () => {

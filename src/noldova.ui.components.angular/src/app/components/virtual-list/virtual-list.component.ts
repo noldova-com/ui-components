@@ -98,8 +98,12 @@ export class VirtualListComponent<T> {
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
-  // Whether the list's rows were measured since its source was last set, when its first measure may tell its place.
+  // Whether a row was measured, with its item, since the list's source was last set: the first measure that does tells its place.
   private isOpenTold: boolean = false;
+  // Whether the browser moved the scroll, with no input from the person, before that measure, which then tells it.
+  private isOpenMoved: boolean = false;
+  // Whether the current measure measured a row with its item.
+  private isRowMeasured: boolean = false;
   // Whether a pass of the current measure clamped the scroll, which the measure tells once after its last pass.
   private isClampToTell: boolean = false;
   // Whether a render within a measure stopped the clamp checker observing the view, which the next render observes again.
@@ -350,7 +354,7 @@ export class VirtualListComponent<T> {
         const target = this.pendingTop + moved;
         this.follow(this.distanceOf(target));
         this.scrollTo(target);
-        this.tell();
+        this.tellScrolled();
       }
       return;
     }
@@ -362,7 +366,7 @@ export class VirtualListComponent<T> {
     if (!this.isPlaced)
       this.anchor = this.anchorAt(at);
     this.scrollTop.set(at);
-    this.tell();
+    this.tellScrolled();
   }
 
   protected endScroll(): void {
@@ -623,6 +627,7 @@ export class VirtualListComponent<T> {
     this.release();
     this.isPlaced = !Object.isNull(position) && !this.isFollowing();
     this.isOpenTold = false;
+    this.isOpenMoved = false;
     this.latestDistance = 0;
     this.arrived = 0;
     this.focusIndex.set(null);
@@ -658,6 +663,14 @@ export class VirtualListComponent<T> {
     }
     if (this.isFollowing())
       this.latestDistance = isOwn ? distance : Math.max(0, distance);
+  }
+
+  // Before the list's rows are first measured, a scroll the browser makes tells nothing yet: the open's measure tells the place it settles at.
+  private tellScrolled(): void {
+    if (this.isOpenTold || this.hasPersonInput)
+      this.tell();
+    else
+      this.isOpenMoved = true;
   }
 
   private tell(): void {
@@ -969,29 +982,30 @@ export class VirtualListComponent<T> {
   }
 
   // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
-  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. When its first measure moves
-  // its scroll, the list tells its place, as the scroll a frame later did, since a reader may load more when it opens near an edge; that and a clamp
-  // in any pass make one report, after the last pass.
+  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. When the first measure
+  // of a row with its item finds the scroll moved since the source was set, by it or by the browser, the list tells its place, since a reader may load
+  // more when it opens near an edge; that and a clamp in any pass make one report, after the last pass.
   private measure(entries: readonly ResizeObserverEntry[]): void {
     const top = this.scrollTop();
     this.isClampToTell = false;
-    const isOpening = this.renderMeasured(entries) && !this.isOpenTold;
+    this.isRowMeasured = false;
+    this.renderMeasured(entries);
+    const isOpening = this.isRowMeasured && !this.isOpenTold;
     this.isOpenTold ||= isOpening;
-    const isOpenMoved = isOpening && Math.abs(this.scrollTop() - top) >= 1;
-    if (isOpenMoved && !this.isPlaced)
+    const isOpenToTell = isOpening && (this.isOpenMoved || Math.abs(this.scrollTop() - top) >= 1);
+    if (isOpenToTell && !this.isPlaced)
       this.anchor = this.anchorAt(this.scrollTop());
-    if (isOpenMoved || this.isClampToTell)
+    if (isOpenToTell || this.isClampToTell)
       this.tell();
   }
 
-  // Whether any measure moved the rows.
-  private renderMeasured(entries: readonly ResizeObserverEntry[]): boolean {
+  private renderMeasured(entries: readonly ResizeObserverEntry[]): void {
     let measured: readonly IMeasuredBox[] = entries;
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
       if (!this.applyMeasures(measured))
-        return pass > 0;
+        return;
       if (this.isRangeRendered())
-        return true;
+        return;
       this.changeDetector.detectChanges();
       this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
@@ -999,7 +1013,6 @@ export class VirtualListComponent<T> {
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
-    return true;
   }
 
   // Whether the measures moved the rows.
@@ -1031,7 +1044,10 @@ export class VirtualListComponent<T> {
       if (target === this.list().nativeElement)
         continue;
       const index = Number(target.getAttribute(Resources.virtualListRowAttribute));
-      if (!Object.isUndefined(cache.itemAt(index)) && ledger.measure(index, target.getBoundingClientRect().height)) {
+      // A row drawn before its item came holds the estimate's height until the item is rendered into it, which isn't a measure of the row.
+      const isItem = !Object.isUndefined(cache.itemAt(index)) && !(target instanceof HTMLElement && target.style.height !== String.empty);
+      this.isRowMeasured ||= isItem;
+      if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
         isChanged = true;
         if (clicked?.index === index)
           kept = clicked;
