@@ -18,6 +18,7 @@ import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import type { IconName } from "../../../../src/app/models/icon-name";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 
 @Component({
   imports: [SiteCardComponent, SiteCardGridComponent, SiteSectionComponent],
@@ -70,6 +71,22 @@ class SiteCardSpanHostComponent {
   public readonly long = "Every agent reads the same chat, so the one you ask next already knows what the last one did, which files it touched and "
     + "why, which answers you approved and which you sent back, and what is still waiting on you before the work goes on.";
   public readonly spanning = signal("Approve what they do.");
+}
+
+// Cards in the default grid, as many as a page gives, so it can take one away, or in as many columns as it sets.
+@Component({
+  imports: [SiteCardComponent, SiteCardGridComponent],
+  template: `
+    <nol-site-card-grid [columns]="columns()">
+      @for (card of cards(); track card) {
+        <nol-site-card [title]="card" text="Approve what they do." />
+      }
+    </nol-site-card-grid>
+  `
+})
+class SiteCardDefaultHostComponent {
+  public readonly cards = signal<readonly string[]>(["One", "Two", "Three"]);
+  public readonly columns = signal<number | null>(null);
 }
 
 // A window width, the columns a four-column grid sets that wide and the columns its seventh card spans.
@@ -132,6 +149,99 @@ describe("SiteCardComponent", () => {
       other.destroy();
     });
   }
+
+  describe("in the default grid", () => {
+    let other: ComponentFixture<SiteCardDefaultHostComponent>;
+
+    async function renderDefaultAsync(width: number): Promise<void> {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      other = TestBed.createComponent(SiteCardDefaultHostComponent);
+      other.detectChanges();
+      await other.whenStable();
+    }
+
+    // Each row's cards, by their left and right edges, from the grid's left edge.
+    const rows = (): number[][][] => {
+      other.detectChanges();
+      const area = DomFixture.one(DomFixture.host(other), "nol-site-card-grid").getBoundingClientRect();
+      const lines = new Map<number, number[][]>();
+      for (const box of DomFixture.all(DomFixture.host(other), "nol-site-card").map(t => t.getBoundingClientRect()))
+        lines.set(Math.round(box.top), [...lines.get(Math.round(box.top)) ?? [], [box.left - area.left, box.right - area.left]]);
+      return [...lines.values()];
+    };
+
+    // A row of cards spanning these columns of equal tracks 1.25rem apart, from the row's start.
+    const across = (tracks: number, spans: readonly number[]): number[][] => {
+      const area = DomFixture.one(DomFixture.host(other), "nol-site-card-grid").getBoundingClientRect().width;
+      const column = (area - rem(1.25) * (tracks - 1)) / tracks;
+      let start = 0;
+      return spans.map(t => {
+        const left = start * (column + rem(1.25));
+        start += t;
+        return [left, left + column * t + rem(1.25) * (t - 1)];
+      });
+    };
+
+    // The rows hold as many cards as the expected rows, each card's edges within layout rounding of its expected edges.
+    const expectRows = (expected: readonly number[][][]): void => {
+      const actual = rows();
+      expect(actual.map(t => t.length)).toEqual(expected.map(t => t.length));
+      actual.forEach((row, index) => row.forEach((edges, card) => edges.forEach((edge, side) =>
+        AppearanceFixture.expectPixels(edge, DomFixture.at(DomFixture.at(DomFixture.at(expected, index), card), side)))));
+    };
+
+    afterEach(() => other.destroy());
+
+    for (const width of [640, 768])
+      it(`sets three cards in two columns, the third spanning the second row, at ${width / 16}rem`, async () => {
+        await renderDefaultAsync(width);
+
+        expectRows([across(2, [1, 1]), across(2, [2])]);
+      });
+
+    it("sets three cards in three columns on one row at 64rem", async () => {
+      await renderDefaultAsync(1024);
+
+      expectRows([across(3, [1, 1, 1])]);
+    });
+
+    it("measures its columns again when the window narrows, from three cards on a row to the third spanning the second", async () => {
+      await renderDefaultAsync(1024);
+      await page.viewport(768, 800);
+
+      await vi.waitFor(() => expectRows([across(2, [1, 1]), across(2, [2])]), HangLimitFixture.wait);
+    });
+
+    it("spans the last card again when a fourth card goes, at 48rem", async () => {
+      await renderDefaultAsync(768);
+      other.componentInstance.cards.set(["One", "Two", "Three", "Four"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(2, [1, 1]), across(2, [1, 1])]);
+      other.componentInstance.cards.set(["One", "Two", "Three"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(2, [1, 1]), across(2, [2])]);
+    });
+
+    it("leaves the last card the span its columns give when a page changes its columns, at 1280 pixels", async () => {
+      await renderDefaultAsync(1280);
+      other.componentInstance.cards.set(["One", "Two", "Three", "Four", "Five", "Six", "Seven"]);
+      other.componentInstance.columns.set(6);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(6, [1, 1, 1, 1, 1, 1]), across(6, [6])]);
+      other.componentInstance.columns.set(4);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(4, [1, 1, 1, 1]), across(4, [1, 1, 2])]);
+    });
+  });
 
   describe("with an action under each card's text", () => {
     const spanningText = "Each agent reads the same chat, so the one you ask next already knows what the last one did. It sees which files "
