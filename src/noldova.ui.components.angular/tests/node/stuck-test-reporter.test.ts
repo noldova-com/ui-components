@@ -139,9 +139,10 @@ describe("StuckTestReporter", () => {
     const run = await runFixtureAsync("busy");
     const lines = linesOf(run);
 
-    // The browser sends a file's tests to Vitest's main process as they run, so a file whose first test stops its page is named alone.
+    // The browser sends a file's tests to Vitest's main process as they run, so a file whose first test stops its page is named alone. Vite serves the
+    // file with a query after its path.
     assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts"), lines.some(t => t.startsWith("  page: busy")),
-      lines.some(t => /^ +at spinForever \(.+busy\.fixture\.ts:\d+:\d+\)$/u.test(t))], [1, true, true, true], run.text);
+      lines.some(t => /^ +at spinForever \(.+\/busy\.fixture\.ts(\?[^:]*)?:\d+:\d+\)$/u.test(t))], [1, true, true, true], run.text);
   });
 
   it("names a file whose import never settles, alone, once its load limit passes, and stops the run with exit code 1", async () => {
