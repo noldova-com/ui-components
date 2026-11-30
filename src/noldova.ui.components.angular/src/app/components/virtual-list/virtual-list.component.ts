@@ -20,10 +20,12 @@ import { ButtonVariant } from "../../enums/button-variant.js";
 import { VirtualListAlign } from "../../enums/virtual-list-align.js";
 import { VirtualListEdge } from "../../enums/virtual-list-edge.js";
 import { VirtualListKind } from "../../enums/virtual-list-kind.js";
+import type { IImageLoads } from "../../interfaces/i-image-loads.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import { DocumentTokens } from "../../models/document-tokens.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
@@ -60,6 +62,7 @@ export class VirtualListComponent<T> {
   private readonly announcer: Announcer = inject(Announcer);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly imageLoads: IImageLoads = inject(DocumentTokens.imageLoads);
   private readonly viewport: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("viewport");
   private readonly list: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("list");
   private readonly slots: Signal<readonly ElementRef<HTMLElement>[]> = viewChildren<ElementRef<HTMLElement>>("slot");
@@ -1088,12 +1091,12 @@ export class VirtualListComponent<T> {
   private reserve(): void {
     const { ledger } = this.state();
     for (const { nativeElement: slot } of this.slots()) {
-      const images = [...slot.getElementsByTagName(VirtualListResources.virtualListImageTag)].filter(t => !t.complete);
+      const images = [...slot.getElementsByTagName(VirtualListResources.virtualListImageTag)].filter(t => !this.imageLoads.isLoaded(t));
       if (images.length === 0 || this.reserved.has(slot))
         continue;
       this.reserved.add(slot);
       slot.style.minHeight = `${ledger.heightOf(Number(slot.getAttribute(Resources.virtualListRowAttribute)))}px`;
-      void Promise.allSettled(images.map(t => t.decode())).then(() => {
+      void Promise.allSettled(images.map(t => this.imageLoads.decodeAsync(t))).then(() => {
         slot.style.minHeight = String.empty;
         this.reserved.delete(slot);
       });

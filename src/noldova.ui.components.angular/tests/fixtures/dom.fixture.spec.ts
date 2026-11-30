@@ -10,11 +10,22 @@ import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
 import { DomFixture } from "./dom.fixture";
+import { NativeElementHolderFixture } from "./native-element-holder.fixture";
 
 @Component({
   template: "<span>Host</span>"
 })
 class DomFixtureHostComponent {}
+
+class RefusedHostCase {
+  public readonly name: string;
+  public readonly host: Node | null;
+
+  public constructor(name: string, host: Node | null) {
+    this.name = name;
+    this.host = host;
+  }
+}
 
 describe("DomFixture", () => {
   it("reads a component fixture's host as the element Angular rendered", () => {
@@ -23,9 +34,10 @@ describe("DomFixture", () => {
     expect([DomFixture.host(fixture) === fixture.componentRef.location.nativeElement, DomFixture.host(fixture).textContent]).toEqual([true, "Host"]);
   });
 
-  for (const [name, host] of [["a text node", document.createTextNode("Host")], ["nothing", null], ["an SVG element", document.createElementNS("http://www.w3.org/2000/svg", "svg")]] as const)
+  for (const { name, host } of [new RefusedHostCase("a text node", document.createTextNode("Host")), new RefusedHostCase("nothing", null),
+    new RefusedHostCase("an SVG element", document.createElementNS("http://www.w3.org/2000/svg", "svg"))])
     it(`refuses a fixture whose host is ${name}, since it isn't an HTML element`, () => {
-      expect(() => DomFixture.host({ nativeElement: host })).toThrow("The fixture's host is not an HTML element.");
+      expect(() => DomFixture.host(new NativeElementHolderFixture(host))).toThrow("The fixture's host is not an HTML element.");
     });
 
   describe("queries", () => {

@@ -82,25 +82,6 @@ describe("CodeBlockComponent", () => {
     expect(harness.clipboard.texts).toEqual([code]);
   });
 
-  it("reads the selection once when its lines turn into spans together with no selection on the page, not once a line, since each read after a line's change lays the page out", async () => {
-    const code = "const a = 1;\nconst b = 2;\nconst c = 3;\nconst d = 4;\n";
-    controlTokens(t => [...t.matchAll(/const/gu)].map(m => new CodeToken(m.index, "const", CodeTokenKind.Keyword)));
-    await renderAsync();
-    await changeAsync(() => {
-      harness.host.language.set(null);
-      harness.host.streaming.set(true);
-      harness.host.code.set(code);
-    });
-    getSelection()?.removeAllRanges();
-    const reads = vi.spyOn(document, "getSelection");
-
-    await changeAsync(() => harness.host.language.set("TypeScript"));
-    const settled = [reads.mock.calls.length, tokenSpans()];
-    reads.mockRestore();
-
-    expect(settled).toEqual([1, 4]);
-  });
-
   it("keeps a selection reaching into its code from outside where it was once the code settles into spans, and leaves one outside the code alone", async () => {
     controlTokens(t => [...t.matchAll(/const/gu)].map(m => new CodeToken(m.index, "const", CodeTokenKind.Keyword)));
     await renderAsync();

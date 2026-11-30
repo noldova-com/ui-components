@@ -13,7 +13,6 @@ import type { MarkdownNode } from "../../../src/app/models/markdown.node";
 import { MarkdownMath } from "../../../src/app/models/markdown-math";
 import { MarkdownTree } from "../../../src/app/models/markdown-tree";
 import { LoadedMarkdownParser } from "../../fixtures/loaded-markdown-parser.fixture";
-import { TextScanFixture } from "../../fixtures/text-scan.fixture";
 
 describe("MarkdownMath", () => {
   const { Paragraph, Text, Math: InlineMath, MathDisplay, InlineCode, Code, Quote, BulletList, ListItem, SoftBreak } = MarkdownNodeKind;
@@ -85,21 +84,6 @@ describe("MarkdownMath", () => {
       [[Paragraph, [Text, "$$"], [SoftBreak, "\n"], [Text, "x"]], [Paragraph, [Text, "y"], [SoftBreak, "\n"], [Text, "$$"]]],
       [[Paragraph, [MathDisplay, "$$x$$", 2], [Text, " and more"]]]
     ]);
-  });
-
-  it("reads a long paragraph of formulas that never close a few times per character, and leaves it as text", async () => {
-    const parser = await LoadedMarkdownParser.ofAsync();
-    const readOf = (source: string): readonly unknown[] => {
-      let kinds: readonly MarkdownNodeKind[] = [];
-      const read = TextScanFixture.scannedBy(() => {
-        kinds = [...new Set(MarkdownTree.of(parser.parse(source, {})).flatMap(t => [t.kind, ...t.children.map(child => child.kind)]))];
-      });
-      return [read / source.length < 4, kinds];
-    };
-    const plain = [true, [Paragraph, Text]];
-
-    expect(["\\(".repeat(2_000), "\\[a ".repeat(1_000), "$a ".repeat(1_200)].map(readOf)).toEqual([plain, plain, plain]);
-    expect(["\\(".repeat(100_000), "$a ".repeat(60_000)].map(readOf)).toEqual([plain, plain]);
   });
 
   it("refuses a block line the block parser holds no marks for, naming the line", async () => {

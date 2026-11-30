@@ -13,7 +13,9 @@ import "@noldova/context.core";
 
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import type { IEditCommands } from "../../interfaces/i-edit-commands.js";
 import { ComposingKey } from "../../models/composing-key.js";
+import { DocumentTokens } from "../../models/document-tokens.js";
 import { MentionBackdrop } from "../../models/mention-backdrop.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
 import { MentionChip } from "../../models/mention-chip.js";
@@ -56,6 +58,7 @@ export class MentionFieldDirective {
   private readonly field: HTMLTextAreaElement = inject<ElementRef<HTMLTextAreaElement>>(ElementRef).nativeElement;
   private readonly injector: Injector = inject(Injector);
   private readonly announcer: Announcer = inject(Announcer);
+  private readonly editCommands: IEditCommands = inject(DocumentTokens.editCommands);
   private readonly text: WritableSignal<string> = signal(String.empty);
   private readonly caret: WritableSignal<number> = signal(0);
   private readonly isClosed: WritableSignal<boolean> = signal(true);
@@ -238,7 +241,7 @@ export class MentionFieldDirective {
   private replace(start: number, end: number, text: string): void {
     this.field.setSelectionRange(start, end);
     const command = text.length === 0 ? MentionFieldResources.mentionDeleteCommand : MentionFieldResources.mentionInsertCommand;
-    if (!document.execCommand(command, false, text)) {
+    if (!this.editCommands.execCommand(command, false, text)) {
       this.field.setRangeText(text, start, end, MentionFieldResources.mentionSelectionEnd);
       this.field.dispatchEvent(new Event(MentionFieldResources.mentionInputEvent, { bubbles: true }));
     }
