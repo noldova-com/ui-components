@@ -8,7 +8,7 @@
 
 :host {
   display: block;
-  container: nol-site-section / inline-size;
+  container-type: inline-size;
 }
 
 .nol-site-section-block {

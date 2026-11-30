@@ -435,6 +435,31 @@ describe("SiteCardComponent", () => {
       AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, "h3")).fontSize), rem(isPhone ? 1.6875 : 1.5));
     });
 
+  for (const width of [1150, 800])
+    it(`takes its spacing and title size by the width of the container around a grid inset from it, as a site's shell insets it, outside any section, at ${width} pixels`, async () => {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      const other = TestBed.createComponent(SiteCardFrameHostComponent);
+      onTestFinished(() => other.destroy());
+      const inset = DomFixture.one(DomFixture.host(other), "nol-site-card-grid");
+      inset.style.marginInline = "2.5rem";
+      other.detectChanges();
+      await other.whenStable();
+      const frame = DomFixture.one(DomFixture.host(other), ".frame").getBoundingClientRect().width;
+      const card = DomFixture.at(DomFixture.all(DomFixture.host(other), "nol-site-card"), 0);
+      const edge = card.getBoundingClientRect();
+      const at = (selector: string): DOMRect => DomFixture.one(card, selector).getBoundingClientRect();
+      const isWide = frame >= rem(68.75);
+      const isNarrow = !isWide && frame >= rem(47.5);
+
+      expect([isWide || isNarrow, inset.getBoundingClientRect().width < (isWide ? rem(68.75) : rem(47.5)), isWide]).toEqual([true, true, width === 1150]);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, "h3")).fontSize), rem(isWide ? 1.5 : 1.375));
+      AppearanceFixture.expectPixels(at(".nol-site-card-icon").left - edge.left, rem(isWide ? 1.6875 : 1.25) + 1);
+      AppearanceFixture.expectPixels(at(".nol-site-card-icon").top - edge.top, rem(1.6875) + 1);
+      AppearanceFixture.expectPixels(at("h3").top - at(".nol-site-card-head").bottom, rem(2.125));
+      expect(at(".nol-site-card-text").height).toBeGreaterThanOrEqual(rem(4.625) - 1 / 32);
+    });
+
   it("draws each card as an article with its icon, index, title, text and content, the icon hidden from assistive tech", async () => {
     await renderAsync();
 

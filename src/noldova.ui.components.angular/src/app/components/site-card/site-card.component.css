@@ -125,10 +125,6 @@
     padding: min(1.5625rem, 6cqi);
   }
 
-  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
-    padding: var(--nol-site-card-grid-section-inset);
-  }
-
   .nol-site-card-head {
     margin-bottom: 1.5rem;
   }
@@ -138,31 +134,18 @@
   }
 }
 
-/* The default grid is the container nearest its cards, so in a section a card there takes its spacing by the section's
- * width instead, as every other card does: the wide spacing, or the narrower one, where the grid alone is narrow enough for
- * the next. */
-@container nol-site-section (width >= 68.75rem) {
-  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
-    --nol-site-card-title-size: inherit;
+/* A card in the default grid takes the spacing the grid sets by the width of the container around it, since the grid is the
+ * container nearest the card. */
+:host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
+  --nol-site-card-title-size: var(--nol-site-card-grid-title-size);
 
-    padding: 1.6875rem 1.6875rem 0;
-  }
+  padding: var(--nol-site-card-grid-padding);
 }
 
-@container nol-site-section (47.5rem <= width < 68.75rem) {
-  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
-    --nol-site-card-title-size: 1.375rem;
-
-    padding: 1.6875rem 1.25rem 0;
-  }
+:host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-head {
+  margin-bottom: var(--nol-site-card-grid-head-space);
 }
 
-@container nol-site-section (width >= 47.5rem) {
-  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-head {
-    margin-bottom: 2.125rem;
-  }
-
-  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-text {
-    min-height: var(--nol-site-card-text-least, 4.625rem);
-  }
+:host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-text {
+  min-height: var(--nol-site-card-grid-text-least, var(--nol-site-card-text-least, 4.625rem));
 }
