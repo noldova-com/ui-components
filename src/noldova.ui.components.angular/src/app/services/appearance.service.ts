@@ -11,6 +11,7 @@ import { DestroyRef, Injectable, PLATFORM_ID, type Signal, type WritableSignal, 
 
 import { ModePreference } from "../enums/mode-preference.js";
 import { ThemeMode } from "../enums/theme-mode.js";
+import { MediaTokens } from "../models/media-tokens.js";
 import type { Theme } from "../models/theme.js";
 import { Typography } from "../models/typography.js";
 import { DefaultTheme } from "../models/default-theme.js";
@@ -23,7 +24,7 @@ import { TypographyPainter } from "./typography-painter.js";
 export class AppearanceService {
   private readonly root: HTMLElement = inject(DOCUMENT).documentElement;
   private readonly painter: ThemePainter = new ThemePainter(DefaultTheme.theme);
-  private readonly systemScheme: MediaQueryList | null = isPlatformBrowser(inject(PLATFORM_ID)) ? matchMedia(Resources.darkSchemeQuery) : null;
+  private readonly systemScheme: MediaQueryList | null = isPlatformBrowser(inject(PLATFORM_ID)) ? inject(MediaTokens.queries).match(Resources.darkSchemeQuery) : null;
   private readonly isSystemDark: WritableSignal<boolean> = signal(this.systemScheme?.matches ?? false);
   private readonly themeState: WritableSignal<Theme> = signal(DefaultTheme.theme);
   private readonly preferenceState: WritableSignal<ModePreference> = signal(ModePreference.System);

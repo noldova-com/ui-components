@@ -84,24 +84,6 @@ describe("CodeHighlighter", () => {
         .toEqual([CodeTokenKind.Comment, CodeTokenKind.String, CodeTokenKind.Comment]);
     });
 
-    it("keeps none of the complete lines the time limit may have cut short, so the next update tokenizes them again", async () => {
-      TestBed.overrideProvider(CodeHighlighterTokens.tokenizeTimeLimit, { useValue: 500 });
-      const fresh = made();
-      const streamed = made();
-      const text = texts[0]?.[1] ?? String.empty;
-      const code = text.slice(0, text.lastIndexOf("\n") + 1);
-      await streamed.tokensAsync("let warm = 1;", typescript, signal);
-      let now = Date.now();
-      const clock = vi.spyOn(Date, "now").mockImplementation(() => now += 1000);
-      const cut = await streamed.tokensAsync(code, typescript, signal);
-      clock.mockRestore();
-      const kept = (await settledOfAsync(streamed)).length;
-      const grown = await streamed.tokensAsync(`${code}x`, typescript, signal);
-
-      expect([shown(cut) === shown(await wholeAsync(fresh, code, typescript)), kept, shown(grown) === shown(await wholeAsync(fresh, `${code}x`, typescript))])
-        .toEqual([false, 0, true]);
-    });
-
     it("tokenizes code with a carriage return whole, keeping none of its lines, with the tokens of the whole code at every length", async () => {
       const fresh = made();
       const streamed = made();

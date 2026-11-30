@@ -14,13 +14,26 @@ import { ConfigurationTableFillDirective } from "../../../../src/app/components/
 import { ConfigurationTableComponent } from "../../../../src/app/components/configuration-table/configuration-table.component";
 import { ConfigurationTableDirective } from "../../../../src/app/components/configuration-table/configuration-table.directive";
 import type { IScrollbarGutters } from "../../../../src/app/interfaces/i-scrollbar-gutters";
+import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { ConfigurationTableTokens } from "../../../../src/app/models/configuration-table-tokens";
+import { SystemTimeSource } from "../../../../src/app/services/system-time-source";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { ConfigurationTableHostComponent } from "../../../fixtures/configuration-table-host.component";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
+
+class FrameRequestTimeSource extends SystemTimeSource {
+  public requested: (() => void) | null = null;
+
+  public override frame(callback: () => void): () => void {
+    const requested = this.requested;
+    this.requested = null;
+    requested?.();
+    return super.frame(callback);
+  }
+}
 
 @Component({
   imports: [ButtonComponent, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective],
@@ -249,6 +262,8 @@ describe("ConfigurationTableDirective", () => {
   });
 
   it("drops a fit still waiting for its frame once destroyed", async () => {
+    const frames = new FrameRequestTimeSource();
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: frames }] });
     AppearanceFixture.apply();
     await renderAsync();
     await changeAsync(t => {
@@ -264,20 +279,14 @@ describe("ConfigurationTableDirective", () => {
 
     fixture.componentInstance.width.set("40rem");
     fixture.detectChanges();
-    const request = window.requestAnimationFrame.bind(window);
     const requested = new ChangeSignalFixture();
     let isRequested = false;
-    const requests = vi.spyOn(window, "requestAnimationFrame").mockImplementationOnce(callback => {
+    frames.requested = () => {
       isRequested = true;
       requested.fire();
       queueMicrotask(() => fixture.destroy());
-      return request(callback);
-    });
-    try {
-      await requested.untilAsync(() => expect(isRequested, "a frame request").toBe(true));
-    } finally {
-      requests.mockRestore();
-    }
+    };
+    await requested.untilAsync(() => expect(isRequested, "a frame request").toBe(true));
     await frameAsync();
     await frameAsync();
 

@@ -7,6 +7,7 @@
  */
 
 import { MarkdownReveal } from "../../../src/app/models/markdown-reveal";
+import { BrowserMediaQueries } from "../../../src/app/services/browser-media-queries";
 import { ForcedColorsFixture } from "../../fixtures/forced-colors.fixture";
 import { MotionFixture } from "../../fixtures/motion.fixture";
 import { RevealedTextFixture } from "../../fixtures/revealed-text.fixture";
@@ -25,7 +26,7 @@ for (const isForced of [false, true])
       root = document.body.appendChild(document.createElement("div"));
       paragraph = root.appendChild(document.createElement("p"));
       paragraph.append("Hello");
-      reveal = new MarkdownReveal(root);
+      reveal = new MarkdownReveal(root, new BrowserMediaQueries());
     });
 
     afterEach(async () => {
@@ -145,7 +146,7 @@ for (const isForced of [false, true])
       paragraph.append(" seven");
       await renderedAsync();
       const reduced = shown();
-      const other = new MarkdownReveal(root);
+      const other = new MarkdownReveal(root, new BrowserMediaQueries());
       other.follow(true, false);
       paragraph.append(" eight");
       await renderedAsync();
@@ -189,21 +190,19 @@ for (const isForced of [false, true])
     });
 
     it("lets go of what it hides when it is destroyed partway through a reveal, showing the whole text and asking for no more frames", async () => {
-      const frames = vi.spyOn(globalThis, "requestAnimationFrame");
       reveal.follow(true, false);
       paragraph.append(" and a longer text that takes a while to reveal");
       await renderedAsync();
       const partway = framesOf(2).at(-1) ?? String.empty;
       reveal.destroy();
-      const asked = frames.mock.calls.length;
+      const asked = vi.getTimerCount();
       framesOf(20);
 
-      expect([partway.length < 40, shown(), frames.mock.calls.length]).toEqual([true, "Hello and a longer text that takes a while to reveal", asked]);
+      expect([partway.length < 40, shown(), asked, vi.getTimerCount()]).toEqual([true, "Hello and a longer text that takes a while to reveal", 0, 0]);
     });
 
     it("never hides, cuts or counts an element marked to be skipped that a render puts past the reveal point, so the reveal ends with the text around it", async () => {
       const full = "Hello and a longer text that takes a while to reveal";
-      const frames = vi.spyOn(globalThis, "requestAnimationFrame");
       reveal.follow(true, false);
       paragraph.append(full.slice(5));
       await renderedAsync();
@@ -219,10 +218,10 @@ for (const isForced of [false, true])
         vi.advanceTimersByTime(16);
         seen.push([output.hidden !== false, output.textContent]);
       }
-      const asked = frames.mock.calls.length;
+      const asked = vi.getTimerCount();
       framesOf(5);
 
-      expect([shown(), seen.every(([hidden, text]) => !hidden && text === "x".repeat(1000)), frames.mock.calls.length]).toEqual([full, true, asked]);
+      expect([shown(), seen.every(([hidden, text]) => !hidden && text === "x".repeat(1000)), asked, vi.getTimerCount()]).toEqual([full, true, 0, 0]);
     });
 
     it("counts and walks only the block a render adds after those it shows, not the blocks before it, and reveals it", async () => {
@@ -245,11 +244,10 @@ for (const isForced of [false, true])
     });
 
     it("asks for no frame when it isn't streaming, and none after it is disposed", async () => {
-      const frames = vi.spyOn(globalThis, "requestAnimationFrame");
       reveal.follow(false, false);
       paragraph.append(" idle");
       await renderedAsync();
-      const idle = frames.mock.calls.length;
+      const idle = vi.getTimerCount();
 
       reveal.follow(true, false);
       paragraph.append(" and a longer text that takes a while to reveal");

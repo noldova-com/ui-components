@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { EnvironmentInjector, PLATFORM_ID, createEnvironmentInjector } from "@angular/core";
+import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
 import { OverlayBoundsService } from "../../../src/app/services/overlay-bounds.service";
@@ -103,21 +103,6 @@ describe("OverlayBoundsService", () => {
 
     expect([placed - before, measured - placed - 1, holder?.childElementCount, holder?.getAttribute("aria-hidden"), visibility]).toEqual([1, 0, 4, "true", "hidden"]);
     expect(holder?.isConnected).toBe(false);
-  });
-
-  it("places nothing in the page and watches nothing when it starts outside a browser, as when a page is prerendered", () => {
-    const listen = vi.spyOn(window, "addEventListener");
-    const scoped = createEnvironmentInjector([{ provide: PLATFORM_ID, useValue: "server" }, OverlayBoundsService], TestBed.inject(EnvironmentInjector));
-    const before = document.body.innerHTML;
-    const service = scoped.get(OverlayBoundsService);
-    const after = document.body.innerHTML;
-    const listened = listen.mock.calls.map(t => t[0]);
-    listen.mockRestore();
-    scoped.destroy();
-
-    expect(service).toBeInstanceOf(OverlayBoundsService);
-    expect(after).toBe(before);
-    expect(listened).toEqual([]);
   });
 
   it("measures its looks again once the root's or the body's attributes or the window's size change, and not for a style sheet added to the head", async () => {

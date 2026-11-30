@@ -10,7 +10,9 @@ import { EnvironmentInjector, PLATFORM_ID, createEnvironmentInjector } from "@an
 import { TestBed } from "@angular/core/testing";
 
 import { CodeTokenKind } from "../../../src/app/enums/code-token-kind";
+import type { IMediaQueries } from "../../../src/app/interfaces/i-media-queries";
 import { CodeToken } from "../../../src/app/models/code-token";
+import { MediaTokens } from "../../../src/app/models/media-tokens";
 import { CodeHighlights } from "../../../src/app/services/code-highlights";
 import { ChangeSignalFixture } from "../../fixtures/change-signal.fixture";
 import { CodeHighlightsFixture } from "../../fixtures/code-highlights.fixture";
@@ -26,6 +28,13 @@ describe("CodeHighlights", () => {
     const query = matchMedia("(forced-colors: active)");
     query.addEventListener("change", recheck);
     return () => query.removeEventListener("change", recheck);
+  });
+
+  const recorded = (queries: string[], answer: (query: string) => MediaQueryList = t => matchMedia(t)): IMediaQueries => ({
+    match: query => {
+      queries.push(query);
+      return answer(query);
+    }
   });
 
   afterEach(async () => {
@@ -44,8 +53,9 @@ describe("CodeHighlights", () => {
   });
 
   it("reads no media query and registers and adds no highlight when it starts outside a browser, as when a page is prerendered", () => {
-    const media = vi.spyOn(window, "matchMedia");
-    const scoped = createEnvironmentInjector([{ provide: PLATFORM_ID, useValue: "server" }, CodeHighlights], TestBed.inject(EnvironmentInjector));
+    const queries: string[] = [];
+    const scoped = createEnvironmentInjector([{ provide: PLATFORM_ID, useValue: "server" }, { provide: MediaTokens.queries, useValue: recorded(queries) }, CodeHighlights],
+      TestBed.inject(EnvironmentInjector));
     const highlights = scoped.get(CodeHighlights);
     const registered = shown();
 
@@ -54,18 +64,18 @@ describe("CodeHighlights", () => {
     remove();
     scoped.destroy();
 
-    expect([media.mock.calls.length, registered, added]).toEqual([0, [], []]);
+    expect([queries, registered, added]).toEqual([[], [], []]);
   });
 
-  it("registers and adds no highlight, and throws nothing, in a browser without the CSS Highlight API", async () => {
-    await CodeHighlightsFixture.withoutHighlightApiAsync(() => {
-      const highlights = TestBed.inject(CodeHighlights);
-      const remove = highlights.add(document.createTextNode("return 1;"), [new CodeToken(0, "return", CodeTokenKind.Control)]);
-      remove();
-      TestBed.resetTestingModule();
-    });
+  it("registers and adds no highlight, and throws nothing, in a browser without the CSS Highlight API", () => {
+    CodeHighlightsFixture.withoutHighlightApi();
+    const highlights = TestBed.inject(CodeHighlights);
+    const remove = highlights.add(document.createTextNode("return 1;"), [new CodeToken(0, "return", CodeTokenKind.Control)]);
+    const added = [shown(), ranges()];
+    remove();
+    TestBed.resetTestingModule();
 
-    expect([shown(), ranges()]).toEqual([[], []]);
+    expect(added).toEqual([[], []]);
   });
 
   it("highlights each token's range of a text in its kind's highlight with a static range, and takes them back when asked", () => {
@@ -117,7 +127,8 @@ describe("CodeHighlights", () => {
 
   it("listens for changes of forced colors while it lives, and stops when it goes", () => {
     const query = matchMedia("(forced-colors: active)");
-    const media = vi.spyOn(window, "matchMedia").mockReturnValue(query);
+    const queries: string[] = [];
+    TestBed.configureTestingModule({ providers: [{ provide: MediaTokens.queries, useValue: recorded(queries, () => query) }] });
     const listen = vi.spyOn(query, "addEventListener");
     const stop = vi.spyOn(query, "removeEventListener");
     TestBed.inject(CodeHighlights);
@@ -126,7 +137,7 @@ describe("CodeHighlights", () => {
 
     TestBed.resetTestingModule();
 
-    expect(media.mock.calls).toEqual([["(forced-colors: active)"]]);
+    expect(queries).toEqual(["(forced-colors: active)"]);
     expect(listened).toEqual([["change", expect.any(Function)]]);
     expect(stopped).toBe(0);
     expect(stop.mock.calls.map(t => [t[0], t[1]])).toEqual(listened);
