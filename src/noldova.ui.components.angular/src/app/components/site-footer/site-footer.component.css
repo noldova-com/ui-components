@@ -62,6 +62,14 @@
   margin-block-start: var(--nol-site-footer-notice-gap);
 }
 
+/* At phone width the notice comes after the links, on its own row the footer's gap below them, from a second copy that
+ * follows them, so the reading and Tab order stay the order drawn; each width shows one of the two. */
+.nol-site-footer-notice-end {
+  display: none;
+  flex-basis: 100%;
+  margin-block-start: 0;
+}
+
 /* The fine print, such as a trademark notice: its own row under the rest, from the content's start, in its own small
  * size and the faint color, the dimmest text that keeps its contrast, and at most a reading measure wide, about 75
  * characters of text, whose letters average about 0.78 of a digit's width, so a long notice wraps rather than running
@@ -236,5 +244,13 @@
 
   .nol-site-footer-groups {
     gap: var(--nol-site-footer-group-gap-phone);
+  }
+
+  .nol-site-footer-brand .nol-site-footer-notice {
+    display: none;
+  }
+
+  .nol-site-footer-notice-end {
+    display: block;
   }
 }

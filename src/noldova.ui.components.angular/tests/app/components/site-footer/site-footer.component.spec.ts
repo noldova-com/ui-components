@@ -72,6 +72,9 @@ describe("SiteFooterComponent", () => {
   const all = (selector: string): HTMLElement[] => DomFixture.all(footer(), selector);
   const box = (selector: string): DOMRect => part(selector).getBoundingClientRect();
   const edges = (): DOMRect => footer().getBoundingClientRect();
+  const shownNotice = (): HTMLElement => DomFixture.present(all(".nol-site-footer-notice").find(t => t.getClientRects().length > 0));
+  // The name of each link the footer shows, in the order a reader and Tab reach them.
+  const linkNames = (): readonly string[] => all("a").filter(t => t.getClientRects().length > 0).map(t => t.getAttribute("aria-label") ?? t.textContent?.trim() ?? "");
   const color = (key: string): string => AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, key);
 
   afterEach(async () => {
@@ -201,6 +204,48 @@ describe("SiteFooterComponent", () => {
       AppearanceFixture.expectPixels(fine.left, box("nol-site-lockup").left);
       expect([longest <= 75, longest >= 60, new Set(tops).size > 2]).toEqual([true, true, true]);
     });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`says the notice under the line beside the links on a 1280px window, and after the links, the footer's gap under them and above the fine print, on a 375px window, its links read in the order drawn, in ${mode} mode`, async () => {
+      const finePrint = "Product names, logos and trademarks belong to their owners.";
+      await page.viewport(1280, 800);
+      await renderAsync(t => t.finePrint.set(finePrint), AppearanceFixture.themes[0], mode);
+      const wide = shownNotice().getBoundingClientRect();
+      const wideBrand = box(".nol-site-footer-brand");
+      const wideLine = box(".nol-site-footer-line");
+      const wideOrder = linkNames();
+
+      await page.viewport(375, 800);
+      await renderAsync(t => t.finePrint.set(finePrint), AppearanceFixture.themes[0], mode);
+      const notice = shownNotice().getBoundingClientRect();
+      const groups = box(".nol-site-footer-groups");
+      const gap = AppearanceFixture.measureLook("site-footer-gap");
+
+      expect([wide.bottom <= wideBrand.bottom + 1 / 32, notice.top >= groups.bottom, all(".nol-site-footer-notice").filter(t => t.getClientRects().length > 0).length])
+        .toEqual([true, true, 1]);
+      AppearanceFixture.expectPixels(wide.top - wideLine.bottom, AppearanceFixture.measureLook("site-footer-notice-gap"));
+      AppearanceFixture.expectPixels(groups.top - box(".nol-site-footer-line").bottom, gap);
+      AppearanceFixture.expectPixels(notice.top - groups.bottom, gap);
+      AppearanceFixture.expectPixels(box(".nol-site-footer-fine-print").top - notice.bottom, gap);
+      AppearanceFixture.expectPixels(notice.left, box("nol-site-lockup").left);
+      AppearanceFixture.expectPixels(notice.height, Number.parseFloat(getComputedStyle(shownNotice()).lineHeight));
+      expect([wideOrder, linkNames()]).toEqual([
+        ["Example home", "Noldova", "Download", "Releases", "Docs", "About", "Contact"],
+        ["Example home", "Download", "Releases", "Docs", "About", "Contact", "Noldova"]
+      ]);
+    });
+
+  it("names every link it draws, an icon-only one by its label, on a wide and a phone's window", async () => {
+    const groups = [new SiteLinkGroup("Connect", [new SiteLink("GitHub", "#github", false, mark), new SiteLink("X", "#x", false, mark, true), new SiteLink("Privacy", "#privacy")])];
+    const names: (readonly string[])[] = [];
+    for (const width of [1280, 375]) {
+      await page.viewport(width, 800);
+      await renderAsync(t => t.groups.set(groups));
+      names.push(linkNames());
+    }
+
+    expect(names).toEqual([["Example home", "Noldova", "GitHub", "X", "Privacy"], ["Example home", "GitHub", "X", "Privacy", "Noldova"]]);
+  });
 
   it("names the lockup's link with the label the site gives, and draws a product's own wordmark at the large size", async () => {
     await renderAsync(t => {
@@ -382,7 +427,7 @@ describe("SiteFooterComponent", () => {
       await renderAsync(t => t.groups.update(u => [...u, new SiteLinkGroup("Follow", [new SiteLink("X", "#x")])]));
 
       PointerTargetFixture.expectTargets(footer(), ["Example home", "Download", "X", "Noldova"]);
-      AppearanceFixture.expectPixels(box(".nol-site-footer-notice").height, Number.parseFloat(getComputedStyle(part(".nol-site-footer-notice")).lineHeight));
+      AppearanceFixture.expectPixels(shownNotice().getBoundingClientRect().height, Number.parseFloat(getComputedStyle(shownNotice()).lineHeight));
     });
 
   it("says the notice it is given under the line, with projected content under it, from the lockup's edge", async () => {
@@ -453,7 +498,7 @@ describe("SiteFooterComponent", () => {
   });
 
   for (const theme of AppearanceFixture.themes)
-    it(`puts the groups under the lockup's column on a phone, from its edge, a phone group gap apart, with the ${theme.id} theme's phone insets`, async () => {
+    it(`puts the groups under the lockup's column on a phone, from its edge, a phone group gap apart, and the notice under them, with the ${theme.id} theme's phone insets`, async () => {
       await page.viewport(375, 812);
       await renderAsync(t => t.groups.set([
         new SiteLinkGroup("Product", [new SiteLink("Download", "#download"), new SiteLink("Releases", "#releases")]),
@@ -471,7 +516,8 @@ describe("SiteFooterComponent", () => {
       AppearanceFixture.expectPixels(DomFixture.at(groups, 1).left - DomFixture.at(groups, 0).right, AppearanceFixture.measureLook("site-footer-group-gap-phone"));
       for (const link of links)
         expect(link.height).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("pointer-target") - 1 / 32);
-      AppearanceFixture.expectPixels(edges().bottom - Math.max(...groups.map(t => t.bottom)), AppearanceFixture.measureLook("site-footer-padding-end"));
+      AppearanceFixture.expectPixels(shownNotice().getBoundingClientRect().top - Math.max(...groups.map(t => t.bottom)), AppearanceFixture.measureLook("site-footer-gap"));
+      AppearanceFixture.expectPixels(edges().bottom - shownNotice().getBoundingClientRect().bottom, AppearanceFixture.measureLook("site-footer-padding-end"));
     });
 
   for (const mode of AppearanceFixture.modes)
