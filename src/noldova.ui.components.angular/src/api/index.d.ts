@@ -15904,6 +15904,12 @@ export declare class VirtualListJump {
  * ring; a click into it shows none. `--nol-virtual-list-focus-width`, which
  * centered an article's ring at a narrower column's width, has no effect.
  *
+ * A list taken out of the document and put back, as an app moves a page,
+ * shows the same first row in view at the same offset, with its selection
+ * unchanged; put back within the task that took it out, it does so a frame
+ * later, when its view's animation restarts, so a page whose styles turn
+ * off every animation comes back at its top in that case.
+ *
  * The module sizes the list; it scrolls inside the height it is given.
  *
  * @typeParam T The type of the source's items.

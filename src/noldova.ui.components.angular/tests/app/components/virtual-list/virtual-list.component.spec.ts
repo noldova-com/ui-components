@@ -353,6 +353,14 @@ describe("VirtualListComponent", () => {
   const failure = (): HTMLElement | null => element().querySelector(".nol-virtual-list-failure");
   const stops = (): string[] => options().filter(t => t.tabIndex === 0).map(t => t.getAttribute("aria-posinset") ?? String.empty);
   const articles = (): HTMLElement[] => [...element().querySelectorAll<HTMLElement>("[role=article]")];
+  // The label of the first row whose box reaches into the view, and how far above the view's top that box starts, in whole pixels.
+  const firstInView = (): string => {
+    const top = viewport().getBoundingClientRect().top;
+    const shown = [...options(), ...articles()].filter(t => t.getBoundingClientRect().bottom > top).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const first = shown.at(0);
+    return Object.isUndefined(first) ? "none" : `${first.querySelector(".label")?.textContent ?? "?"} ${Math.round(top - first.getBoundingClientRect().top)}`;
+  };
+  const selectedLabel = (): string | null => element().querySelector("[aria-selected=true] .label")?.textContent ?? null;
   const article = (label: string): HTMLElement => {
     const found = articles().find(t => t.querySelector(".label")?.textContent === label);
     if (Object.isUndefined(found))
@@ -558,6 +566,40 @@ describe("VirtualListComponent", () => {
 
     expect([before, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([false, "item 10", "11"]);
   });
+
+  for (const kind of [VirtualListKind.Options, VirtualListKind.Feed])
+    for (const frames of [0, 2])
+      it(`shows the same first row in view at the same offset, with its selection, when its page is put back into the document ${frames === 0 ? "in the task that took it out" : `${frames} frames after`}, as a ${kind} list, and scrolls on from there`, async () => {
+        if (kind === VirtualListKind.Feed)
+          await renderFeedAsync();
+        else {
+          await renderAsync();
+          host.selected.set(43);
+        }
+        await scrollAsync(1234);
+        const before = [firstInView(), selectedLabel()];
+        const page = element();
+        const parent = page.parentNode;
+        if (Object.isNull(parent))
+          throw new Error("The list's page has no parent.");
+        const next = page.nextSibling;
+
+        fixture.componentRef.changeDetectorRef.detach();
+        page.remove();
+        for (let frame = 0; frame < frames; frame++)
+          await RenderedFrameFixture.nextAsync();
+        // The view restarts its animation when the browser draws it again, which tells the list to scroll back.
+        const drawn = new Promise<unknown>(resolve => viewport().addEventListener("animationstart", resolve, { once: true }));
+        parent.insertBefore(page, next);
+        fixture.componentRef.changeDetectorRef.reattach();
+        await drawn;
+        await settleAsync();
+        const after = [firstInView(), selectedLabel()];
+        await scrollAsync(viewport().scrollTop + 30);
+
+        // A feed scrolled on by 30px from here comes to the next row 8px down, as one never taken out does.
+        expect([before, after, firstInView()]).toEqual([["item 41 4", kind === VirtualListKind.Feed ? null : "item 43"], before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
+      });
 
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();

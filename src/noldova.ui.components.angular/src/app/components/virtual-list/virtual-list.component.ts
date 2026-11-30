@@ -213,6 +213,7 @@ export class VirtualListComponent<T> {
           this.hasPersonInput = true;
         }, { capture: true, passive: true, signal: this.inputs.signal });
       this.viewport().nativeElement.addEventListener(Resources.rowAnsweredEvent, event => this.answered(event), { signal: this.inputs.signal });
+      this.viewport().nativeElement.addEventListener(VirtualListResources.virtualListReturnEvent, event => this.keepPlaceOnReturn(event), { signal: this.inputs.signal });
     });
     effect(onCleanup => {
       const state = this.state();
@@ -1156,6 +1157,17 @@ export class VirtualListComponent<T> {
 
   private padRowsWithoutBinding(top: number): void {
     this.list().nativeElement.style.paddingTop = `${top}px`;
+  }
+
+  // A view taken out of the document and put back within one task, as an app moves a page, comes back scrolled to 0, and no size change or scroll
+  // event tells the list. Its view restarts an empty animation each time the browser draws it again, which does, a frame later, and the list
+  // scrolls back to where it was.
+  private keepPlaceOnReturn(event: AnimationEvent): void {
+    const viewport = this.viewport().nativeElement;
+    if (event.target !== viewport || this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
+      return;
+    viewport.scrollTop = this.domTop;
+    this.domTop = viewport.scrollTop;
   }
 
   private keepClamp(viewport: HTMLElement): void {
