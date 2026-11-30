@@ -590,6 +590,20 @@ describe("VirtualListComponent", () => {
     expect([waiting, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([true, "item 11", "12"]);
   });
 
+  it("moves no focus for a feed's hidden last row, and none when that row shows later", async () => {
+    await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 999");
+    const outside = DomFixture.one(element(), ".outside");
+    outside.focus();
+
+    feed.list().focusRow(999);
+    await settleAsync();
+    const kept = document.activeElement === outside;
+    feed.hidden.set(() => false);
+    await settleAsync();
+
+    expect([kept, document.activeElement === outside]).toEqual([true, true]);
+  });
+
   for (const isMoved of [false, true])
     it(isMoved ? "leaves the focus outside the list when it moved there before the row it was asked for loaded" : "focuses a feed's row it was asked for once the row loads, while the focus stays where it was", async () => {
       const source = new VirtualListSourceFixture(200, 30);

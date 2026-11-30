@@ -1156,7 +1156,10 @@ export class VirtualListComponent<T> {
     const item = this.state().cache.itemAt(stop);
     if (this.isFocusPending && !Object.isUndefined(item) && this.hides()(item)) {
       const shown = this.shownNear(stop, this.state().source.length());
-      if (shown !== stop) {
+      // A hidden last row has no row after it to take the focus, which stays where it is.
+      if (shown === stop)
+        this.isFocusPending = false;
+      else {
         this.show(shown, VirtualListAlign.Nearest);
         this.focusIndex.set(shown);
       }

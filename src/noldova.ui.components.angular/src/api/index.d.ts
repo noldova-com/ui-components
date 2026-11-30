@@ -16081,8 +16081,8 @@ export declare class VirtualListComponent<T> {
    * still loading takes the focus when it is drawn unless the focus has moved
    * outside the list meanwhile, to anything but what held it at the call. A
    * position beyond either end focuses the row at that end, a feed's hidden
-   * row focuses the next row the feed draws, and nothing happens while the
-   * list has no rows.
+   * row focuses the next row the feed draws, a hidden last row moves no
+   * focus, and nothing happens while the list has no rows.
    *
    * @param index The row's position, from 0.
    * @example
