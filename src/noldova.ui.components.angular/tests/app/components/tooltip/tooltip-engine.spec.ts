@@ -104,7 +104,7 @@ describe("TooltipEngine", () => {
 
     AppearanceFixture.expectPixels(await centresAsync("[data-truncates]"), centreOf(label));
     AppearanceFixture.expectPixels(await centresAsync(".missing"), centreOf(anchor(".first")));
-    expect(centreOf(label)).toBeLessThan(centreOf(anchor(".first")) - 50);
+    expect(centreOf(label)).toBeGreaterThan(centreOf(anchor(".first")) + 50);
   });
 
   it("shows one tooltip a page at a time, hiding the one shown before", async () => {
