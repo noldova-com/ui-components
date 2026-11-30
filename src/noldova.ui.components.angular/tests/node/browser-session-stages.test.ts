@@ -82,6 +82,16 @@ describe("BrowserSessionStages", () => {
 
     assert.deepEqual([BrowserSessionStages.debugOf(undefined), BrowserSessionStages.debugOf(""), BrowserSessionStages.debugOf("vite:deps")], [own, own, `vite:deps,${own}`]);
   });
+
+  it("runs a test run with its namespaces added to the environment's DEBUG, reads its lines into the stages, and returns its exit code", async () => {
+    const stages = new BrowserSessionStages();
+    const lines = JSON.stringify(`${provider(`[${first}][chromium] ${opening}`)}\n${failure}\n`);
+    const script = `process.stdout.write(${lines}, () => process.exit(process.env.DEBUG === "vite:deps,vitest:browser:playwright,vitest:browser:api" ? 5 : 9));`;
+
+    const exitCode = await stages.runAsync(new ProcessRunner(), process.execPath, ["-e", script], process.cwd(), { ...process.env, DEBUG: "vite:deps" });
+
+    assert.deepEqual([exitCode, stages.report()], [5, reportOf([provider(`[${first}][chromium] ${opening}`), failure])]);
+  });
 });
 
 describe("ProcessRunner.runReadingLinesAsync", () => {
