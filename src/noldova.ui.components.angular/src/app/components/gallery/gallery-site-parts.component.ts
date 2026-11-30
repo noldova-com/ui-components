@@ -16,7 +16,8 @@ import { GallerySiteSectionComponent } from "./gallery-site-section.component.js
 @Component({
   selector: "nol-gallery-site-parts",
   imports: [GallerySiteCardsComponent, GallerySiteClosingComponent, GallerySiteHeroComponent, GallerySiteSectionComponent],
-  templateUrl: "./gallery-site-parts.component.html"
+  templateUrl: "./gallery-site-parts.component.html",
+  styleUrl: "./gallery-navigation.component.css"
 })
 export class GallerySitePartsComponent {
 }
