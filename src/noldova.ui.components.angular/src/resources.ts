@@ -56,6 +56,7 @@ export class Resources {
     "tab-close",
     "tab-image",
     "tab-image-radius",
+    "tab-dot",
     "tab-part-gap",
     "tab-spinner",
     "tab-spinner-stroke",

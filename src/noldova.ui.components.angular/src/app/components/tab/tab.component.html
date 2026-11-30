@@ -8,8 +8,8 @@ LICENSE file in the root directory of this source tree.
 
 <span class="nol-tab-pill">
   @if (startMarker(); as marker) {
-    <span class="nol-tab-marker nol-tab-glyph material-symbols-rounded" aria-hidden="true" [attr.data-nol-tone]="marker.tone" [nolTooltip]="marker.label"
-      [nolTooltipSide]="partResources.tabTooltip.side">{{ marker.glyph }}</span>
+    <span class="nol-tab-marker" [class]="marker.glyph === null ? 'nol-tab-dot' : 'nol-tab-glyph material-symbols-rounded'" aria-hidden="true" [attr.data-nol-tone]="marker.tone"
+      [nolTooltip]="marker.label" [nolTooltipSide]="partResources.tabTooltip.side">{{ marker.glyph }}</span>
   }
   @if (hasLeadingSpinner()) {
     <nol-spinner class="nol-tab-leading nol-tab-leading-spinner" aria-hidden="true" />
@@ -39,8 +39,8 @@ LICENSE file in the root directory of this source tree.
       } @else if (working() && !hasLeadingSpinner()) {
         <nol-spinner class="nol-tab-spinner" aria-hidden="true" />
       } @else if (closeMarker(); as marker) {
-        <span class="nol-tab-marker nol-tab-close-marker nol-tab-glyph material-symbols-rounded" aria-hidden="true" [attr.data-nol-tone]="marker.tone"
-          [nolTooltip]="marker.label" [nolTooltipSide]="partResources.tabTooltip.side">{{ marker.glyph }}</span>
+        <span class="nol-tab-marker nol-tab-close-marker" [class]="marker.glyph === null ? 'nol-tab-dot' : 'nol-tab-glyph material-symbols-rounded'" aria-hidden="true"
+          [attr.data-nol-tone]="marker.tone" [nolTooltip]="marker.label" [nolTooltipSide]="partResources.tabTooltip.side">{{ marker.glyph }}</span>
       }
       @if (closable()) {
         <button type="button" class="nol-tab-close" tabindex="-1" [attr.aria-label]="closeLabel()" [nolTooltip]="closeLabel()" [nolTooltipDisabled]="closeMarker() === null"

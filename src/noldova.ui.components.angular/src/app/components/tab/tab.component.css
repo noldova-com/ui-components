@@ -131,6 +131,14 @@
   color: var(--nol-accent);
 }
 
+.nol-tab .nol-tab-dot {
+  box-sizing: border-box;
+  width: var(--nol-tab-dot);
+  height: var(--nol-tab-dot);
+  border: calc(var(--nol-tab-dot) / 2) solid currentColor;
+  border-radius: 50%;
+}
+
 .nol-tab-marker[data-nol-tone="Neutral"] {
   color: var(--nol-icon-color);
 }
@@ -199,6 +207,10 @@
   .nol-tab-marker[data-nol-tone],
   .nol-tab-status[data-nol-tone] {
     color: inherit;
+  }
+
+  .nol-tab .nol-tab-dot {
+    forced-color-adjust: none;
   }
 
   .nol-tab-image-loaded > .nol-tab-image-glyph {

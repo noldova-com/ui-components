@@ -16,5 +16,5 @@ import { TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone } from "@nol
   styleUrl: "./tab-states-example.component.css"
 })
 export class TabStatesExampleComponent {
-  protected readonly unsaved: TabMarker = new TabMarker("fiber_manual_record", "Unsaved changes", TabMarkerTone.Neutral, TabMarkerPlacement.Close);
+  protected readonly unsaved: TabMarker = new TabMarker(null, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close);
 }

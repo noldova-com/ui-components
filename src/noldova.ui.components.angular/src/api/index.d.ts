@@ -1015,7 +1015,7 @@ export declare enum TabMarkerPlacement {
 }
 
 /**
- * The color of a {@link TabMarker}'s glyph, from the kit's colors; the tab's
+ * The color of a {@link TabMarker}'s glyph or dot, from the kit's colors; the tab's
  * text color in forced colors.
  */
 export declare enum TabMarkerTone {
@@ -13683,16 +13683,18 @@ export declare class TextFieldEndDirective {
 }
 
 /**
- * A glyph a {@link TabComponent} shows, with its own tooltip: by default first,
- * before its image, in the accent color, such as `subdirectory_arrow_right` for
- * a page opened from another; or, with {@link TabMarkerPlacement.Close}, in the
- * close button's place, such as a filled dot for unsaved changes.
+ * A glyph or a filled dot a {@link TabComponent} shows, with its own tooltip:
+ * by default first, before its image, in the accent color, such as
+ * `subdirectory_arrow_right` for a page opened from another; or, with
+ * {@link TabMarkerPlacement.Close}, in the close button's place, such as the
+ * filled dot for unsaved changes.
  */
 export declare class TabMarker {
   /**
-   * The glyph's name in the kit's icon font.
+   * The glyph's name in the kit's icon font, or null for a filled dot,
+   * `--nol-tab-dot` (0.5rem) across.
    */
-  public readonly glyph: IconName;
+  public readonly glyph: IconName | null;
 
   /**
    * The tooltip, such as "Opened from Plans and pricing", which the tab's
@@ -13701,19 +13703,19 @@ export declare class TabMarker {
   public readonly label: string;
 
   /**
-   * The glyph's color.
+   * The glyph's or the dot's color.
    */
   public readonly tone: TabMarkerTone;
 
   /**
-   * Where the glyph sits.
+   * Where the marker sits.
    */
   public readonly placement: TabMarkerPlacement;
 
   /**
    * Creates the marker.
    *
-   * @param glyph The glyph's name.
+   * @param glyph The glyph's name, or null for a filled dot.
    * @param label The tooltip and the accessible name's part; in the close
    * button's place, the close button's tooltip and name too, before its own.
    * @param tone Its color; {@link TabMarkerTone.Accent} when left out.
@@ -13724,10 +13726,10 @@ export declare class TabMarker {
    * import { TabMarker, TabMarkerPlacement, TabMarkerTone } from "@noldova/ui.components.angular";
    *
    * export const opened: TabMarker = new TabMarker("subdirectory_arrow_right", "Opened from Plans and pricing");
-   * export const unsaved: TabMarker = new TabMarker("fiber_manual_record", "Unsaved changes", TabMarkerTone.Neutral, TabMarkerPlacement.Close);
+   * export const unsaved: TabMarker = new TabMarker(null, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close);
    * ```
    */
-  public constructor(glyph: IconName, label: string, tone?: TabMarkerTone, placement?: TabMarkerPlacement);
+  public constructor(glyph: IconName | null, label: string, tone?: TabMarkerTone, placement?: TabMarkerPlacement);
 }
 
 /**

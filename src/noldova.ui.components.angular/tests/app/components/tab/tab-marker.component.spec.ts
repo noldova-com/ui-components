@@ -51,7 +51,7 @@ class ToneCase {
 describe("TabComponent's marker", () => {
   let fixture: ComponentFixture<TabHostComponent>;
   let host: TabHostComponent;
-  const unsaved = new TabMarker("fiber_manual_record", "Unsaved changes", TabMarkerTone.Neutral, TabMarkerPlacement.Close);
+  const unsaved = new TabMarker(null, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close);
   const tones = [new ToneCase(TabMarkerTone.Accent, "accent"), new ToneCase(TabMarkerTone.Neutral, "icon-color"), new ToneCase(TabMarkerTone.Warning, "warning"),
     new ToneCase(TabMarkerTone.Danger, "error")];
 
@@ -95,50 +95,73 @@ describe("TabComponent's marker", () => {
   for (const mode of AppearanceFixture.modes)
     for (const { tone, key } of tones)
       for (const placement of [TabMarkerPlacement.Start, TabMarkerPlacement.Close])
-        it(`draws a ${tone} marker in the ${placement} place in ${key}, at least 3:1 against the window, the panel, a hovered and a selected tab, in ${mode} mode`, () => {
-          render(t => t.marker.set(new TabMarker("fiber_manual_record", "Unsaved changes", tone, placement)), mode);
-          const marker = part(".nol-tab-marker");
-          const drawn = getComputedStyle(marker).color;
-          const contrasts = ["window", "panel", "hover", "selected"].map(t => AppearanceFixture.contrast(drawn, color(mode, t)));
+        it(`fills a ${tone} dot in the ${placement} place with ${key}, at least 3:1 against the window, the panel, a hovered and a selected tab, in ${mode} mode`, () => {
+          render(t => t.marker.set(new TabMarker(null, "Unsaved changes", tone, placement)), mode);
+          const dot = part(".nol-tab-dot");
+          const look = getComputedStyle(dot);
+          const contrasts = ["window", "panel", "hover", "selected"].map(t => AppearanceFixture.contrast(look.borderTopColor, color(mode, t)));
 
-          expect([drawn, marker.classList.contains("nol-tab-close-marker"), contrasts.every(t => t >= 3)]).toEqual([color(mode, key), placement === TabMarkerPlacement.Close, true]);
+          expect([look.color, look.borderTopColor, dot.classList.contains("nol-tab-close-marker"), contrasts.every(t => t >= 3)])
+            .toEqual([color(mode, key), color(mode, key), placement === TabMarkerPlacement.Close, true]);
         });
 
+  for (const mode of AppearanceFixture.modes)
+    it(`draws a glyph marker of a tone in its color, in ${mode} mode`, () => {
+      render(t => t.marker.set(new TabMarker("warning", "Conflicts", TabMarkerTone.Warning, TabMarkerPlacement.Close)), mode);
+      const marker = part(".nol-tab-marker");
+
+      expect([marker.textContent, marker.classList.contains("material-symbols-rounded"), tab().querySelector(".nol-tab-dot"), getComputedStyle(marker).color])
+        .toEqual(["warning", true, null, color(mode, "warning")]);
+    });
+
   for (const selected of [false, true])
-    it(`draws a toned marker in either place in the tab's text color under forced colors, ${selected ? "selected" : "not selected"}`, async () => {
+    it(`draws a toned glyph and dot in either place in the tab's text color under forced colors, ${selected ? "selected" : "not selected"}`, async () => {
       await ForcedColorsFixture.activateAsync();
       render(t => {
         t.marker.set(new TabMarker("warning", "Conflicts", TabMarkerTone.Warning));
         t.selected.set(selected);
       });
       const text = getComputedStyle(part(".nol-tab-pill")).color;
-      const start = getComputedStyle(part(".nol-tab-marker")).color;
-      update(() => host.marker.set(new TabMarker("warning", "Conflicts", TabMarkerTone.Danger, TabMarkerPlacement.Close)));
+      const glyph = getComputedStyle(part(".nol-tab-marker")).color;
+      update(() => host.marker.set(new TabMarker(null, "Unsaved changes", TabMarkerTone.Danger, TabMarkerPlacement.Close)));
 
-      expect([start, getComputedStyle(part(".nol-tab-close-marker")).color]).toEqual([text, text]);
+      expect([glyph, getComputedStyle(part(".nol-tab-close-marker")).borderTopColor]).toEqual([text, text]);
     });
 
   for (const mode of AppearanceFixture.modes)
-    for (const selected of [false, true])
-      it(`draws a close marker 0.875rem square centred where the close glyph is, keeping the tab's width at rest and on hover, ${selected ? "selected" : "not selected"}, in ${mode} mode`, async () => {
-        render(t => t.selected.set(selected), mode);
-        const plain = tab().getBoundingClientRect().width;
-        update(() => host.marker.set(unsaved));
-        const marker = part(".nol-tab-close-marker");
-        const box = marker.getBoundingClientRect();
-        const marked = tab().getBoundingClientRect().width;
-        await userEvent.hover(tab());
-        const glyph = part(".nol-tab-close > span");
+    it(`fills a dot 0.5rem round at the start, centred on the label's line and 0.375rem before the icon, in ${mode} mode`, () => {
+      render(t => t.marker.set(new TabMarker(null, "Unsaved changes")), mode);
+      const dot = part(".nol-tab-dot");
+      const box = dot.getBoundingClientRect();
+      const [, dotY] = centre(dot);
+      const [, labelY] = centre(part(".nol-tab-label"));
 
-        expect([marker.textContent, box.width, box.height, marker.getAttribute("aria-hidden"), tab().querySelector(".nol-tab-pill > .nol-tab-marker")])
-          .toEqual(["fiber_manual_record", pixels(0.875), pixels(0.875), "true", null]);
-        const [markerX, markerY] = centre(marker);
-        const [glyphX, glyphY] = centre(glyph);
-        AppearanceFixture.expectPixels(markerX, glyphX);
-        AppearanceFixture.expectPixels(markerY, glyphY);
-        for (const width of [marked, tab().getBoundingClientRect().width])
-          AppearanceFixture.expectPixels(width, plain);
-      });
+      expect([box.width, box.height, getComputedStyle(dot).borderTopLeftRadius, dot.textContent?.trim()]).toEqual([pixels(0.5), pixels(0.5), "50%", ""]);
+      AppearanceFixture.expectPixels(part(".nol-tab-icon").getBoundingClientRect().left - box.right, pixels(0.375));
+      AppearanceFixture.expectPixels(dotY, labelY);
+    });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const [glyph, size] of [[null, 0.5], ["fiber_manual_record", 0.875]] as const)
+      for (const selected of [false, true])
+        it(`draws a close marker ${glyph ?? "dot"} ${size}rem square centred where the close glyph is, keeping the tab's width at rest and on hover, ${selected ? "selected" : "not selected"}, in ${mode} mode`, async () => {
+          render(t => t.selected.set(selected), mode);
+          const plain = tab().getBoundingClientRect().width;
+          update(() => host.marker.set(new TabMarker(glyph, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close)));
+          const marker = part(".nol-tab-close-marker");
+          const box = marker.getBoundingClientRect();
+          const marked = tab().getBoundingClientRect().width;
+          await userEvent.hover(tab());
+          const [markerX, markerY] = centre(marker);
+          const [glyphX, glyphY] = centre(part(".nol-tab-close > span"));
+
+          expect([marker.textContent?.trim(), box.width, box.height, marker.getAttribute("aria-hidden"), tab().querySelector(".nol-tab-pill > .nol-tab-marker")])
+            .toEqual([glyph ?? "", pixels(size), pixels(size), "true", null]);
+          AppearanceFixture.expectPixels(markerX, glyphX);
+          AppearanceFixture.expectPixels(markerY, glyphY);
+          for (const width of [marked, tab().getBoundingClientRect().width])
+            AppearanceFixture.expectPixels(width, plain);
+        });
 
   for (const [reveal, selected] of [["hover", false], ["hover", true], ["focus", true]] as const)
     it(`shows the close marker in place of the close button until ${reveal}, then the close button, which closes the tab, ${selected ? "selected" : "not selected"}`, async () => {

@@ -415,7 +415,6 @@ export class GalleryResources {
     glyphError: "error",
     glyphBlock: "block",
     glyphOpenedFrom: "subdirectory_arrow_right",
-    glyphUnsaved: "fiber_manual_record",
     viewBadge: "View badge",
     menuBar: "Menu bar",
     menuBarLabel: "Gallery menus",
