@@ -7,7 +7,7 @@
  */
 
 import type { InputSignal, ModelSignal } from "@angular/core";
-import type { ButtonVariant, IconName } from "@noldova/ui.components.angular";
+import type { ButtonVariant, FieldMessageComponent, IconButtonComponent, IconName } from "@noldova/ui.components.angular";
 
 /**
  * A call to action of a site hero, `SiteHeroComponent`, or a site
@@ -895,4 +895,177 @@ export declare enum SiteWordmarkSize {
    * and 7rem in one at most 22.5rem wide.
    */
   Large = "Large"
+}
+
+/**
+ * A one-line text field with an {@link IconButtonComponent} inside it, at its
+ * end, such as a folder field's Choose folder button: `nol-text-field-box`
+ * holds an `input[nol-text-field]` and then the icon button, as its direct
+ * children. The box takes the field's width, and the input fills it with its
+ * own border, colors, focus, invalid and disabled looks; the button sits
+ * inside the input's border at its end, centered on its line, its hover fill
+ * as far from the field's end as from its top, and the input's text stops
+ * the field padding before the button's target. The button comes
+ * after the input by keyboard, and while it has keyboard focus the field
+ * shows its focus border, or its focus outline under forced colors. The
+ * owner names the button and disables it along with the input. In place of
+ * the button, the box can hold muted text at its end, a
+ * {@link TextFieldEndDirective}. With its `icon`, the box also shows a
+ * decorative glyph inside the input's border at its start.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { IconButtonComponent, TextFieldBoxComponent, TextFieldComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-profile-folder",
+ *   imports: [IconButtonComponent, TextFieldBoxComponent, TextFieldComponent],
+ *   template: `
+ *     <nol-text-field-box>
+ *       <input nol-text-field aria-label="Profile folder" />
+ *       <button type="button" nol-icon-button icon="folder_open" label="Choose folder"></button>
+ *     </nol-text-field-box>
+ *   `
+ * })
+ * export class ProfileFolderComponent {}
+ * ```
+ */
+export declare class TextFieldBoxComponent {
+  /**
+   * The Material Symbols name of a glyph the field shows inside its border at
+   * its start, such as `search` for a search field; null when not bound, or
+   * empty, which shows none. The glyph is 1rem, centred on the field's line
+   * and the field padding from its border, in the theme's muted text color;
+   * the input's text starts the theme's `space-2` step after it, and the
+   * field keeps its height, border, focus look and width. Without a button or
+   * end text, the text runs to the field padding at the field's end; with end
+   * text, the typed text still keeps its 4rem. The glyph is decorative: it is
+   * hidden from assistive technology, so the input keeps the name its owner
+   * gives it, and it takes no pointer, so a click on it reaches the input.
+   * It dims with a disabled input, and is `GrayText` under forced colors
+   * then. In a right-to-left layout it is at the right.
+   */
+  public readonly icon: InputSignal<IconName | null>;
+
+  /**
+   * Creates the box, which Angular does for each `nol-text-field-box`
+   * element; while the box holds a {@link TextFieldEndDirective} text, it
+   * measures the text's width so the input's text stops before it.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-provider-name",
+   *   imports: [TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective],
+   *   template: `
+   *     <nol-text-field-box>
+   *       <input nol-text-field aria-label="Provider name" aria-describedby="provider-name-shown" />
+   *       <span id="provider-name-shown" nolTextFieldEnd>Shown as Work</span>
+   *     </nol-text-field-box>
+   *   `
+   * })
+   * export class ProviderNameComponent {}
+   * ```
+   */
+  public constructor();
+}
+
+/**
+ * The kit's text field, `input[nol-text-field]`, which styles a native input
+ * and leaves its value, events and validation to it. The input needs an
+ * accessible name, and `aria-invalid="true"` gives it the error border, a
+ * dashed `CanvasText` border twice as wide under forced colors; a
+ * {@link FieldMessageComponent} below it explains the error.
+ *
+ * `textarea[nol-text-field]` is the same field on several lines, such as a
+ * teammate's role: the same border, corners, colors, text, focus, invalid
+ * and disabled looks, the field padding on every side, at least the field
+ * height, its `rows` setting how many lines it shows, and resized only up
+ * and down.
+ *
+ * @example
+ * ```ts
+ * import { Component, type WritableSignal, signal } from "@angular/core";
+ * import { TextFieldComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-notes-search",
+ *   imports: [TextFieldComponent],
+ *   template: "<input nol-text-field type=\"search\" aria-label=\"Search notes\" placeholder=\"Search notes\" [value]=\"query()\" (input)=\"search($event)\" />"
+ * })
+ * export class NotesSearchComponent {
+ *   protected readonly query: WritableSignal<string> = signal("");
+ *
+ *   protected search(event: Event): void {
+ *     if (event.target instanceof HTMLInputElement)
+ *       this.query.set(event.target.value);
+ *   }
+ * }
+ * ```
+ */
+export declare class TextFieldComponent {
+  /**
+   * The large size, for a one-line field that leads a site's page, such as a
+   * docs site's search box: `--nol-site-field-height`, 3rem, at least, with
+   * `--nol-site-field-padding`, 1rem, at each side, the site radius,
+   * `--nol-site-radius`, and the site text, `--nol-site-text` on the
+   * `--nol-site-line` line, from the site parts' properties in
+   * `styles/site.css`, which `styles/kit.css` imports. Its border, colors,
+   * focus, invalid, disabled and quiet looks stay the field's own; in a
+   * {@link TextFieldBoxComponent} the glyph, button and end text keep their
+   * places with its height and padding, the end text at its text size. On
+   * several lines it takes the same padding on every side. False when not
+   * bound.
+   */
+  public readonly large: InputSignal<boolean>;
+
+  /**
+   * The quiet look, for a search field in a site's header, such as a docs
+   * site's: no visible border, its 1px width kept so the text and any glyph
+   * stay where they are, the theme's `window` fill instead of `input`, and
+   * its placeholder in `text-muted`, which keeps 4.5:1 on that fill; the focus, invalid and disabled looks are the field's own, so focus
+   * shows the accent border. Under forced colors it is the plain field. A
+   * leading search glyph comes from a {@link TextFieldBoxComponent}'s
+   * `icon`; false when not bound.
+   */
+  public readonly quiet: InputSignal<boolean>;
+}
+
+/**
+ * Muted text inside a one-line text field at its end, in place of a button,
+ * such as a name field's `Shown as "Work · Agent"`: `nol-text-field-box`
+ * holds an `input[nol-text-field]` and then the element marked
+ * `nolTextFieldEnd`, as its direct children. The text ends the field padding
+ * before the input's border, and the input's text stops the theme's
+ * `space-2` step before it. Past the point where the typed text would have
+ * less than 4rem, the text is
+ * cut with an ellipsis, with no tooltip, so an owner whose end text can grow
+ * long keeps the full text visible elsewhere. The owner gives the text an id
+ * and names it in the input's `aria-describedby`, so it is read as the
+ * field's description; the text takes no pointer, so a click reaches the
+ * input.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-provider-name",
+ *   imports: [TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective],
+ *   template: `
+ *     <nol-text-field-box>
+ *       <input nol-text-field aria-label="Provider name" aria-describedby="provider-name-shown" />
+ *       <span id="provider-name-shown" nolTextFieldEnd>Shown as "Work · Agent"</span>
+ *     </nol-text-field-box>
+ *   `
+ * })
+ * export class ProviderNameComponent {}
+ * ```
+ */
+export declare class TextFieldEndDirective {
 }

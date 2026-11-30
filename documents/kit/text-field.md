@@ -55,3 +55,10 @@ Its placeholder takes the theme's muted text color, which keeps 4.5:1 on the win
 The border keeps its width, transparent, so the field's height, its text and the glyph stay where a plain field's are.
 Focus shows the accent border, an invalid entry the error border and a disabled field dims, as on a plain field.
 Under forced colors it is the plain field: its `FieldText` border, the `Highlight` focus outline and the invalid and disabled cues above.
+
+## The large size
+
+A one-line field that leads a site's page, such as a docs site's search box, takes the large size with `large`: at least `--nol-site-field-height`, 3rem, high, with `--nol-site-field-padding`, the `space-4` step (1rem by default), at each side, the site radius, `--nol-site-radius`, 0.75rem, and its text at `--nol-site-text` on the `--nol-site-line` line, from the site parts' properties in `styles/site.css`, which `styles/kit.css` imports.
+Its border, colors, focus, invalid and disabled looks are the field's own, and it takes the quiet look as well.
+In `nol-text-field-box` the large field's glyph, button and end text keep the rules above with its height and padding: the glyph starts 1rem inside the border, the button's hover fill is as far from the field's end as from its top, and the end text is at the field's text size.
+On several lines it takes the same padding on every side.

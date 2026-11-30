@@ -14,6 +14,9 @@ export { SiteHeaderComponent } from "../app/components/site-header/site-header.c
 export { SiteSearchDirective } from "../app/components/site-header/site-search.directive.js";
 export { SiteHeroComponent } from "../app/components/site-hero/site-hero.component.js";
 export { SiteSectionComponent } from "../app/components/site-section/site-section.component.js";
+export { TextFieldBoxComponent } from "../app/components/text-field/text-field-box.component.js";
+export { TextFieldEndDirective } from "../app/components/text-field/text-field-end.directive.js";
+export { TextFieldComponent } from "../app/components/text-field/text-field.component.js";
 export { SiteStage } from "../app/enums/site-stage.js";
 export { SiteWordmarkSize } from "../app/enums/site-wordmark-size.js";
 export { SiteAction } from "../app/models/site-action.js";

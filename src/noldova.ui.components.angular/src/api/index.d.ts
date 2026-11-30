@@ -13153,6 +13153,21 @@ export declare class TerminalOutputComponent {
  */
 export declare class TextFieldComponent {
   /**
+   * The large size, for a one-line field that leads a site's page, such as a
+   * docs site's search box: `--nol-site-field-height`, 3rem, at least, with
+   * `--nol-site-field-padding`, 1rem, at each side, the site radius,
+   * `--nol-site-radius`, and the site text, `--nol-site-text` on the
+   * `--nol-site-line` line, from the site parts' properties in
+   * `styles/site.css`, which `styles/kit.css` imports. Its border, colors,
+   * focus, invalid, disabled and quiet looks stay the field's own; in a
+   * {@link TextFieldBoxComponent} the glyph, button and end text keep their
+   * places with its height and padding, the end text at its text size. On
+   * several lines it takes the same padding on every side. False when not
+   * bound.
+   */
+  public readonly large: InputSignal<boolean>;
+
+  /**
    * The quiet look, for a search field in a site's header, such as a docs
    * site's: no visible border, its 1px width kept so the text and any glyph
    * stay where they are, the theme's `window` fill instead of `input`, and

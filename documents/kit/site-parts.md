@@ -24,6 +24,8 @@ The parts lay themselves out by their own width, as the header and footer do: th
 | `--nol-site-shell-gutter` | 2.5rem | 1.25rem |
 | `--nol-site-surface` | the panel color | |
 | `--nol-site-radius` | 0.75rem | |
+| `--nol-site-field-height` | 3rem, a [large text field](text-field.md#the-large-size)'s least height | |
+| `--nol-site-field-padding` | the `space-4` step, 1rem, its side padding | |
 
 `.nol-site-shell` keeps a block to the site's content width, or to its container's width less a gutter at each side when that is narrower, centred; `.nol-site-eyebrow` is the small line above a headline, in the accent color, in the monospace font at `--nol-site-text-small`, in capitals spaced 0.075em.
 
