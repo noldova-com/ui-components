@@ -17,6 +17,7 @@ import { TerminalOutputSegment } from "../../models/terminal-output-segment.js";
 import { ScrollEndFollower } from "../../models/scroll-end-follower.js";
 import { ThemeChangeWatch } from "../../models/theme-change-watch.js";
 import { Resources } from "../../../resources.js";
+import { DomResources } from "../../../dom-resources.js";
 import { TerminalOutputResources } from "./terminal-output.resources.js";
 
 @Component({
@@ -47,7 +48,7 @@ export class TerminalOutputComponent {
   public constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const forced = matchMedia(Resources.forcedColorsQuery);
+      const forced = matchMedia(DomResources.forcedColorsQuery);
       const repaint = (): void => {
         this.palette.set(forced.matches ? null : TerminalOutputPalette.read(this.host));
       };

@@ -13,7 +13,7 @@ import "@noldova/context.core";
 
 import { CodeTokenKind } from "../enums/code-token-kind.js";
 import type { CodeToken } from "../models/code-token.js";
-import { Resources } from "../../resources.js";
+import { DomResources } from "../../dom-resources.js";
 import { CodeHighlightsResources } from "./code-highlights.resources.js";
 
 @Injectable({ providedIn: "root" })
@@ -26,7 +26,7 @@ export class CodeHighlights {
       return;
     const highlights = this.highlights;
     const kinds = Object.values(CodeTokenKind);
-    const forcedColors = matchMedia(Resources.forcedColorsQuery);
+    const forcedColors = matchMedia(DomResources.forcedColorsQuery);
     const register = (): void => {
       for (const kind of kinds)
         if (forcedColors.matches)

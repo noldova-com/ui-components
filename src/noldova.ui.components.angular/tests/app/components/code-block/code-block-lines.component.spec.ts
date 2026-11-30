@@ -10,7 +10,7 @@ import { userEvent } from "vitest/browser";
 
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
-import { Resources } from "../../../../src/resources";
+import { CodeLinesResources } from "../../../../src/app/models/code-lines.resources";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { CodeBlockHarness } from "../../../fixtures/code-block-harness.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -26,7 +26,7 @@ describe("CodeBlockComponent", () => {
   afterEach(harness.resetAsync);
 
   const codeOf = (): HTMLElement => DomFixture.one(body(), ":scope > code");
-  const lines = (): HTMLElement[] => [...codeOf().querySelectorAll<HTMLElement>(`:scope > .${Resources.codeLineClass}`)];
+  const lines = (): HTMLElement[] => [...codeOf().querySelectorAll<HTMLElement>(`:scope > .${CodeLinesResources.codeLineClass}`)];
   const textsOf = (node: Node): Text[] => {
     const texts: Text[] = [];
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);

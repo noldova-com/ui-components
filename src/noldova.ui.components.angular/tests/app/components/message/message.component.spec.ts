@@ -46,6 +46,7 @@ import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { ClipboardWriterFixture } from "../../../../src/testing/services/clipboard-writer-fixture";
 import { Resources } from "../../../../src/resources";
+import { CopyResources } from "../../../../src/copy-resources";
 import { MessageResources } from "../../../../src/app/components/message/message.resources";
 import { AccessibilityFixture } from "../../../fixtures/accessibility.fixture";
 import { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
@@ -1058,7 +1059,7 @@ describe("MessageComponent", () => {
     await reported.untilAsync(() => expect(errors).toEqual([failure]));
     fixture.detectChanges();
     const refused = find(".nol-message-copy").getAttribute("aria-label");
-    source.advance(Resources.copyFeedbackDuration);
+    source.advance(CopyResources.copyFeedbackDuration);
     fixture.detectChanges();
 
     expect([refused, find(".nol-message-copy").getAttribute("aria-label"), errors, host.events]).toEqual(["Couldn't copy", "Copy message", [failure], []]);

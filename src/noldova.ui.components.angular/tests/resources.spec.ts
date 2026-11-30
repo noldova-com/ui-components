@@ -18,7 +18,6 @@ describe("Resources", () => {
     expect(DomResources.formatLookVariable("radius-small")).toBe("--nol-radius-small");
     expect(Resources.formatShapeAttribute("tab")).toBe("data-nol-tab-shape");
     expect(Resources.formatMissingThemeValue("noldova.default", "text")).toBe("The theme \"noldova.default\" has no value for \"text\".");
-    expect(Resources.formatTextSizeOutOfRange("panelSize", 20)).toBe("The panelSize must be from 12 to 18 CSS pixels; 20 is outside that range.");
     expect(Resources.formatCloseTab("Readme")).toBe("Close Readme");
   });
 

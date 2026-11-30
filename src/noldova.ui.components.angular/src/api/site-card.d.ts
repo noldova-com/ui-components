@@ -67,7 +67,9 @@ export declare class SiteCardGridComponent {
    * The columns on a wide screen, 75rem and wider, such as 4 for seven cards
    * set four and three; two columns on a tablet and one on a phone, below
    * 47.5rem, and the last card spans what its row leaves. Null, the default,
-   * for as many 18rem columns as fit.
+   * for as many 18rem columns as fit, up to three, a last card that would sit
+   * alone on its row spanning the row; the default grid sizes its columns by
+   * its own width, so it needs a definite width, as a block-level element has.
    */
   public readonly columns: InputSignal<number | null>;
 }

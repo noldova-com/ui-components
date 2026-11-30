@@ -328,6 +328,26 @@
         }
       }
     },
+    "bundle-lazy-pages": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": ".",
+      "prefix": "nol",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "../../_build/kit-bundles/bundle-lazy-pages",
+            "browser": "tests/fixtures/kit-bundles/lazy-pages-app.fixture.ts",
+            "index": false,
+            "tsConfig": "tests/fixtures/kit-bundles/tsconfig.lazy-pages.json",
+            "optimization": true,
+            "outputHashing": "none",
+            "statsJson": true
+          }
+        }
+      }
+    },
     "bundle-lazy-code-block": {
       "projectType": "application",
       "root": "",

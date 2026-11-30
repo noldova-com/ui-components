@@ -10,7 +10,7 @@ import "@noldova/context.core";
 
 import { CodeHighlights } from "../services/code-highlights.js";
 import { CodeToken } from "./code-token.js";
-import { Resources } from "../../resources.js";
+import { CodeLinesResources } from "./code-lines.resources.js";
 
 export class CodeLines {
   private static readonly LINE_ENDS: RegExp = /(?<=\n)/u;
@@ -59,7 +59,7 @@ export class CodeLines {
         next = pending.next();
       }
       carried = touching.filter(t => t.end > end);
-      const settles = !Object.isUndefined(tokens) && (isSettled || line.endsWith(Resources.codeLineBreak));
+      const settles = !Object.isUndefined(tokens) && (isSettled || line.endsWith(CodeLinesResources.codeLineBreak));
       const inside = touching.map(t => new CodeToken(Math.max(t.start, start) - start, code.slice(Math.max(t.start, start), Math.min(t.end, end)), t.kind));
       const key = Object.isUndefined(tokens) ? null : `${String(settles)} ${inside.map(t => `${t.start} ${t.end} ${t.kind}`).join()}`;
       if (isChanged || key !== this.keys[index]) {
@@ -196,7 +196,7 @@ export class CodeLines {
 
   private addLine(): readonly [HTMLElement, Text] {
     const span = this.document.createElement("span");
-    span.className = Resources.codeLineClass;
+    span.className = CodeLinesResources.codeLineClass;
     const node = this.document.createTextNode(String.empty);
     span.append(node);
     const line: readonly [HTMLElement, Text] = [span, node];
