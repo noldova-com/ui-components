@@ -1199,9 +1199,10 @@ export class VirtualListComponent<T> {
     this.domTop = viewport.scrollTop;
   }
 
+  // A view out of the document has no height to scroll and reads as clamped at 0, which isn't a clamp: the list keeps its place to restore when it's back.
   private keepClamp(viewport: HTMLElement): void {
     const top = viewport.scrollTop;
-    if (Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && this.domTop - top >= 1 && Math.abs(viewport.scrollHeight - viewport.clientHeight - top) < 1)
+    if (viewport.isConnected && Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && this.domTop - top >= 1 && Math.abs(viewport.scrollHeight - viewport.clientHeight - top) < 1)
       this.domTop = top;
   }
 
