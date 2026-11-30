@@ -11,6 +11,7 @@ import path from "node:path";
 
 import "@noldova/context.core";
 
+import { AcceptedTimes } from "./accepted-times.ts";
 import CommandFailedException from "../command-failed.exception.ts";
 import Config from "../config.ts";
 import { TemporaryFolder } from "../processes/temporary-folder.ts";
@@ -35,6 +36,10 @@ export abstract class AngularTimingScript extends Script {
   private static readonly SELF_CHECK_FAILED: string = "The timing check failed its own check, so it times nothing.";
   private static readonly FACTOR_CASE: string = `the limit factor is 1 when ${AngularTestTiming.LIMIT_FACTOR_VARIABLE} is unset and its value when it is a number of 1 or more, `
     + "and a value that isn't fails";
+  private static readonly README: string = "README.md";
+  private static readonly CRLF: string = "\r\n";
+  private static readonly ACCEPTED_CASE: string = "the accepted times hold each file in the README's table to its time, from the repository's root to the workspace's "
+    + "folder, and stop at the next heading";
   private static readonly NAMES_REFUSED: string = "The timing check judges the times npm test kept and takes no spec file names; "
     + "to time some spec files, run npm test -- <names> first, then npm run test:timing.";
 
@@ -63,6 +68,9 @@ export abstract class AngularTimingScript extends Script {
     const isFactorRead = AngularTimingScript.readsFactor();
     isSelfChecked &&= isFactorRead;
     await this.writeLogAsync(`${isFactorRead ? "Holds" : "Fails"}: ${AngularTimingScript.FACTOR_CASE}.`);
+    const isAcceptedRead = AngularTimingScript.readsAccepted();
+    isSelfChecked &&= isAcceptedRead;
+    await this.writeLogAsync(`${isAcceptedRead ? "Holds" : "Fails"}: ${AngularTimingScript.ACCEPTED_CASE}.`);
     if (!isSelfChecked)
       throw new CommandFailedException(AngularTimingScript.SELF_CHECK_FAILED);
 
@@ -76,7 +84,8 @@ export abstract class AngularTimingScript extends Script {
       await this.writeLogAsync(`No times of ${this.owner} specs to judge, as npm test skipped them: ${skipped}`);
       return;
     }
-    const timing = new AngularTestTiming(AngularTimingScript.WORKSPACE_FOLDER, factor);
+    const readme = await fs.readFile(path.join(Config.ROOT, AngularTimingScript.README), AngularTimingScript.ENCODING);
+    const timing = new AngularTestTiming(AngularTimingScript.WORKSPACE_FOLDER, factor, AcceptedTimes.parse(readme, Config.ROOT, AngularTimingScript.WORKSPACE_FOLDER));
     for (const report of reports)
       await timing.readAsync(report);
     const result = timing.judge();
@@ -98,6 +107,14 @@ export abstract class AngularTimingScript extends Script {
     };
     return AngularTestTiming.limitFactor(undefined) === 1 && AngularTestTiming.limitFactor("2") === 2 && AngularTestTiming.limitFactor("1.5") === 1.5
       && ["0.5", "0", "-2", "two", "", " ", "Infinity"].every(refuses);
+  }
+
+  private static readsAccepted(): boolean {
+    const readme = [AcceptedTimes.HEADING, "", "| File | Median test | Why |", "|---|---|---|", "| `kit/tests/slow.spec.ts` | 1,250 ms | Its render, until #1. |",
+      "| `docs/tests/page.spec.ts` | 300 ms | Its page. |", "", "### Next", "| `kit/tests/later.spec.ts` | 900 ms | Not accepted. |"].join(AngularTimingScript.CRLF);
+    const accepted = AcceptedTimes.parse(readme, path.join("..", ".."), ".");
+    return JSON.stringify([...accepted]) === JSON.stringify([["../../kit/tests/slow.spec.ts", 1_250], ["../../docs/tests/page.spec.ts", 300]])
+      && AcceptedTimes.parse("# None", ".", ".").size === 0;
   }
 
   private static cases(): readonly TimingCase[] {
@@ -147,6 +164,13 @@ export abstract class AngularTimingScript extends Script {
         (result, failure) => failure === "" && result?.over === 1 && isOver(result, "missing.spec.ts")
       ),
       new TimingCase(
+        "with a limit factor of 2, an accepted spec file within twice its accepted time passes, and one over it fails, named",
+        [[timed("accepted.spec.ts", "a", 590), timed("late.spec.ts", "a", 610)]],
+        (result, failure) => failure === "" && result?.over === 1 && isOver(result, "late.spec.ts") && !isOver(result, "accepted.spec.ts"),
+        TimingCase.CI_FACTOR,
+        new Map([["accepted.spec.ts", 300], ["late.spec.ts", 300]])
+      ),
+      new TimingCase(
         "a report that is missing fails, naming it",
         [[timed("within.spec.ts", "a", 10)], null],
         (_, failure) => failure.includes("run-2.json is missing")
@@ -158,7 +182,7 @@ export abstract class AngularTimingScript extends Script {
     const temporary = new TemporaryFolder();
     const folder = await temporary.createAsync(process.platform, AngularTimingScript.TEMPORARY_PREFIX);
     try {
-      const timing = new AngularTestTiming(folder, check.factor);
+      const timing = new AngularTestTiming(folder, check.factor, check.accepted);
       let failure = "";
       try {
         for (const [index, tests] of check.runs.entries()) {

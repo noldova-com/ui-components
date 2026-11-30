@@ -235,11 +235,11 @@ Every spec here, the kit's and the docs site's, is a component spec, since each 
 From the kit's folder it judges the kit's specs, and from the docs site's folder, on Linux, the docs site's; from the repository's root it does both.
 It takes no spec file names, and fails when given any: to time some files, `npm test -- <names>` runs them first.
 It fails when npm test kept no times, unless npm test skipped the docs site's tests and left its note why, as with `NOLDOVA_SEPARATE_TEST=docs`, which it prints.
-It takes each test's median over the reports that hold it, with `TestTimingCheck.median` from `@noldova/context.testing`, leaving failed tests out, and fails a spec file whose tests' median is over 100 ms times the limit factor `NOLDOVA_TIMING_LIMIT_FACTOR`, 1 when unset; it fails when the factor isn't a number of 1 or more.
+It takes each test's median over the reports that hold it, with `TestTimingCheck.median` from `@noldova/context.testing`, leaving failed tests out, and fails a spec file whose tests' median is over 100 ms, or the time [Accepted times](#accepted-times) gives it, times the limit factor `NOLDOVA_TIMING_LIMIT_FACTOR`, 1 when unset; it fails when the factor isn't a number of 1 or more.
 It also prints each test whose median is over 1 second, which the list below holds.
 CI's Linux x64 job runs it after the tests with the factor at 2, through the shared workflow's `test-times` input, as Noldova's testing standard sets for a hosted runner, and fails the job when the gate from the build to the tests' end takes over 10 minutes; the docs site's tests run in the "Separate test" job, so there it prints the docs site's note.
-Its code is `src/noldova.ui.components.angular/scripts/angular/angular-test-timing.ts`, with the kept reports in `scripts/angular/test-times.ts`, run by `scripts/angular/angular-timing-script.ts`, which each package's `scripts/test-timing.ts` or `scripts/test-docs-timing.ts` starts.
-Before it judges, it checks itself on small reports in a temporary folder: a file within the budget, over twice it and within twice it at factor 2, over it at factor 1, a test's median over reports, a test over 1 second, a failed test, a file missing from a report and a missing report, and the factor's reading; it fails when that check does.
+Its code is `src/noldova.ui.components.angular/scripts/angular/angular-test-timing.ts`, with the kept reports in `scripts/angular/test-times.ts` and the accepted times in `scripts/angular/accepted-times.ts`, run by `scripts/angular/angular-timing-script.ts`, which each package's `scripts/test-timing.ts` or `scripts/test-docs-timing.ts` starts.
+Before it judges, it checks itself on small reports in a temporary folder: a file within the budget, over twice it and within twice it at factor 2, over it at factor 1, a test's median over reports, a test over 1 second, a failed test, a file missing from a report and a missing report, an accepted file within and over twice its time, and the factor's and the accepted times' reading; it fails when that check does.
 
 The files below were over 100 ms, at factor 1, on a Linux, a Windows or a macOS test machine under the whole suite, when the check ran the suite itself, three times; [#148](https://github.com/noldova-com/ui-components/issues/148) brought them down from 76.
 Each is listed below by kind with its median test on one test machine of each system, a cell within the budget saying so, and the docs site's tests running only on Linux.
@@ -469,6 +469,16 @@ The tests over 1 second, waiting for the Owner's acceptance: every one the timin
 Two kinds of spec keep their time down by what they render.
 The Gallery's Focus and Hover specs, `gallery-state-focus-sections.spec.ts` and `gallery-state-hover-sections.spec.ts`, render each of the kit's sections alone, with the others stood in for: the whole Gallery took about half of the 15-second limit a test then had to render on macOS x64.
 The docs site's page specs check the desktop and phone widths; only the tables' fit, in `component-page.component.spec.ts` and `docs-shell.component.spec.ts`, runs at every width the site promises, on every page that holds a table or may gain one.
+
+### Accepted times
+
+The spec files below are over their 100 ms budget with the maintainer's acceptance, each until the issue it names is fixed; the timing check reads this table, from this heading to the next, and holds each file to the limit factor times its time here, rather than times 100 ms.
+Each time is the slowest median test of the file in the hosted `ubuntu-24.04` runs that measured it for [#283](https://github.com/noldova-com/ui-components/issues/283).
+
+| File | Median test | Why |
+|---|---|---|
+| `src/noldova.ui.components.angular/tests/app/components/gallery/gallery-feed.component.spec.ts` | 670 ms | Its one test renders the whole feed, its virtual feed's five lists of messages with Markdown and code among it, whose cost [#211](https://github.com/noldova-com/ui-components/issues/211) measures; until #211. |
+| `src/noldova.ui.components.angular/tests/app/components/gallery/gallery-virtual-feed.component.spec.ts` | 357 ms | Each test renders the virtual feed's five lists of messages with Markdown and code, whose cost [#211](https://github.com/noldova-com/ui-components/issues/211) measures; until #211. |
 
 ### Fixed pauses
 
