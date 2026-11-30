@@ -227,7 +227,8 @@ describe("DiffViewComponent", () => {
 
   it("shows the app's path tooltip over the path on hovering it and on its header's keyboard focus, describes the header with it, and gives a file without one neither", async () => {
     TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
-    await renderAsync(t => t.files.set([changedImage, addedImage]));
+    const tipped = new DiffFile("b1", "assets/logo.png", null, DiffFileStatus.Modified, 0, 0, null, new DiffBinary("logo.png is a binary file, so there's no text to compare."), "~/logo.png");
+    await renderAsync(t => t.files.set([tipped, addedImage]));
     const described = item(all(".nol-diff-file-toggle"), 0);
     const plain = item(all(".nol-diff-file-toggle"), 1);
     const path = item(all(".nol-diff-file-path"), 0);
@@ -238,10 +239,10 @@ describe("DiffViewComponent", () => {
 
     try {
       await userEvent.hover(path);
-      await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/projects/notes/assets/logo.png"));
+      await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/logo.png"));
       AppearanceFixture.expectPixels(centre(shown()), centre(path));
       expect(centre(path)).toBeLessThan(centre(described) - 50);
-      expect([description(described), description(plain)]).toEqual([["~/projects/notes/assets/logo.png"], []]);
+      expect([description(described), description(plain)]).toEqual([["~/logo.png"], []]);
       await userEvent.hover(item(all(".nol-diff-file-path"), 1));
       await DomChangeFixture.untilAsync(() => expect(shown()).toBeNull());
     } finally {
@@ -249,7 +250,7 @@ describe("DiffViewComponent", () => {
     }
     await userEvent.keyboard("{ArrowLeft}");
     described.focus();
-    await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/projects/notes/assets/logo.png"));
+    await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/logo.png"));
     AppearanceFixture.expectPixels(centre(shown()), centre(path));
     described.blur();
     await DomChangeFixture.untilAsync(() => expect(shown()).toBeNull());
