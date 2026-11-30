@@ -26,6 +26,20 @@ describe("JsonFields", () => {
     assert.throws(() => fields.text("toString"), new CommandFailedException("sample.json has no text toString."));
   });
 
+  it("reads __proto__ as missing when the object has no own field of that name", () => {
+    const fields = JsonFields.parse("{\"name\": \"kit\"}", SOURCE);
+
+    assert.equal(fields.has("__proto__"), false);
+    assert.equal(fields.holdsObject("__proto__"), false);
+    assert.throws(() => fields.object("__proto__"), new CommandFailedException("sample.json, __proto__, is not a JSON object."));
+  });
+
+  it("reads an own __proto__ field, which JSON.parse makes, as its value", () => {
+    const fields = JsonFields.parse("{\"__proto__\": {\"count\": 2}}", SOURCE);
+
+    assert.deepEqual([fields.names(), fields.has("__proto__"), fields.holdsObject("__proto__"), fields.object("__proto__").count("count")], [["__proto__"], true, true, 2]);
+  });
+
   it("reads an own field named for a prototype name", () => {
     const fields = JsonFields.parse("{\"constructor\": \"kit\", \"toString\": {\"count\": 2}}", SOURCE);
 
