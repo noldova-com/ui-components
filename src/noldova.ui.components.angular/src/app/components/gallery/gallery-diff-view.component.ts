@@ -76,4 +76,12 @@ export class GalleryDiffViewComponent {
       ], this.text.diffSection)]))
   ];
   protected readonly diffCollapsed: ReadonlySet<string> = new Set(["notes"]);
+  protected readonly diffBinaries: readonly DiffFile[] = [
+    new DiffFile("changed", this.text.diffBinaryChangedPath, null, DiffFileStatus.Modified, 0, 0, null,
+      new DiffBinary(this.text.diffBinaryChangedMessage, this.text.diffBinaryChangedNote, this.text.diffBinaryChangedDetail), this.text.diffBinaryChangedFullPath),
+    new DiffFile("added", this.text.diffBinaryAddedPath, null, DiffFileStatus.Added, 0, 0, null,
+      new DiffBinary(this.text.diffBinaryAddedMessage, this.text.diffBinaryAddedNote, this.text.diffBinaryAddedDetail), this.text.diffBinaryAddedFullPath),
+    new DiffFile("deleted", this.text.diffBinaryDeletedPath, null, DiffFileStatus.Deleted, 0, 0, null,
+      new DiffBinary(this.text.diffBinaryDeletedMessage, this.text.diffBinaryDeletedNote))
+  ];
 }

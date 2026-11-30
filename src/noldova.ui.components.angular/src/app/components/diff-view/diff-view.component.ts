@@ -26,6 +26,7 @@ import type { ICodeHighlighter } from "../../interfaces/i-code-highlighter.js";
 import { CodeHighlighterTokens } from "../../models/code-highlighter-tokens.js";
 import type { CodeLanguage } from "../../models/code-language.js";
 import { CodeToken } from "../../models/code-token.js";
+import { DiffBinary } from "../../models/diff-binary.js";
 import type { DiffChange } from "../../models/diff-change.js";
 import { DiffCollapseLimit } from "../../models/diff-collapse-limit.js";
 import { DiffContextRequest } from "../../models/diff-context-request.js";
@@ -250,6 +251,10 @@ export class DiffViewComponent {
 
   protected reviewOf(file: DiffFile): DiffFileReview {
     return this.reviews().get(file.id) ?? DiffFileReview.undecided;
+  }
+
+  protected binaryOf(file: DiffFile): DiffBinary | null {
+    return file.content instanceof DiffBinary ? file.content : null;
   }
 
   protected fileStateOf(file: DiffFile): DiffReviewState | null {

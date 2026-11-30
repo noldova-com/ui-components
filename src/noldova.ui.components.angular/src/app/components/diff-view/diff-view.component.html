@@ -15,17 +15,23 @@ LICENSE file in the root directory of this source tree.
 @for (file of files(); track file.id; let fileIndex = $index) {
   @let isOpen = !collapsed().has(file.id);
   @let fileState = fileStateOf(file);
+  @let binary = binaryOf(file);
   <section #fileSection class="nol-diff-file" [attr.aria-labelledby]="id + '-file-' + fileIndex">
     <div class="nol-diff-file-header">
-      <button type="button" class="nol-diff-file-toggle" data-nol-resizes-row [id]="id + '-file-' + fileIndex" [attr.aria-expanded]="isOpen" (click)="toggleFile(file)">
+      <button type="button" class="nol-diff-file-toggle" data-nol-resizes-row [id]="id + '-file-' + fileIndex" [attr.aria-expanded]="isOpen"
+        [nolTooltip]="file.pathTooltip ?? ''" [nolTooltipDisabled]="file.pathTooltip === null" (click)="toggleFile(file)">
         <span class="nol-diff-file-twistie material-symbols-rounded" aria-hidden="true">{{ resources.twistieGlyph }}</span>
         <span class="nol-diff-file-path" data-truncates>{{ file.oldPath === null ? file.path : partResources.formatDiffRename(file.oldPath, file.path) }}</span>
         <span class="nol-diff-file-status">{{ partResources.diffStatusTexts[file.status] }}</span>
-        <span class="nol-diff-file-counts" aria-hidden="true">
-          <nol-chip [kind]="chipKinds.Added" [count]="file.additions" />
-          <nol-chip [kind]="chipKinds.Removed" [count]="file.deletions" />
-        </span>
-        <span class="nol-diff-hidden">{{ partResources.formatDiffCounts(file.additions, file.deletions) }}</span>
+        @if (binary === null) {
+          <span class="nol-diff-file-counts" aria-hidden="true">
+            <nol-chip [kind]="chipKinds.Added" [count]="file.additions" />
+            <nol-chip [kind]="chipKinds.Removed" [count]="file.deletions" />
+          </span>
+          <span class="nol-diff-hidden">{{ partResources.formatDiffCounts(file.additions, file.deletions) }}</span>
+        } @else if (binary.note !== null) {
+          <span class="nol-diff-file-note">{{ binary.note }}</span>
+        }
       </button>
       @if (fileState !== undecided) {
         <span class="nol-diff-review">{{ partResources.formatDiffReviewText(fileState) }}</span>
@@ -42,6 +48,9 @@ LICENSE file in the root directory of this source tree.
       <div class="nol-diff-file-body">
         @if (file.content.stateText; as text) {
           <p class="nol-diff-note" [class.nol-diff-note-pending]="file.content.isPending">{{ text }}</p>
+        }
+        @if (binary?.detail; as detail) {
+          <p class="nol-diff-note nol-diff-note-detail">{{ detail }}</p>
         }
         @if (isHeld(file)) {
           <div class="nol-diff-held">

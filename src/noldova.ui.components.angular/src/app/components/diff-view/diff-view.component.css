@@ -88,6 +88,7 @@
 }
 
 .nol-diff-file-status,
+.nol-diff-file-note,
 .nol-diff-hunk-range,
 .nol-diff-review {
   flex: none;
@@ -126,6 +127,10 @@
   margin: 0;
   padding: var(--nol-space-2) var(--nol-space-3);
   color: var(--nol-text-muted);
+}
+
+.nol-diff-note + .nol-diff-note-detail {
+  padding-top: 0;
 }
 
 .nol-diff-held {

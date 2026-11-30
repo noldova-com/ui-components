@@ -43,9 +43,11 @@ import type { DiffReviewRequest } from "../../../../src/app/models/diff-review-r
 import { Announcer } from "../../../../src/app/services/announcer";
 import { CodeHighlighter } from "../../../../src/app/services/code-highlighter";
 import { provideCodeHighlighting } from "../../../../src/app/services/provide-code-highlighting";
+import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { CodeHighlightsFixture } from "../../../fixtures/code-highlights.fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
@@ -61,6 +63,12 @@ const secondHunk = new DiffHunk("h2", 40, 1, 41, 1, [new DiffRemovedLine(40, "ol
 const modified = new DiffFile("f1", "src/app.ts", null, DiffFileStatus.Modified, 3, 2, "TypeScript", new DiffHunks([firstHunk, secondHunk]));
 const renamed = new DiffFile("f2", "src/new.ts", "src/old.ts", DiffFileStatus.Renamed, 0, 0, null, new DiffHunks([]));
 const binary = new DiffFile("f3", "assets/logo.png", null, DiffFileStatus.Added, 0, 0, null, new DiffBinary());
+const changedImage = new DiffFile("b1", "assets/logo.png", null, DiffFileStatus.Modified, 0, 0, null,
+  new DiffBinary("logo.png is a binary file, so there's no text to compare.", "binary, changed", "Size: 12.4 KB → 13.1 KB."), "~/projects/notes/assets/logo.png");
+const addedImage = new DiffFile("b2", "assets/icon.png", null, DiffFileStatus.Added, 0, 0, null,
+  new DiffBinary("icon.png is a binary file, so there's no text to compare.", "binary, added", "Size: 48.2 KB."));
+const deletedImage = new DiffFile("b3", "assets/old.png", null, DiffFileStatus.Deleted, 0, 0, null,
+  new DiffBinary("old.png is a binary file, so there's no text to compare.", "binary, deleted"));
 const lazy = (content: DiffContent): DiffFile => new DiffFile("f4", "src/lazy.ts", null, DiffFileStatus.Modified, 1, 0, null, content);
 
 @Component({
@@ -196,6 +204,40 @@ describe("DiffViewComponent", () => {
     expect(all(".nol-diff-note", third as HTMLElement).map(t => text(t))).toEqual(["This file is binary, so its changes aren't shown."]);
     expect(labels(find(".nol-diff-file-header", first as HTMLElement))).toEqual([null, "Open file", "Accept", "Reject"]);
     expect(find(".nol-diff-actions", first as HTMLElement).getAttribute("aria-label")).toBe("Actions for src/app.ts");
+  });
+
+  it("shows a binary file's note in its counts' place and the app's message and detail in its body, for a file changed, added and deleted, and nothing there without a note", async () => {
+    await renderAsync(t => t.files.set([changedImage, addedImage, deletedImage, binary]));
+    const toggles = files().map(t => find(".nol-diff-file-toggle", t));
+
+    expect(toggles.map(t => [...t.children].map(c => text(c)))).toEqual([
+      ["chevron_right", "assets/logo.png", "Modified", "binary, changed"],
+      ["chevron_right", "assets/icon.png", "Added", "binary, added"],
+      ["chevron_right", "assets/old.png", "Deleted", "binary, deleted"],
+      ["chevron_right", "assets/logo.png", "Added"]
+    ]);
+    expect(toggles.map(t => all("nol-chip, .nol-diff-file-counts, .nol-diff-hidden", t).length)).toEqual([0, 0, 0, 0]);
+    expect(files().map(t => all(".nol-diff-note", t).map(n => text(n)))).toEqual([
+      ["logo.png is a binary file, so there's no text to compare.", "Size: 12.4 KB → 13.1 KB."],
+      ["icon.png is a binary file, so there's no text to compare.", "Size: 48.2 KB."],
+      ["old.png is a binary file, so there's no text to compare."],
+      ["This file is binary, so its changes aren't shown."]
+    ]);
+  });
+
+  it("shows the app's path tooltip on hovering a file's header, describes the header with it, and gives a file without one neither", async () => {
+    TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
+    await renderAsync(t => t.files.set([changedImage, addedImage]));
+    const [described, plain] = files().map(t => find(".nol-diff-file-toggle", t));
+    const shown = (): HTMLElement | null => document.querySelector<HTMLElement>(".cdk-overlay-container nol-tooltip");
+    const description = (target: HTMLElement | undefined): string[] => (target?.getAttribute("aria-describedby") ?? String.empty).split(" ").filter(t => t !== String.empty)
+      .map(t => text(document.getElementById(t)));
+
+    await userEvent.hover(find(".nol-diff-file-path", files()[0]));
+    await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/projects/notes/assets/logo.png"));
+    expect([description(described), description(plain)]).toEqual([["~/projects/notes/assets/logo.png"], []]);
+    await userEvent.hover(find(".nol-diff-file-path", files()[1]));
+    await DomChangeFixture.untilAsync(() => expect(shown()).toBeNull());
   });
 
   it("says when there are no changes", async () => {
@@ -658,6 +700,44 @@ describe("DiffViewComponent", () => {
           AppearanceFixture.expectPixels(opening[2] as number, space);
         }
         expect(actions).toBeNull();
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`puts a binary file's note in its counts' place, muted and centred with its status, without moving its header's other parts, and its detail under its message, from the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        const counted = new DiffFile("t1", "assets/logo.png", null, DiffFileStatus.Modified, 3, 2, null, new DiffHunks([firstHunk]));
+        const noted = new DiffFile("t2", "assets/logo.png", null, DiffFileStatus.Modified, 0, 0, null,
+          new DiffBinary("logo.png is a binary file, so there's no text to compare.", "binary, changed", "Size: 12.4 KB → 13.1 KB."));
+        const plain = new DiffFile("t3", "assets/logo.png", null, DiffFileStatus.Modified, 0, 0, null, new DiffBinary());
+        await renderAsync(t => {
+          t.files.set([counted, noted, plain]);
+          t.readOnly.set(true);
+        });
+        const parts = (file: HTMLElement): DOMRect[] => [".nol-diff-file-header", ".nol-diff-file-twistie", ".nol-diff-file-path", ".nol-diff-file-status"]
+          .map(t => find(t, file).getBoundingClientRect()).concat(find(".nol-diff-file-open", file).getBoundingClientRect());
+        const countedFile = item(files(), 0);
+        const notedFile = item(files(), 1);
+        const plainFile = item(files(), 2);
+        const status = find(".nol-diff-file-status", notedFile).getBoundingClientRect();
+        const note = find(".nol-diff-file-note", notedFile);
+        const box = note.getBoundingClientRect();
+        const notes = all(".nol-diff-note", notedFile);
+        const message = item(notes, 0).getBoundingClientRect();
+        const detail = item(notes, 1).getBoundingClientRect();
+
+        for (const file of [notedFile, plainFile])
+          for (const [index, rect] of parts(file).entries()) {
+            const reference = parts(countedFile)[index];
+            for (const side of ["left", "right", "height"] as const)
+              AppearanceFixture.expectPixels(rect[side], reference?.[side] ?? Number.NaN);
+          }
+        AppearanceFixture.expectPixels(box.left, find(".nol-diff-file-counts", countedFile).getBoundingClientRect().left);
+        AppearanceFixture.expectPixels(box.top + box.height / 2, status.top + status.height / 2);
+        expect(getComputedStyle(note).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
+        AppearanceFixture.expectPixels(detail.top, message.bottom);
+        AppearanceFixture.expectPixels(detail.left, message.left);
+        expect(getComputedStyle(item(notes, 1)).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
       });
 
   it("requests more context above each hunk and below the last", async () => {

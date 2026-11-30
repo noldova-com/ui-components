@@ -10,6 +10,7 @@ export class DiffFileResources {
   public static readonly diffFileIdSubject: string = "A file's id";
   public static readonly diffPathSubject: string = "A file's path";
   public static readonly diffOldPathSubject: string = "A file's old path";
+  public static readonly diffPathTooltipSubject: string = "A file's path tooltip";
   public static readonly diffAdditionsSubject: string = "A file's count of added lines";
   public static readonly diffDeletionsSubject: string = "A file's count of removed lines";
   public static formatDiffOldPathMissing(status: string): string {

@@ -4721,21 +4721,43 @@ export declare class DiffAddedLine extends DiffLine {
 }
 
 /**
- * The content of a binary file: no hunks, and a line saying its changes
- * aren't shown.
+ * The content of a binary file: no hunks, and the app's message in place of
+ * a text diff. Its row never shows the added and removed counts: it shows
+ * the app's note in their place, or nothing there.
  */
 export declare class DiffBinary extends DiffContent {
   /**
+   * The app's words in the file's row in place of its counts, such as
+   * "binary, changed", or null for nothing there.
+   */
+  public readonly note: string | null;
+
+  /**
+   * The app's line under the message, such as the file's sizes, or null.
+   */
+  public readonly detail: string | null;
+
+  /**
    * Creates the content.
    *
+   * @param message The app's words in place of a text diff, such as
+   * "logo.png is a binary file, so there's no text to compare."; the kit's
+   * own line saying the file's changes aren't shown when left out.
+   * @param note The app's words in the file's row in place of its counts, or
+   * null for nothing there.
+   * @param detail The app's line under the message, such as
+   * "Size: 12.4 KB → 13.1 KB.", or null.
+   * @throws DiffException synchronously when the message, or a given note or
+   * detail, is empty.
    * @example
    * ```ts
    * import { DiffBinary } from "@noldova/ui.components.angular";
    *
-   * export const image: DiffBinary = new DiffBinary();
+   * export const image: DiffBinary = new DiffBinary("logo.png is a binary file, so there's no text to compare.", "binary, changed",
+   *   "Size: 12.4 KB → 13.1 KB.");
    * ```
    */
-  public constructor();
+  public constructor(message?: string, note?: string | null, detail?: string | null);
 }
 
 /**
@@ -5017,6 +5039,12 @@ export declare class DiffFile {
   public readonly content: DiffContent;
 
   /**
+   * The app's tooltip for the file's path in its row, such as the full path
+   * of a path shown relative to a folder, or null for none.
+   */
+  public readonly pathTooltip: string | null;
+
+  /**
    * Creates the file.
    *
    * @param id Its stable id, which must not be empty.
@@ -5028,9 +5056,10 @@ export declare class DiffFile {
    * @param deletions How many lines it removes, a whole number of 0 or more.
    * @param language Its language, or null.
    * @param content What the view shows of the change.
-   * @throws DiffException synchronously when the id, the path or a given old
-   * path is empty, the old path is missing or not expected for the status,
-   * or a count is not a whole number of 0 or more.
+   * @param pathTooltip The app's tooltip for its path in its row, or null.
+   * @throws DiffException synchronously when the id, the path, a given old
+   * path or a given path tooltip is empty, the old path is missing or not
+   * expected for the status, or a count is not a whole number of 0 or more.
    * @example
    * ```ts
    * import { DiffAddedLine, DiffFile, DiffFileStatus, DiffHunk, DiffHunks } from "@noldova/ui.components.angular";
@@ -5040,7 +5069,7 @@ export declare class DiffFile {
    * ```
    */
   public constructor(id: string, path: string, oldPath: string | null, status: DiffFileStatus, additions: number, deletions: number, language: string | null,
-    content: DiffContent);
+    content: DiffContent, pathTooltip?: string | null);
 }
 
 /**
