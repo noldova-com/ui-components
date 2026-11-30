@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { Component, PLATFORM_ID, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { onTestFinished } from "vitest";
 import { page } from "vitest/browser";
@@ -19,6 +19,7 @@ import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import type { IconName } from "../../../../src/app/models/icon-name";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 
 @Component({
   imports: [SiteCardComponent, SiteCardGridComponent, SiteSectionComponent],
@@ -73,6 +74,22 @@ class SiteCardSpanHostComponent {
   public readonly spanning = signal("Approve what they do.");
 }
 
+// Cards in the default grid, as many as a page gives, so it can take one away, or in as many columns as it sets.
+@Component({
+  imports: [SiteCardComponent, SiteCardGridComponent],
+  template: `
+    <nol-site-card-grid [columns]="columns()">
+      @for (card of cards(); track card) {
+        <nol-site-card [title]="card" text="Approve what they do." />
+      }
+    </nol-site-card-grid>
+  `
+})
+class SiteCardDefaultHostComponent {
+  public readonly cards = signal<readonly string[]>(["One", "Two", "Three"]);
+  public readonly columns = signal<number | null>(null);
+}
+
 // Cards projecting blocks with their own margins, with text and without: a larger top margin than the space over it, a
 // smaller one, and two blocks whose margins meet.
 @Component({
@@ -87,6 +104,21 @@ class SiteCardSpanHostComponent {
   `
 })
 class SiteCardMarginHostComponent {
+}
+
+// Cards in the default grid in a container of the page's own, outside any section, as a page's shell holds them.
+@Component({
+  imports: [SiteCardComponent, SiteCardGridComponent],
+  template: `
+    <div class="frame" style="container-type: inline-size">
+      <nol-site-card-grid>
+        <nol-site-card icon="forum" index="01" title="One." text="Each agent reads the same chat." />
+        <nol-site-card icon="group" index="02" title="Two." text="Give an agent a role." />
+      </nol-site-card-grid>
+    </div>
+  `
+})
+class SiteCardFrameHostComponent {
 }
 
 // A window width, the columns a four-column grid sets that wide and the columns its seventh card spans.
@@ -149,6 +181,129 @@ describe("SiteCardComponent", () => {
       other.destroy();
     });
   }
+
+  describe("in the default grid", () => {
+    let other: ComponentFixture<SiteCardDefaultHostComponent>;
+
+    async function renderDefaultAsync(width: number): Promise<void> {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      other = TestBed.createComponent(SiteCardDefaultHostComponent);
+      other.detectChanges();
+      await other.whenStable();
+    }
+
+    // Each row's cards, by their left and right edges, from the grid's left edge.
+    const rows = (): number[][][] => {
+      other.detectChanges();
+      const area = DomFixture.one(DomFixture.host(other), "nol-site-card-grid").getBoundingClientRect();
+      const lines = new Map<number, number[][]>();
+      for (const box of DomFixture.all(DomFixture.host(other), "nol-site-card").map(t => t.getBoundingClientRect()))
+        lines.set(Math.round(box.top), [...lines.get(Math.round(box.top)) ?? [], [box.left - area.left, box.right - area.left]]);
+      return [...lines.values()];
+    };
+
+    // A row of cards spanning these columns of equal tracks 1.25rem apart, from the row's start.
+    const across = (tracks: number, spans: readonly number[]): number[][] => {
+      const area = DomFixture.one(DomFixture.host(other), "nol-site-card-grid").getBoundingClientRect().width;
+      const column = (area - rem(1.25) * (tracks - 1)) / tracks;
+      let start = 0;
+      return spans.map(t => {
+        const left = start * (column + rem(1.25));
+        start += t;
+        return [left, left + column * t + rem(1.25) * (t - 1)];
+      });
+    };
+
+    // The rows hold as many cards as the expected rows, each card's edges within layout rounding of its expected edges.
+    const expectRows = (expected: readonly number[][][]): void => {
+      const actual = rows();
+      expect(actual.map(t => t.length)).toEqual(expected.map(t => t.length));
+      actual.forEach((row, index) => row.forEach((edges, card) => edges.forEach((edge, side) =>
+        AppearanceFixture.expectPixels(edge, DomFixture.at(DomFixture.at(DomFixture.at(expected, index), card), side)))));
+    };
+
+    afterEach(() => other.destroy());
+
+    for (const width of [640, 768])
+      it(`sets three cards in two columns, the third spanning the second row, at ${width / 16}rem`, async () => {
+        await renderDefaultAsync(width);
+
+        expectRows([across(2, [1, 1]), across(2, [2])]);
+      });
+
+    it("sets three cards in three columns on one row at 64rem", async () => {
+      await renderDefaultAsync(1024);
+
+      expectRows([across(3, [1, 1, 1])]);
+    });
+
+    it("spans the third card over the second row as the server renders it, with no script run, at 48rem", async () => {
+      TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
+      vi.stubGlobal("ngServerMode", true);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      await renderDefaultAsync(768);
+
+      expectRows([across(2, [1, 1]), across(2, [2])]);
+    });
+
+    it("spans a fourth card over the second row of three columns at 64rem", async () => {
+      await renderDefaultAsync(1024);
+      other.componentInstance.cards.set(["One", "Two", "Three", "Four"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(3, [1, 1, 1]), across(3, [3])]);
+    });
+
+    it("keeps a lone card one column wide, with its text's least height, at 48rem", async () => {
+      await renderDefaultAsync(768);
+      other.componentInstance.cards.set(["One"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(1, [1])]);
+      AppearanceFixture.expectPixels(DomFixture.one(DomFixture.host(other), ".nol-site-card-text").getBoundingClientRect().height, rem(4.625));
+    });
+
+    it("sets its columns again when the window narrows, from three cards on a row to the third spanning the second", async () => {
+      await renderDefaultAsync(1024);
+      await page.viewport(768, 800);
+
+      await vi.waitFor(() => expectRows([across(2, [1, 1]), across(2, [2])]), HangLimitFixture.wait);
+    });
+
+    it("spans the last card again when a fourth card goes, at 48rem", async () => {
+      await renderDefaultAsync(768);
+      other.componentInstance.cards.set(["One", "Two", "Three", "Four"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(2, [1, 1]), across(2, [1, 1])]);
+      other.componentInstance.cards.set(["One", "Two", "Three"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(2, [1, 1]), across(2, [2])]);
+    });
+
+    it("leaves the last card the span its columns give when a page changes its columns, at 1280 pixels", async () => {
+      await renderDefaultAsync(1280);
+      other.componentInstance.cards.set(["One", "Two", "Three", "Four", "Five", "Six", "Seven"]);
+      other.componentInstance.columns.set(6);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(6, [1, 1, 1, 1, 1, 1]), across(6, [6])]);
+      other.componentInstance.columns.set(4);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(4, [1, 1, 1, 1]), across(4, [1, 1, 2])]);
+    });
+  });
 
   describe("with an action under each card's text", () => {
     const spanningText = "Each agent reads the same chat, so the one you ask next already knows what the last one did. It sees which files "
@@ -243,6 +398,68 @@ describe("SiteCardComponent", () => {
     AppearanceFixture.expectPixels(edge(2, ".first").top - edge(2, "h3").bottom, rem(2));
     AppearanceFixture.expectPixels(edge(3, ".first").top - edge(3, "h3").bottom, rem(0.875));
   });
+
+  for (const size of [new GridWidth(1180, 2, 1), new GridWidth(820, 2, 1)])
+    it(`takes its title size and insets by the section's width, not the narrower default grid's, at ${size.width} pixels`, async () => {
+      await page.viewport(size.width, 800);
+      await renderAsync();
+      // A grid inset from its section, as a site's shell sets it.
+      grid().style.marginInline = "3rem";
+      const section = DomFixture.one(DomFixture.host(fixture), "nol-site-section").getBoundingClientRect().width;
+      const isWide = section >= rem(68.75);
+      const isNarrow = !isWide && section >= rem(47.5);
+
+      expect([isWide || isNarrow, grid().getBoundingClientRect().width < (isWide ? rem(68.75) : rem(47.5)), isWide]).toEqual([true, true, size.width === 1180]);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h3")).fontSize), rem(isWide ? 1.5 : 1.375));
+      AppearanceFixture.expectPixels(box(".nol-site-card-icon").left - first().getBoundingClientRect().left, rem(isWide ? 1.6875 : 1.25) + 1);
+      AppearanceFixture.expectPixels(box(".nol-site-card-icon").top - first().getBoundingClientRect().top, rem(1.6875) + 1);
+      AppearanceFixture.expectPixels(box("h3").top - box(".nol-site-card-head").bottom, rem(2.125));
+      expect(box(".nol-site-card-text").height).toBeGreaterThanOrEqual(rem(4.625) - 1 / 32);
+    });
+
+  for (const width of [1280, 375])
+    it(`takes its spacing and title size by the width of the container it is in, outside any section, at ${width} pixels`, async () => {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      const other = TestBed.createComponent(SiteCardFrameHostComponent);
+      onTestFinished(() => other.destroy());
+      other.detectChanges();
+      await other.whenStable();
+      const frame = DomFixture.one(DomFixture.host(other), ".frame").getBoundingClientRect();
+      const card = DomFixture.at(DomFixture.all(DomFixture.host(other), "nol-site-card"), 0);
+      const inset = DomFixture.one(card, ".nol-site-card-icon").getBoundingClientRect().left - card.getBoundingClientRect().left;
+      const isPhone = frame.width < rem(47.5);
+
+      expect(isPhone).toBe(width === 375);
+      AppearanceFixture.expectPixels(inset, (isPhone ? Math.min(rem(1.5625), frame.width * 0.06) : rem(1.6875)) + 1);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, "h3")).fontSize), rem(isPhone ? 1.6875 : 1.5));
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, ".nol-site-card-text")).minHeight), isPhone ? 0 : rem(4.625));
+    });
+
+  for (const width of [1150, 800])
+    it(`takes its spacing and title size by the width of the container around a grid inset from it, as a site's shell insets it, outside any section, at ${width} pixels`, async () => {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      const other = TestBed.createComponent(SiteCardFrameHostComponent);
+      onTestFinished(() => other.destroy());
+      const inset = DomFixture.one(DomFixture.host(other), "nol-site-card-grid");
+      inset.style.marginInline = "2.5rem";
+      other.detectChanges();
+      await other.whenStable();
+      const frame = DomFixture.one(DomFixture.host(other), ".frame").getBoundingClientRect().width;
+      const card = DomFixture.at(DomFixture.all(DomFixture.host(other), "nol-site-card"), 0);
+      const edge = card.getBoundingClientRect();
+      const at = (selector: string): DOMRect => DomFixture.one(card, selector).getBoundingClientRect();
+      const isWide = frame >= rem(68.75);
+      const isNarrow = !isWide && frame >= rem(47.5);
+
+      expect([isWide || isNarrow, inset.getBoundingClientRect().width < (isWide ? rem(68.75) : rem(47.5)), isWide]).toEqual([true, true, width === 1150]);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, "h3")).fontSize), rem(isWide ? 1.5 : 1.375));
+      AppearanceFixture.expectPixels(at(".nol-site-card-icon").left - edge.left, rem(isWide ? 1.6875 : 1.25) + 1);
+      AppearanceFixture.expectPixels(at(".nol-site-card-icon").top - edge.top, rem(1.6875) + 1);
+      AppearanceFixture.expectPixels(at("h3").top - at(".nol-site-card-head").bottom, rem(2.125));
+      expect(at(".nol-site-card-text").height).toBeGreaterThanOrEqual(rem(4.625) - 1 / 32);
+    });
 
   it("draws each card as an article with its icon, index, title, text and content, the icon hidden from assistive tech", async () => {
     await renderAsync();

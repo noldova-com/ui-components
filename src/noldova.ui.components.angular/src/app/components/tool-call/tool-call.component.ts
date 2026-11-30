@@ -13,6 +13,7 @@ import { Component, DestroyRef, ElementRef, ErrorHandler, Injector, type Signal,
 import "@noldova/context.core";
 
 import { Resources } from "../../../resources.js";
+import { CopyResources } from "../../../copy-resources.js";
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { CopyState } from "../../enums/copy-state.js";
 import { ToolCallOutputState } from "../../enums/tool-call-output-state.js";
@@ -89,6 +90,7 @@ export class ToolCallComponent {
   private readonly follower: ScrollEndFollower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
 
   protected readonly resources: typeof Resources = Resources;
+  protected readonly copyResources: typeof CopyResources = CopyResources;
   protected readonly partResources: typeof ToolCallComponentResources = ToolCallComponentResources;
   protected readonly states: typeof ToolCallOutputState = ToolCallOutputState;
   protected readonly copyStates: typeof CopyState = CopyState;
@@ -331,11 +333,11 @@ export class ToolCallComponent {
       return;
     this.copyTimers.get(state)?.();
     state.set(value);
-    this.announcer.announce(Resources.copyLabels[value], AnnouncementPoliteness.Polite);
+    this.announcer.announce(CopyResources.copyLabels[value], AnnouncementPoliteness.Polite);
     this.copyTimers.set(state, this.timeSource.after(() => {
       this.copyTimers.delete(state);
       state.set(CopyState.Ready);
-    }, Resources.copyFeedbackDuration));
+    }, CopyResources.copyFeedbackDuration));
   }
 
   private static isPending(state: ToolCallOutputState): boolean {

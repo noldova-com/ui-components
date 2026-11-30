@@ -48,8 +48,13 @@ The code rules only this repository has; [Noldova's standards](https://github.co
 
 - **File names:** Angular's `component` and `directive` are final role words, so `MenuTriggerDirective` lives in `menu-trigger.directive.ts`.
 - **Strings:** a class keeps the strings no other class uses in its own `<name>.resources.ts` beside it, one `<Name>Resources` class, which only that class and its specs import: a component, directive or service, and a model or another class too.
-  `src/resources.ts` keeps every string that two classes use, or that a spec of another class reads, apart from the DOM, ARIA and look names the site entry's parts share, which `src/dom-resources.ts`, `DomResources`, keeps, so a website's start reaches none of the kit's other shared strings.
-  A template reaches its part's class through a `partResources` field, the package's `Resources` through `resources`, and `DomResources` through `domResources`.
+  `src/resources.ts` keeps every string that two classes use, or that a spec of another class reads, apart from the shared strings that files of their own keep:
+  - the DOM, ARIA and look names the site entry's parts share, in `src/dom-resources.ts`, `DomResources`, so a website's start reaches none of the kit's other shared strings;
+  - the strings a part on a lazy page shares with other parts, in a `src/<name>-resources.ts` named for what they are, such as the copy strings in `src/copy-resources.ts`, `CopyResources`, which the code block, the message and the tool call read, and the word-wrap strings in `src/word-wrap-resources.ts`, `WordWrapResources`, which the code block and the diff view read;
+  - the strings a family of models shares, in the resources of the model they belong to, such as the code lines' class and line break in `src/app/models/code-lines.resources.ts`, `CodeLinesResources`, which the settled lines, the tokenizer and the rendered text read too.
+
+  So the code block reads none of `src/resources.ts`, and a lazy page that shows it adds none of the kit's other strings to an app's start; the Kit bundles check's `bundle-lazy-code-block` and `bundle-lazy-pages` keep it so.
+  A template reaches its part's class through a `partResources` field, the package's `Resources` through `resources`, `DomResources` through `domResources`, and a shared strings file through a field named for it: `copyResources` for `CopyResources`, `wrapResources` for `WordWrapResources` and `lineResources` for `CodeLinesResources`.
   A component's, directive's or service's file drops its kind word, `tab.resources.ts`, unless another class shares the name, in one folder or across the package; then it keeps it, as `plan-component.resources.ts` and `PlanComponentResources` beside the model's `plan.resources.ts`.
   So an app that imports one part ships no other class's strings, and the Kit bundles check's `bundle-button` keeps it so.
 - **Exports:** a test that checks what a module leaves out of its exports imports the module as a namespace.

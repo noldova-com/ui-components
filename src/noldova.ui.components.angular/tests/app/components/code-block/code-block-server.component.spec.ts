@@ -14,7 +14,7 @@ import { ShellRunOutputComponent } from "../../../../src/app/components/code-blo
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { CodeHighlighter } from "../../../../src/app/services/code-highlighter";
 import { provideCodeHighlightingWorker } from "../../../../src/app/services/provide-code-highlighting-worker";
-import { Resources } from "../../../../src/resources";
+import { CodeLinesResources } from "../../../../src/app/models/code-lines.resources";
 import { CodeBlockHarness } from "../../../fixtures/code-block-harness.fixture";
 import { CountingResizeObserversFixture } from "../../../fixtures/counting-resize-observers.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -66,7 +66,7 @@ describe("CodeBlockComponent on the server", () => {
     const fixture = TestBed.createComponent(CodeBlockServerHostComponent);
     await fixture.whenStable();
     const block = DomFixture.one(DomFixture.host(fixture), "nol-code-block");
-    const lines = DomFixture.all(block, `code > .${Resources.codeLineClass}`).map(t => t.textContent);
+    const lines = DomFixture.all(block, `code > .${CodeLinesResources.codeLineClass}`).map(t => t.textContent);
     const html = block.outerHTML;
     fixture.destroy();
     return new PrerenderedBlock(lines, html.includes("npm install"), html.includes("ngskiphydration"));

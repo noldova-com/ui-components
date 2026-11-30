@@ -42,6 +42,7 @@ import type { DiffShortcut } from "../../models/diff-shortcut.js";
 import { RowAnswer } from "../../models/row-answer.js";
 import { Announcer } from "../../services/announcer.js";
 import { Resources } from "../../../resources.js";
+import { WordWrapResources } from "../../../word-wrap-resources.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { ChipComponent } from "../chip/chip.component.js";
 import { DiffCodeDirective } from "./diff-code.directive.js";
@@ -104,6 +105,7 @@ export class DiffViewComponent {
 
   protected readonly id: string = `${DiffViewResources.diffIdPrefix}${DiffViewComponent.nextId++}`;
   protected readonly resources: typeof Resources = Resources;
+  protected readonly wrapResources: typeof WordWrapResources = WordWrapResources;
   protected readonly partResources: typeof DiffViewResources = DiffViewResources;
   protected readonly sides: typeof DiffSide = DiffSide;
   protected readonly chipKinds: typeof ChipKind = ChipKind;

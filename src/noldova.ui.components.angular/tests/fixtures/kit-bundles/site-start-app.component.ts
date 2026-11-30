@@ -8,15 +8,19 @@
 
 import { Component } from "@angular/core";
 import { SiteAction, SiteCardComponent, SiteCardGridComponent, SiteClosingComponent, SiteFact, SiteFooterComponent, SiteHeaderComponent, SiteHeroComponent, SiteLink, SiteLinkGroup, SiteMark,
-  SiteQuestionComponent, SiteQuestionsComponent, SiteRepositoryComponent, SiteSectionComponent, SiteShot, SiteSocialLink, SiteStripComponent, SiteStripItemComponent } from "@noldova/ui.components.angular/site";
+  SiteQuestionComponent, SiteQuestionsComponent, SiteRepositoryComponent, SiteSearchDirective, SiteSectionComponent, SiteShot, SiteSocialLink, SiteStripComponent, SiteStripItemComponent,
+  TextFieldBoxComponent, TextFieldComponent } from "@noldova/ui.components.angular/site";
 
 @Component({
   selector: "nol-site-start-app",
   imports: [SiteCardComponent, SiteCardGridComponent, SiteClosingComponent, SiteHeaderComponent, SiteHeroComponent, SiteFooterComponent, SiteQuestionComponent, SiteQuestionsComponent,
-    SiteRepositoryComponent, SiteSectionComponent, SiteStripComponent, SiteStripItemComponent],
+    SiteRepositoryComponent, SiteSearchDirective, SiteSectionComponent, SiteStripComponent, SiteStripItemComponent, TextFieldBoxComponent, TextFieldComponent],
   template: `
-    <nol-site-header wordmark="/wordmark.svg" [links]="links" [social]="social" />
+    <nol-site-header wordmark="/wordmark.svg" [links]="links" [social]="social">
+      <input nolSiteSearch nol-text-field [quiet]="true" type="search" aria-label="Search" />
+    </nol-site-header>
     <main id="main" tabindex="-1">
+      <nol-text-field-box icon="search"><input nol-text-field [large]="true" type="search" aria-label="Search the docs" /></nol-text-field-box>
       <nol-site-hero eyebrow="Start" title="A product," accent="for a team." [actions]="actions" [shot]="shot">Content</nol-site-hero>
       <nol-site-strip title="Works with" headingId="strip" note="Names belong to their owners.">
         <nol-site-strip-item name="Git" mask="/git.svg" /><nol-site-strip-item name="Agent" [mark]="mark" />

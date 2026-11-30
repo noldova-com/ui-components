@@ -22,10 +22,11 @@ import { MenuComponent } from "../../src/app/components/menu/menu.component";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../src/app/models/default-theme";
 import { Typography } from "../../src/app/models/typography";
+import { TypographyResources } from "../../src/app/models/typography.resources";
 import { ThemePainter } from "../../src/app/services/theme-painter";
 import { TypographyPainter } from "../../src/app/services/typography-painter";
+import { TypographyPainterResources } from "../../src/app/services/typography-painter.resources";
 import { DomResources } from "../../src/dom-resources";
-import { Resources } from "../../src/resources";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../fixtures/dom-change.fixture";
 import { DomFixture } from "../fixtures/dom.fixture";
@@ -98,9 +99,9 @@ describe("kit styles", () => {
     const paragraph = getComputedStyle(fixture.nativeElement.querySelector("p"));
     const code = getComputedStyle(fixture.nativeElement.querySelector("code"));
 
-    expect([paragraph.fontFamily, code.fontFamily]).toEqual([Resources.noldovaSansFonts, Resources.noldovaMonoFonts]);
-    expect([root.getPropertyValue(Resources.messageSizeVariable), root.getPropertyValue(Resources.codeSizeVariable)])
-      .toEqual([`${Resources.defaultMessageSize / Resources.defaultRootSize}rem`, `${Resources.defaultCodeSize / Resources.defaultRootSize}rem`]);
+    expect([paragraph.fontFamily, code.fontFamily]).toEqual([TypographyPainterResources.noldovaSansFonts, TypographyPainterResources.noldovaMonoFonts]);
+    expect([root.getPropertyValue(TypographyPainterResources.messageSizeVariable), root.getPropertyValue(TypographyPainterResources.codeSizeVariable)])
+      .toEqual([`${TypographyResources.defaultMessageSize / TypographyResources.defaultRootSize}rem`, `${TypographyResources.defaultCodeSize / TypographyResources.defaultRootSize}rem`]);
   });
 
   it("draw the page's text with grayscale smoothing, which the kit's parts inherit and only macOS applies", async () => {

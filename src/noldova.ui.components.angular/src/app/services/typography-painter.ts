@@ -11,7 +11,7 @@ import { ArgumentException } from "@noldova/context.exceptions";
 import { FontChoice } from "../enums/font-choice.js";
 import { TypographySizing } from "../enums/typography-sizing.js";
 import type { Typography } from "../models/typography.js";
-import { Resources } from "../../resources.js";
+import { TypographyResources } from "../models/typography.resources.js";
 import { TypographyPainterResources } from "./typography-painter.resources.js";
 
 export class TypographyPainter {
@@ -20,22 +20,22 @@ export class TypographyPainter {
       throw new ArgumentException(TypographyPainterResources.relativeTypographyOutsideRoot, "element");
     const style = element.style;
     if (sizing === TypographySizing.Relative) {
-      style.setProperty(TypographyPainterResources.fontSizeProperty, `${100 * typography.rootSize / Resources.defaultRootSize}%`);
-      style.setProperty(Resources.messageSizeVariable, `${typography.messageSize / typography.rootSize}rem`);
-      style.setProperty(Resources.codeSizeVariable, `${typography.codeSize / typography.rootSize}rem`);
+      style.setProperty(TypographyPainterResources.fontSizeProperty, `${100 * typography.rootSize / TypographyResources.defaultRootSize}%`);
+      style.setProperty(TypographyPainterResources.messageSizeVariable, `${typography.messageSize / typography.rootSize}rem`);
+      style.setProperty(TypographyPainterResources.codeSizeVariable, `${typography.codeSize / typography.rootSize}rem`);
     }
     else {
       style.setProperty(TypographyPainterResources.fontSizeProperty, `${typography.rootSize}px`);
-      style.setProperty(Resources.messageSizeVariable, `${typography.messageSize}px`);
-      style.setProperty(Resources.codeSizeVariable, `${typography.codeSize}px`);
+      style.setProperty(TypographyPainterResources.messageSizeVariable, `${typography.messageSize}px`);
+      style.setProperty(TypographyPainterResources.codeSizeVariable, `${typography.codeSize}px`);
     }
-    style.setProperty(TypographyPainterResources.sansFontVariable, typography.interfaceFont === FontChoice.System ? TypographyPainterResources.systemSansFonts : Resources.noldovaSansFonts);
-    style.setProperty(TypographyPainterResources.monoFontVariable, typography.codeFont === FontChoice.System ? TypographyPainterResources.systemMonoFonts : Resources.noldovaMonoFonts);
+    style.setProperty(TypographyPainterResources.sansFontVariable, typography.interfaceFont === FontChoice.System ? TypographyPainterResources.systemSansFonts : TypographyPainterResources.noldovaSansFonts);
+    style.setProperty(TypographyPainterResources.monoFontVariable, typography.codeFont === FontChoice.System ? TypographyPainterResources.systemMonoFonts : TypographyPainterResources.noldovaMonoFonts);
   }
 
   public static erase(element: HTMLElement): void {
     const style = element.style;
-    for (const name of [TypographyPainterResources.fontSizeProperty, Resources.messageSizeVariable, Resources.codeSizeVariable, TypographyPainterResources.sansFontVariable, TypographyPainterResources.monoFontVariable])
+    for (const name of [TypographyPainterResources.fontSizeProperty, TypographyPainterResources.messageSizeVariable, TypographyPainterResources.codeSizeVariable, TypographyPainterResources.sansFontVariable, TypographyPainterResources.monoFontVariable])
       style.removeProperty(name);
   }
 }

@@ -55,6 +55,7 @@ import type { ClockTicker } from "../../services/clock-ticker.js";
 import { SharedClock } from "../../services/shared-clock.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
+import { CopyResources } from "../../../copy-resources.js";
 import { AvatarComponent } from "../avatar/avatar.component.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { ShellRunOutputDirective } from "../code-block/shell-run-output.directive.js";
@@ -155,7 +156,7 @@ export class MessageComponent {
   protected readonly label: Signal<string> = computed(() => MessageResources.formatMessageLabel(this.author().name, this.absoluteTime(), this.selected()));
   protected readonly errorText: Signal<string> = computed(() => this.error() ?? MessageResources.messageDefaultError);
   protected readonly retries: ListenedEvents<void> = new ListenedEvents<void>();
-  protected readonly copyGlyph: Signal<IconName> = computed(() => Resources.copyGlyphs[this.copyState()]);
+  protected readonly copyGlyph: Signal<IconName> = computed(() => CopyResources.copyGlyphs[this.copyState()]);
   protected readonly copyLabel: Signal<string> = computed(() => MessageResources.messageCopyLabels[this.copyState()]);
   protected readonly collapsedLength: Signal<string | null> = computed(() => {
     const height = this.collapsedHeight();
@@ -407,7 +408,7 @@ export class MessageComponent {
     this.cancelCopy = this.timeSource.after(() => {
       this.cancelCopy = null;
       this.copyState.set(CopyState.Ready);
-    }, Resources.copyFeedbackDuration);
+    }, CopyResources.copyFeedbackDuration);
   }
 
   private clearCopyTimer(): void {

@@ -26,6 +26,8 @@ The parts lay themselves out by their own width, as the header and footer do: th
 | `--nol-site-shell-gutter` | 2.5rem | 1.25rem |
 | `--nol-site-surface` | the panel color | |
 | `--nol-site-radius` | 0.75rem | |
+| `--nol-site-field-height` | 3rem, a [large text field](text-field.md#the-large-size)'s least height | |
+| `--nol-site-field-padding` | the `space-4` step, 1rem, its side padding | |
 
 `.nol-site-shell` keeps a block to the site's content width, or to its container's width less a gutter at each side when that is narrower, centred; `.nol-site-eyebrow` is the small line above a headline, in the accent color, in the monospace font at `--nol-site-text-small`, in capitals spaced 0.075em.
 
@@ -54,7 +56,7 @@ The shot is a `SiteShot`, drawn as the hero's is: framed by a 1px `border` line 
 
 ## Cards
 
-**Default geometry.** A card grid sets as many columns of at least 18rem as fit, 1.25rem apart, the cards in a row as tall as each other, and one column when it is narrower. With `columns`, it sets that many on a screen 75rem and wider, two below that and one below 47.5rem, and the last card spans the columns its row leaves, so seven cards in four columns are set four and three with the last across two.
+**Default geometry.** A card grid sets as many columns of at least 18rem as fit, 1.25rem apart, the cards in a row as tall as each other, and one column when it is narrower; a last card that would sit alone on its row spans the row, in two columns or three, so three cards are set in one row, in two with the third across both, or in one column, by the stylesheet alone, so a prerendered page draws them so before its script runs. The default grid is a container of its own width, so it needs a definite width, as a block-level element has, and it sets its cards' spacing, title size and phone inset by the width of the container around it, its section or the page's, as a card elsewhere takes them by its own container's. With `columns`, it sets that many on a screen 75rem and wider, two below that and one below 47.5rem, and the last card spans the columns its row leaves, so seven cards in four columns are set four and three with the last across two.
 A card is 1.6875rem inside its border at the top and sides, with its icon, 1.4375rem, and its index on a row 2.125rem over its title, the title 0.875rem over its text, which takes at least 4.625rem, so what the cards of a row project under their text starts at one line.
 A card's text keeps a reading measure, 36em, about 75 characters a line, however wide the card, and a card that spans more than one column keeps no least height for it.
 A card shorter than its row gives the room to its text, so what it projects under the text, such as an action, ends at its bottom edge, level with its row's.

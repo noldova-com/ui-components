@@ -14,9 +14,11 @@ import { Component, input } from "@angular/core";
   styleUrl: "./text-field.component.css",
   host: {
     "class": "nol-text-field",
-    "[class.nol-text-field-quiet]": "quiet()"
+    "[class.nol-text-field-quiet]": "quiet()",
+    "[class.nol-text-field-large]": "large()"
   }
 })
 export class TextFieldComponent {
+  public readonly large = input<boolean>(false);
   public readonly quiet = input<boolean>(false);
 }

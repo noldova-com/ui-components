@@ -60,7 +60,7 @@ LICENSE file in the root directory of this source tree.
         <div class="nol-tool-call-section-header">
           <span class="nol-tool-call-section-label">{{ partResources.toolCallInputLabel }}</span>
           @if (input.fields.length > 0) {
-            <button type="button" nol-icon-button class="nol-tool-call-copy" [class.nol-tool-call-copied]="inputCopy() === copyStates.Copied" [icon]="resources.copyGlyphs[inputCopy()]"
+            <button type="button" nol-icon-button class="nol-tool-call-copy" [class.nol-tool-call-copied]="inputCopy() === copyStates.Copied" [icon]="copyResources.copyGlyphs[inputCopy()]"
               [label]="partResources.toolCallCopyInputLabels[inputCopy()]" [nolTooltip]="partResources.toolCallCopyInputLabels[inputCopy()]" (click)="copy(input.text, inputCopy)"></button>
           }
         </div>
@@ -80,7 +80,7 @@ LICENSE file in the root directory of this source tree.
         <div class="nol-tool-call-section-header">
           <span class="nol-tool-call-section-label">{{ partResources.toolCallOutputLabel }}</span>
           @if (call().output; as text) {
-            <button type="button" nol-icon-button class="nol-tool-call-copy" [class.nol-tool-call-copied]="outputCopy() === copyStates.Copied" [icon]="resources.copyGlyphs[outputCopy()]"
+            <button type="button" nol-icon-button class="nol-tool-call-copy" [class.nol-tool-call-copied]="outputCopy() === copyStates.Copied" [icon]="copyResources.copyGlyphs[outputCopy()]"
               [label]="partResources.toolCallCopyOutputLabels[outputCopy()]" [nolTooltip]="partResources.toolCallCopyOutputLabels[outputCopy()]" (click)="copy(text, outputCopy)"></button>
           }
         </div>

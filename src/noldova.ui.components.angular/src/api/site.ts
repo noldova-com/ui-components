@@ -19,6 +19,9 @@ export { SiteRepositoryComponent } from "../app/components/site-repository/site-
 export { SiteSectionComponent } from "../app/components/site-section/site-section.component.js";
 export { SiteStripItemComponent } from "../app/components/site-strip/site-strip-item.component.js";
 export { SiteStripComponent } from "../app/components/site-strip/site-strip.component.js";
+export { TextFieldBoxComponent } from "../app/components/text-field/text-field-box.component.js";
+export { TextFieldEndDirective } from "../app/components/text-field/text-field-end.directive.js";
+export { TextFieldComponent } from "../app/components/text-field/text-field.component.js";
 export { SiteStage } from "../app/enums/site-stage.js";
 export { SiteWordmarkSize } from "../app/enums/site-wordmark-size.js";
 export { SiteAction } from "../app/models/site-action.js";

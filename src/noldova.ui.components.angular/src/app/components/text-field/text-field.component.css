@@ -27,6 +27,15 @@
   margin: 0;
 }
 
+:host(.nol-text-field-large) {
+  --nol-field-height: var(--nol-site-field-height);
+  --nol-field-padding: var(--nol-site-field-padding);
+
+  border-radius: var(--nol-site-radius);
+  font-size: var(--nol-site-text);
+  line-height: var(--nol-site-line);
+}
+
 :host(textarea) {
   padding-block: var(--nol-field-padding);
   resize: vertical;
