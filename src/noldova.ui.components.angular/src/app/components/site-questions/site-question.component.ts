@@ -8,9 +8,10 @@
 
 import "@noldova/context.core";
 
-import { Component, inject, input } from "@angular/core";
+import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
 
 import { SiteQuestionsTokens } from "./site-questions-tokens.js";
+import { SiteQuestionsResources } from "./site-questions.resources.js";
 
 @Component({
   selector: "nol-site-question",
@@ -25,4 +26,16 @@ export class SiteQuestionComponent {
 
   // The name of the list it is in, shared with the other questions there; none outside a list.
   protected readonly group: string | null = inject(SiteQuestionsTokens.group, { optional: true });
+  private readonly block = viewChild.required<ElementRef<HTMLDetailsElement>>("block");
+
+  // Opening a question closes the list's other open one. The browsers that know a details' name do it themselves; the kit's older
+  // supported ones, Chrome and Edge before 120, Safari before 17.2 and Firefox before 130, ignore the name, so the question does it there.
+  protected closeOthers(): void {
+    const opened = this.block().nativeElement;
+    if (Object.isNull(this.group) || !opened.open)
+      return;
+    for (const other of opened.ownerDocument.querySelectorAll(SiteQuestionsResources.openInGroup(this.group)))
+      if (other !== opened)
+        other.removeAttribute(SiteQuestionsResources.openAttribute);
+  }
 }

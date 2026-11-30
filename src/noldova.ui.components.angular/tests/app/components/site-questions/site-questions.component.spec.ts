@@ -124,6 +124,22 @@ describe("SiteQuestionsComponent", () => {
     expect(details().map(t => t.open)).toEqual([false, false, false]);
   });
 
+  it("keeps one question open at a time where the browser ignores their name, and opens a question outside a list on its own", async () => {
+    await renderAsync();
+    for (const question of details())
+      question.removeAttribute("name");
+    const alone = DomFixture.oneOf(DomFixture.host(fixture), "nol-site-question.alone details", HTMLDetailsElement);
+
+    await userEvent.click(summary(0));
+    await DomChangeFixture.untilAsync(() => expect(details().map(t => t.open)).toEqual([true, false, false]));
+    await userEvent.click(summary(2));
+    await DomChangeFixture.untilAsync(() => expect(details().map(t => t.open)).toEqual([false, false, true]));
+    await userEvent.click(DomFixture.one(alone, "summary"));
+    await DomChangeFixture.untilAsync(() => expect(alone.open).toBe(true));
+
+    expect(details().map(t => t.open)).toEqual([false, false, true]);
+  });
+
   for (const mode of AppearanceFixture.modes) {
     it(`draws an answer's projected links in the accent color, underlined, and its other projected content in the answer, ${mode}`, async () => {
       await renderAsync(undefined, mode);
@@ -133,7 +149,7 @@ describe("SiteQuestionsComponent", () => {
 
       expect([DomFixture.one(detail(0), ".nol-site-question-answer").textContent?.trim(), style.color, style.textDecorationLine]).toEqual([
         "Yes, and its code is on GitHub.", color(mode, "accent"), "underline"]);
-      expect(DomFixture.closest(DomFixture.one(detail(2), ".answer-key"), "p").className).toBe("nol-site-question-answer");
+      expect(DomFixture.closest(DomFixture.one(detail(2), ".answer-key"), "div").className).toBe("nol-site-question-answer");
       expect(DomFixture.maybe(DomFixture.one(detail(2), ".nol-site-question-answer"), "[nolSiteQuestionText]")).toBeNull();
     });
 

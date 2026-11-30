@@ -55,9 +55,9 @@ export declare class SiteAction {
  * `nol-site-questions`: a row that opens its answer below it, with a chevron
  * at its end that turns up while it is open. Opening it closes the question
  * of the same list that was open. The answer is the content projected into
- * it, a line that can hold links, drawn in the accent color and underlined,
- * and elements of the site's own, such as a key name. It needs the site
- * parts' styles, `styles/site.css`.
+ * it, a block that can hold paragraphs, lists and links, its links drawn in
+ * the accent color and underlined, and elements of the site's own, such as
+ * a key name. It needs the site parts' styles, `styles/site.css`.
  *
  * @example
  * ```html
