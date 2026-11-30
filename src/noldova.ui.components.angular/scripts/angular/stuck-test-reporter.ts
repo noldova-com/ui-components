@@ -11,6 +11,7 @@ import path from "node:path";
 import "@noldova/context.core";
 
 import { PlaywrightBrowserProvider } from "@vitest/browser-playwright";
+import type { Page } from "playwright";
 import type { BrowserCommands } from "vitest/browser";
 import type { BrowserCommandContext, ReportedHookContext, Reporter, TestCase, TestModule, TestProject, TestSpecification, TestSuite, Vitest } from "vitest/node";
 
@@ -46,6 +47,7 @@ export default class StuckTestReporter implements Reporter {
   private readonly modules: Map<string, HeardModule> = new Map();
   private readonly unfinished: Map<string, TestSpecification> = new Map();
   private readonly commands: BrowserCommandLog = new BrowserCommandLog();
+  private readonly stack: PageStack;
   private heard: number = performance.now();
   private vitest: Vitest | null = null;
   private timer: NodeJS.Timeout | null = null;
@@ -53,6 +55,7 @@ export default class StuckTestReporter implements Reporter {
   // Vitest gives a reporter it loads by path the options beside the path, or none, which Angular's builder passes as an empty object.
   public constructor(limits: Partial<IStuckTestLimits> = {}) {
     this.limits = { ...StuckTestReporter.LIMITS, ...limits };
+    this.stack = new PageStack(this.limits.debugger);
   }
 
   public onInit(vitest: Vitest): void {
@@ -61,7 +64,8 @@ export default class StuckTestReporter implements Reporter {
     this.timer.unref();
   }
 
-  // Every command a page sends runs through its project's triggerCommand, which Vitest looks up on each call, so a wrapper records each one.
+  // Every command a page sends runs through its project's triggerCommand, which Vitest looks up on each call, so a wrapper records each one, and
+  // turns on the debugger of each new page while it still answers.
   public onBrowserInit(project: TestProject): void {
     const browser = project.browser;
     if (Object.isUndefined(browser))
@@ -69,6 +73,7 @@ export default class StuckTestReporter implements Reporter {
     const trigger = browser.triggerCommand.bind(browser);
     browser.triggerCommand = <K extends keyof BrowserCommands>(name: K, context: BrowserCommandContext, ...payload: Parameters<BrowserCommands[K]>): ReturnType<BrowserCommands[K]> => {
       const end = this.commands.start(String(name), context.sessionId, context.testPath, performance.now());
+      this.armPages();
       try {
         const result = trigger(name, context, ...payload);
         void Promise.resolve(result).then(end, end);
@@ -171,6 +176,7 @@ export default class StuckTestReporter implements Reporter {
   }
 
   private check(): void {
+    this.armPages();
     const now = performance.now();
     const quiet = [...this.modules.values()].filter(t => this.isQuiet(t, now)).map(t => StuckTestReporter.nameOf(t.module));
     const stuck = quiet.length === 0 && this.isSilent(now) ? [...this.unfinished.values()].map(t => StuckTestReporter.relativeOf(t.project.config.root, t.moduleId)) : quiet;
@@ -192,16 +198,26 @@ export default class StuckTestReporter implements Reporter {
     await vitest.exit(true);
   }
 
+  private static pagesOf(vitest: Vitest): readonly { readonly session: string; readonly page: Page }[] {
+    return vitest.projects.flatMap(project => {
+      const provider = project.browser?.provider;
+      return provider instanceof PlaywrightBrowserProvider ? [...provider.pages].map(([session, page]) => ({ session, page })) : [];
+    });
+  }
+
+  private armPages(): void {
+    if (Object.isNull(this.vitest))
+      return;
+    for (const { page } of StuckTestReporter.pagesOf(this.vitest))
+      void this.stack.armAsync(page);
+  }
+
   // Each browser session's running commands and what its page's main thread does, read from all pages at once.
   private async describeSessionsAsync(vitest: Vitest): Promise<readonly string[]> {
     const now = performance.now();
-    const stack = new PageStack(this.limits.debugger);
-    const pages = vitest.projects.flatMap(project => {
-      const provider = project.browser?.provider;
-      return provider instanceof PlaywrightBrowserProvider ? [...provider.pages].map(([session, page]) => ({ project, session, page })) : [];
-    });
+    const pages = StuckTestReporter.pagesOf(vitest);
     const sessions = [...new Set([...pages.map(t => t.session), ...this.commands.sessions()])];
-    const states = new Map(await Promise.all(pages.map(async t => [t.session, await stack.readAsync(t.page)] as const)));
+    const states = new Map(await Promise.all(pages.map(async t => [t.session, await this.stack.readAsync(t.page)] as const)));
     return sessions.flatMap(session => {
       const commands = this.commands.describe(session, now, t => StuckTestReporter.relativeOf(vitest.config.root, t));
       return [

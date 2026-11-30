@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { it } from "vitest";
+import { beforeAll, it } from "vitest";
 
 // A loop that never yields, so the page's timers, Vitest's test limit among them, never fire.
 const spinForever = (): number => {
@@ -15,6 +15,11 @@ const spinForever = (): number => {
     turns++;
   return turns;
 };
+
+// The reporter turns a page's debugger on while the page still answers, in its checks every 250 ms, as a long run's pages are on long before one stops.
+beforeAll(async () => {
+  await new Promise(resolve => setTimeout(resolve, 500));
+});
 
 it("spins without yielding", () => {
   spinForever();

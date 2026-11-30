@@ -56,21 +56,40 @@ describe("PageStack", () => {
     await browser?.close();
   });
 
-  it("gives the JavaScript stack of a page whose main thread never yields", async () => {
+  it("gives the JavaScript stack of a page whose main thread never yields after its debugger is on", async () => {
     const page = await pageAsync();
+    const stack = new PageStack(5_000);
+    await stack.armAsync(page);
     await page.addScriptTag({ content: "function spinForever() { while (performance.now() >= 0); } function startSpinning() { spinForever(); } setTimeout(startSpinning, 0);" });
 
-    const lines = await new PageStack(5_000).readAsync(page);
+    const lines = await stack.readAsync(page);
 
     assert.deepEqual([lines[0], lines.slice(1, 3).map(t => t.trim().split(" ")[1])], ["busy, its JavaScript stack:", ["spinForever", "startSpinning"]]);
   });
 
   it("calls a page idle when no JavaScript runs within the wait, and leaves it running", async () => {
     const page = await pageAsync();
+    const stack = new PageStack(500);
+    await stack.armAsync(page);
 
-    const lines = await new PageStack(500).readAsync(page);
+    const lines = await stack.readAsync(page);
 
     assert.deepEqual([lines, await page.evaluate(() => 1 + 1)], [["idle: no JavaScript ran within 500 ms of the debugger's pause, so it waits on something outside it"], 2]);
+  });
+
+  it("leaves a page whose debugger is on running past a debugger statement", async () => {
+    const page = await pageAsync();
+    await new PageStack(5_000).armAsync(page);
+    // A debugger statement that stopped the page would never answer, so a bound far past the evaluation's time names that.
+    const stopped = new Promise<string>(resolve => setTimeout(() => resolve("stopped"), 5_000).unref());
+
+    assert.equal(await Promise.race([page.evaluate("debugger; 1 + 1"), stopped]), 2);
+  });
+
+  it("names a page that stopped answering before its debugger was on", async () => {
+    const page = await pageAsync();
+
+    assert.deepEqual(await new PageStack(500).readAsync(page), ["unread: it stopped answering before its debugger was on"]);
   });
 });
 
