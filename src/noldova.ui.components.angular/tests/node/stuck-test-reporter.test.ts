@@ -143,14 +143,41 @@ describe("PageStack", () => {
     assert.deepEqual([endedBefore, ended, page.sent], [false, true, ["Debugger.enable", "Debugger.setBreakpointsActive {\"active\":false}"]]);
   });
 
-  it("names a page whose debugger never came on, and tries again at the next arm", async () => {
+  it("names a page whose debugger isn't on within the wait, without opening its session again", async () => {
     const stack = new PageStack(200);
     await stack.armAsync("session", async () => await new Promise<never>(() => undefined));
+    await stack.armAsync("session", async () => await Promise.reject(new Error("opened twice")));
+
+    assert.deepEqual(await stack.readAsync("session"), ["unread: its debugger wasn't on within 200 ms, as it stopped answering first or the browser was slow"]);
+  });
+
+  it("reads a page whose debugger turns on after the arm's wait", async () => {
+    const page = new FakePageDebugger(true, null);
+    let openPage: (opened: IPageDebugger) => void = () => undefined;
+    const stack = new PageStack(200);
+    await stack.armAsync("session", async () => await new Promise<IPageDebugger>(resolve => {
+      openPage = resolve;
+    }));
+    openPage(page);
+
+    assert.deepEqual(await stack.readAsync("session"), ["idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it"]);
+  });
+
+  it("names why a page's debugger didn't turn on, and tries again at the next arm", async () => {
+    const stack = new PageStack(200);
+    await stack.armAsync("session", async () => await Promise.reject(new Error("Page \"session\" was not created")));
     const before = await stack.readAsync("session");
     const page = new FakePageDebugger(true, null);
     await stack.armAsync("session", async () => page);
 
-    assert.deepEqual([before, page.sent], [["unread: it stopped answering before its debugger was on"], ["Debugger.enable", "Debugger.setBreakpointsActive {\"active\":false}"]]);
+    assert.deepEqual([before, page.sent], [["unread: its debugger didn't turn on: Page \"session\" was not created"], ["Debugger.enable", "Debugger.setBreakpointsActive {\"active\":false}"]]);
+  });
+
+  it("says a page's debugger session threw something that isn't an Error", async () => {
+    const stack = new PageStack(200);
+    await stack.armAsync("session", async () => await Promise.reject("closed"));
+
+    assert.deepEqual(await stack.readAsync("session"), ["unread: its debugger didn't turn on: a value that isn't an Error was thrown"]);
   });
 });
 

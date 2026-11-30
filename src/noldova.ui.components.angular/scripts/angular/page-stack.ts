@@ -20,12 +20,16 @@ import type { IPageDebugger } from "./interfaces/i-page-debugger.ts";
 export class PageStack {
   private static readonly IDLE: string = "idle: no JavaScript ran within %d ms of the debugger's pause, so it waits on something outside it";
   private static readonly SILENT: string = "silent: it didn't answer the debugger's pause within %d ms";
-  private static readonly OFF: string = "unread: it stopped answering before its debugger was on";
+  private static readonly LATE: string = "unread: its debugger wasn't on within %d ms, as it stopped answering first or the browser was slow";
+  private static readonly FAILED: string = "unread: its debugger didn't turn on: ";
+  private static readonly THREW: string = "a value that isn't an Error was thrown";
   private static readonly BUSY: string = "busy, its JavaScript stack:";
   private static readonly ANONYMOUS: string = "<anonymous>";
 
   private readonly wait: number;
-  private readonly debuggers: Map<string, Promise<ArmedPage | null>> = new Map();
+  // Each session's page, once its debugger is on, or why it didn't turn on.
+  private readonly debuggers: Map<string, Promise<ArmedPage | string>> = new Map();
+  private readonly failed: Set<string> = new Set();
 
   public constructor(wait: number) {
     this.wait = wait;
@@ -35,25 +39,21 @@ export class PageStack {
     return [...this.debuggers.keys()];
   }
 
-  // Turns the session's page's debugger on, once, and ends when it is on or the wait passes; a page that doesn't answer within the wait is tried again
-  // on the next call.
+  // Turns the session's page's debugger on, once, and ends when it is on or the wait passes. Turning it on goes on past the wait, as a slow browser
+  // can still answer, and a page whose debugger failed to turn on is tried again on the next call.
   public async armAsync(session: string, openAsync: () => Promise<IPageDebugger>): Promise<void> {
-    const arming = this.debuggers.get(session);
-    if (!Object.isUndefined(arming)) {
-      await arming;
-      return;
-    }
-    const opened = PageStack.withinAsync(PageStack.enableAsync(openAsync), performance.now() + this.wait);
-    this.debuggers.set(session, opened);
-    if (Object.isNull(await opened))
-      this.debuggers.delete(session);
+    const known = this.debuggers.get(session);
+    const arming = Object.isUndefined(known) || this.failed.has(session) ? this.startArming(session, openAsync) : known;
+    await PageStack.withinAsync(arming, performance.now() + this.wait);
   }
 
   public async readAsync(session: string): Promise<readonly string[]> {
     const deadline = performance.now() + this.wait;
-    const armed = await (this.debuggers.get(session) ?? Promise.resolve(null));
+    const armed = await PageStack.withinAsync(this.debuggers.get(session) ?? Promise.resolve(null), deadline);
     if (Object.isNull(armed))
-      return [PageStack.OFF];
+      return [PageStack.LATE.replace("%d", String(this.wait))];
+    if (typeof armed === "string")
+      return [`${PageStack.FAILED}${armed}`];
     const debuggerOf = armed.session;
     const paused = new Promise<readonly string[]>(resolve => debuggerOf.once("Debugger.paused", t => resolve(PageStack.framesOf(t, armed))));
     if (Object.isNull(await PageStack.withinAsync(debuggerOf.send("Debugger.pause"), deadline)))
@@ -69,11 +69,28 @@ export class PageStack {
     return [PageStack.BUSY, ...frames];
   }
 
-  private static async enableAsync(openAsync: () => Promise<IPageDebugger>): Promise<ArmedPage> {
-    const armed = new ArmedPage(await openAsync());
-    await armed.session.send("Debugger.enable");
-    await armed.session.send("Debugger.setBreakpointsActive", { active: false });
-    return armed;
+  // The page once its debugger is on, or why it didn't turn on.
+  private static async enableAsync(openAsync: () => Promise<IPageDebugger>): Promise<ArmedPage | string> {
+    try {
+      const armed = new ArmedPage(await openAsync());
+      await armed.session.send("Debugger.enable");
+      await armed.session.send("Debugger.setBreakpointsActive", { active: false });
+      return armed;
+    }
+    catch (error) {
+      return error instanceof Error ? error.message : PageStack.THREW;
+    }
+  }
+
+  private startArming(session: string, openAsync: () => Promise<IPageDebugger>): Promise<ArmedPage | string> {
+    this.failed.delete(session);
+    const arming = PageStack.enableAsync(openAsync);
+    this.debuggers.set(session, arming);
+    void arming.then(t => {
+      if (typeof t === "string" && this.debuggers.get(session) === arming)
+        this.failed.add(session);
+    });
+    return arming;
   }
 
   private static framesOf(event: IDebuggerPausedEvent, armed: ArmedPage): readonly string[] {
