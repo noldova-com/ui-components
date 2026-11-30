@@ -19,6 +19,7 @@
     "tests/screenshots/**",
     "tests/fixtures/failure-screenshot/**",
     "tests/fixtures/kit-bundles/**",
-    "tests/fixtures/node-load/**"
+    "tests/fixtures/node-load/**",
+    "tests/fixtures/stuck-test/**"
   ]
 }
