@@ -20,9 +20,9 @@ class DocsSymbolsSite extends MaterialSymbolsSite {
   public override readonly moreCode: readonly string[] = ["../noldova.ui.components.angular/src/app/components/gallery"];
   public override readonly kitGlyphs: string;
   public override readonly wholeFontParts: readonly string[] = ["IconChooserComponent"];
-  // The glyphs no reading finds: those the examples give a part's model by position, such as a tree node's or a quick input item's icon, and
-  // the gallery's option icons.
-  public override readonly names: readonly string[] = ["book", "bookmark", "groups", "person"];
+  // The glyphs no reading finds: those the examples give a part's model by position, such as a tree node's, a quick input item's or a site
+  // action's icon, and the gallery's option icons.
+  public override readonly names: readonly string[] = ["arrow_forward", "arrow_outward", "book", "bookmark", "groups", "person"];
 
   public constructor(root: string, kitGlyphs: string) {
     super(root);

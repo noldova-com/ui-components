@@ -164,7 +164,9 @@ describe("SiteQuestionsComponent", () => {
         AppearanceFixture.expectPixels(head.left, block.left);
         AppearanceFixture.expectPixels(row.height, rem(4.4375));
         AppearanceFixture.expectPixels(text.left - row.left, inset);
-        AppearanceFixture.expectPixels(row.right - box(chevron(0)).right, inset - rem(0.5));
+        // The open question's chevron may still be turning, which widens its box but keeps its centre where it is.
+        const turning = box(chevron(0));
+        AppearanceFixture.expectPixels(row.right - (turning.left + turning.width / 2), inset - rem(0.5) + Number.parseFloat(getComputedStyle(chevron(0)).width) / 2);
         AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(detail(0), ".nol-site-question-answer")).paddingLeft), inset);
         AppearanceFixture.expectPixels(box(detail(1)).top - answer.bottom, rem(0.9375));
         AppearanceFixture.expectPixels(list.top - head.top, phone ? head.height + rem(2.4375) : 0);
