@@ -6,12 +6,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/* The last card of a grid with set columns spans what its row leaves; one column anywhere else. A card that spans keeps
- * no least height for its text, which only lines up the content under it with the cards beside it. */
+/* The last card of a grid with set columns spans what its row leaves, and in the default grid one that would sit alone runs
+ * across its row; one column anywhere else. A card that spans keeps no least height for its text, which only lines up the
+ * content under it with the cards beside it. */
 :host(:last-child) {
   --nol-site-card-text-least: max(0rem, calc(4.625rem * (2 - var(--nol-site-card-grid-last-span, 1))));
 
-  grid-column: span var(--nol-site-card-grid-last-span, 1);
+  grid-column: var(--nol-site-card-grid-last-column, span var(--nol-site-card-grid-last-span, 1));
 }
 
 /* A column as tall as its row, whose text takes a short card's room, so what is projected under it ends each card of the
@@ -91,7 +92,24 @@
   margin-block-end: 0.875rem;
 }
 
-/* A card takes the narrower spacing by the width of the section it is in, the page's width. */
+/* In the default grid, a last card that would sit alone on its row spans it: in two columns, from 37.25rem, after an even
+ * count of cards, and in three, from 56.5rem, after a count of three. Four columns need 75.75rem, wider than a site's
+ * content. */
+@container nol-site-card-grid (37.25rem <= width < 56.5rem) {
+  :host(:last-child:nth-child(odd):not(:first-child)) {
+    --nol-site-card-grid-last-span: 2;
+    --nol-site-card-grid-last-column: 1 / -1;
+  }
+}
+
+@container nol-site-card-grid (width >= 56.5rem) {
+  :host(:last-child:nth-child(3n+1):not(:first-child)) {
+    --nol-site-card-grid-last-span: 3;
+    --nol-site-card-grid-last-column: 1 / -1;
+  }
+}
+
+/* A card takes the narrower spacing by the width of the container it is in, usually its section, the page's width. */
 @container (width < 68.75rem) {
   :host {
     --nol-site-card-title-size: 1.375rem;
@@ -114,4 +132,20 @@
   .nol-site-card-text {
     min-height: 0;
   }
+}
+
+/* A card in the default grid takes the spacing the grid sets by the width of the container around it, since the grid is the
+ * container nearest the card. */
+:host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
+  --nol-site-card-title-size: var(--nol-site-card-grid-title-size);
+
+  padding: var(--nol-site-card-grid-padding);
+}
+
+:host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-head {
+  margin-bottom: var(--nol-site-card-grid-head-space);
+}
+
+:host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-text {
+  min-height: var(--nol-site-card-grid-text-least, var(--nol-site-card-text-least, 4.625rem));
 }
