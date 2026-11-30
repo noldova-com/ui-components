@@ -44,9 +44,9 @@ export default class StuckTestReporter {
   private vitest: IVitestInstance | null = null;
   private timer: NodeJS.Timeout | null = null;
 
-  // Vitest gives a reporter it loads by path the options beside the path, or none, which Angular's builder passes as an empty object.
-  public constructor(limits: unknown = StuckTestLimits.DEFAULT) {
-    this.limits = limits instanceof StuckTestLimits ? limits : StuckTestLimits.DEFAULT;
+  // Vitest gives a reporter it loads by path the options beside the path in its configuration.
+  public constructor(options: unknown = {}) {
+    this.limits = StuckTestLimits.fromOptions(options);
     this.stack = new PageStack(this.limits.pause);
   }
 
