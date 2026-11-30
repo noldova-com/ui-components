@@ -16083,10 +16083,12 @@ export declare class VirtualListComponent<T> {
    * Moves focus to the row at a position, as the arrow keys do, for an app
    * that keeps its own cursor in the list: the list scrolls the least that
    * shows the row, renders it if it hasn't, and focuses it once it is
-   * drawn. In an options list the row becomes the list's Tab stop. A
+   * drawn. In an options list the row becomes the list's Tab stop. A row
+   * still loading takes the focus when it is drawn unless the focus has moved
+   * outside the list meanwhile, to anything but what held it at the call. A
    * position beyond either end focuses the row at that end, a feed's hidden
-   * row focuses the next row the feed draws, and nothing happens while the
-   * list has no rows.
+   * row focuses the next row the feed draws, a hidden last row moves no
+   * focus, and nothing happens while the list has no rows.
    *
    * @param index The row's position, from 0.
    * @example
