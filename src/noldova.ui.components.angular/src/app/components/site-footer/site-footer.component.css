@@ -70,11 +70,15 @@
   margin-block-start: 0;
 }
 
-/* The fine print, such as a trademark notice: its own row under the rest, across the content, in its own small size
- * and the faint color, the dimmest text that keeps its contrast. */
+/* The fine print, such as a trademark notice: its own row under the rest, from the content's start, in its own small
+ * size and the faint color, the dimmest text that keeps its contrast, and at most a reading measure wide, about 75
+ * characters of text, whose letters average about 0.78 of a digit's width, so a long notice wraps rather than running
+ * across a wide window: its end margin takes all of its row past the measure, so it wraps under the rest, as a row of
+ * its own, and shrinks to the measure. */
 .nol-site-footer-fine-print {
   flex-basis: 100%;
   margin: 0;
+  margin-inline-end: max(0px, calc(100% - 58ch));
   color: var(--nol-text-faint);
   font-size: var(--nol-site-footer-fine-print);
   line-height: 1.5;

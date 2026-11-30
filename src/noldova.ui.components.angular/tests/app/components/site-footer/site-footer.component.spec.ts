@@ -160,7 +160,7 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(box(".nol-site-footer-line").height, Number.parseFloat(line.lineHeight) * 2);
   });
 
-  it("draws no fine print by default, and a site's fine print as the last row, across the content, the footer's gap under the lockup and the groups, at its own small size and in the faint text color", async () => {
+  it("draws no fine print by default, and a site's fine print as the last row, from the content's start, the footer's gap under the lockup and the groups, at its own small size and in the faint text color", async () => {
     await renderAsync();
     expect(DomFixture.maybe(footer(), ".nol-site-footer-fine-print")).toBeNull();
 
@@ -175,10 +175,38 @@ describe("SiteFooterComponent", () => {
       .toEqual(["Product names, logos and trademarks belong to their owners.", "nol-site-footer-fine-print", color("text-faint")]);
     AppearanceFixture.expectPixels(fine.top - Math.max(brand.bottom, groups.bottom), AppearanceFixture.measureLook("site-footer-gap"));
     AppearanceFixture.expectPixels(fine.left, brand.left);
-    AppearanceFixture.expectPixels(fine.right, groups.right);
+    expect(fine.right).toBeLessThanOrEqual(groups.right + 1 / 32);
     AppearanceFixture.expectPixels(Number.parseFloat(style.fontSize), AppearanceFixture.measureLook("site-footer-fine-print"));
     AppearanceFixture.expectPixels(Number.parseFloat(style.lineHeight), Number.parseFloat(style.fontSize) * 1.5);
   });
+
+  for (const width of [90, 120])
+    it(`keeps a long fine print to a reading measure, 58 digits, about 21.75rem or 75 characters, on a ${String(width)}rem window, from the lockup's edge`, async () => {
+      const finePrint = "Product names, logos and trademarks belong to their owners, and naming them here is only to say which products work together; it implies no endorsement, partnership or affiliation of any kind.";
+      await page.viewport(AppearanceFixture.toPixels(width), 800);
+      await renderAsync(t => t.finePrint.set(finePrint));
+      const element = part(".nol-site-footer-fine-print");
+      const fine = element.getBoundingClientRect();
+      const text = DomFixture.present(element.firstChild);
+      const range = document.createRange();
+      const tops: number[] = [];
+      for (let i = 0; i < finePrint.length; i++) {
+        range.setStart(text, (text.textContent ?? "").indexOf(finePrint) + i);
+        range.setEnd(text, (text.textContent ?? "").indexOf(finePrint) + i + 1);
+        tops.push(Math.round(range.getBoundingClientRect().top));
+      }
+      const longest = Math.max(...[...new Set(tops)].map(t => tops.filter(u => u === t).length));
+      const digits = element.appendChild(document.createElement("span"));
+      digits.style.setProperty("white-space", "pre");
+      digits.textContent = "0".repeat(58);
+      const measure = digits.getBoundingClientRect().width;
+      digits.remove();
+
+      AppearanceFixture.expectPixels(fine.width, measure);
+      const rem = fine.width / AppearanceFixture.toPixels(1);
+      AppearanceFixture.expectPixels(fine.left, box("nol-site-lockup").left);
+      expect([rem >= 21.5, rem <= 22, longest <= 75, longest >= 60, new Set(tops).size > 2]).toEqual([true, true, true, true, true]);
+    });
 
   for (const mode of AppearanceFixture.modes)
     it(`says the notice under the line beside the links on a 1280px window, and after the links, the footer's gap under them and above the fine print, on a 375px window, its links read in the order drawn, in ${mode} mode`, async () => {
