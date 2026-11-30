@@ -8,6 +8,7 @@
 
 import { Component, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 
 import { SiteCardGridComponent } from "../../../../src/app/components/site-card/site-card-grid.component";
@@ -87,6 +88,22 @@ class SiteCardSpanHostComponent {
 class SiteCardDefaultHostComponent {
   public readonly cards = signal<readonly string[]>(["One", "Two", "Three"]);
   public readonly columns = signal<number | null>(null);
+}
+
+// Cards projecting blocks with their own margins, with text and without: a larger top margin than the space over it, a
+// smaller one, and two blocks whose margins meet.
+@Component({
+  imports: [SiteCardComponent, SiteCardGridComponent],
+  template: `
+    <nol-site-card-grid [columns]="1">
+      <nol-site-card title="Larger." text="Approve what they do."><div class="first" style="margin: 2rem 0 1rem">First</div><div class="second" style="margin-top: 1.5rem">Second</div></nol-site-card>
+      <nol-site-card title="Smaller." text="Approve what they do."><div class="first" style="margin-top: 0.5rem">First</div></nol-site-card>
+      <nol-site-card title="Larger, no text." [text]="null"><div class="first" style="margin-top: 2rem">First</div></nol-site-card>
+      <nol-site-card title="Smaller, no text." [text]="null"><div class="first" style="margin-top: 0.25rem">First</div></nol-site-card>
+    </nol-site-card-grid>
+  `
+})
+class SiteCardMarginHostComponent {
 }
 
 // A window width, the columns a four-column grid sets that wide and the columns its seventh card spans.
@@ -298,9 +315,9 @@ describe("SiteCardComponent", () => {
       expect(textToAction(DomFixture.at(boxes, 0))).toBeGreaterThanOrEqual(rem(4.625 + 0.8125) - 1);
     });
 
-    for (const [width, count] of [[900, 2], [1280, 3]] as const)
-      it(`ends each of the ${count} cards of a row with its action on the card's bottom edge, a short card's room over the action, at ${width} pixels`, async () => {
-        const boxes = (await renderSpanAsync(width, "Approve what they do.")).slice(0, count);
+    for (const size of [new GridWidth(900, 2, 2), new GridWidth(1280, 3, 1)])
+      it(`ends each of the ${size.columns} cards of a row with its action on the card's bottom edge, a short card's room over the action, at ${size.width} pixels`, async () => {
+        const boxes = (await renderSpanAsync(size.width, "Approve what they do.")).slice(0, size.columns);
         const actions = boxes.map(t => DomFixture.one(t, ".action").getBoundingClientRect());
         const texts = boxes.map(t => DomFixture.one(t, ".nol-site-card-text"));
         const ends = texts.map(t => {
@@ -317,6 +334,24 @@ describe("SiteCardComponent", () => {
         expect(new Set(texts.map(t => Math.round(t.getBoundingClientRect().top))).size).toBe(1);
         expect(DomFixture.at(actions, 0).top - DomFixture.at(ends, 0)).toBeGreaterThan(DomFixture.at(actions, 1).top - DomFixture.at(ends, 1) + rem(1));
       });
+  });
+
+  it("keeps the larger of the space under the text or title and a projected block's top margin, and collapses the projected blocks' margins, at 1280 pixels", async () => {
+    await page.viewport(1280, 800);
+    AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+    const other = TestBed.createComponent(SiteCardMarginHostComponent);
+    onTestFinished(() => other.destroy());
+    other.detectChanges();
+    await other.whenStable();
+    const boxes = DomFixture.all(DomFixture.host(other), "nol-site-card");
+    const edge = (index: number, selector: string): DOMRect => DomFixture.one(DomFixture.at(boxes, index), selector).getBoundingClientRect();
+    const textEm = Number.parseFloat(getComputedStyle(DomFixture.one(DomFixture.at(boxes, 1), ".nol-site-card-text")).fontSize);
+
+    AppearanceFixture.expectPixels(edge(0, ".first").top - edge(0, ".nol-site-card-text").bottom, rem(2));
+    AppearanceFixture.expectPixels(edge(0, ".second").top - edge(0, ".first").bottom, rem(1.5));
+    AppearanceFixture.expectPixels(edge(1, ".first").top - edge(1, ".nol-site-card-text").bottom, textEm);
+    AppearanceFixture.expectPixels(edge(2, ".first").top - edge(2, "h3").bottom, rem(2));
+    AppearanceFixture.expectPixels(edge(3, ".first").top - edge(3, "h3").bottom, rem(0.875));
   });
 
   it("draws each card as an article with its icon, index, title, text and content, the icon hidden from assistive tech", async () => {
