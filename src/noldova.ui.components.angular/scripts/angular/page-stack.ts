@@ -35,10 +35,14 @@ export class PageStack {
     return [...this.debuggers.keys()];
   }
 
-  // Turns the session's page's debugger on, once; a page that doesn't answer within the wait is tried again on the next call.
+  // Turns the session's page's debugger on, once, and ends when it is on or the wait passes; a page that doesn't answer within the wait is tried again
+  // on the next call.
   public async armAsync(session: string, openAsync: () => Promise<IPageDebugger>): Promise<void> {
-    if (this.debuggers.has(session))
+    const arming = this.debuggers.get(session);
+    if (!Object.isUndefined(arming)) {
+      await arming;
       return;
+    }
     const opened = PageStack.withinAsync(PageStack.enableAsync(openAsync), performance.now() + this.wait);
     this.debuggers.set(session, opened);
     if (Object.isNull(await opened))

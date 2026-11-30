@@ -123,6 +123,26 @@ describe("PageStack", () => {
     assert.deepEqual(await stack.readAsync("session"), ["silent: it didn't answer the debugger's pause within 200 ms"]);
   });
 
+  it("ends a session's second arm only once its first one's debugger is on, without opening its session again", async () => {
+    const page = new FakePageDebugger(true, null);
+    let openPage: (opened: IPageDebugger) => void = () => undefined;
+    const opening = new Promise<IPageDebugger>(resolve => {
+      openPage = resolve;
+    });
+    const stack = new PageStack(5_000);
+    const first = stack.armAsync("session", async () => await opening);
+    let ended = false;
+    const second = stack.armAsync("session", async () => await Promise.reject(new Error("opened twice"))).then(() => {
+      ended = true;
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    const endedBefore = ended;
+    openPage(page);
+    await Promise.all([first, second]);
+
+    assert.deepEqual([endedBefore, ended, page.sent], [false, true, ["Debugger.enable", "Debugger.setBreakpointsActive {\"active\":false}"]]);
+  });
+
   it("names a page whose debugger never came on, and tries again at the next arm", async () => {
     const stack = new PageStack(200);
     await stack.armAsync("session", async () => await new Promise<never>(() => undefined));

@@ -57,24 +57,21 @@ export default class StuckTestReporter {
     this.timer.unref();
   }
 
-  // Every command a page sends runs through its project's triggerCommand, which Vitest looks up on each call, so a wrapper records each one, and
-  // turns on the debugger of its session's page while the page still answers.
+  // Every command a page sends runs through its project's triggerCommand, which Vitest looks up on each call and awaits, so a wrapper records each
+  // one, and runs a session's first command once its page's debugger is on, while the page, which awaits the command, still answers.
   public onBrowserInit(project: IVitestTestProject): void {
     const browser = project.browser;
     if (Object.isUndefined(browser))
       return;
     const trigger = browser.triggerCommand.bind(browser);
-    browser.triggerCommand = (name: string, context: IVitestCommandContext, ...payload: unknown[]): unknown => {
+    browser.triggerCommand = async (name: string, context: IVitestCommandContext, ...payload: unknown[]): Promise<unknown> => {
       const end = this.commands.start(name, context.sessionId, context.testPath, performance.now());
-      this.arm(browser, context.sessionId);
       try {
-        const result = trigger(name, context, ...payload);
-        void Promise.resolve(result).then(end, end);
-        return result;
+        await this.armAsync(browser, context.sessionId);
+        return await trigger(name, context, ...payload);
       }
-      catch (error) {
+      finally {
         end();
-        throw error;
       }
     };
   }
@@ -147,11 +144,11 @@ export default class StuckTestReporter {
     return path.relative(root, file).replaceAll(path.sep, StuckTestReporter.SEPARATOR);
   }
 
-  private arm(browser: IVitestBrowser, session: string): void {
+  private async armAsync(browser: IVitestBrowser, session: string): Promise<void> {
     const provider = browser.provider;
     const getCDPSession = provider?.getCDPSession;
     if (!Object.isUndefined(provider) && !Object.isUndefined(getCDPSession))
-      void this.stack.armAsync(session, () => getCDPSession.call(provider, session));
+      await this.stack.armAsync(session, () => getCDPSession.call(provider, session));
   }
 
   private isQuiet(module: HeardModule, now: number): boolean {
