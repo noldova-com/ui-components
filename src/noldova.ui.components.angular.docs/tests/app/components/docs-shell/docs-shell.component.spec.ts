@@ -677,6 +677,35 @@ describe("DocsShellComponent", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("closes the phone menu when Tab takes the focus past its last link, so the menu no longer covers the page, and keeps it open while Shift+Tab returns to its button", async () => {
+    await DocsFixture.viewAsync(DocsFixture.PHONE_WIDTH, DocsFixture.PHONE_HEIGHT);
+    const fixture = await renderAsync("/");
+    const host = DocsFixture.host(fixture);
+    const menu = DocsFixture.one(host, "#nol-docs-menu");
+    const button = DocsFixture.one(host, "button.nol-docs-menu-button");
+    const links = DocsFixture.all(menu, "a");
+    const first = links[0];
+    const last = links[links.length - 1];
+    if (first === undefined || last === undefined)
+      throw new TypeError("The menu has no links.");
+
+    await userEvent.click(button);
+    await DomChangeFixture.untilAsync(() => expect(getComputedStyle(menu).display).toBe("grid"));
+    first.focus();
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    expect([document.activeElement === button, button.getAttribute("aria-expanded"), getComputedStyle(menu).display]).toEqual([true, "true", "grid"]);
+
+    last.focus();
+    await userEvent.keyboard("{Tab}");
+    await DomChangeFixture.untilAsync(() => expect(getComputedStyle(menu).display).toBe("none"));
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLElement))
+      throw new TypeError("Nothing has the focus after the menu.");
+    const box = focused.getBoundingClientRect();
+    expect([menu.contains(focused), focused === button, button.getAttribute("aria-expanded"), menu.getBoundingClientRect().height]).toEqual([false, false, "false", 0]);
+    expect(focused.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true);
+  });
+
   it.each([["another page", "Button", "Button"], ["the page already shown", "Getting started", "Getting started"]])(
     "closes the menu and moves the focus to the page's heading when a phone reader chooses %s", async (_case, link, title) => {
       await DocsFixture.viewAsync(DocsFixture.PHONE_WIDTH, DocsFixture.PHONE_HEIGHT);

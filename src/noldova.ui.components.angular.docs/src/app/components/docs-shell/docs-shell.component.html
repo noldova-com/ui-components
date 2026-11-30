@@ -13,7 +13,7 @@ LICENSE file in the root directory of this source tree.
 </nol-site-header>
 <nol-docs-pages-bar #pagesBar controls="nol-docs-menu" [open]="isMenuOpen()" (openChange)="toggleMenu($event)" />
 <div class="nol-docs-body">
-  <nav id="nol-docs-menu" class="nol-docs-menu" [class.nol-docs-menu-open]="isMenuOpen()" [attr.aria-label]="resources.menuLabel" (keydown.escape)="closeMenu()">
+  <nav id="nol-docs-menu" class="nol-docs-menu" [class.nol-docs-menu-open]="isMenuOpen()" [attr.aria-label]="resources.menuLabel" (keydown.escape)="closeMenu()" (focusout)="leaveMenu($event)">
     <a class="nol-docs-menu-link" [routerLink]="gettingStarted.link" routerLinkActive="nol-docs-menu-current" ariaCurrentWhenActive="page"
       [routerLinkActiveOptions]="{ exact: true }" (click)="choosePage()">{{ gettingStarted.title }}</a>
     <a class="nol-docs-menu-link" [routerLink]="tokens.link" routerLinkActive="nol-docs-menu-current" ariaCurrentWhenActive="page" (click)="choosePage()">{{ tokens.title }}</a>

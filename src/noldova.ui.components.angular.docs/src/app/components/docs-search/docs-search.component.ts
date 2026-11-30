@@ -20,7 +20,8 @@ import { DocsSearchIndex } from "../../models/docs-search-index.js";
   selector: "nol-docs-search",
   host: {
     "tabindex": "-1",
-    "(focus)": "focusField()"
+    "(focus)": "focusField()",
+    "(focusout)": "leave($event)"
   },
   imports: [RouterLink, TextFieldBoxComponent, TextFieldComponent],
   templateUrl: "./docs-search.component.html",
@@ -45,6 +46,7 @@ export class DocsSearchComponent {
   protected readonly field: Signal<ElementRef<HTMLInputElement>> = viewChild.required("searchInput", { read: ElementRef });
   private readonly list: Signal<ElementRef<HTMLUListElement> | undefined> = viewChild("resultsList", { read: ElementRef });
   private readonly router: Router = inject(Router);
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected focusField(): void {
     this.field().nativeElement.focus();
@@ -84,6 +86,20 @@ export class DocsSearchComponent {
         this.active.set(DocsSearchComponent.NONE);
         break;
     }
+  }
+
+  protected leave(event: FocusEvent): void {
+    if (!(event.relatedTarget instanceof Node) || this.host.contains(event.relatedTarget))
+      return;
+    this.isClosed.set(true);
+    this.active.set(DocsSearchComponent.NONE);
+  }
+
+  protected dismiss(event: Event): void {
+    event.preventDefault();
+    this.isClosed.set(true);
+    this.active.set(DocsSearchComponent.NONE);
+    this.focusField();
   }
 
   protected clear(): void {

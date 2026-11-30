@@ -136,6 +136,27 @@ describe("DocsOnThisPageComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(Math.abs(target.getBoundingClientRect().top - headerBottom(host))).toBeLessThanOrEqual(1));
   });
 
+  it("moves the focus to the section's heading when Enter follows a link, keeping it just below the header, so Tab goes on in that section", async () => {
+    const fixture = await renderAsync("/components/radio");
+    const host = DocsFixture.host(fixture);
+    await settledAsync(host);
+    const examples = DocsFixture.byText(host, ".nol-docs-outline-link", "Examples");
+    const target = targetOf(examples);
+
+    examples.focus();
+    await userEvent.keyboard("{Enter}");
+    await DomChangeFixture.untilAsync(() => {
+      expect(Math.abs(target.getBoundingClientRect().top - headerBottom(host))).toBeLessThanOrEqual(1);
+      expect(current(host)).toEqual(["Examples"]);
+    });
+    expect([document.activeElement === target, target.tabIndex]).toEqual([true, -1]);
+
+    await userEvent.keyboard("{Tab}");
+    const next = document.activeElement;
+    expect(next instanceof HTMLElement && DocsFixture.one(host, "main").contains(next)).toBe(true);
+    expect(target.compareDocumentPosition(next ?? document.body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  });
+
   it("lands on the section an address's anchor names, just below the header, once the page above it has loaded", async () => {
     const fixture = await renderAsync("/components/radio#nol-docs-page-api");
     const host = DocsFixture.host(fixture);
