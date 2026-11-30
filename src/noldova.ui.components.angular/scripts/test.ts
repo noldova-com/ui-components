@@ -13,6 +13,7 @@ import "@noldova/context.core";
 
 import { AngularCoverageReport } from "./angular/angular-coverage-report.ts";
 import { AngularTestReport } from "./angular/angular-test-report.ts";
+import { BrowserSessionStages } from "./angular/browser-session-stages.ts";
 import { CoverageMerge } from "./angular/coverage-merge.ts";
 import { AngularNewestCheck } from "./checks/angular-newest-check.ts";
 import { BrowserApiCheck } from "./checks/browser-api-check.ts";
@@ -62,6 +63,8 @@ export class Test extends Script {
   private static readonly SHARD_PATTERN: RegExp = /^--shard=([1-8])\/([2-8])$/;
   private static readonly ACCEPTED_OPTIONS: readonly string[] = ["--skip-test-details", "--skip-coverage-details"];
   private static readonly ROOT: string = path.resolve(Config.ROOT);
+  private static readonly PART_RUNNER: ProcessRunner = new ProcessRunner();
+  private static readonly DEBUG_VARIABLE: string = "DEBUG";
   private static readonly ANGULAR_CLI_PATH: string = path.join(Test.ROOT, "node_modules/@angular/cli/bin/ng.js");
   private static readonly ANGULAR_PROJECT: string = "components";
   private static readonly ANGULAR_TEST_ARGUMENTS: readonly string[] = ["test", Test.ANGULAR_PROJECT, "--reporters=default", "--reporters=json", "--output-file"];
@@ -230,7 +233,16 @@ export class Test extends Script {
     await fs.rm(this.coverage.path, { force: true });
     const selection = [...options, `${Test.ANGULAR_FILTER_OPTION}=${filter}`, ...included.flatMap(t => [Test.ANGULAR_INCLUDE_OPTION, t])];
     await this.writeLogAsync(Test.BLANK_LINE);
-    await this.runCommandAsync(process.execPath, [Test.ANGULAR_CLI_PATH, ...Test.ANGULAR_TEST_ARGUMENTS, report, ...selection], path.resolve(Test.WORKSPACE_FOLDER));
+    // Vitest's browser debug lines, a few per session once the per-command ones are left out, show how far each browser session got, so a
+    // part whose sessions don't connect names the stage each one reached and what its orchestrator did.
+    const stages = new BrowserSessionStages();
+    const environment = { ...process.env, [Test.DEBUG_VARIABLE]: BrowserSessionStages.debugOf(process.env[Test.DEBUG_VARIABLE]) };
+    const exitCode = await Test.PART_RUNNER.runReadingLinesAsync(process.execPath, [Test.ANGULAR_CLI_PATH, ...Test.ANGULAR_TEST_ARGUMENTS, report, ...selection], path.resolve(Test.WORKSPACE_FOLDER),
+      environment, t => stages.read(t));
+    for (const line of stages.report())
+      await this.writeLogAsync(line);
+    if (exitCode !== 0)
+      this.failed = true;
 
     for (const finding of await this.report.checkAsync(report, specs)) {
       await this.writeLogAsync(finding);
