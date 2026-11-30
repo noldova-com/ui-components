@@ -98,6 +98,8 @@ export class VirtualListComponent<T> {
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
+  // Whether the list told its place once its rows were first measured, since its source was last set.
+  private isOpenTold: boolean = false;
   private latestDistance: number = 0;
   private pendingTop: number | null = null;
   private part: number | Element | null = null;
@@ -616,6 +618,7 @@ export class VirtualListComponent<T> {
     this.toldFollowing = this.isFollowing();
     this.release();
     this.isPlaced = !Object.isNull(position) && !this.isFollowing();
+    this.isOpenTold = false;
     this.latestDistance = 0;
     this.arrived = 0;
     this.focusIndex.set(null);
@@ -962,12 +965,23 @@ export class VirtualListComponent<T> {
   }
 
   // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
-  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it.
+  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. The list tells its first
+  // place once its rows are measured, as a reader may load more when it opens near an edge.
   private measure(entries: readonly ResizeObserverEntry[]): void {
+    if (!this.renderMeasured(entries) || this.isOpenTold)
+      return;
+    this.isOpenTold = true;
+    if (!this.isPlaced)
+      this.anchor = this.anchorAt(this.scrollTop());
+    this.tell();
+  }
+
+  // Whether any measure moved the rows.
+  private renderMeasured(entries: readonly ResizeObserverEntry[]): boolean {
     let measured: readonly IMeasuredBox[] = entries;
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
       if (!this.applyMeasures(measured))
-        return;
+        return pass > 0;
       this.changeDetector.detectChanges();
       this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
@@ -975,6 +989,7 @@ export class VirtualListComponent<T> {
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+    return true;
   }
 
   // Whether the measures moved the rows.
