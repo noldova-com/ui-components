@@ -47,6 +47,7 @@ describe("GalleryFeedComponent", () => {
   async function settleAsync(): Promise<void> {
     await LayoutSettleFixture.settledAsync("the feed's parts, rows and scroll", () => {
       const host = DomFixture.host(fixture);
+      console.log(`PROBE shape ${JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height, document.fonts.status, [...host.querySelectorAll("*")].filter(t => t.tagName.startsWith("NOL-")).length])}`);
       return JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height,
         [...host.querySelectorAll<HTMLElement>(".nol-virtual-list-viewport")].map(t => [t.querySelectorAll("[data-nol-row]").length, t.scrollHeight, t.scrollTop])]);
     }, async () => {
