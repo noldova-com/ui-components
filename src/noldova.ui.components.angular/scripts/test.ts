@@ -15,6 +15,7 @@ import { AngularCoverageReport } from "./angular/angular-coverage-report.ts";
 import { AngularTestReport } from "./angular/angular-test-report.ts";
 import { BrowserSessionStages } from "./angular/browser-session-stages.ts";
 import { CoverageMerge } from "./angular/coverage-merge.ts";
+import { TestTimes } from "./angular/test-times.ts";
 import { AngularNewestCheck } from "./checks/angular-newest-check.ts";
 import { BrowserApiCheck } from "./checks/browser-api-check.ts";
 import { FailureScreenshotCheck } from "./checks/failure-screenshot-check.ts";
@@ -63,6 +64,7 @@ export class Test extends Script {
   private static readonly SHARD_PATTERN: RegExp = /^--shard=([1-8])\/([2-8])$/;
   private static readonly ACCEPTED_OPTIONS: readonly string[] = ["--skip-test-details", "--skip-coverage-details"];
   private static readonly ROOT: string = path.resolve(Config.ROOT);
+  private static readonly BUILD_FOLDER: string = "_build";
   private static readonly PART_RUNNER: ProcessRunner = new ProcessRunner();
   private static readonly DEBUG_VARIABLE: string = "DEBUG";
   private static readonly ANGULAR_CLI_PATH: string = path.join(Test.ROOT, "node_modules/@angular/cli/bin/ng.js");
@@ -92,6 +94,7 @@ export class Test extends Script {
 
   private readonly report: AngularTestReport = new AngularTestReport(Test.WORKSPACE_FOLDER, Test.ANGULAR_PROJECT);
   private readonly coverage: AngularCoverageReport = new AngularCoverageReport(Test.WORKSPACE_FOLDER, Test.ANGULAR_COVERAGE_FILE, Test.COVERAGE_OWNER);
+  private readonly times: TestTimes = new TestTimes(path.join(Test.ROOT, Test.BUILD_FOLDER), Test.ANGULAR_PROJECT);
   private failed: boolean = false;
 
   public override async runAsync(): Promise<void> {
@@ -174,6 +177,7 @@ export class Test extends Script {
   }
 
   private async runAngularTestsAsync(filters: readonly string[], shard: TestShard | null): Promise<number> {
+    await this.times.clearAsync();
     const specs = await this.report.listSpecFilesAsync();
     const matched = filters.length === 0 ? specs : specs.filter(t => filters.some(u => `${Test.KIT_FOLDER}/${t}`.includes(u)));
     const selected = Object.isNull(shard) ? matched : matched.filter((_, index) => index % shard.parts === shard.part - 1);
@@ -243,6 +247,8 @@ export class Test extends Script {
       await this.writeLogAsync(line);
     if (exitCode !== 0)
       this.failed = true;
+    else
+      await this.times.keepAsync(report);
 
     for (const finding of await this.report.checkAsync(report, specs)) {
       await this.writeLogAsync(finding);

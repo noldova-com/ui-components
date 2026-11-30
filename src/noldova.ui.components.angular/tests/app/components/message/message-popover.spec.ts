@@ -84,7 +84,8 @@ describe("MessageComponent with a popover opened from its actions or its footer 
   const fades = (): Animation[] => revealed().flatMap(t => t.getAnimations({ subtree: true })).filter(t => t instanceof CSSTransition && t.transitionProperty === "opacity");
   const opacitiesAsync = async (): Promise<string[]> => {
     await fixture.whenStable();
-    await Promise.all(revealed().flatMap(t => t.getAnimations({ subtree: true })).map(t => t.finished));
+    for (const animation of revealed().flatMap(t => t.getAnimations({ subtree: true })))
+      animation.finish();
     return seen();
   };
 

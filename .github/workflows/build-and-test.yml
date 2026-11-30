@@ -33,3 +33,4 @@ jobs:
       shards: macos-x64=2 macos-arm64=2
       shard-outputs: _build/angular-coverage
       separate-test: docs
+      test-times: true

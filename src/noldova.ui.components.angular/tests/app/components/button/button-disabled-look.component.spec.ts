@@ -126,17 +126,15 @@ describe("ButtonComponent disabled look", () => {
         fixture = TestBed.createComponent(ButtonLookHostComponent);
         fixture.detectChanges();
         await document.fonts.ready;
-        const differences: Record<string, Differences> = {};
-
-        for (const item of looks) {
-          const whole = await ScreenshotFixture.pixelsAsync(cell(`${item.name}-whole`));
-          const disabled = await ScreenshotFixture.pixelsAsync(cell(item.name));
-          const wholeLabel = await ScreenshotFixture.pixelsAsync(label(`${item.name}-whole`));
+        const count = looks.length;
+        const pieces = await ScreenshotFixture.piecesAsync([...looks.map(t => cell(`${t.name}-whole`)), ...looks.map(t => cell(t.name)),
+          ...looks.map(t => label(`${t.name}-whole`))]);
+        for (const item of looks)
           button(item.name).setAttribute("data-nol-state", "Focus");
-          const focusedLabel = await ScreenshotFixture.pixelsAsync(label(item.name));
-          button(item.name).removeAttribute("data-nol-state");
-          differences[item.name] = new Differences(ScreenshotFixture.largestDifference(whole, disabled), ScreenshotFixture.largestDifference(wholeLabel, focusedLabel));
-        }
+        const focused = await ScreenshotFixture.piecesAsync(looks.map(t => label(t.name)));
+        const differences = Object.fromEntries(looks.map((t, index) => [t.name, new Differences(
+          ScreenshotFixture.largestDifference(DomFixture.at(pieces, index), DomFixture.at(pieces, count + index)),
+          ScreenshotFixture.largestDifference(DomFixture.at(pieces, 2 * count + index), DomFixture.at(focused, index)))]));
 
         expect(differences).toEqual(Object.fromEntries(looks.map(t => [t.name, new Differences(0, 0)])));
       });
