@@ -9,8 +9,6 @@
 export class IsolatedSpecs {
   public static readonly files: readonly string[] = [
     "tests/app/components/code-block/code-block-server.component.spec.ts",
-    "tests/app/components/code-block/code-block-spans.component.spec.ts",
-    "tests/app/components/diff-view/diff-view.component.spec.ts",
     "tests/app/components/mention-field/mention-field-chips.spec.ts",
     "tests/app/components/message/message.component.spec.ts",
     "tests/app/components/site-card/site-card.component.spec.ts",
@@ -20,10 +18,8 @@ export class IsolatedSpecs {
     "tests/app/models/markdown-link.spec.ts",
     "tests/app/models/mention-value.spec.ts",
     "tests/app/services/code-highlighter-lifetime.spec.ts",
-    "tests/app/services/code-highlights.spec.ts",
-    "tests/app/services/diff-highlights.spec.ts",
-    "tests/app/services/overlay-bounds.service.spec.ts",
-    "tests/fixtures/code-highlights.fixture.spec.ts",
+    "tests/app/services/code-highlighter-time-limit.spec.ts",
+    "tests/app/services/overlay-bounds-server.service.spec.ts",
     "tests/fixtures/timer-globals.fixture.spec.ts",
     "tests/testing/services/kit-stylesheet-fixture.spec.ts"
   ];

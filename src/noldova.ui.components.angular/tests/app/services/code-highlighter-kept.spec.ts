@@ -9,7 +9,6 @@
 import { TestBed } from "@angular/core/testing";
 
 import { CodeHighlighterTokens } from "../../../src/app/models/code-highlighter-tokens";
-import { CodeLanguage } from "../../../src/app/models/code-language";
 import { CodeHighlighter } from "../../../src/app/services/code-highlighter";
 import { Resources } from "../../../src/resources";
 import { CodeHighlightingFixture } from "../../../src/testing/models/code-highlighting-fixture";
@@ -69,34 +68,5 @@ describe("CodeHighlighter", () => {
     const results = [await textsAsync(code(100_000)), await textsAsync(code(100_001)), await textsAsync(line(2000)), await textsAsync(line(2001))];
 
     expect(results).toEqual([["let", "a"], [], ["let", "a", "let", "b", "1", "let", "c"], ["let", "a", "let", "c"]]);
-  });
-});
-
-describe("CodeHighlighter's time limit for a line", () => {
-  const signal = new AbortController().signal;
-  const typescript = CodeLanguage.named("ts") as CodeLanguage;
-
-  let measured = 0;
-
-  beforeEach(() => TestBed.configureTestingModule({ providers: [CodeHighlightingFixture.sharedShiki] }));
-
-  const textsAfterAsync = async (elapsed: number): Promise<readonly string[]> => {
-    const highlighter = TestBed.inject(CodeHighlighter);
-    await highlighter.tokensAsync("let a;", typescript, signal);
-    const times = [0];
-    const now = vi.spyOn(Date, "now").mockImplementation(() => times.shift() ?? elapsed);
-    const texts = (await highlighter.tokensAsync(`let a;${" ".repeat(++measured)}`, typescript, signal)).map(t => t.text);
-    now.mockRestore();
-    return texts;
-  };
-
-  it("stops a line that has taken longer than 500 ms, leaving the rest of it plain, when no limit is provided", async () => {
-    expect([await textsAfterAsync(500), await textsAfterAsync(501)]).toEqual([["let", "a"], []]);
-  });
-
-  it("never stops a line when 0 is provided as its limit", async () => {
-    TestBed.configureTestingModule({ providers: [{ provide: CodeHighlighterTokens.tokenizeTimeLimit, useValue: 0 }] });
-
-    expect(await textsAfterAsync(Number.MAX_SAFE_INTEGER)).toEqual(["let", "a"]);
   });
 });

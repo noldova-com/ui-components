@@ -10,6 +10,7 @@ import { TestBed } from "@angular/core/testing";
 
 import { CodeTokenKind } from "../../src/app/enums/code-token-kind";
 import { CodeToken } from "../../src/app/models/code-token";
+import { HighlightTokens } from "../../src/app/models/highlight-tokens";
 import { CodeHighlights } from "../../src/app/services/code-highlights";
 import { CodeHighlightsFixture } from "./code-highlights.fixture";
 
@@ -32,16 +33,11 @@ describe("CodeHighlightsFixture", () => {
     expect([heardInCall, heard]).toEqual([[], [1, 0]]);
   });
 
-  it("takes the CSS Highlight API away while a check runs, and puts it back once the check has failed", async () => {
+  it("has the TestBed's services see no CSS Highlight API, and leaves the page's own as it is", () => {
     const [constructor, registry] = [globalThis.Highlight, CSS.highlights];
-    const seen: unknown[] = [];
 
-    const failure = await CodeHighlightsFixture.withoutHighlightApiAsync(async () => {
-      await Promise.resolve();
-      seen.push(globalThis.Highlight, CSS.highlights);
-      throw new Error("failed");
-    }).catch((error: unknown) => error);
+    CodeHighlightsFixture.withoutHighlightApi();
 
-    expect([seen, failure instanceof Error, globalThis.Highlight === constructor, CSS.highlights === registry]).toEqual([[undefined, undefined], true, true, true]);
+    expect([TestBed.inject(HighlightTokens.available), globalThis.Highlight === constructor, CSS.highlights === registry]).toEqual([false, true, true]);
   });
 });

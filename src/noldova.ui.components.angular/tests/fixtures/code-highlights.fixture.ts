@@ -8,6 +8,7 @@
 
 import { TestBed } from "@angular/core/testing";
 
+import { HighlightTokens } from "../../src/app/models/highlight-tokens";
 import { CodeHighlights } from "../../src/app/services/code-highlights";
 import { ChangeSignalFixture } from "./change-signal.fixture";
 
@@ -30,22 +31,9 @@ export class CodeHighlightsFixture {
     return changes;
   }
 
-  // Runs a check as in a browser without the CSS Highlight API, as Safari before 17.2 and Firefox before 140, and puts the API back once the check
-  // ends, failed or not. A check makes what reads the API, such as the TestBed's CodeHighlights, inside it.
-  public static async withoutHighlightApiAsync(check: () => void | Promise<void>): Promise<void> {
-    const constructor = Object.getOwnPropertyDescriptor(globalThis, "Highlight");
-    const registry = Object.getOwnPropertyDescriptor(CSS, "highlights");
-    Object.defineProperty(globalThis, "Highlight", { value: undefined, configurable: true, writable: true });
-    Object.defineProperty(CSS, "highlights", { value: undefined, configurable: true });
-    try {
-      await check();
-    }
-    finally {
-      for (const [target, name, descriptor] of [[globalThis, "Highlight", constructor], [CSS, "highlights", registry]] as const)
-        if (descriptor === undefined)
-          Reflect.deleteProperty(target, name);
-        else
-          Object.defineProperty(target, name, descriptor);
-    }
+  // Has the TestBed's services see a browser without the CSS Highlight API, as Safari before 17.2 and Firefox before 140, through
+  // HighlightTokens.available, so the page's own API stays as it is. A spec calls it before anything injects CodeHighlights or DiffHighlights.
+  public static withoutHighlightApi(): void {
+    TestBed.overrideProvider(HighlightTokens.available, { useValue: false });
   }
 }
