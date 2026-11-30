@@ -42,49 +42,34 @@ class GalleryVirtualFeedStandIn {
 
 describe("GalleryFeedComponent", () => {
   let fixture: ComponentFixture<GalleryFeedComponent>;
-  let probeStart = 0;
 
+  // The sections this spec renders wait on no frame or resize, only on Angular's pending work, so a pass is that work and a task, without a frame.
   async function settleAsync(): Promise<void> {
-    await LayoutSettleFixture.settledAsync("the feed's parts, rows and scroll", () => {
+    await LayoutSettleFixture.settledAsync("the feed's parts and height", () => {
       const host = DomFixture.host(fixture);
-      console.log(`PROBE shape ${JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height, document.fonts.status, [...host.querySelectorAll("*")].filter(t => t.tagName.startsWith("NOL-")).length])}`);
-      return JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height,
-        [...host.querySelectorAll<HTMLElement>(".nol-virtual-list-viewport")].map(t => [t.querySelectorAll("[data-nol-row]").length, t.scrollHeight, t.scrollTop])]);
+      return JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height]);
     }, async () => {
-      console.log(`PROBE pass ${(performance.now() - probeStart).toFixed(1)}`);
       await fixture.whenStable();
-      await new Promise<void>(t => requestAnimationFrame(() => setTimeout(t)));
+      await new Promise<void>(t => setTimeout(t));
     });
     await fixture.whenStable();
   }
 
   async function renderAsync(): Promise<void> {
-    probeStart = performance.now();
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
     fixture = TestBed.createComponent(GalleryFeedComponent);
-    console.log(`PROBE created ${(performance.now() - probeStart).toFixed(1)}`);
-    fixture.detectChanges();
-    console.log(`PROBE rendered ${(performance.now() - probeStart).toFixed(1)}`);
     await settleAsync();
-    console.log(`PROBE settled ${(performance.now() - probeStart).toFixed(1)}`);
   }
 
   const element = (): HTMLElement => DomFixture.host(fixture);
 
-  beforeEach(() => {
-    const t0 = performance.now();
-    TestBed.configureTestingModule({ providers: [provideMarkdown()] }).overrideComponent(GalleryFeedComponent, {
-      remove: { imports: [GalleryMessageComponent, GalleryVirtualFeedComponent] },
-      add: { imports: [GalleryMessageStandIn, GalleryVirtualFeedStandIn] }
-    });
-    console.log(`PROBE beforeEach ${(performance.now() - t0).toFixed(1)}`);
-  });
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideMarkdown()] }).overrideComponent(GalleryFeedComponent, {
+    remove: { imports: [GalleryMessageComponent, GalleryVirtualFeedComponent] },
+    add: { imports: [GalleryMessageStandIn, GalleryVirtualFeedStandIn] }
+  }));
 
   afterEach(() => {
-    const t0 = performance.now();
     AppearanceFixture.reset();
-    TestBed.resetTestingModule();
-    console.log(`PROBE afterEach+reset ${(performance.now() - t0).toFixed(1)}`);
   });
 
   it("shows the messages, the reference chips, the work item states and the virtual feed in turn, each in its own section component, the virtual feed's right under the states and as wide as the chips' specimen, and marks the chips' Focus cell's chip, drawn before any parser loads, keeping the gallery in place when it is clicked", async () => {
@@ -99,26 +84,6 @@ describe("GalleryFeedComponent", () => {
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     chip.dispatchEvent(click);
 
-    console.log(`PROBE asserted ${(performance.now() - probeStart).toFixed(1)}`);
-    expect([parts, host.children.length])
-      .toEqual([["nol-gallery-message", "nol-gallery-link-reference-chip", "nol-gallery-link-reference-work-item-state", "nol-gallery-virtual-feed"], 1]);
-    expect([states.top - chips.bottom, box.top - states.bottom, box.left - chips.left, box.right - chips.right]).toEqual([0, 0, 0, 0]);
-    expect([chip.getAttribute("data-nol-state"), chip.textContent?.trim(), click.defaultPrevented])
-      .toEqual(["Focus", `example/app#12${Resources.linkReferenceSeparator}Keep a reply's links readable while it streams`, true]);
-  });
-  it("PROBE second run: shows the messages, the reference chips, the work item states and the virtual feed in turn, each in its own section component, the virtual feed's right under the states and as wide as the chips' specimen, and marks the chips' Focus cell's chip, drawn before any parser loads, keeping the gallery in place when it is clicked", async () => {
-    await renderAsync();
-    const parts = [...element().children].map(t => t.tagName.toLowerCase());
-    const chips = DomFixture.one(element(), ":scope > nol-gallery-link-reference-chip > nol-gallery-specimen").getBoundingClientRect();
-    const states = DomFixture.one(element(), ":scope > nol-gallery-link-reference-work-item-state > nol-gallery-specimen").getBoundingClientRect();
-    const host = DomFixture.one(element(), ":scope > nol-gallery-virtual-feed");
-    const box = host.getBoundingClientRect();
-    const focusCell = DomFixture.one(element(), `.nol-gallery-specimen[aria-label="${GalleryResources.text.referenceChips}"] nol-gallery-cell[aria-label="${GalleryResources.text.focus}"]`);
-    const chip = DomFixture.one(focusCell, "a.nol-link-reference-chip");
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    chip.dispatchEvent(click);
-
-    console.log(`PROBE asserted ${(performance.now() - probeStart).toFixed(1)}`);
     expect([parts, host.children.length])
       .toEqual([["nol-gallery-message", "nol-gallery-link-reference-chip", "nol-gallery-link-reference-work-item-state", "nol-gallery-virtual-feed"], 1]);
     expect([states.top - chips.bottom, box.top - states.bottom, box.left - chips.left, box.right - chips.right]).toEqual([0, 0, 0, 0]);
