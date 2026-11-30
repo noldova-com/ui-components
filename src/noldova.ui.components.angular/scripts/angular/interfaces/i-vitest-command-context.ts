@@ -6,11 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { IVitestBrowserProvider } from "./i-vitest-browser-provider.ts";
-
-// The part of a browser command's context the stuck test reporter reads: the session that sent it, its test file, if any, and the provider.
+// The part of a browser command's context the stuck test reporter reads: the session that sent it and its test file, if any.
 export interface IVitestCommandContext {
   readonly sessionId: string;
   readonly testPath: string | undefined;
-  readonly provider: IVitestBrowserProvider;
 }

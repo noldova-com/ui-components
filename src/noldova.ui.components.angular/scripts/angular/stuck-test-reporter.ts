@@ -12,6 +12,7 @@ import "@noldova/context.core";
 
 import { BrowserCommandLog } from "./browser-command-log.ts";
 import { HeardModule } from "./heard-module.ts";
+import type { IVitestBrowser } from "./interfaces/i-vitest-browser.ts";
 import type { IVitestCommandContext } from "./interfaces/i-vitest-command-context.ts";
 import type { IVitestHook } from "./interfaces/i-vitest-hook.ts";
 import type { IVitestInstance } from "./interfaces/i-vitest-instance.ts";
@@ -65,7 +66,7 @@ export default class StuckTestReporter {
     const trigger = browser.triggerCommand.bind(browser);
     browser.triggerCommand = (name: string, context: IVitestCommandContext, ...payload: unknown[]): unknown => {
       const end = this.commands.start(name, context.sessionId, context.testPath, performance.now());
-      this.arm(context);
+      this.arm(browser, context.sessionId);
       try {
         const result = trigger(name, context, ...payload);
         void Promise.resolve(result).then(end, end);
@@ -146,11 +147,11 @@ export default class StuckTestReporter {
     return path.relative(root, file).replaceAll(path.sep, StuckTestReporter.SEPARATOR);
   }
 
-  private arm(context: IVitestCommandContext): void {
-    const provider = context.provider;
-    const getCDPSession = provider.getCDPSession;
-    if (!Object.isUndefined(getCDPSession))
-      void this.stack.armAsync(context.sessionId, () => getCDPSession.call(provider, context.sessionId));
+  private arm(browser: IVitestBrowser, session: string): void {
+    const provider = browser.provider;
+    const getCDPSession = provider?.getCDPSession;
+    if (!Object.isUndefined(provider) && !Object.isUndefined(getCDPSession))
+      void this.stack.armAsync(session, () => getCDPSession.call(provider, session));
   }
 
   private isQuiet(module: HeardModule, now: number): boolean {
