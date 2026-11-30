@@ -9,6 +9,7 @@
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import { GallerySitePartsComponent } from "../../../../src/app/components/gallery/gallery-site-parts.component";
 import { GalleryToolbarButtonComponent } from "../../../../src/app/components/gallery/gallery-toolbar-button.component";
 import { GalleryTreeComponent } from "../../../../src/app/components/gallery/gallery-tree.component";
 import { GalleryVirtualListComponent } from "../../../../src/app/components/gallery/gallery-virtual-list.component";
@@ -58,6 +59,21 @@ describe("GalleryNavigationComponent's specimens", () => {
     expect([options[0]?.textContent, options[0]?.getAttribute("aria-setsize"), options.length < 60, options[2]?.getAttribute("aria-selected")]).toEqual(["Item 1", "10000", true, "true"]);
     expect([loading?.querySelector(".nol-virtual-list-status")?.textContent?.trim(), loading?.querySelector("[role=listbox]")?.getAttribute("aria-label")]).toEqual(["Loading…", "Gallery items"]);
     expect(failing?.querySelector(".nol-virtual-list-failure button")?.textContent).toBe("Retry");
+  });
+
+  it("keeps the site parts' four specimens apart by the section's gap, as every other specimen of the section", async () => {
+    fixture = await GalleryFixture.showSectionAsync(GallerySitePartsComponent);
+    const host = DomFixture.host(fixture);
+    const probe = host.appendChild(document.createElement("div"));
+    probe.style.height = "var(--nol-space-6)";
+    const rem = (pixels: number): number => pixels / parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const gap = rem(probe.getBoundingClientRect().height);
+    probe.remove();
+    const boxes = DomFixture.all(host, ".nol-gallery-specimen").map(t => t.getBoundingClientRect());
+
+    expect([boxes.length, gap]).toEqual([4, 1.5]);
+    for (const [index, box] of boxes.slice(1).entries())
+      expect(rem(box.top - (boxes[index]?.bottom ?? box.top))).toBeCloseTo(gap, 2);
   });
 
   for (const mode of AppearanceFixture.modes)

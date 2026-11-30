@@ -43,7 +43,7 @@ export class DocsSiteCheck implements ICheck {
   private static readonly SETTLED: string =
     "document.querySelectorAll('h1').length > 0 && ![...document.querySelectorAll('.nol-docs-section > p.nol-docs-text')].some(t => t.textContent.trim() === 'Loading…')";
   private static readonly SHOWN: string =
-    "JSON.stringify({ titles: [...document.querySelectorAll('h1')].map(t => (t.textContent ?? '').trim()), examples: document.querySelectorAll('.nol-docs-example').length, emptyPreviews: [...document.querySelectorAll('.nol-docs-example-preview')].filter(t => t.firstElementChild === null).length, plainCode: [...document.querySelectorAll('.nol-docs-example-code')].filter(t => t.querySelector(\"pre code span[class^='nol-code-']:not(.nol-code-line)\") === null).length })";
+    "JSON.stringify({ titles: [...document.querySelectorAll('h1')].filter(t => t.closest('.nol-docs-example-preview, .nol-gallery-specimen') === null).map(t => (t.textContent ?? '').trim()), examples: document.querySelectorAll('.nol-docs-example').length, emptyPreviews: [...document.querySelectorAll('.nol-docs-example-preview')].filter(t => t.firstElementChild === null).length, plainCode: [...document.querySelectorAll('.nol-docs-example-code')].filter(t => t.querySelector(\"pre code span[class^='nol-code-']:not(.nol-code-line)\") === null).length })";
   private static readonly HIGHLIGHTED: string =
     "[...document.querySelectorAll('.nol-docs-example-code')].every(t => t.querySelector(\"pre code span[class^='nol-code-']:not(.nol-code-line)\") !== null)";
   private static readonly BROKEN_WORDS: string =

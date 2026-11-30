@@ -14,20 +14,20 @@ The [strip](site-strip.md), the [repository section](site-repository.md) and the
 It also draws every Material Symbols icon at one optical size, weight, fill and grade, `"opsz" 24, "wght" 400, "FILL" 0, "GRAD" 0`, whatever its size, so a site's icons all look alike; the variable font would otherwise take each icon's optical size from its size.
 The parts lay themselves out by their own width, as the header and footer do: the hero and the section are each a container as wide as the block they are in, usually the page, and a card takes its spacing by the width of the section around it, so the widths below are the part's, not the window's. A page's own blocks take the phone values by the window's width. Sizes in `cqi` follow the nearest container, the window outside any.
 
-| Property | Value | Below 47.5em |
-|---|---|---|
-| `--nol-site-text-small` | the message text | |
-| `--nol-site-text` | the message text × 8 / 7 | |
-| `--nol-site-text-large` | the message text × 9 / 7 | |
-| `--nol-site-title-size` | clamp(2rem, 4cqi, 3.125rem), on a 1.12 line, spaced −0.045em | |
-| `--nol-site-hero-title-size` | clamp(3rem, 5.7cqi, 4.9375rem), on a 1.06 line | clamp(2.4375rem, 9cqi, 3.75rem) |
-| `--nol-site-card-title-size` | 1.5rem; 1.375rem below 68.75em | 1.6875rem |
-| `--nol-site-section-space` | 6.875rem | 4.375rem |
-| `--nol-site-shell-gutter` | 2.5rem | 1.25rem |
-| `--nol-site-surface` | the panel color | |
-| `--nol-site-radius` | 0.75rem | |
-| `--nol-site-field-height` | 3rem, a [large text field](text-field.md#the-large-size)'s least height | |
-| `--nol-site-field-padding` | the `space-4` step, 1rem, its side padding | |
+Each property and its value, with the value below 47.5em where it differs:
+
+- `--nol-site-text-small`: the message text.
+- `--nol-site-text`: the message text × 8 / 7.
+- `--nol-site-text-large`: the message text × 9 / 7.
+- `--nol-site-title-size`: clamp(2rem, 4cqi, 3.125rem), on a 1.12 line, spaced −0.045em.
+- `--nol-site-hero-title-size`: clamp(3rem, 5.7cqi, 4.9375rem), on a 1.06 line; below 47.5em, clamp(2.4375rem, 9cqi, 3.75rem).
+- `--nol-site-card-title-size`: 1.5rem; 1.375rem below 68.75em; below 47.5em, 1.6875rem.
+- `--nol-site-section-space`: 6.875rem; below 47.5em, 4.375rem.
+- `--nol-site-shell-gutter`: 2.5rem; below 47.5em, 1.25rem.
+- `--nol-site-surface`: the panel color.
+- `--nol-site-radius`: 0.75rem.
+- `--nol-site-field-height`: 3rem, a [large text field](text-field.md#the-large-size)'s least height.
+- `--nol-site-field-padding`: the `space-4` step, 1rem, its side padding.
 
 `.nol-site-shell` keeps a block to the site's content width, or to its container's width less a gutter at each side when that is narrower, centred; `.nol-site-eyebrow` is the small line above a headline, in the accent color, in the monospace font at `--nol-site-text-small`, in capitals spaced 0.075em.
 

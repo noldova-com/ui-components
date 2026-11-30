@@ -517,6 +517,101 @@ describe("ComponentPageComponent", () => {
       keys: ["Enter", "Space"],
       inputs: ["eyebrow", "title", "headingId", "copy", "link"],
       outputs: []
+    },
+    SiteHeaderComponent: {
+      specimen: "Site header",
+      controls: "nol-site-header",
+      roles: ["nol-site-header[role=\"banner\"] nav[aria-label=\"Site\"] a[aria-current=\"page\"]",
+        "nol-site-header button.nol-site-menu-button[aria-label=\"Menu\"][aria-expanded=\"false\"][aria-controls]",
+        "nol-site-header [role=\"radiogroup\"][aria-label=\"Theme\"]",
+        "nol-site-header a.nol-site-social[aria-label=\"GitHub\"] .nol-site-social-icon[aria-hidden=\"true\"]",
+        "nol-site-header a.nol-site-download .nol-site-download-icon[aria-hidden=\"true\"]"],
+      keys: ["Tab", "Enter", "Escape", "Arrow Right", "Arrow Left"],
+      inputs: ["wordmark", "wordmarkRatio", "name", "homeHref", "homeLabel", "wordmarkSize", "icon", "iconDark", "version", "versionHref", "links", "social", "downloadHref",
+        "downloadLabel", "wide", "translucent", "contentId", "menuOpen", "searchOpen"],
+      outputs: []
+    },
+    SiteFooterComponent: {
+      specimen: "Site footer",
+      controls: "nol-site-footer",
+      roles: ["nol-site-footer[role=\"contentinfo\"] nav.nol-site-footer-group[aria-label=\"Docs\"] a[aria-current=\"page\"]",
+        "nol-site-footer .nol-site-footer-title[aria-hidden=\"true\"]",
+        "nol-site-footer a.nol-site-footer-link-alone[aria-label=\"GitHub\"] .nol-site-footer-link-icon[aria-hidden=\"true\"]",
+        "nol-site-footer a.nol-site-footer-owner[aria-label=\"Noldova\"] svg[aria-hidden=\"true\"]"],
+      keys: [],
+      inputs: ["wordmark", "wordmarkRatio", "name", "homeHref", "homeLabel", "icon", "iconDark", "wordmarkSize", "line", "groups", "notice", "finePrint", "wide"],
+      outputs: []
+    },
+    SiteHeroComponent: {
+      specimen: "Site hero",
+      controls: "nol-site-hero",
+      roles: ["nol-site-hero section[aria-labelledby=\"docs-hero-title\"] h1#docs-hero-title",
+        "nol-site-hero a.nol-site-hero-action .material-symbols-rounded[aria-hidden=\"true\"]"],
+      keys: [],
+      inputs: ["eyebrow", "title", "accent", "closing", "titleId", "actions", "shot", "shotId"],
+      outputs: []
+    },
+    SiteSectionComponent: {
+      specimen: "Site section",
+      controls: "nol-site-section",
+      roles: ["nol-site-section section#docs-section[aria-labelledby=\"docs-section-title\"] h2#docs-section-title"],
+      keys: [],
+      inputs: ["eyebrow", "title", "copy", "headingId", "sectionId", "shot"],
+      outputs: []
+    },
+    SiteCardComponent: {
+      specimen: "Site cards",
+      controls: "nol-site-card",
+      roles: ["nol-site-card[role=\"article\"] h3.nol-site-card-title", "nol-site-card .nol-site-card-icon[aria-hidden=\"true\"]"],
+      keys: [],
+      inputs: ["icon", "index", "title", "text"],
+      outputs: []
+    },
+    SiteCardGridComponent: {
+      specimen: "Site cards",
+      controls: "nol-site-card-grid",
+      roles: ["nol-site-card-grid > nol-site-card[role=\"article\"]"],
+      keys: [],
+      inputs: ["columns"],
+      outputs: []
+    },
+    SiteClosingComponent: {
+      specimen: "Site closing",
+      controls: "nol-site-closing",
+      roles: ["nol-site-closing section[aria-labelledby=\"docs-closing-title\"] h2#docs-closing-title",
+        "nol-site-closing a.nol-site-closing-action .material-symbols-rounded[aria-hidden=\"true\"]",
+        "nol-site-closing a.nol-site-closing-link .material-symbols-rounded[aria-hidden=\"true\"]", "nol-site-closing .nol-site-closing-mark img[alt=\"\"]"],
+      keys: [],
+      inputs: ["mark", "markDark", "eyebrow", "title", "headingId", "action", "link"],
+      outputs: []
+    },
+    SiteCodeBlockComponent: {
+      specimen: "Code block",
+      controls: "nol-site-code-block",
+      roles: ["nol-site-code-block [role=\"toolbar\"][aria-label=\"Code block actions\"]",
+        "nol-site-code-block button.nol-code-block-wrap[aria-label=\"Word wrap\"][aria-pressed=\"false\"]",
+        "nol-site-code-block button.nol-code-block-copy[aria-label=\"Copy\"]", "nol-site-code-block pre > code"],
+      keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space"],
+      inputs: ["code", "language", "wrapped", "maxHeight", "streaming", "runnable", "runState"],
+      outputs: ["run"]
+    },
+    SiteQuestionComponent: {
+      specimen: "Site questions",
+      controls: "nol-site-question",
+      roles: ["nol-site-question details[name] > summary", "nol-site-question summary .material-symbols-rounded[aria-hidden=\"true\"]",
+        "nol-site-question summary [nolSiteQuestionText]"],
+      keys: ["Enter", "Space"],
+      inputs: ["question"],
+      outputs: []
+    },
+    SiteStripItemComponent: {
+      specimen: "Site strip",
+      controls: "nol-site-strip-item",
+      roles: ["nol-site-strip [role=\"list\"] > nol-site-strip-item[role=\"listitem\"]", "nol-site-strip-item .nol-site-strip-mask[aria-hidden=\"true\"]",
+        "nol-site-strip-item img.nol-site-strip-mark[alt=\"\"]", "nol-site-strip-item .material-symbols-rounded[aria-hidden=\"true\"]"],
+      keys: [],
+      inputs: ["name", "mask", "mark"],
+      outputs: []
     }
   };
 
