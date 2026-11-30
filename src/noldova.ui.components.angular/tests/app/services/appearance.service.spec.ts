@@ -10,8 +10,10 @@ import { EnvironmentInjector, PLATFORM_ID, createEnvironmentInjector, effect } f
 import { TestBed } from "@angular/core/testing";
 
 import { FontChoice } from "../../../src/app/enums/font-choice";
+import type { IMediaQueries } from "../../../src/app/interfaces/i-media-queries";
 import { ModePreference } from "../../../src/app/enums/mode-preference";
 import { ThemeMode } from "../../../src/app/enums/theme-mode";
+import { MediaTokens } from "../../../src/app/models/media-tokens";
 import { Typography } from "../../../src/app/models/typography";
 import { AppearanceService } from "../../../src/app/services/appearance.service";
 import { DefaultTheme } from "../../../src/app/models/default-theme";
@@ -51,10 +53,13 @@ describe("AppearanceService", () => {
   beforeEach(() => {
     queries = [];
     scheme = new SystemSchemeFixture(true, "(prefers-color-scheme: dark)");
-    vi.spyOn(window, "matchMedia").mockImplementation(query => {
-      queries.push(query);
-      return scheme;
-    });
+    const media: IMediaQueries = {
+      match: query => {
+        queries.push(query);
+        return scheme;
+      }
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: MediaTokens.queries, useValue: media }] });
   });
 
   afterEach(() => {

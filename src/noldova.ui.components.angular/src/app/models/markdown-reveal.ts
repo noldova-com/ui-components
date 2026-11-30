@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import type { IMediaQueries } from "../interfaces/i-media-queries.js";
 import { MarkdownRevealResources } from "./markdown-reveal.resources.js";
 import { RenderedText } from "./rendered-text.js";
 import { TextReveal } from "./text-reveal.js";
@@ -16,7 +17,7 @@ import { Resources } from "../../resources.js";
 export class MarkdownReveal {
   private readonly text: RenderedText;
   private readonly root: Node;
-  private readonly motion: MediaQueryList = matchMedia(Resources.reducedMotionQuery);
+  private readonly motion: MediaQueryList;
   private readonly observer: MutationObserver = new MutationObserver(t => this.rendered(t));
   private readonly selected: () => void = () => this.selectionChanged();
   private reveal: TextReveal | null = null;
@@ -28,8 +29,9 @@ export class MarkdownReveal {
   private isDrawn: boolean = false;
   private burst: number = 0;
 
-  public constructor(root: Node) {
+  public constructor(root: Node, media: IMediaQueries) {
     this.root = root;
+    this.motion = media.match(Resources.reducedMotionQuery);
     this.text = new RenderedText(root);
   }
 

@@ -10,6 +10,7 @@ import { DestroyRef, Directive, ElementRef, type Signal, afterNextRender, comput
 
 import "@noldova/context.core";
 
+import { ClockTokens } from "../../models/clock-tokens.js";
 import { ConfigurationTableFillWidths } from "../../models/configuration-table-fill-widths.js";
 import { ConfigurationTableShares } from "../../models/configuration-table-shares.js";
 import { ConfigurationTableTokens } from "../../models/configuration-table-tokens.js";
@@ -45,9 +46,10 @@ export class ConfigurationTableDirective {
   });
 
   public constructor() {
-    let fitAfterObservedFrame: number | null = null;
-    const sizes = new ResizeObserver(() => fitAfterObservedFrame ??= requestAnimationFrame(() => {
-      fitAfterObservedFrame = null;
+    const timeSource = inject(ClockTokens.timeSource);
+    let cancelFit: (() => void) | null = null;
+    const sizes = new ResizeObserver(() => cancelFit ??= timeSource.frame(() => {
+      cancelFit = null;
       this.fit();
     }));
     afterNextRender(() => {
@@ -55,8 +57,7 @@ export class ConfigurationTableDirective {
         sizes.observe(part);
     });
     inject(DestroyRef).onDestroy(() => {
-      if (!Object.isNull(fitAfterObservedFrame))
-        cancelAnimationFrame(fitAfterObservedFrame);
+      cancelFit?.();
       sizes.disconnect();
     });
   }

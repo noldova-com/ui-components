@@ -29,6 +29,7 @@ import { PollBoundCheck } from "./checks/poll-bound-check.ts";
 import { ProductNamesCheck } from "./checks/product-names-check.ts";
 import CommandFailedException from "./command-failed.exception.ts";
 import Config from "./config.ts";
+import { IsolatedSpecs } from "../tests/fixtures/isolated-specs.ts";
 import { LayoutTraceSuite } from "../tests/fixtures/layout-trace-suite.ts";
 import { ProcessRunner } from "./processes/process-runner.ts";
 import { TemporaryFolder } from "./processes/temporary-folder.ts";
@@ -71,11 +72,15 @@ export class Test extends Script {
   private static readonly ANGULAR_PART_OPTIONS: readonly string[] = ["--configuration=part"];
   private static readonly ANGULAR_INCLUDE_OPTION: string = "--include";
   private static readonly ANGULAR_FILTER_OPTION: string = "--filter";
+  private static readonly ANGULAR_EXCLUDE_OPTION: string = "--exclude";
+  private static readonly ANGULAR_ISOLATE_OPTION: string = "--isolate";
+  private static readonly ISOLATED_SPECS: readonly string[] = IsolatedSpecs.files;
   private static readonly TRACED_SUITE: string = LayoutTraceSuite.title;
   private static readonly TRACED_MARK: string = LayoutTraceSuite.mark;
   private static readonly UNTRACED_FILTER: string = LayoutTraceSuite.untracedFilter;
   private static readonly TRACED_PART: string = "part-2";
   private static readonly UNTRACED_PART: string = "part-1";
+  private static readonly ISOLATED_PART: string = "part-3";
   private static readonly PARTS_PREFIX: string = "kit-coverage-parts-";
   private static readonly COVERAGE_PART_FILE: string = "coverage-final.json";
   private static readonly DEPENDENCY_CACHE: string = "../../node_modules/.vite";
@@ -172,8 +177,15 @@ export class Test extends Script {
     if (selected.length === 0)
       return 0;
 
+    const unlisted = Test.ISOLATED_SPECS.filter(t => !specs.includes(t));
+    if (unlisted.length > 0) {
+      await this.writeLogAsync(Test.isolatedSpecsMissing(unlisted));
+      this.failed = true;
+    }
+    const isolated = selected.filter(t => Test.ISOLATED_SPECS.includes(t));
+    const shared = selected.filter(t => !isolated.includes(t));
     const traced: string[] = [];
-    for (const spec of selected)
+    for (const spec of shared)
       if ((await this.readFileAsync(path.resolve(Test.WORKSPACE_FOLDER, spec))).includes(Test.TRACED_MARK))
         traced.push(spec);
     const isWhole = filters.length === 0 && Object.isNull(shard);
@@ -182,15 +194,23 @@ export class Test extends Script {
     const parts = await new TemporaryFolder().createAsync(process.platform, Test.PARTS_PREFIX);
     try {
       await fs.rm(Test.DEPENDENCY_CACHE, { recursive: true, force: true });
-      const runs = [await this.runAngularPartAsync(selected, isWhole ? [] : selected, options, Test.UNTRACED_FILTER, keepsCoverage ? path.join(parts, Test.UNTRACED_PART) : null)];
+      const runs: ReadonlyMap<string, boolean>[] = [];
+      if (shared.length > 0) {
+        const excluded = isWhole ? Test.ISOLATED_SPECS.flatMap(t => [Test.ANGULAR_EXCLUDE_OPTION, t]) : [];
+        runs.push(await this.runAngularPartAsync(shared, isWhole ? [] : shared, [...options, ...excluded], Test.UNTRACED_FILTER,
+          keepsCoverage ? path.join(parts, Test.UNTRACED_PART) : null));
+      }
       if (traced.length > 0)
         runs.push(await this.runAngularPartAsync(traced, traced, options, Test.TRACED_SUITE, keepsCoverage ? path.join(parts, Test.TRACED_PART) : null));
+      if (isolated.length > 0)
+        runs.push(await this.runAngularPartAsync(isolated, isolated, [...options, Test.ANGULAR_ISOLATE_OPTION], Test.UNTRACED_FILTER,
+          keepsCoverage ? path.join(parts, Test.ISOLATED_PART) : null));
       for (const finding of AngularTestReport.checkRanOnce(runs)) {
         await this.writeLogAsync(finding);
         this.failed = true;
       }
       if (keepsCoverage) {
-        await new CoverageMerge(Test.ROOT, Test.KIT_FOLDER).mergeAsync(parts, traced.length > 0 ? 2 : 1, this.coverage.path);
+        await new CoverageMerge(Test.ROOT, Test.KIT_FOLDER).mergeAsync(parts, runs.length, this.coverage.path);
         if (Object.isNull(shard))
           for (const line of await this.coverage.listUnhitAsync()) {
             await this.writeLogAsync(line);
@@ -242,6 +262,10 @@ export class Test extends Script {
 
   private static coverageMissing(filter: string, file: string): string {
     return `The kit's run of the tests named by ${filter} wrote no coverage at ${file}.`;
+  }
+
+  private static isolatedSpecsMissing(files: readonly string[]): string {
+    return `IsolatedSpecs names spec files the kit doesn't have, so they would run nowhere: ${files.join(", ")}.`;
   }
 
   private static partRun(part: number, parts: number, specs: number): string {

@@ -13,6 +13,7 @@ import MarkdownIt, { type MarkdownIt as MarkdownItParser } from "markdown-it";
 import { MarkdownViewComponent } from "../../../../src/app/components/markdown-view/markdown-view.component";
 import { MessageImageDirective } from "../../../../src/app/components/message/message-image.directive";
 import { LinkGesture } from "../../../../src/app/enums/link-gesture";
+import type { IMediaQueries } from "../../../../src/app/interfaces/i-media-queries";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CodeHighlighterTokens } from "../../../../src/app/models/code-highlighter-tokens";
 import { CodeLanguage } from "../../../../src/app/models/code-language";
@@ -21,6 +22,7 @@ import type { LinkMenuEvent } from "../../../../src/app/models/link-menu-event";
 import type { LinkOpenEvent } from "../../../../src/app/models/link-open-event";
 import { MarkdownLinkSchemes } from "../../../../src/app/models/markdown-link-schemes";
 import { MarkdownViewTokens } from "../../../../src/app/models/markdown-view-tokens";
+import { MediaTokens } from "../../../../src/app/models/media-tokens";
 import type { ShellRun } from "../../../../src/app/models/shell-run";
 import { CodeHighlighter } from "../../../../src/app/services/code-highlighter";
 import { MarkdownParser } from "../../../../src/app/services/markdown.parser";
@@ -127,8 +129,14 @@ describe("MarkdownViewComponent", () => {
   };
 
   it("shows its streamed text whole and reads no media query when it starts outside a browser, as when a page is prerendered", async () => {
-    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
-    const media = vi.spyOn(window, "matchMedia");
+    const queries: string[] = [];
+    const media: IMediaQueries = {
+      match: query => {
+        queries.push(query);
+        return matchMedia(query);
+      }
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }, { provide: MediaTokens.queries, useValue: media }] });
     fixture = TestBed.createComponent(MarkdownViewHostComponent);
     host = fixture.componentInstance;
     host.streaming.set(true);
@@ -137,7 +145,7 @@ describe("MarkdownViewComponent", () => {
     const shown = view().innerText.trim();
     fixture.destroy();
 
-    expect([media.mock.calls.length, shown]).toEqual([0, `Start of a reply with ${"word ".repeat(40)}end`]);
+    expect([queries, shown]).toEqual([[], `Start of a reply with ${"word ".repeat(40)}end`]);
   });
 
   it("renders each kind of block as its element", async () => {
