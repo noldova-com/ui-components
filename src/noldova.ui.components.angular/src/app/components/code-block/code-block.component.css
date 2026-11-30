@@ -51,6 +51,7 @@
 .nol-code-block-body {
   margin: 0;
   overflow-x: auto;
+  container-type: scroll-state;
   font-family: var(--nol-font-mono);
   font-size: var(--nol-text-code);
   line-height: var(--nol-line-code);
@@ -65,7 +66,7 @@
   width: max-content;
   min-width: 100%;
   padding: var(--nol-code-block-padding);
-  padding-bottom: max(0px, var(--nol-code-block-padding) - var(--nol-code-scrollbar-height, 0px));
+  padding-bottom: max(0px, var(--nol-code-block-padding) - var(--nol-code-scrollbar-height, var(--nol-code-scrollbar-guess, 0px)));
   font: inherit;
   letter-spacing: calc((var(--nol-code-advance-ratio, 1) - 1) * 1ch);
   overflow: clip;
@@ -95,6 +96,15 @@
 
   & > span::before {
     content: attr(data-sample);
+  }
+}
+
+/* Until the block measures its sideways scrollbar, a mouse desktop's line that scrolls likely has a classic bar. */
+@container scroll-state(scrollable: inline) {
+  @media (pointer: fine) {
+    .nol-code-block-body > code {
+      --nol-code-scrollbar-guess: var(--nol-scrollbar-size);
+    }
   }
 }
 

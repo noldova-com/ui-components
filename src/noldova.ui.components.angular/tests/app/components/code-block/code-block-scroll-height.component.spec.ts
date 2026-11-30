@@ -77,4 +77,21 @@ describe("CodeBlockComponent", () => {
       AppearanceFixture.expectPixels(padding(), rem(0.875 - CLASSIC_BAR));
       AppearanceFixture.expectPixels(height() + rem(CLASSIC_BAR), fits);
     });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`gives up the kit's scrollbar size from its bottom padding before it has measured, under a fine pointer, only while its line scrolls, at 375 pixels, in ${mode.toLowerCase()} mode`, async () => {
+      await renderLineAsync(375, mode, SCROLLS);
+      const block = find("nol-code-block");
+      const measured = block.style.getPropertyValue("--nol-code-scrollbar-height");
+      block.style.removeProperty("--nol-code-scrollbar-height");
+      await settledAsync("the line that scrolls before the block measures", shape);
+      const scrolls = padding();
+      await changeAsync(() => harness.host.code.set(FITS));
+      await settledAsync("the line that fits before the block measures", shape);
+
+      expect([matchMedia("(pointer: fine)").matches, measured, block.style.getPropertyValue("--nol-code-scrollbar-height")]).toEqual([true, "0px", String.empty]);
+      expect(body().scrollWidth).toBe(body().clientWidth);
+      AppearanceFixture.expectPixels(scrolls, rem(0.875) - AppearanceFixture.measureLook("scrollbar-size"));
+      AppearanceFixture.expectPixels(padding(), rem(0.875));
+    });
 });
