@@ -20,7 +20,7 @@ describe("CodeBlockComponent", () => {
   afterEach(harness.resetAsync);
 
   for (const language of [null, "TypeScript"])
-    it(`takes a sideways scrollbar's height from its bottom padding only while its lines scroll, and keeps its end padding once scrolled to the end, in ${language ?? "plain"} code`, async () => {
+    it(`takes the room its sideways scrollbar takes from its bottom padding only while its lines scroll, and keeps its end padding once scrolled to the end, in ${language ?? "plain"} code`, async () => {
       AppearanceFixture.apply();
       controlTokens(() => [new CodeToken(0, "const", CodeTokenKind.Keyword)]);
       await renderAsync();
@@ -41,7 +41,7 @@ describe("CodeBlockComponent", () => {
       expect(body().scrollWidth).toBeGreaterThan(body().clientWidth);
       expect(body().scrollWidth).toBe(Math.round(code().left + code().width) - Math.round(code().left));
       AppearanceFixture.expectPixels(code().right - end(), start);
-      AppearanceFixture.expectPixels(bottom(), AppearanceFixture.toPixels(0.875) - AppearanceFixture.measureLook("scrollbar-size"));
+      AppearanceFixture.expectPixels(bottom(), AppearanceFixture.toPixels(0.875) - (body().offsetHeight - body().clientHeight));
 
       body().scrollLeft = body().scrollWidth;
 

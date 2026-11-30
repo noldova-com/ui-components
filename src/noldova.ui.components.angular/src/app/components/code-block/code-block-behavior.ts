@@ -77,6 +77,7 @@ export class CodeBlockBehavior {
   public readonly partResources: typeof CodeBlockResources = CodeBlockResources;
   public readonly runStates: typeof ShellRunState = ShellRunState;
   public readonly advanceRatio: WritableSignal<string | null> = signal(null);
+  public readonly scrollbarHeight: WritableSignal<string | null> = signal(null);
   public readonly isCopied: Signal<boolean> = computed(() => this.copyState() === CopyState.Copied);
   public readonly copyGlyph: Signal<IconName> = computed(() => Resources.copyGlyphs[this.copyState()]);
   public readonly copyLabel: Signal<string> = computed(() => Resources.copyLabels[this.copyState()]);
@@ -122,11 +123,15 @@ export class CodeBlockBehavior {
     afterNextRender(() => {
       const measureAfterLayout = this.observers.create(() => {
         this.measureAdvance();
+        this.measureScrollbar();
         this.followEnd();
       });
       this.destroyRef.onDestroy(() => measureAfterLayout.disconnect());
       for (const element of [this.elements.text(), this.elements.advanceOne(), this.elements.advanceRun()])
         measureAfterLayout.observe(element.nativeElement);
+      // A sideways scrollbar that takes room grows the body's border box as the line starts to scroll, and shrinks it as
+      // the line stops, so the block measures the bar again each time.
+      measureAfterLayout.observe(this.elements.body().nativeElement, { box: "border-box" });
     });
   }
 
@@ -166,6 +171,13 @@ export class CodeBlockBehavior {
     const run = this.elements.advanceRun().nativeElement.getBoundingClientRect().width;
     if (run > 0)
       this.advanceRatio.set(String(this.elements.advanceOne().nativeElement.getBoundingClientRect().width * CodeBlockResources.codeAdvanceSample.length / run));
+  }
+
+  // The room the body's sideways scrollbar takes: none while the line fits, or where the scrollbar lies over the code, as
+  // a phone's does. The code's bottom padding gives up as much, so a block is as tall whether its line fits or scrolls.
+  private measureScrollbar(): void {
+    const body = this.elements.body().nativeElement;
+    this.scrollbarHeight.set(`${String(body.offsetHeight - body.clientHeight)}px`);
   }
 
   private followEnd(): void {

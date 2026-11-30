@@ -72,6 +72,7 @@ describe("SiteCodeBlockComponent", () => {
     for (const mode of AppearanceFixture.modes) {
       AppearanceFixture.apply(DefaultTheme.theme, mode);
       await renderAsync();
+      await DomChangeFixture.untilAsync(() => expect([block(), plain()].map(t => t.style.getPropertyValue("--nol-code-scrollbar-height"))).toEqual(["0px", "0px"]));
 
       expect([block().className, block().textContent]).toEqual([plain().className, plain().textContent]);
       expect(places(block())).toEqual(places(plain()));
