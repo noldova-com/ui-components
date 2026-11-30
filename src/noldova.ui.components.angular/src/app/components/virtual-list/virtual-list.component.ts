@@ -987,6 +987,8 @@ export class VirtualListComponent<T> {
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
       if (!this.applyMeasures(measured))
         return pass > 0;
+      if (this.isRangeRendered())
+        return true;
       this.changeDetector.detectChanges();
       this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
@@ -1144,6 +1146,16 @@ export class VirtualListComponent<T> {
         this.reserved.delete(slot);
       });
     }
+  }
+
+  // Whether the page already shows the rows the range asks for, in their order and none outside it, with the range's space below them, so a render
+  // would move no row. A render checks the rows' contents too, whose pending work, such as a message revealing its text, would then resize them
+  // within the observer's callback, so the list renders there only when the range changed.
+  private isRangeRendered(): boolean {
+    const shown = this.slots().map(t => Number(t.nativeElement.getAttribute(Resources.virtualListRowAttribute)));
+    const wanted = this.rows();
+    return Object.isNull(this.heldHeight()) && shown.length === wanted.length && wanted.every((t, index) => t.index === shown[index] && Object.isNull(t.top))
+      && this.list().nativeElement.style.paddingBottom === `${this.range().bottom}px`;
   }
 
   // The browser delivers sizes in a frame's later passes only to boxes deeper than the shallowest it just delivered, and reports a ResizeObserver
