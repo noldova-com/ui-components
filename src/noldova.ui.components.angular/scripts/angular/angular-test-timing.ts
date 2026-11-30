@@ -39,14 +39,11 @@ export class AngularTestTiming {
 
   private readonly folder: string;
   private readonly factor: number;
-  private readonly accepted: ReadonlyMap<string, number>;
   private readonly times: Map<string, Map<string, number[]>> = new Map<string, Map<string, number[]>>();
 
-  // A file the accepted times name is held to its accepted median test rather than the 100 ms budget.
-  public constructor(folder: string, factor: number, accepted: ReadonlyMap<string, number> = new Map<string, number>()) {
+  public constructor(folder: string, factor: number) {
     this.folder = folder;
     this.factor = factor;
-    this.accepted = accepted;
   }
 
   // The limit factor NOLDOVA_TIMING_LIMIT_FACTOR gives, 1 when it is unset; a value that isn't a number of 1 or more fails.
@@ -79,11 +76,10 @@ export class AngularTestTiming {
     let over = 0;
     for (const [file, tests] of [...this.times].sort(([left], [right]) => left.localeCompare(right))) {
       const median = TestTimingCheck.median([...tests.values()].map(t => TestTimingCheck.median(t) ?? 0)) ?? 0;
-      const budget = this.accepted.get(file);
-      const isOver = median > (budget ?? AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS) * this.factor;
+      const isOver = median > AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS * this.factor;
       over += Number(isOver);
       if (isOver)
-        lines.push(this.formatOver(file, median, tests.size, budget));
+        lines.push(this.formatOver(file, median, tests.size));
       for (const [test, times] of tests) {
         const time = TestTimingCheck.median(times) ?? 0;
         if (time > AngularTestTiming.SLOW_TEST_MILLISECONDS)
@@ -105,10 +101,8 @@ export class AngularTestTiming {
     }
   }
 
-  private formatOver(file: string, median: number, tests: number, budget: number | undefined): string {
-    const limit = Object.isUndefined(budget) ? `the ${AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS} ms a component spec file's median test may take`
-      : `the ${budget} ms the README's accepted times give it`;
-    return `Over: ${file}, median test ${median.toFixed(1)} ms over ${tests} tests, over ${this.factor} times ${limit}.`;
+  private formatOver(file: string, median: number, tests: number): string {
+    return `Over: ${file}, median test ${median.toFixed(1)} ms over ${tests} tests, over ${this.factor} times the ${AngularTestTiming.SPEC_MEDIAN_BUDGET_MILLISECONDS} ms a component spec file's median test may take.`;
   }
 
   private static formatSlowTest(file: string, test: string, time: number): string {

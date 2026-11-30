@@ -9,14 +9,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { KeptReport } from "./kept-report.ts";
+
 // The test times npm test keeps for the timing check: each run of Angular's test builder's JSON report, in a folder of the project's own under
 // _build/test-times, which each test run empties first, so the check judges only the run just made. A run that skips its tests, as the docs
 // site's does in a job that leaves them to a job of their own, leaves a note of why there instead, so the check can tell that from a run that
 // never happened.
 export class TestTimes {
   private static readonly FOLDER: string = "test-times";
-  private static readonly REPORT_PREFIX: string = "part-";
-  private static readonly REPORT_EXTENSION: string = ".json";
   private static readonly SKIPPED_NOTE: string = "skipped.txt";
   private static readonly ENCODING: BufferEncoding = "utf8";
   private static readonly MISSING_CODE: string = "ENOENT";
@@ -36,7 +36,7 @@ export class TestTimes {
 
   public async keepAsync(report: string): Promise<void> {
     this.kept++;
-    await fs.copyFile(report, path.join(this.folder, `${TestTimes.REPORT_PREFIX}${this.kept}${TestTimes.REPORT_EXTENSION}`));
+    await fs.copyFile(report, path.join(this.folder, KeptReport.nameOf(this.kept)));
   }
 
   public async noteSkippedAsync(why: string): Promise<void> {
@@ -46,10 +46,9 @@ export class TestTimes {
   // The kept reports, in the order they were kept, or none when no run kept any.
   public async reportsAsync(): Promise<readonly string[]> {
     const names = await fs.readdir(this.folder).catch((error: unknown) => TestTimes.whenMissing(error, []));
-    return names.filter(t => t.startsWith(TestTimes.REPORT_PREFIX) && t.endsWith(TestTimes.REPORT_EXTENSION))
-      .map(t => [t, Number(t.slice(TestTimes.REPORT_PREFIX.length, -TestTimes.REPORT_EXTENSION.length))] as const)
-      .sort(([, left], [, right]) => left - right)
-      .map(([t]) => path.join(this.folder, t));
+    return names.map(t => KeptReport.parse(t)).filter(t => !Object.isNull(t))
+      .sort((left, right) => left.order - right.order)
+      .map(t => path.join(this.folder, t.name));
   }
 
   // Why the run kept no times, when it skipped its tests; null otherwise.
