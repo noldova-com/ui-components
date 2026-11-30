@@ -92,7 +92,6 @@
   margin-block-end: 0.875rem;
 }
 
-/* A card takes the narrower spacing by the width of the section it is in, the page's width. */
 /* In the default grid, a last card that would sit alone on its row spans it: in two columns, from 37.25rem, after an even
  * count of cards, and in three, from 56.5rem, after a count of three. Four columns need 75.75rem, wider than a site's
  * content. */
@@ -110,7 +109,8 @@
   }
 }
 
-@container nol-site-section (width < 68.75rem) {
+/* A card takes the narrower spacing by the width of the container it is in, usually its section, the page's width. */
+@container (width < 68.75rem) {
   :host {
     --nol-site-card-title-size: 1.375rem;
 
@@ -118,7 +118,7 @@
   }
 }
 
-@container nol-site-section (width < 47.5rem) {
+@container (width < 47.5rem) {
   :host {
     --nol-site-card-title-size: 1.6875rem;
 
@@ -137,3 +137,33 @@
     min-height: 0;
   }
 }
+
+/* The default grid is the container nearest its cards, so in a section a card there takes its spacing by the section's
+ * width instead, as every other card does: the wide spacing, or the narrower one, where the grid alone is narrow enough for
+ * the next. */
+@container nol-site-section (width >= 68.75rem) {
+  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
+    --nol-site-card-title-size: inherit;
+
+    padding: 1.6875rem 1.6875rem 0;
+  }
+}
+
+@container nol-site-section (47.5rem <= width < 68.75rem) {
+  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
+    --nol-site-card-title-size: 1.375rem;
+
+    padding: 1.6875rem 1.25rem 0;
+  }
+}
+
+@container nol-site-section (width >= 47.5rem) {
+  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-head {
+    margin-bottom: 2.125rem;
+  }
+
+  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) .nol-site-card-text {
+    min-height: var(--nol-site-card-text-least, 4.625rem);
+  }
+}
+

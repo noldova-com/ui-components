@@ -106,6 +106,21 @@ class SiteCardDefaultHostComponent {
 class SiteCardMarginHostComponent {
 }
 
+// Cards in the default grid in a container of the page's own, outside any section, as a page's shell holds them.
+@Component({
+  imports: [SiteCardComponent, SiteCardGridComponent],
+  template: `
+    <div class="frame" style="container-type: inline-size">
+      <nol-site-card-grid>
+        <nol-site-card icon="forum" index="01" title="One." text="Each agent reads the same chat." />
+        <nol-site-card icon="group" index="02" title="Two." text="Give an agent a role." />
+      </nol-site-card-grid>
+    </div>
+  `
+})
+class SiteCardFrameHostComponent {
+}
+
 // A window width, the columns a four-column grid sets that wide and the columns its seventh card spans.
 class GridWidth {
   public readonly width: number;
@@ -384,17 +399,41 @@ describe("SiteCardComponent", () => {
     AppearanceFixture.expectPixels(edge(3, ".first").top - edge(3, "h3").bottom, rem(0.875));
   });
 
-  it("takes the wide title and insets by the section's width, not the narrower default grid's, at 1180 pixels", async () => {
-    await page.viewport(1180, 800);
-    await renderAsync();
-    // A grid inset from its section, as a site's shell sets it.
-    grid().style.marginInline = "3rem";
-    const section = DomFixture.one(DomFixture.host(fixture), "nol-site-section").getBoundingClientRect();
+  for (const size of [new GridWidth(1180, 2, 1), new GridWidth(820, 2, 1)])
+    it(`takes its title size and insets by the section's width, not the narrower default grid's, at ${size.width} pixels`, async () => {
+      await page.viewport(size.width, 800);
+      await renderAsync();
+      // A grid inset from its section, as a site's shell sets it.
+      grid().style.marginInline = "3rem";
+      const section = DomFixture.one(DomFixture.host(fixture), "nol-site-section").getBoundingClientRect().width;
+      const isWide = section >= rem(68.75);
+      const isNarrow = !isWide && section >= rem(47.5);
 
-    expect([section.width >= rem(68.75), grid().getBoundingClientRect().width < rem(68.75)]).toEqual([true, true]);
-    AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h3")).fontSize), rem(1.5));
-    AppearanceFixture.expectPixels(box(".nol-site-card-icon").left - first().getBoundingClientRect().left, rem(1.6875) + 1);
-  });
+      expect([isWide || isNarrow, grid().getBoundingClientRect().width < (isWide ? rem(68.75) : rem(47.5)), isWide]).toEqual([true, true, size.width === 1180]);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h3")).fontSize), rem(isWide ? 1.5 : 1.375));
+      AppearanceFixture.expectPixels(box(".nol-site-card-icon").left - first().getBoundingClientRect().left, rem(isWide ? 1.6875 : 1.25) + 1);
+      AppearanceFixture.expectPixels(box(".nol-site-card-icon").top - first().getBoundingClientRect().top, rem(1.6875) + 1);
+      AppearanceFixture.expectPixels(box("h3").top - box(".nol-site-card-head").bottom, rem(2.125));
+      expect(box(".nol-site-card-text").height).toBeGreaterThanOrEqual(rem(4.625) - 1 / 32);
+    });
+
+  for (const width of [1280, 375])
+    it(`takes its spacing and title size by the width of the container it is in, outside any section, at ${width} pixels`, async () => {
+      await page.viewport(width, 800);
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      const other = TestBed.createComponent(SiteCardFrameHostComponent);
+      onTestFinished(() => other.destroy());
+      other.detectChanges();
+      await other.whenStable();
+      const frame = DomFixture.one(DomFixture.host(other), ".frame").getBoundingClientRect();
+      const card = DomFixture.at(DomFixture.all(DomFixture.host(other), "nol-site-card"), 0);
+      const inset = DomFixture.one(card, ".nol-site-card-icon").getBoundingClientRect().left - card.getBoundingClientRect().left;
+      const isPhone = frame.width < rem(47.5);
+
+      expect(isPhone).toBe(width === 375);
+      AppearanceFixture.expectPixels(inset, (isPhone ? Math.min(rem(1.5625), frame.width * 0.06) : rem(1.6875)) + 1);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.one(card, "h3")).fontSize), rem(isPhone ? 1.6875 : 1.5));
+    });
 
   it("draws each card as an article with its icon, index, title, text and content, the icon hidden from assistive tech", async () => {
     await renderAsync();
