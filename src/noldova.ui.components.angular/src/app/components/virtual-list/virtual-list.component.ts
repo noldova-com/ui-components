@@ -8,7 +8,7 @@
 
 import { NgTemplateOutlet } from "@angular/common";
 import {
-  Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterEveryRender, afterNextRender, computed, contentChild, effect, inject, input, output,
+  ChangeDetectorRef, Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterEveryRender, afterNextRender, computed, contentChild, effect, inject, input, output,
   signal, untracked, viewChild, viewChildren
 } from "@angular/core";
 
@@ -21,6 +21,7 @@ import { VirtualListAlign } from "../../enums/virtual-list-align.js";
 import { VirtualListEdge } from "../../enums/virtual-list-edge.js";
 import { VirtualListKind } from "../../enums/virtual-list-kind.js";
 import type { IImageLoads } from "../../interfaces/i-image-loads.js";
+import type { IMeasuredBox } from "../../interfaces/i-measured-box.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
@@ -57,6 +58,7 @@ export class VirtualListComponent<T> {
   private readonly id: string = `${VirtualListResources.virtualListIdPrefix}${VirtualListComponent.count++}`;
   private readonly document: Document = inject(DOCUMENT);
   private readonly injector: Injector = inject(Injector);
+  private readonly changeDetector: ChangeDetectorRef = inject(ChangeDetectorRef);
   // Retry was chosen with the focus, which went into the list: Retry takes it back when the read fails again, until the items show.
   private isRetryHeld: boolean = false;
   private readonly announcer: Announcer = inject(Announcer);
@@ -959,11 +961,33 @@ export class VirtualListComponent<T> {
     this.layout.update(t => t + 1);
   }
 
+  // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
+  // once and measures its new rows within this frame, until no measure moves it. The new rows are observed at the next render, as before: observing
+  // them here would deliver their first sizes in this same loop.
   private measure(entries: readonly ResizeObserverEntry[]): void {
+    const seen = new Set<Element>(this.observed);
+    let measured: readonly IMeasuredBox[] = entries;
+    for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
+      if (!this.applyMeasures(measured))
+        return;
+      this.changeDetector.detectChanges();
+      this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
+      const rows = this.slots().map(t => t.nativeElement).filter(t => !seen.has(t));
+      if (rows.length === 0)
+        return;
+      for (const row of rows)
+        seen.add(row);
+      measured = rows.map(t => ({ target: t, contentRect: t.getBoundingClientRect() }));
+    }
+    console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  // Whether the measures moved the rows.
+  private applyMeasures(entries: readonly IMeasuredBox[]): boolean {
     const { ledger, cache } = this.state();
     const viewport = this.viewport().nativeElement;
     if (viewport.getClientRects().length === 0)
-      return;
+      return false;
     this.keepClamp(viewport);
     const { start } = this.range();
     if (this.isGestureMoving && Object.isNull(this.heldHeight()) && Math.abs(viewport.scrollTop - this.domTop) >= 1) {
@@ -994,7 +1018,7 @@ export class VirtualListComponent<T> {
       }
     }
     if (!isChanged)
-      return;
+      return false;
     if (this.wholePixelEndTop() - this.latestDistance > Math.round(ledger.total - this.arrivedHeight() - this.viewHeight()))
       this.latestDistance = 0;
     const part = this.keepPart();
@@ -1038,6 +1062,7 @@ export class VirtualListComponent<T> {
     this.rebaseClick(top);
     if (isClamped)
       this.tell();
+    return true;
   }
 
   private settle(): void {

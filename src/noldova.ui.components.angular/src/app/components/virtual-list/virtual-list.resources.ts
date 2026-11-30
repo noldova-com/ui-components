@@ -22,12 +22,18 @@ export class VirtualListResources {
   public static readonly virtualListResizesRowSelector: string = "[data-nol-resizes-row]";
   public static readonly virtualListResizesRowLaterSelector: string = `[data-nol-resizes-row="${Resources.resizesRowLater}"]`;
   public static readonly virtualListLineStep: number = 40;
+  // Each pass adds rows for the view still unfilled at the estimate, so rows a quarter of it, such as 40 px under a 160 px estimate, take about 8.
+  public static readonly virtualListMeasurePasses: number = 16;
   public static readonly virtualListPageFraction: number = 0.875;
   public static readonly virtualListRowSelector: string = ".nol-virtual-list-slot > .nol-virtual-list-row";
   public static readonly virtualListPressEnds: readonly string[] = ["pointerup", "pointercancel"];
   public static readonly virtualListJumpLabel: string = "Jump to latest";
   public static readonly virtualListJumpGlyph: IconName = "arrow_downward";
   public static readonly virtualListJumpStartGlyph: IconName = "arrow_upward";
+  public static formatVirtualListMeasurePassesWarning(passes: number): string {
+    return `The virtual list's rows still moved after ${passes} measures within one frame, so this frame may show some of them at estimated places.`;
+  }
+
   public static formatVirtualListRowSelector(index: number): string {
     return `[data-nol-row="${index}"] > .nol-virtual-list-row`;
   }
