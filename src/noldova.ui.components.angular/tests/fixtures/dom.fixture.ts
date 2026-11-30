@@ -67,9 +67,9 @@ export class DomFixture {
     return texts.join(String.empty);
   }
 
-  public static firstTextOf(element: Element): Node {
+  public static firstTextOf(element: Element): Text {
     const node = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode();
-    if (node === null)
+    if (!(node instanceof Text))
       throw new Error(`${element.tagName.toLowerCase()} holds no text.`);
     return node;
   }

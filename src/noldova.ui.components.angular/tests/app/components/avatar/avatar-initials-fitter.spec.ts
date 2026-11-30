@@ -10,10 +10,10 @@ import { PLATFORM_ID } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
 import { AvatarInitialsFitter } from "../../../../src/app/components/avatar/avatar-initials-fitter";
-import type { ICanvasContexts } from "../../../../src/app/interfaces/i-canvas-contexts";
 import { DocumentTokens } from "../../../../src/app/models/document-tokens";
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
+import { NoCanvasContextsFixture } from "../../../fixtures/no-canvas-contexts.fixture";
 import type { TrackedResizeObserverFixture } from "../../../fixtures/tracked-resize-observer.fixture";
 import { TrackingResizeObserversFixture } from "../../../fixtures/tracking-resize-observers.fixture";
 
@@ -104,13 +104,13 @@ describe("AvatarInitialsFitter", () => {
   });
 
   it("measures from the letters' text box when the browser gives no 2D canvas, still fitting wide letters and leaving narrow ones", () => {
-    const contextIn = vi.fn<ICanvasContexts["contextIn"]>(() => null);
-    TestBed.overrideProvider(DocumentTokens.canvasContexts, { useValue: { contextIn } });
+    const canvases = new NoCanvasContextsFixture();
+    TestBed.overrideProvider(DocumentTokens.canvasContexts, { useValue: canvases });
     const { host: wide, letters: wideLetters } = draw(24, "WWW");
     const { host: roomy, letters: roomyLetters } = draw(64, "A", 12);
     const scale = fitter().measure(wide, wideLetters);
 
-    expect([scale > 0, scale < 1, fitter().measure(roomy, roomyLetters), contextIn.mock.calls.length > 0]).toEqual([true, true, 1, true]);
+    expect([scale > 0, scale < 1, fitter().measure(roomy, roomyLetters), canvases.count > 0]).toEqual([true, true, 1, true]);
   });
 
   it("fits watched letters again when their avatar shrinks, and stops watching both once unwatched", async () => {

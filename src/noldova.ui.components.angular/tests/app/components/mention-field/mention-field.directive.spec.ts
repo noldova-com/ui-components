@@ -21,6 +21,7 @@ import { Announcer } from "../../../../src/app/services/announcer";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { FailingEditCommandsFixture } from "../../../fixtures/failing-edit-commands.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
@@ -388,7 +389,7 @@ describe("MentionFieldDirective", () => {
   });
 
   it("writes the name itself, puts the caret after it and dispatches an input event where the browser can't insert text as an edit", async () => {
-    TestBed.overrideProvider(DocumentTokens.editCommands, { useValue: { execCommand: () => false } });
+    TestBed.overrideProvider(DocumentTokens.editCommands, { useValue: new FailingEditCommandsFixture() });
     await renderAsync();
     await writeAsync("Hi @al there", 6);
     await pressAsync("{Enter}");

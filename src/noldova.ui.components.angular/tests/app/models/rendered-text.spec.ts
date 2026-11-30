@@ -6,18 +6,14 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { RenderedText } from "../../../src/app/models/rendered-text";
 import { Resources } from "../../../src/resources";
 import { CodeLinesResources } from "../../../src/app/models/code-lines.resources";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../fixtures/forced-colors.fixture";
+import { RenderedTextHostFixture } from "../../fixtures/rendered-text-host.fixture";
 import { RevealedTextFixture } from "../../fixtures/revealed-text.fixture";
 
-const rendered = (html: string): { root: HTMLElement; text: RenderedText } => {
-  const root = document.createElement("div");
-  root.innerHTML = html;
-  return { root, text: new RenderedText(root) };
-};
+const rendered = (html: string): RenderedTextHostFixture => new RenderedTextHostFixture(html);
 const visible = (node: Node): string => RevealedTextFixture.visible(node);
 const codeOf = (lines: readonly string[]): string => `<pre><code>${lines.map(t => `<span class="${CodeLinesResources.codeLineClass}">${t}</span>`).join(String.empty)}</code></pre>`;
 

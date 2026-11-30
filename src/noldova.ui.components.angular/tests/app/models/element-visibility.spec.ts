@@ -7,6 +7,7 @@
  */
 
 import { ElementVisibility } from "../../../src/app/models/element-visibility";
+import { DomFixture } from "../../fixtures/dom.fixture";
 
 describe("ElementVisibility", () => {
   let host: HTMLElement;
@@ -24,10 +25,7 @@ describe("ElementVisibility", () => {
   afterEach(() => host.remove());
 
   const read = (selector: string, isVisibilityAsked: boolean): boolean => {
-    const element = host.querySelector(selector);
-    if (element === null)
-      throw new Error(`${selector} isn't in the host.`);
-    return ElementVisibility.isDrawn(element, isVisibilityAsked);
+    return ElementVisibility.isDrawn(DomFixture.oneOf(host, selector, Element), isVisibilityAsked);
   };
 
   it("answers as checkVisibility does, with and without the visibility property", () => {

@@ -11,13 +11,10 @@ import { CodeLinesResources } from "../../../src/app/models/code-lines.resources
 import { RenderedTextResources } from "../../../src/app/models/rendered-text.resources";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../fixtures/forced-colors.fixture";
+import { RenderedTextHostFixture } from "../../fixtures/rendered-text-host.fixture";
 import { RevealedTextFixture } from "../../fixtures/revealed-text.fixture";
 
-const rendered = (html: string): { root: HTMLElement; text: RenderedText } => {
-  const root = document.createElement("div");
-  root.innerHTML = html;
-  return { root, text: new RenderedText(root) };
-};
+const rendered = (html: string): RenderedTextHostFixture => new RenderedTextHostFixture(html);
 const visible = (node: Node): string => RevealedTextFixture.visible(node);
 const codeOf = (lines: readonly string[]): string => `<pre><code>${lines.map(t => `<span class="${CodeLinesResources.codeLineClass}">${t}</span>`).join(String.empty)}</code></pre>`;
 
@@ -25,8 +22,8 @@ describe("RenderedText's reads of its written text", () => {
   it("walks no code line after the one it reaches again, in a frame that shows more of that line, or after a render that changes the lines after it, adds lines at the code's end or takes them away", () => {
     const { root, text } = rendered(codeOf(["ab\n", "cd\n", "ef\n", "gh\n", "ij\n", "kl"]));
     const code = DomFixture.one(root, "code");
-    const lines = (): HTMLElement[] => [...code.children] as HTMLElement[];
-    const textOf = (line: number): Text => DomFixture.firstTextOf(DomFixture.at(lines(), line)) as Text;
+    const lines = (): HTMLElement[] => DomFixture.allOf(code, ":scope > *", HTMLElement);
+    const textOf = (line: number): Text => DomFixture.firstTextOf(DomFixture.at(lines(), line));
     const reads = vi.spyOn(CharacterData.prototype, "data", "get");
     const walked = (step: () => void): number[] => {
       reads.mockClear();

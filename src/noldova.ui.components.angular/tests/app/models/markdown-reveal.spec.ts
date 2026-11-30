@@ -10,6 +10,7 @@ import { MarkdownReveal } from "../../../src/app/models/markdown-reveal";
 import { BrowserMediaQueries } from "../../../src/app/services/browser-media-queries";
 import { ForcedColorsFixture } from "../../fixtures/forced-colors.fixture";
 import { MotionFixture } from "../../fixtures/motion.fixture";
+import { NoSelectionSourceFixture } from "../../fixtures/no-selection-source.fixture";
 import { RevealedTextFixture } from "../../fixtures/revealed-text.fixture";
 import { Resources } from "../../../src/resources";
 
@@ -63,7 +64,7 @@ for (const isForced of [false, true])
     it("goes on revealing a little each burst when the document reports a selection change but has no selection", async () => {
       const full = `Hello ${"word ".repeat(40)}`;
       reveal.dispose();
-      reveal = new MarkdownReveal(root, new BrowserMediaQueries(), { getSelection: () => null });
+      reveal = new MarkdownReveal(root, new BrowserMediaQueries(), new NoSelectionSourceFixture());
       reveal.follow(true, false);
       paragraph.append(full.slice(5));
       await renderedAsync();

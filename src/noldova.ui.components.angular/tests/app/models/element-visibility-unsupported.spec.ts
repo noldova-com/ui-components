@@ -7,6 +7,7 @@
  */
 
 import { ElementVisibility } from "../../../src/app/models/element-visibility";
+import { DomFixture } from "../../fixtures/dom.fixture";
 
 describe("ElementVisibility without checkVisibility", () => {
   let host: HTMLElement;
@@ -23,10 +24,7 @@ describe("ElementVisibility without checkVisibility", () => {
   });
 
   const read = (selector: string, isVisibilityAsked: boolean): boolean => {
-    const element = host.querySelector(selector);
-    if (element === null)
-      throw new Error(`${selector} isn't in the host.`);
-    return ElementVisibility.isDrawn(element, isVisibilityAsked);
+    return ElementVisibility.isDrawn(DomFixture.oneOf(host, selector, Element), isVisibilityAsked);
   };
 
   it("calls no checkVisibility, which Safari before 17.4 lacks", () => {
