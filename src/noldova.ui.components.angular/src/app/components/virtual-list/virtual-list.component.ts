@@ -100,6 +100,8 @@ export class VirtualListComponent<T> {
   private isPlaced: boolean = false;
   // Whether the list's rows were measured since its source was last set, when its first measure may tell its place.
   private isOpenTold: boolean = false;
+  // Whether a pass of the current measure clamped the scroll, which the measure tells once after its last pass.
+  private isClampToTell: boolean = false;
   // Whether a render within a measure stopped the clamp checker observing the view, which the next render observes again.
   private isCheckerReleased: boolean = false;
   private latestDistance: number = 0;
@@ -968,17 +970,18 @@ export class VirtualListComponent<T> {
 
   // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
   // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. When its first measure moves
-  // its scroll, the list tells its place, as the scroll a frame later did, since a reader may load more when it opens near an edge.
+  // its scroll, the list tells its place, as the scroll a frame later did, since a reader may load more when it opens near an edge; that and a clamp
+  // in any pass make one report, after the last pass.
   private measure(entries: readonly ResizeObserverEntry[]): void {
     const top = this.scrollTop();
-    if (!this.renderMeasured(entries) || this.isOpenTold)
-      return;
-    this.isOpenTold = true;
-    if (Math.abs(this.scrollTop() - top) < 1)
-      return;
-    if (!this.isPlaced)
+    this.isClampToTell = false;
+    const isOpening = this.renderMeasured(entries) && !this.isOpenTold;
+    this.isOpenTold ||= isOpening;
+    const isOpenMoved = isOpening && Math.abs(this.scrollTop() - top) >= 1;
+    if (isOpenMoved && !this.isPlaced)
       this.anchor = this.anchorAt(this.scrollTop());
-    this.tell();
+    if (isOpenMoved || this.isClampToTell)
+      this.tell();
   }
 
   // Whether any measure moved the rows.
@@ -1077,8 +1080,7 @@ export class VirtualListComponent<T> {
     this.scrollTop.set(top);
     this.layout.update(t => t + 1);
     this.rebaseClick(top);
-    if (isClamped)
-      this.tell();
+    this.isClampToTell ||= isClamped;
     return true;
   }
 

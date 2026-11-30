@@ -15,6 +15,7 @@ import { VirtualRowDirective } from "../../../../src/app/components/virtual-list
 import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import type { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import type { VirtualListSource } from "../../../../src/app/models/virtual-list-source";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
@@ -26,7 +27,7 @@ const estimate = 160;
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Messages" [kind]="kind" [latest]="latest" [source]="source()">
+    <nol-virtual-list label="Messages" [kind]="kind" [latest]="latest" [source]="source()" (positionChange)="positions.push($event)">
       <ng-template [nolVirtualRow]="source()" let-item>
         <div class="message" [style.height.px]="heightOf(item)">{{ item }}</div>
       </ng-template>
@@ -38,9 +39,32 @@ class ChatHostComponent {
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
   public readonly latest: VirtualListEdge = VirtualListEdge.End;
   public readonly source = signal<VirtualListSource<string>>(new ArrayVirtualListSource<string>([], t => t, estimate));
+  public readonly positions: VirtualListPosition[] = [];
 
   public heightOf(item: string): number {
     return Number(item.split(" ")[0]);
+  }
+}
+
+// A row a frame shows: its index and its box.
+class ShownRow {
+  public readonly index: string;
+  public readonly box: DOMRect;
+
+  public constructor(index: string, box: DOMRect) {
+    this.index = index;
+    this.box = box;
+  }
+}
+
+// A feed the spec opens: its name and its rows' heights.
+class FeedCase {
+  public readonly name: string;
+  public readonly heights: readonly number[];
+
+  public constructor(name: string, heights: readonly number[]) {
+    this.name = name;
+    this.heights = heights;
   }
 }
 
@@ -48,12 +72,14 @@ class ChatHostComponent {
 // paint. A marker it observes changes size every frame, so it runs in each.
 class PaintedFrames {
   public readonly shown: string[] = [];
+  private readonly root: HTMLElement;
   private readonly marker: HTMLElement = document.createElement("div");
   private readonly observer: ResizeObserver;
   private frame: number = 0;
   private isRunning: boolean = true;
 
-  public constructor(private readonly root: HTMLElement) {
+  public constructor(root: HTMLElement) {
+    this.root = root;
     this.marker.style.cssText = "position: fixed; left: 0; top: 0; height: 1px; width: 1px; visibility: hidden;";
     document.body.append(this.marker);
     this.observer = new ResizeObserver(() => this.read());
@@ -92,65 +118,109 @@ class PaintedFrames {
       return;
     }
     const view = viewport.getBoundingClientRect();
-    const visible = rows.map(t => [(t.textContent ?? String.empty).trim().split(" ")[1] ?? String.empty, t.getBoundingClientRect()] as const)
-      .filter(([, box]) => box.bottom > view.top + 0.5 && box.top < view.bottom - 0.5)
-      .map(([index, box]) => `${index}@${Math.round(box.top - view.top)}`);
+    const visible = rows.map(t => new ShownRow((t.textContent ?? String.empty).trim().split(" ")[1] ?? String.empty, t.getBoundingClientRect()))
+      .filter(t => t.box.bottom > view.top + 0.5 && t.box.top < view.bottom - 0.5)
+      .map(t => `${t.index}@${Math.round(t.box.top - view.top)}`);
     this.shown.push(`scroll ${Math.round(viewport.scrollTop)} of ${viewport.scrollHeight}, rows ${visible.join(" ")}`);
   }
 }
 
-describe("VirtualListComponent's first painted frame, as a chat's feed opens", () => {
-  const loopError = "ResizeObserver loop completed with undelivered notifications";
-  let errors: string[] = [];
-  const listen = (event: ErrorEvent): void => {
-    errors.push(event.message);
+
+// An opened feed: the frames it painted and the positions it reported.
+class OpenedFeed {
+  public readonly frames: PaintedFrames;
+  public readonly positions: readonly VirtualListPosition[];
+
+  public constructor(frames: PaintedFrames, positions: readonly VirtualListPosition[]) {
+    this.frames = frames;
+    this.positions = positions;
+  }
+}
+
+// Opens feeds, reading their frames until each settles or fails, and keeps the page's errors meanwhile.
+class FeedOpening {
+  public readonly errors: string[] = [];
+  private readonly listen = (event: ErrorEvent): void => {
+    this.errors.push(event.message);
   };
 
-  beforeEach(() => {
-    errors = [];
-    window.addEventListener("error", listen);
-  });
+  public start(): void {
+    window.addEventListener("error", this.listen);
+  }
 
-  afterEach(() => {
-    window.removeEventListener("error", listen);
-    vi.restoreAllMocks();
-  });
+  public stop(): void {
+    window.removeEventListener("error", this.listen);
+  }
 
-  async function openAsync(heights: readonly number[]): Promise<PaintedFrames> {
+  public loopErrors(): string[] {
+    return this.errors.filter(t => t.includes("ResizeObserver loop completed with undelivered notifications"));
+  }
+
+  public async openAsync(heights: readonly number[]): Promise<OpenedFeed> {
     const created = TestBed.createComponent(ChatHostComponent);
     const root: unknown = created.nativeElement;
     if (!(root instanceof HTMLElement))
       throw new Error("The feed's host is not an element.");
     const frames = new PaintedFrames(root);
-    created.componentInstance.source.set(new ArrayVirtualListSource(heights.map((h, t) => `${h} ${t}`), t => t, estimate));
-    await vi.waitFor(() => expect(frames.first).toBeDefined(), HangLimitFixture.wait);
-    await LayoutSettleFixture.settledAsync("The feed's painted frame", () => frames.last, () => RenderedFrameFixture.nextAsync());
-    frames.stop();
-    return frames;
+    try {
+      created.componentInstance.source.set(new ArrayVirtualListSource(heights.map((h, t) => `${h} ${t}`), t => t, estimate));
+      await vi.waitFor(() => expect(frames.first).toBeDefined(), HangLimitFixture.wait);
+      await LayoutSettleFixture.settledAsync("The feed's painted frame", () => frames.last, () => RenderedFrameFixture.nextAsync());
+    }
+    finally {
+      frames.stop();
+    }
+    return new OpenedFeed(frames, created.componentInstance.positions);
   }
+}
 
-  const cases: readonly (readonly [string, readonly number[]])[] = [
-    ["10 rows of 55 px, shorter than the view", Array.from({ length: 10 }, () => 55)],
-    ["1000 rows of 60 px", Array.from({ length: 1000 }, () => 60)],
-    ["10 rows of 75 px, taller than the view", Array.from({ length: 10 }, () => 75)],
-    ["1000 rows of 40 to 400 px", Array.from({ length: 1000 }, (_, t) => 40 + (t * 97) % 361)]
+describe("VirtualListComponent's first painted frame, as a chat's feed opens", () => {
+  let opening = new FeedOpening();
+
+  beforeEach(() => {
+    opening = new FeedOpening();
+    opening.start();
+  });
+
+  afterEach(() => {
+    opening.stop();
+    vi.restoreAllMocks();
+  });
+
+  const cases: readonly FeedCase[] = [
+    new FeedCase("10 rows of 55 px, shorter than the view", Array.from({ length: 10 }, () => 55)),
+    new FeedCase("1000 rows of 60 px", Array.from({ length: 1000 }, () => 60)),
+    new FeedCase("10 rows of 75 px, taller than the view", Array.from({ length: 10 }, () => 75)),
+    new FeedCase("1000 rows of 40 to 400 px", Array.from({ length: 1000 }, (_, t) => 40 + (t * 97) % 361))
   ];
 
-  for (const [name, heights] of cases)
-    it(`paints ${name} measured, at its end, in the first frame that shows rows, with no ResizeObserver loop error or pass warning`, async () => {
+  for (const feed of cases)
+    it(`paints ${feed.name} measured, at its end, in the first frame that shows rows, with no ResizeObserver loop error or pass warning`, async () => {
       const warn = vi.spyOn(console, "warn");
-      const frames = await openAsync(heights);
+      const { frames } = await opening.openAsync(feed.heights);
 
-      expect([frames.first, errors.filter(t => t.includes(loopError)), warn.mock.calls]).toEqual([frames.last, [], []]);
-      expect(frames.last.split(" ").at(-1)?.split("@")[0]).toBe(String(heights.length - 1));
+      expect([frames.first, opening.loopErrors(), warn.mock.calls]).toEqual([frames.last, [], []]);
+      expect(frames.last.split(" ").at(-1)?.split("@")[0]).toBe(String(feed.heights.length - 1));
     });
 
   it("warns, and still settles at its end, when rows far below the estimate keep moving the range after its bound of measures in one frame", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const frames = await openAsync(Array.from({ length: 1000 }, () => 2));
+    const { frames } = await opening.openAsync(Array.from({ length: 1000 }, () => 2));
     const message = VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses);
 
-    expect([warn.mock.calls.some(t => t[0] === message), errors.filter(t => t.includes(loopError))]).toEqual([true, []]);
+    expect([warn.mock.calls.some(t => t[0] === message), opening.loopErrors()]).toEqual([true, []]);
     expect(frames.last.split(" ").at(-1)?.split("@")[0]).toBe("999");
+  });
+
+  it("reports its position once, at its end, when its first measure moves its scroll", async () => {
+    const { positions } = await opening.openAsync(Array.from({ length: 1000 }, () => 60));
+
+    expect(positions.map(t => [t.index, t.distance, t.isFollowing].join(" "))).toEqual(["990 0 true"]);
+  });
+
+  it("reports no position when its first measure leaves its scroll where it was", async () => {
+    const { positions } = await opening.openAsync(Array.from({ length: 1000 }, () => estimate));
+
+    expect(positions).toEqual([]);
   });
 });
