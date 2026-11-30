@@ -95,8 +95,8 @@ export class JsonFields {
     return new JsonFields(Reflect.get(this.value, name), this.source, [...this.place, name]);
   }
 
-  public field(name: string): unknown {
-    return Reflect.get(this.value, name);
+  public fields(): ReadonlyMap<string, unknown> {
+    return new Map<string, unknown>(Object.entries(this.value));
   }
 
   public toJson(): object {

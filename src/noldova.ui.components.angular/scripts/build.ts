@@ -283,11 +283,10 @@ export class Build extends Script {
   }
 
   private static stampManifest(text: string, version: string, commit: string | null): string {
-    const manifest = JsonFields.parse(text, Build.PACKAGE_MANIFEST_FILE_NAME);
     const fields = new Map<string, unknown>();
-    for (const name of manifest.names())
+    for (const [name, value] of JsonFields.parse(text, Build.PACKAGE_MANIFEST_FILE_NAME).fields())
       if (!Build.WORKSPACE_FIELDS.includes(name))
-        fields.set(name, manifest.field(name));
+        fields.set(name, value);
     fields.set(Build.VERSION_FIELD, version);
     if (commit !== null)
       fields.set(Build.COMMIT_FIELD, commit);
