@@ -7,15 +7,19 @@
  */
 
 import { Component } from "@angular/core";
-import { SiteAction, SiteCardComponent, SiteCardGridComponent, SiteClosingComponent, SiteFooterComponent, SiteHeaderComponent, SiteHeroComponent, SiteLink, SiteLinkGroup, SiteSectionComponent, SiteShot,
-  SiteSocialLink } from "@noldova/ui.components.angular/site";
+import { SiteAction, SiteCardComponent, SiteCardGridComponent, SiteClosingComponent, SiteFooterComponent, SiteHeaderComponent, SiteHeroComponent, SiteLink, SiteLinkGroup, SiteSearchDirective,
+  SiteSectionComponent, SiteShot, SiteSocialLink, TextFieldBoxComponent, TextFieldComponent } from "@noldova/ui.components.angular/site";
 
 @Component({
   selector: "nol-site-start-app",
-  imports: [SiteCardComponent, SiteCardGridComponent, SiteClosingComponent, SiteHeaderComponent, SiteHeroComponent, SiteFooterComponent, SiteSectionComponent],
+  imports: [SiteCardComponent, SiteCardGridComponent, SiteClosingComponent, SiteHeaderComponent, SiteHeroComponent, SiteFooterComponent, SiteSearchDirective, SiteSectionComponent,
+    TextFieldBoxComponent, TextFieldComponent],
   template: `
-    <nol-site-header wordmark="/wordmark.svg" [links]="links" [social]="social" />
+    <nol-site-header wordmark="/wordmark.svg" [links]="links" [social]="social">
+      <input nolSiteSearch nol-text-field [quiet]="true" type="search" aria-label="Search" />
+    </nol-site-header>
     <main id="main" tabindex="-1">
+      <nol-text-field-box icon="search"><input nol-text-field [large]="true" type="search" aria-label="Search the docs" /></nol-text-field-box>
       <nol-site-hero eyebrow="Start" title="A product," accent="for a team." [actions]="actions" [shot]="shot">Content</nol-site-hero>
       <nol-site-section title="Features" headingId="features">
         <nol-site-card-grid><nol-site-card icon="forum" index="01" title="One chat" text="Content" /></nol-site-card-grid>

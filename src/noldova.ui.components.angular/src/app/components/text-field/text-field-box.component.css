@@ -17,6 +17,11 @@
   min-width: 0;
 }
 
+.nol-text-field-box:has(> input.nol-text-field-large) {
+  --nol-field-height: var(--nol-site-field-height);
+  --nol-field-padding: var(--nol-site-field-padding);
+}
+
 .nol-text-field-box > input.nol-text-field {
   grid-area: 1 / 1 / 2 / 3;
   width: auto;
@@ -82,6 +87,11 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   pointer-events: none;
+}
+
+.nol-text-field-box:has(> input.nol-text-field-large) > .nol-text-field-end {
+  font-size: var(--nol-site-text);
+  line-height: var(--nol-site-line);
 }
 
 .nol-text-field-box:has(> input.nol-text-field:disabled) > .nol-text-field-end {

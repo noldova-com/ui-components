@@ -23,6 +23,8 @@
   --nol-site-shell-gutter: 2.5rem;
   --nol-site-surface: var(--nol-panel);
   --nol-site-radius: 0.75rem;
+  --nol-site-field-height: 3rem;
+  --nol-site-field-padding: var(--nol-space-4);
 }
 
 /* A page's own blocks take the phone's spacing by the window's width; the parts take it by their own. */
