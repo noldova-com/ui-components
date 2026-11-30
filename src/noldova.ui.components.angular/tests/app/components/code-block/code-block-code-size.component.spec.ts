@@ -40,9 +40,8 @@ describe("CodeBlockComponent", () => {
           range.selectNodeContents(find(".nol-code-block-body > code"));
           const lines = [...range.getClientRects()];
           const outer = body().getBoundingClientRect();
-          const scrollbar = body().scrollWidth > body().clientWidth ? AppearanceFixture.measureLook("scrollbar-size") - (body().offsetHeight - body().clientHeight) : 0;
           const over = (lines[0] as DOMRect).top - outer.top;
-          const under = outer.bottom - (lines.at(-1) as DOMRect).bottom + scrollbar;
+          const under = outer.bottom - (lines.at(-1) as DOMRect).bottom;
           const space = AppearanceFixture.toPixels(0.875);
 
           expect([Math.abs(over - under) <= 0.5, Math.abs(over - space) <= 0.5, body().scrollHeight - body().clientHeight], `${over} px over, ${under} px under, ${space} px expected`)

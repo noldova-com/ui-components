@@ -51,7 +51,6 @@
 .nol-code-block-body {
   margin: 0;
   overflow-x: auto;
-  container-type: scroll-state;
   font-family: var(--nol-font-mono);
   font-size: var(--nol-text-code);
   line-height: var(--nol-line-code);
@@ -66,6 +65,7 @@
   width: max-content;
   min-width: 100%;
   padding: var(--nol-code-block-padding);
+  padding-bottom: max(0px, var(--nol-code-block-padding) - var(--nol-code-scrollbar-height, 0px));
   font: inherit;
   letter-spacing: calc((var(--nol-code-advance-ratio, 1) - 1) * 1ch);
   overflow: clip;
@@ -95,12 +95,6 @@
 
   & > span::before {
     content: attr(data-sample);
-  }
-}
-
-@container scroll-state(scrollable: inline) {
-  .nol-code-block-body > code {
-    padding-bottom: max(0px, var(--nol-code-block-padding) - var(--nol-scrollbar-size));
   }
 }
 

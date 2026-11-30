@@ -29,7 +29,8 @@ import { CodeBlockBehavior } from "./code-block-behavior.js";
     "class": "nol-code-block",
     "ngSkipHydration": "true",
     "[class.nol-code-block-wrapped]": "wrapped()",
-    "[style.--nol-code-advance-ratio]": "view.advanceRatio()"
+    "[style.--nol-code-advance-ratio]": "view.advanceRatio()",
+    "[style.--nol-code-scrollbar-height]": "view.scrollbarHeight()"
   }
 })
 export class CodeBlockComponent {
