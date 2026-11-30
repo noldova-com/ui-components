@@ -12,7 +12,7 @@ LICENSE file in the root directory of this source tree.
   }
   <div class="nol-site-hero-grid">
     <h1 class="nol-site-hero-title" [id]="titleId()">{{ title() }}@if (accent(); as accentText) {{{ ' ' }}<span class="nol-site-hero-accent">{{ accentText }}</span>}</h1>
-    <p class="nol-site-hero-copy"><ng-content />@if (closing(); as closingText) {<strong class="nol-site-hero-closing">{{ closingText }}</strong>}</p>
+    <p class="nol-site-hero-copy"><ng-content />@if (closing(); as closingText) {{{ ' ' }}<strong class="nol-site-hero-closing">{{ closingText }}</strong>}</p>
   </div>
   @if (actions().length > 0) {
     <div class="nol-site-hero-actions">

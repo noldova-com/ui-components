@@ -98,7 +98,7 @@ describe("SiteHeroComponent", () => {
     expect([part("section").getAttribute("aria-labelledby"), title.id, title.textContent, part(".nol-site-hero-accent").textContent]).toEqual([
       "nol-site-hero-title", "nol-site-hero-title", "Your AI agents, working as one team.", "working as one team."]);
     expect([part(".nol-site-eyebrow").textContent?.trim(), part(".nol-site-hero-copy").textContent, part(".nol-site-hero-closing").innerText]).toEqual([
-      "Your agents. One team.", "Put your agents in the same chat.Less copying between agents.\nMore work done.", "Less copying between agents.\nMore work done."]);
+      "Your agents. One team.", "Put your agents in the same chat. Less copying between agents.\nMore work done.", "Less copying between agents.\nMore work done."]);
     expect(links.map(t => [t.textContent, t.getAttribute("href"), t.classList.contains("nol-button-secondary")])).toEqual([
       ["Download TeamRundownload", "/download/", false], ["Get startedkeyboard_arrow_right", "/docs/", true]]);
     expect(DomFixture.all(hero(), ".nol-site-hero-action-icon").map(t => t.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
@@ -130,16 +130,21 @@ describe("SiteHeroComponent", () => {
     expect(part("h1").textContent).toBe("Your AI agents,");
   });
 
-  it("reads the headline as words apart where its accent line starts in the prerendered page, and with nothing after it when it has no accent", async () => {
+  it("reads the headline and the side text as words apart where their accent line and closing words start in the prerendered page, and with nothing after them when they have none", async () => {
     TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
     vi.stubGlobal("ngServerMode", true);
-    const prerendered = (): string | null => new DOMParser().parseFromString(part("h1").outerHTML, "text/html").body.textContent;
+    const prerendered = (selector: string): string | null => new DOMParser().parseFromString(part(selector).outerHTML, "text/html").body.textContent;
     await renderAsync();
-    const withAccent = prerendered();
+    const title = prerendered("h1");
+    const copy = prerendered(".nol-site-hero-copy");
     fixture.destroy();
-    await renderAsync(t => t.accent.set(null));
+    await renderAsync(t => {
+      t.accent.set(null);
+      t.closing.set(null);
+    });
 
-    expect([withAccent, prerendered()]).toEqual(["Your AI agents, working as one team.", "Your AI agents,"]);
+    expect([title, copy, prerendered("h1"), prerendered(".nol-site-hero-copy")]).toEqual([
+      "Your AI agents, working as one team.", "Put your agents in the same chat. Less copying between agents.\nMore work done.", "Your AI agents,", "Put your agents in the same chat."]);
   });
 
   for (const scheme of ["light", "dark"]) {
@@ -184,6 +189,8 @@ describe("SiteHeroComponent", () => {
         words.selectNode(DomFixture.at(texts, 0));
         const join = document.createRange();
         join.selectNode(DomFixture.at(texts, 1));
+        const closingJoin = document.createRange();
+        closingJoin.selectNode(DomFixture.present(part(".nol-site-hero-closing").previousSibling));
         const accent = box(".nol-site-hero-accent");
         const lineHeight = Number.parseFloat(getComputedStyle(part("h1")).lineHeight);
         const copy = box(".nol-site-hero-copy");
@@ -196,7 +203,7 @@ describe("SiteHeroComponent", () => {
         AppearanceFixture.expectPixels(intro.left - outer.left, outer.right - intro.right);
         AppearanceFixture.expectPixels(box(".nol-site-eyebrow").top - intro.top, rem(size.paddingTop));
         AppearanceFixture.expectPixels(title.left, intro.left);
-        expect(join.getClientRects().length).toBe(0);
+        expect([join.getClientRects().length, closingJoin.toString(), closingJoin.getClientRects().length]).toEqual([0, " ", 0]);
         AppearanceFixture.expectPixels(accent.left, title.left);
         AppearanceFixture.expectPixels(accent.top - title.top, words.getClientRects().length * lineHeight);
         AppearanceFixture.expectPixels(accent.bottom, title.bottom);
