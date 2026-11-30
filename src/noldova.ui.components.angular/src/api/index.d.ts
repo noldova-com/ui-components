@@ -15980,6 +15980,24 @@ export declare class VirtualListComponent<T> {
   public readonly latest: InputSignal<VirtualListEdge>;
 
   /**
+   * Whether an options list insets its options by `--nol-tab-inset` on each
+   * side, so their hover and selected fills sit inside the list as a tab's
+   * pill sits in its strip, with the same `--nol-radius-small` corners; false
+   * when not bound, which draws them edge to edge. An option's content stays
+   * `--nol-space-2` from the list's start side either way, so it keeps lining
+   * up with column headers that pad their text by `--nol-space-2`. A feed
+   * ignores it.
+   *
+   * @example
+   * ```html
+   * <nol-virtual-list label="Files" [inset]="true" [source]="files" [selected]="current()" (activated)="current.set($event.index)">
+   *   <ng-template [nolVirtualRow]="files" let-file>{{ file.name }}</ng-template>
+   * </nol-virtual-list>
+   * ```
+   */
+  public readonly inset: InputSignal<boolean>;
+
+  /**
    * Emits the loaded row the person chose in an options list by a click,
    * Enter or Space, with its position and its item; the owner usually makes
    * the position {@link VirtualListComponent.selected}. A feed never emits

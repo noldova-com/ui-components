@@ -12,6 +12,11 @@ LICENSE file in the root directory of this source tree.
       <ng-template [nolVirtualRow]="listItems" let-item>{{ item }}</ng-template>
     </nol-virtual-list>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.virtualListInsetCaption">
+    <nol-virtual-list class="nol-gallery-list" [inset]="true" [label]="text.virtualListLabel" [source]="listItems" [selected]="listSelected()" (activated)="listSelected.set($event.index)">
+      <ng-template [nolVirtualRow]="listItems" let-item>{{ item }}</ng-template>
+    </nol-virtual-list>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.virtualListLoadingCaption">
     <nol-virtual-list class="nol-gallery-list" [label]="text.virtualListLabel" [source]="listLoading">
       <ng-template [nolVirtualRow]="listLoading" let-item>{{ item }}</ng-template>

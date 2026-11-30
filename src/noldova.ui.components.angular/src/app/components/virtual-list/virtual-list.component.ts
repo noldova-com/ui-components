@@ -182,6 +182,7 @@ export class VirtualListComponent<T> {
   public readonly busy = input<boolean>(false);
   public readonly readAhead = input<number>(VirtualListResources.virtualListReadAhead);
   public readonly latest = input<VirtualListEdge>(VirtualListEdge.End);
+  public readonly inset = input<boolean>(false);
   public readonly activated = output<VirtualListChoice<T>>();
   public readonly positionChange = output<VirtualListPosition>();
   public readonly jumped = output<VirtualListJump>();
