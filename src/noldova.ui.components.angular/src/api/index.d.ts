@@ -16074,6 +16074,43 @@ export declare class VirtualListComponent<T> {
   public focus(): void;
 
   /**
+   * Moves focus to the row at a position, as the arrow keys do, for an app
+   * that keeps its own cursor in the list: the list scrolls the least that
+   * shows the row, renders it if it hasn't, and focuses it once it is
+   * drawn. In an options list the row becomes the list's Tab stop. A row
+   * still loading takes the focus when it loads, provided the focus stays in
+   * the list, on nothing, or on what held it at the call while the row
+   * loads; once the focus goes anywhere else, the row gives it up. A
+   * position beyond
+   * either end focuses the row at that end, a feed's hidden row focuses the
+   * next row the feed draws, a hidden last row moves no focus, and nothing
+   * happens while the list has no rows.
+   *
+   * @param index The row's position, from 0.
+   * @example
+   * ```ts
+   * import { Component, type Signal, viewChild } from "@angular/core";
+   * import { ArrayVirtualListSource, VirtualListComponent, VirtualRowDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-file-panel",
+   *   imports: [VirtualListComponent, VirtualRowDirective],
+   *   template: "<nol-virtual-list label=\"Files\" [source]=\"files\"><ng-template [nolVirtualRow]=\"files\" let-file>{{ file }}</ng-template></nol-virtual-list><button type=\"button\" (click)=\"focusLast()\">Last file</button>"
+   * })
+   * export class FilePanelComponent {
+   *   private readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+   *
+   *   protected readonly files: ArrayVirtualListSource<string> = new ArrayVirtualListSource(["notes.txt", "plan.md", "report.pdf"], t => t);
+   *
+   *   protected focusLast(): void {
+   *     this.list().focusRow(this.files.length() - 1);
+   *   }
+   * }
+   * ```
+   */
+  public focusRow(index: number): void;
+
+  /**
    * Scrolls the list so the row at a position shows where the alignment
    * puts it, as far as the list can scroll, without moving focus; a
    * position beyond either end reveals the row at that end, and nothing
