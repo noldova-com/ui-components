@@ -8,6 +8,7 @@
 
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import type { MockInstance } from "vitest";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualListResources } from "../../../../src/app/components/virtual-list/virtual-list.resources";
@@ -23,7 +24,7 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
 const estimate = 160;
 
-// A chat's feed: each item's text starts with its row's height in pixels.
+// A chat's feed: each item's text starts with its row's height in pixels, or, while it flips, each row takes 2 px and 160 px in turn each time it is checked.
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
@@ -40,9 +41,16 @@ class ChatHostComponent {
   public readonly latest: VirtualListEdge = VirtualListEdge.End;
   public readonly source = signal<VirtualListSource<string>>(new ArrayVirtualListSource<string>([], t => t, estimate));
   public readonly positions: VirtualListPosition[] = [];
+  public isFlipping: boolean = false;
+  private readonly flipped: Set<string> = new Set();
 
   public heightOf(item: string): number {
-    return Number(item.split(" ")[0]);
+    if (!this.isFlipping)
+      return Number(item.split(" ")[0]);
+    if (this.flipped.delete(item))
+      return estimate;
+    this.flipped.add(item);
+    return 2;
   }
 }
 
@@ -143,6 +151,11 @@ class PaintedFrames {
     return this.shown.at(-1) ?? String.empty;
   }
 
+  // How many painted frames after the first that showed rows the list took to reach the frame it settled at.
+  public get settling(): number {
+    return this.shown.indexOf(this.last) - this.shown.findIndex(t => t !== String.empty);
+  }
+
   public stop(): void {
     this.ticker.stop();
   }
@@ -226,6 +239,15 @@ class FeedOpening {
     }
     return new OpenedFeed(frames, created.componentInstance.positions);
   }
+
+  // Opens a feed whose rows never settle, until the list warns that it reached its bound.
+  public async openFlippingAsync(warn: MockInstance<typeof console.warn>, message: string): Promise<void> {
+    const created = TestBed.createComponent(ChatHostComponent);
+    created.componentInstance.isFlipping = true;
+    created.componentInstance.source.set(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `2 ${t}`), t => t, estimate));
+    await vi.waitFor(() => expect(warn.mock.calls.some(t => t[0] === message)).toBe(true), HangLimitFixture.wait);
+    created.destroy();
+  }
 }
 
 describe("VirtualListComponent's first painted frame, as a chat's feed opens", () => {
@@ -257,13 +279,21 @@ describe("VirtualListComponent's first painted frame, as a chat's feed opens", (
       expect(frames.last.split(" ").at(-1)?.split("@")[0]).toBe(String(feed.heights.length - 1));
     });
 
-  it("warns, and still settles at its end, when rows far below the estimate keep moving the range after its bound of measures in one frame", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  it("settles 1000 rows of 2 px, far below the estimate, at its end within two frames of the first that shows rows, with no pass warning", async () => {
+    const warn = vi.spyOn(console, "warn");
     const { frames } = await opening.openAsync(Array.from({ length: 1000 }, () => 2));
+
+    expect([frames.settling <= 2, opening.loopErrors(), warn.mock.calls]).toEqual([true, [], []]);
+    expect(frames.last.split(" ").at(-1)?.split("@")[0]).toBe("999");
+  });
+
+  it("warns, with no ResizeObserver loop error, when rows that change at every check keep moving the range after its bound of measures in one frame", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const message = VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses);
 
-    expect([warn.mock.calls.some(t => t[0] === message), opening.loopErrors()]).toEqual([true, []]);
-    expect(frames.last.split(" ").at(-1)?.split("@")[0]).toBe("999");
+    await opening.openFlippingAsync(warn, message);
+
+    expect(opening.loopErrors()).toEqual([]);
   });
 
   it("reports its position once, at its end, when its first measure moves its scroll", async () => {

@@ -41,6 +41,17 @@ describe("HeightLedger", () => {
     expect(new HeightLedger(0, 100).rangeFor(0, 500, 600)).toBe(VirtualRange.empty);
   });
 
+  it("renders further over rows not yet measured, as far as rows of the measured rows' mean height fill the view and its margins", () => {
+    const ledger = new HeightLedger(100, 100);
+    const unmeasured = [ledger.rangeFor(1500, 10, 50), ledger.renderRangeFor(1500, 10, 50)];
+    for (let index = 15; index < 20; index++)
+      ledger.measure(index, 10);
+
+    expect(unmeasured).toEqual([new VirtualRange(14, 16, 1400, 8400), new VirtualRange(14, 16, 1400, 8400)]);
+    expect([ledger.rangeFor(1500, 10, 50), ledger.renderRangeFor(1500, 10, 50)]).toEqual([new VirtualRange(14, 21, 1400, 7900), new VirtualRange(10, 21, 1000, 7900)]);
+    expect(new HeightLedger(0, 100).renderRangeFor(0, 500, 600)).toBe(VirtualRange.empty);
+  });
+
   it("gives no negative space below the rows when fractional heights add up differently in the total and the offsets", () => {
     const ledger = new HeightLedger(2, 1);
     ledger.measure(0, 0.2);

@@ -139,7 +139,7 @@ export class VirtualListComponent<T> {
     const source = this.source();
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
-  protected readonly range: Signal<VirtualRange> = computed(() => this.rangeFor(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
+  protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
   protected readonly heldTop: Signal<number | null> = computed(() => Object.isNull(this.heldHeight()) ? null : this.range().top - this.shift());
   protected readonly stop: Signal<number | null> = computed(() => {
     const count = this.state().source.length();
@@ -225,7 +225,7 @@ export class VirtualListComponent<T> {
       });
     });
     effect(() => {
-      const wanted = this.rangeFor(VirtualListResources.virtualListOverscan + Math.max(0, this.readAhead()));
+      const wanted = this.renderRange(VirtualListResources.virtualListOverscan + Math.max(0, this.readAhead()));
       const focus = this.focusIndex();
       const part = this.partIndex();
       untracked(() => {
@@ -689,6 +689,11 @@ export class VirtualListComponent<T> {
     }
     this.focusIndex.set(visible.start);
     this.isFocusPending = true;
+  }
+
+  private renderRange(margin: number): VirtualRange {
+    this.layout();
+    return this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), margin);
   }
 
   private rangeFor(margin: number): VirtualRange {
