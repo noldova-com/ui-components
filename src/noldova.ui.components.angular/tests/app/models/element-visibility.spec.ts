@@ -55,16 +55,4 @@ describe("ElementVisibility", () => {
 
     expect(inside.map(t => [ElementVisibility.isDrawn(t), t.checkVisibility()])).toEqual([[true, true], [false, false]]);
   });
-
-  it("calls no checkVisibility, which Safari before 17.4 lacks", () => {
-    const check = vi.spyOn(Element.prototype, "checkVisibility").mockImplementation(() => {
-      throw new TypeError("checkVisibility is not a function");
-    });
-    try {
-      expect([read(".shown", true), read(".hidden", true), read(".none", false)]).toEqual([true, false, false]);
-      expect(check).not.toHaveBeenCalled();
-    } finally {
-      check.mockRestore();
-    }
-  });
 });

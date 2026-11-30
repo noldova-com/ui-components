@@ -11,7 +11,9 @@ import { DestroyRef, Injectable, PLATFORM_ID, inject } from "@angular/core";
 
 import "@noldova/context.core";
 
+import type { ICanvasContexts } from "../../interfaces/i-canvas-contexts.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
+import { DocumentTokens } from "../../models/document-tokens.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { AvatarFit } from "./avatar-fit.js";
 import { AvatarParts } from "./avatar-parts.js";
@@ -24,6 +26,7 @@ export class AvatarInitialsFitter {
   private readonly watched: Map<Element, AvatarParts> = new Map();
   private readonly isInBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly canvases: ICanvasContexts = inject(DocumentTokens.canvasContexts);
   private observer: ResizeObserver | null = null;
   private context: CanvasRenderingContext2D | null | undefined;
 
@@ -69,7 +72,7 @@ export class AvatarInitialsFitter {
   }
 
   private inkCorners(letters: HTMLElement, width: number, scale: number): readonly AvatarPoint[] {
-    this.context ??= letters.ownerDocument.createElement("canvas").getContext("2d");
+    this.context ??= this.canvases.contextIn(letters.ownerDocument);
     if (Object.isNull(this.context)) {
       const text = letters.ownerDocument.createRange();
       text.selectNodeContents(letters);

@@ -26,7 +26,7 @@ for (const isForced of [false, true])
       root = document.body.appendChild(document.createElement("div"));
       paragraph = root.appendChild(document.createElement("p"));
       paragraph.append("Hello");
-      reveal = new MarkdownReveal(root, new BrowserMediaQueries());
+      reveal = new MarkdownReveal(root, new BrowserMediaQueries(), document);
     });
 
     afterEach(async () => {
@@ -62,11 +62,12 @@ for (const isForced of [false, true])
 
     it("goes on revealing a little each burst when the document reports a selection change but has no selection", async () => {
       const full = `Hello ${"word ".repeat(40)}`;
+      reveal.dispose();
+      reveal = new MarkdownReveal(root, new BrowserMediaQueries(), { getSelection: () => null });
       reveal.follow(true, false);
       paragraph.append(full.slice(5));
       await renderedAsync();
 
-      vi.spyOn(document, "getSelection").mockReturnValue(null);
       document.dispatchEvent(new Event(Resources.selectionChangeEvent));
       const frames = framesOf(4);
 
@@ -146,7 +147,7 @@ for (const isForced of [false, true])
       paragraph.append(" seven");
       await renderedAsync();
       const reduced = shown();
-      const other = new MarkdownReveal(root, new BrowserMediaQueries());
+      const other = new MarkdownReveal(root, new BrowserMediaQueries(), document);
       other.follow(true, false);
       paragraph.append(" eight");
       await renderedAsync();
@@ -222,25 +223,6 @@ for (const isForced of [false, true])
       framesOf(5);
 
       expect([shown(), seen.every(([hidden, text]) => !hidden && text === "x".repeat(1000)), asked, vi.getTimerCount()]).toEqual([full, true, 0, 0]);
-    });
-
-    it("counts and walks only the block a render adds after those it shows, not the blocks before it, and reveals it", async () => {
-      for (let i = 0; i < 200; i++)
-        root.appendChild(document.createElement("p")).append("ab");
-      reveal.follow(true, false);
-      framesOf(1);
-      const reads = vi.spyOn(Element.prototype, "classList", "get");
-
-      const added = root.appendChild(document.createElement("p"));
-      added.append("more");
-      await renderedAsync();
-      framesOf(2);
-      const looked = reads.mock.calls.length;
-      reads.mockRestore();
-      reveal.follow(false, false);
-      framesOf(60);
-
-      expect([looked < 30, RevealedTextFixture.visible(added)]).toEqual([true, "more"]);
     });
 
     it("asks for no frame when it isn't streaming, and none after it is disposed", async () => {

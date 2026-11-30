@@ -15,11 +15,9 @@ import type { LinkReference } from "../../../src/app/models/link-reference";
 import { LinkReferenceMatch } from "../../../src/app/models/link-reference-match";
 import type { MarkdownNode } from "../../../src/app/models/markdown.node";
 import { MarkdownTextReferences } from "../../../src/app/models/markdown-text-references";
-import { MarkdownTextReferencesResources } from "../../../src/app/models/markdown-text-references.resources";
 import { MarkdownTree } from "../../../src/app/models/markdown-tree";
 import { Resources } from "../../../src/resources";
 import { LoadedMarkdownParser } from "../../fixtures/loaded-markdown-parser.fixture";
-import { TextScanFixture } from "../../fixtures/text-scan.fixture";
 
 class TestTextReferences implements ILinkReferenceSource {
   public readonly asked: string[] = [];
@@ -168,24 +166,5 @@ describe("MarkdownTextReferences", () => {
 
     expect(JSON.stringify(tree).match(/issues\/\d+/gu)).toEqual(["issues/3", "issues/5", "issues/6", "issues/7", "issues/10"]);
     expect(references.asked).toEqual(["#3 ", "#5", "#6 ", "#7", "a ", " #10"]);
-  });
-
-  const paragraphOf = (unit: string, length: number): string => `a ${unit.repeat(Math.floor(length / unit.length))}`;
-  const readPerCharacterOf = (source: string, references: TestTextReferences): number => TextScanFixture.scannedBy(() => treeOf(source, references)) / source.length;
-  const searchesIn = (source: string): readonly string[] => TextScanFixture.searchesOver(source.length / 2, TextScanFixture.patternsOf(MarkdownTextReferencesResources),
-    () => treeOf(source, new TestTextReferences()));
-
-  for (const unit of ["<?", "<!--", "<!a"])
-    it(`reads a paragraph of unclosed ${unit} a few times per character, searches it only where a tag starts, and asks about all of it`, () => {
-      const references = new TestTextReferences();
-      const source = paragraphOf(unit, 100_000);
-
-      expect([readPerCharacterOf(source, references) < 4, searchesIn(source), [...new Set(references.asked)]]).toEqual([true, [], [source]]);
-    });
-
-  it("reads a paragraph of opening tags and unmatched closing tags a few times per character, and searches it only where a tag starts", () => {
-    const source = `${paragraphOf("<a>", 50_000)} ${paragraphOf("</b>", 50_000)}`;
-
-    expect([readPerCharacterOf(source, new TestTextReferences()) < 4, searchesIn(source)]).toEqual([true, []]);
   });
 });

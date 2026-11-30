@@ -17,9 +17,11 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { VirtualListAlign } from "../../../../src/app/enums/virtual-list-align";
 import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
+import type { IImageLoads } from "../../../../src/app/interfaces/i-image-loads";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { DocumentTokens } from "../../../../src/app/models/document-tokens";
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { VirtualListJump } from "../../../../src/app/models/virtual-list-jump";
 import { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
@@ -940,25 +942,37 @@ describe("VirtualListComponent", () => {
 
   it("keeps a row at the height it had while its images load and decode, and lets it take its own height after", async () => {
     const source = new ArrayVirtualListSource(["item 0", "long 1", "item 2"], t => t, 26);
-    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
     let finish = (): void => undefined;
     const decoded = new Promise<void>(t => {
       finish = t;
     });
-    const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
-    const decodeAsync = vi.spyOn(HTMLImageElement.prototype, "decode").mockReturnValue(decoded);
+    let isLoaded = false;
+    const decodeAsync = vi.fn<IImageLoads["decodeAsync"]>(() => decoded);
+    TestBed.overrideProvider(DocumentTokens.imageLoads, { useValue: { isLoaded: () => isLoaded, decodeAsync } });
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
     const heightOf = (label: string): number => Math.round((article(label).parentElement as HTMLElement).getBoundingClientRect().height);
 
     source.replace(1, ["picture 1"]);
     await settleAsync();
     const decoding = [heightOf("picture 1"), Math.round(offsetOfArticle("item 2")), decodeAsync.mock.calls.length];
-    complete.mockReturnValue(true);
+    isLoaded = true;
     finish();
     await settleAsync();
-    complete.mockRestore();
-    decodeAsync.mockRestore();
 
     expect([decoding, heightOf("picture 1"), Math.round(offsetOfArticle("item 2"))]).toEqual([[200, 226, 1], 26, 52]);
+  });
+
+  it("lets a row whose images have loaded take its own height at once, and decodes none of them", async () => {
+    const source = new ArrayVirtualListSource(["item 0", "long 1", "item 2"], t => t, 26);
+    const decodeAsync = vi.fn<IImageLoads["decodeAsync"]>(() => new Promise<void>(() => undefined));
+    TestBed.overrideProvider(DocumentTokens.imageLoads, { useValue: { isLoaded: () => true, decodeAsync } });
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+
+    source.replace(1, ["picture 1"]);
+    await settleAsync();
+
+    expect([Math.round((article("picture 1").parentElement as HTMLElement).getBoundingClientRect().height), Math.round(offsetOfArticle("item 2")),
+      decodeAsync.mock.calls.length]).toEqual([26, 52, 0]);
   });
 
   for (const [name, input] of [["wheel", (): Event => new WheelEvent("wheel")], ["key", (): Event => new KeyboardEvent("keydown", { key: "Shift" })],

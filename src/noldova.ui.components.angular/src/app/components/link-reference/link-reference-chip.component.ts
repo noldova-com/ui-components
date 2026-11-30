@@ -15,7 +15,9 @@ import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
+import type { IWindowFocus } from "../../interfaces/i-window-focus.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import { DocumentTokens } from "../../models/document-tokens.js";
 import type { LinkMenuEvent } from "../../models/link-menu-event.js";
 import type { LinkOpenEvent } from "../../models/link-open-event.js";
 import type { LinkReference } from "../../models/link-reference.js";
@@ -53,6 +55,7 @@ export class LinkReferenceChipComponent {
   private readonly injector: Injector = inject(Injector);
   private readonly bounds: OverlayBoundsService = inject(OverlayBoundsService);
   private readonly document: Document = inject(DOCUMENT);
+  private readonly windowFocus: IWindowFocus = inject(DocumentTokens.windowFocus);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly restDelay: number = inject(TooltipTokens.restDelay);
   private overlay: AnchoredOverlay | null = null;
@@ -193,7 +196,7 @@ export class LinkReferenceChipComponent {
     });
     overlay.element.addEventListener(LinkReferenceChipResources.focusoutEvent, event => {
       const target = event.relatedTarget;
-      if (!this.document.hasFocus())
+      if (!this.windowFocus.hasFocus())
         return;
       if (!(target instanceof Node) || (!overlay.element.contains(target) && !this.host.contains(target)))
         this.hide();

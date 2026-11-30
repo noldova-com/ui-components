@@ -15,6 +15,7 @@ import { AnnouncementPoliteness } from "../../../../src/app/enums/announcement-p
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import type { Theme } from "../../../../src/app/models/theme";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { DocumentTokens } from "../../../../src/app/models/document-tokens";
 import { MentionCandidate } from "../../../../src/app/models/mention-candidate";
 import { Announcer } from "../../../../src/app/services/announcer";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -387,11 +388,10 @@ describe("MentionFieldDirective", () => {
   });
 
   it("writes the name itself, puts the caret after it and dispatches an input event where the browser can't insert text as an edit", async () => {
+    TestBed.overrideProvider(DocumentTokens.editCommands, { useValue: { execCommand: () => false } });
     await renderAsync();
     await writeAsync("Hi @al there", 6);
-    const insert = vi.spyOn(document, "execCommand").mockReturnValue(false);
     await pressAsync("{Enter}");
-    insert.mockRestore();
 
     expect([field().value, field().selectionStart, host.values.slice(-1), host.mentioned, list()]).toEqual(["Hi @Alice  there", 10, ["Hi @Alice  there"], [alice], null]);
   });
