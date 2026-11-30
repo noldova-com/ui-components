@@ -63,14 +63,15 @@
 }
 
 /* The fine print, such as a trademark notice: its own row under the rest, from the content's start, in its own small
- * size and the faint color, the dimmest text that keeps its contrast, and at most a reading measure of 75 characters
- * wide, so a long notice wraps rather than running across a wide window; its end margin takes the rest of the row, so it
- * still wraps under the rest rather than fitting beside it. */
+ * size and the faint color, the dimmest text that keeps its contrast, and at most a reading measure wide, about 75
+ * characters of text, whose letters average about 0.78 of a digit's width, so a long notice wraps rather than running
+ * across a wide window; its end margin takes the rest of the row, so it still wraps under the rest rather than fitting
+ * beside it. */
 .nol-site-footer-fine-print {
   flex-basis: 100%;
-  max-width: 75ch;
+  max-width: 58ch;
   margin: 0;
-  margin-inline-end: max(0px, calc(100% - 75ch));
+  margin-inline-end: max(0px, calc(100% - 58ch));
   color: var(--nol-text-faint);
   font-size: var(--nol-site-footer-fine-print);
   line-height: 1.5;

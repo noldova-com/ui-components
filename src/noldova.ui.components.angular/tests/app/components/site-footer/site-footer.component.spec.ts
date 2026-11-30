@@ -178,7 +178,7 @@ describe("SiteFooterComponent", () => {
   });
 
   for (const width of [90, 120])
-    it(`keeps a long fine print to a reading measure of 75 characters on a ${String(width)}rem window, from the lockup's edge`, async () => {
+    it(`keeps a long fine print to a reading measure, 21.75rem, 58 digits or about 75 characters, on a ${String(width)}rem window, from the lockup's edge`, async () => {
       const finePrint = "Product names, logos and trademarks belong to their owners, and naming them here is only to say which products work together; it implies no endorsement, partnership or affiliation of any kind.";
       await page.viewport(AppearanceFixture.toPixels(width), 800);
       await renderAsync(t => t.finePrint.set(finePrint));
@@ -196,9 +196,10 @@ describe("SiteFooterComponent", () => {
       }
       const longest = Math.max(...[...new Set(tops)].map(t => tops.filter(u => u === t).length));
 
-      AppearanceFixture.expectPixels(fine.width, context.measureText("0".repeat(75)).width);
+      AppearanceFixture.expectPixels(fine.width, context.measureText("0".repeat(58)).width);
+      AppearanceFixture.expectPixels(fine.width, AppearanceFixture.toPixels(21.75));
       AppearanceFixture.expectPixels(fine.left, box("nol-site-lockup").left);
-      expect([fine.width / AppearanceFixture.toPixels(1) < 30, longest <= 80, new Set(tops).size > 1]).toEqual([true, true, true]);
+      expect([longest <= 75, longest >= 60, new Set(tops).size > 2]).toEqual([true, true, true]);
     });
 
   it("names the lockup's link with the label the site gives, and draws a product's own wordmark at the large size", async () => {
