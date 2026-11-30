@@ -8,6 +8,8 @@
 
 import "@noldova/context.core";
 
+import { OrchestratorLine } from "./orchestrator-line.ts";
+
 import type { ProcessRunner } from "../processes/process-runner.ts";
 
 // How far each browser session of a part got, from the debug lines Vitest writes with DEBUG naming its namespaces: the Playwright provider's
@@ -20,13 +22,6 @@ export class BrowserSessionStages {
   private static readonly COLOR: RegExp = /\u001b\[[0-9;]*m/gu;
   private static readonly SESSION_LINE: RegExp = /vitest:browser:playwright \[([0-9a-f-]{36})\]\[[^\]]+\] (.+)$/u;
   private static readonly BROWSER_LINE: RegExp = /vitest:browser:playwright \[[^\]]+\] (.+)$/u;
-  // The browser API's lines on a session's orchestrator socket, whose id is the session's, and what each means.
-  private static readonly ORCHESTRATOR_LINES: readonly (readonly [RegExp, string])[] = [
-    [/vitest:browser:api \[([0-9a-f-]{36})\] Browser API connected to orchestrator$/u, "connected"],
-    [/vitest:browser:api \[([0-9a-f-]{36})\] Browser API disconnected from orchestrator$/u, "disconnected"],
-    [/vitest:browser:api \[([0-9a-f-]{36})\] ignoring the orchestrator connection of a closed session$/u, "refused, its session closed"],
-    [/vitest:browser:api \[([0-9a-f-]{36})\] orchestrator did not respond to \d+ heartbeat pings/u, "stopped answering pings"]
-  ];
   // One per command a test runs, so the log leaves them out.
   private static readonly COMMAND_LINE: RegExp = /vitest:browser:api \[[^\]]+\] Triggering command /u;
   private static readonly NO_LINE: string = "no line from the Playwright provider";
@@ -66,12 +61,10 @@ export class BrowserSessionStages {
       this.browser = String(browser[1]);
       return true;
     }
-    for (const [pattern, event] of BrowserSessionStages.ORCHESTRATOR_LINES) {
-      const orchestrator = pattern.exec(text);
-      if (!Object.isNull(orchestrator)) {
-        const id = String(orchestrator[1]);
-        this.orchestrators.set(id, [...this.orchestrators.get(id) ?? [], event]);
-      }
+    for (const orchestrator of OrchestratorLine.all) {
+      const id = orchestrator.sessionOf(text);
+      if (!Object.isNull(id))
+        this.orchestrators.set(id, [...this.orchestrators.get(id) ?? [], orchestrator.event]);
     }
     return true;
   }

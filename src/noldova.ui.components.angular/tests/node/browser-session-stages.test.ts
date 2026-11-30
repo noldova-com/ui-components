@@ -21,35 +21,42 @@ const header = "A browser session of this part didn't connect within Vitest's co
 const opening = `browser page is created, opening http://localhost:24316/__vitest_test__/?sessionId=${first}`;
 const command = `2026-11-30T04:51:40.002Z vitest:browser:api [${first}] Triggering command "__vitest_click"`;
 
-// A debug line as the debug package writes it to a stream that is no terminal: the time, the namespace, then the message.
-const provider = (message: string): string => `2026-11-30T04:51:39.165Z vitest:browser:playwright ${message}`;
-const api = (message: string): string => `2026-11-30T04:51:39.371Z vitest:browser:api ${message}`;
+// Debug lines as the debug package writes them to a stream that is no terminal: the time, the namespace, then the message; and the report they make.
+class DebugLines {
+  public static provider(message: string): string {
+    return `2026-11-30T04:51:39.165Z vitest:browser:playwright ${message}`;
+  }
 
-const reportOf = (lines: readonly string[]): readonly string[] => {
-  const stages = new BrowserSessionStages();
-  for (const t of lines)
-    stages.read(t);
-  return stages.report();
-};
+  public static api(message: string): string {
+    return `2026-11-30T04:51:39.371Z vitest:browser:api ${message}`;
+  }
+
+  public static reportOf(lines: readonly string[]): readonly string[] {
+    const stages = new BrowserSessionStages();
+    for (const t of lines)
+      stages.read(t);
+    return stages.report();
+  }
+}
 
 describe("BrowserSessionStages", () => {
   it("reports nothing when no session failed to connect, whatever stages it read", () => {
-    assert.deepEqual(reportOf([provider("[chromium] prewarming the browser"), provider(`[${first}][chromium] the page is ready`), api(`[${first}] Browser API connected to orchestrator`)]), []);
+    assert.deepEqual(DebugLines.reportOf([DebugLines.provider("[chromium] prewarming the browser"), DebugLines.provider(`[${first}][chromium] the page is ready`), DebugLines.api(`[${first}] Browser API connected to orchestrator`)]), []);
   });
 
   it("names the browser's last stage, and each session's last provider stage and what its orchestrator did, when a session failed to connect", () => {
-    assert.deepEqual(reportOf([
-      provider("[chromium] prewarming the browser"),
-      provider(`[${first}][chromium] creating the browser page for http://localhost:24316/__vitest_test__/?sessionId=${first}`),
-      provider(`[${second}][chromium] the page is ready`),
-      provider("[chromium] adopting the prewarmed browser"),
-      provider(`[${first}][chromium] ${opening}`),
-      api(`[${first}] Browser API connected to orchestrator`),
-      api(`[${first}] Browser API disconnected from orchestrator`),
-      api(`[${first}] ignoring the orchestrator connection of a closed session`),
-      api(`[${third}] Browser API connected to orchestrator`),
-      api(`[${third}] orchestrator did not respond to 3 heartbeat pings, terminating the connection`),
-      api("[a1b2c3] Browser API connected to tester"),
+    assert.deepEqual(DebugLines.reportOf([
+      DebugLines.provider("[chromium] prewarming the browser"),
+      DebugLines.provider(`[${first}][chromium] creating the browser page for http://localhost:24316/__vitest_test__/?sessionId=${first}`),
+      DebugLines.provider(`[${second}][chromium] the page is ready`),
+      DebugLines.provider("[chromium] adopting the prewarmed browser"),
+      DebugLines.provider(`[${first}][chromium] ${opening}`),
+      DebugLines.api(`[${first}] Browser API connected to orchestrator`),
+      DebugLines.api(`[${first}] Browser API disconnected from orchestrator`),
+      DebugLines.api(`[${first}] ignoring the orchestrator connection of a closed session`),
+      DebugLines.api(`[${third}] Browser API connected to orchestrator`),
+      DebugLines.api(`[${third}] orchestrator did not respond to 3 heartbeat pings, terminating the connection`),
+      DebugLines.api("[a1b2c3] Browser API connected to tester"),
       failure
     ]), [
       `${header} The browser's last stage: adopting the prewarmed browser.`,
@@ -60,20 +67,20 @@ describe("BrowserSessionStages", () => {
   });
 
   it("reads lines with color codes and a carriage return as their text", () => {
-    assert.deepEqual(reportOf([`\u001b[31m${provider(`[${first}][chromium] the context is ready`)}\u001b[39m\r`, `\u001b[31m${failure}\u001b[39m`]), [
+    assert.deepEqual(DebugLines.reportOf([`\u001b[31m${DebugLines.provider(`[${first}][chromium] the context is ready`)}\u001b[39m\r`, `\u001b[31m${failure}\u001b[39m`]), [
       `${header} The browser's last stage: no line from the Playwright provider.`,
       `Session ${first}: last provider stage "the context is ready"; its orchestrator never connected.`
     ]);
   });
 
   it("says no session reached the provider when the part wrote none of its lines", () => {
-    assert.deepEqual(reportOf([failure]), [`${header} The browser's last stage: no line from the Playwright provider.`, "No session reached the Playwright provider."]);
+    assert.deepEqual(DebugLines.reportOf([failure]), [`${header} The browser's last stage: no line from the Playwright provider.`, "No session reached the Playwright provider."]);
   });
 
   it("leaves the browser API's per-command lines out of the log and keeps every other line", () => {
     const stages = new BrowserSessionStages();
 
-    assert.deepEqual([command, `\u001b[90m${command}\u001b[39m`, api(`[${first}] Browser API connected to orchestrator`), provider("[chromium] prewarming the browser"), " ✓ a test"]
+    assert.deepEqual([command, `\u001b[90m${command}\u001b[39m`, DebugLines.api(`[${first}] Browser API connected to orchestrator`), DebugLines.provider("[chromium] prewarming the browser"), " ✓ a test"]
       .map(t => stages.read(t)), [false, false, true, true, true]);
   });
 
@@ -85,12 +92,12 @@ describe("BrowserSessionStages", () => {
 
   it("runs a test run with its namespaces added to the environment's DEBUG, reads its lines into the stages, and returns its exit code", async () => {
     const stages = new BrowserSessionStages();
-    const lines = JSON.stringify(`${provider(`[${first}][chromium] ${opening}`)}\n${failure}\n`);
+    const lines = JSON.stringify(`${DebugLines.provider(`[${first}][chromium] ${opening}`)}\n${failure}\n`);
     const script = `process.stdout.write(${lines}, () => process.exit(process.env.DEBUG === "vite:deps,vitest:browser:playwright,vitest:browser:api" ? 5 : 9));`;
 
     const exitCode = await stages.runAsync(new ProcessRunner(), process.execPath, ["-e", script], process.cwd(), { ...process.env, DEBUG: "vite:deps" });
 
-    assert.deepEqual([exitCode, stages.report()], [5, reportOf([provider(`[${first}][chromium] ${opening}`), failure])]);
+    assert.deepEqual([exitCode, stages.report()], [5, DebugLines.reportOf([DebugLines.provider(`[${first}][chromium] ${opening}`), failure])]);
   });
 });
 
@@ -108,7 +115,7 @@ describe("ProcessRunner.runReadingLinesAsync", () => {
     const runner = new URL("../../scripts/processes/process-runner.ts", import.meta.url).href;
     const stages = new URL("../../scripts/angular/browser-session-stages.ts", import.meta.url).href;
     const part = [
-      `process.stderr.write(${JSON.stringify(`${provider(`[${first}][chromium] ${opening}`)}\n${command}\n`)});`,
+      `process.stderr.write(${JSON.stringify(`${DebugLines.provider(`[${first}][chromium] ${opening}`)}\n${command}\n`)});`,
       `process.stdout.write(${JSON.stringify(`${command}\n ✓ a test\n${failure}\n`)});`
     ].join(" ");
     const host = [
@@ -126,6 +133,6 @@ describe("ProcessRunner.runReadingLinesAsync", () => {
       failure,
       `${header} The browser's last stage: no line from the Playwright provider.`,
       `Session ${first}: last provider stage "${opening}"; its orchestrator never connected.`
-    ], [provider(`[${first}][chromium] ${opening}`), ""]]);
+    ], [DebugLines.provider(`[${first}][chromium] ${opening}`), ""]]);
   });
 });
