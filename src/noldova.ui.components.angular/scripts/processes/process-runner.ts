@@ -47,6 +47,27 @@ export class ProcessRunner {
     });
   }
 
+  // Runs the command with its output shown as it comes, and hands read each whole line of its error output too.
+  public runReadingErrorsAsync(command: string, commandArguments: readonly string[], directory: string, environment: NodeJS.ProcessEnv, read: (line: string) => void): Promise<number | null> {
+    return new Promise<number | null>((resolve, reject) => {
+      const child = spawn(command, [...commandArguments], { cwd: directory, shell: false, stdio: ["inherit", "inherit", "pipe"], env: environment });
+      let rest = "";
+      child.stderr.setEncoding("utf8");
+      child.stderr.on("data", (t: string) => {
+        process.stderr.write(t);
+        const lines = `${rest}${t}`.split("\n");
+        rest = lines.pop() ?? "";
+        lines.forEach(read);
+      });
+      child.on("error", t => reject(new ProcessException(`"${command}" could not start.`, { cause: t })));
+      child.on("close", t => {
+        if (rest.length > 0)
+          read(rest);
+        resolve(t);
+      });
+    });
+  }
+
   public runAsync(command: string, commandArguments: readonly string[], directory: string, environment?: NodeJS.ProcessEnv): Promise<number | null> {
     return new Promise<number | null>((resolve, reject) => {
       const child = spawn(command, [...commandArguments], { cwd: directory, shell: false, stdio: "inherit", env: environment ?? process.env });
