@@ -300,6 +300,13 @@ export class VirtualListComponent<T> {
       this.moveTo(stop);
   }
 
+  public focusRow(index: number): void {
+    const count = this.state().source.length();
+    if (count === 0)
+      return;
+    this.moveTo(this.shownNear(Math.min(Math.max(0, index), count - 1), count));
+  }
+
   public reveal(index: number, align: VirtualListAlign, part: number | Element | null = null): void {
     const count = this.state().source.length();
     if (count === 0)
@@ -1135,7 +1142,8 @@ export class VirtualListComponent<T> {
       return;
     }
     const row = viewport.querySelector<HTMLElement>(VirtualListResources.formatVirtualListRowSelector(stop));
-    if (Object.isNull(row) || !(this.isFocusPending || this.isFocused() && !row.contains(this.document.activeElement)))
+    // A feed's row takes the focus once its item is bound, a render after the row is drawn.
+    if (Object.isNull(row) || !row.hasAttribute(VirtualListResources.virtualListTabIndexAttribute) || !(this.isFocusPending || this.isFocused() && !row.contains(this.document.activeElement)))
       return;
     this.isFocusPending = false;
     row.focus({ preventScroll: true });

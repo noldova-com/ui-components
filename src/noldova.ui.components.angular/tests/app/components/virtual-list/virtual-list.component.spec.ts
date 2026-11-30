@@ -510,6 +510,55 @@ describe("VirtualListComponent", () => {
     expect([before, stops()]).toEqual([["1"], ["1"]]);
   });
 
+  it("focuses a rendered row by its position, without scrolling, and makes it the Tab stop", async () => {
+    await renderAsync();
+
+    host.list().focusRow(3);
+    await settleAsync();
+
+    expect([focused(), viewport().scrollTop, stops()]).toEqual(["item 3", 0, ["4"]]);
+  });
+
+  it("renders a row outside the rendered range, scrolls the least that shows it and focuses it", async () => {
+    await renderAsync();
+    const before = options().some(t => t.textContent === "item 500");
+
+    host.list().focusRow(500);
+    await settleAsync();
+    const row = document.activeElement?.getBoundingClientRect();
+    const view = viewport().getBoundingClientRect();
+
+    expect([before, focused(), stops()]).toEqual([false, "item 500", ["501"]]);
+    expect([row?.top, row?.bottom].map(t => (t ?? 0) - view.top)).toEqual([270, 296]);
+  });
+
+  it("focuses the row at the nearer end for a position out of range, and nothing while the list has no rows", async () => {
+    await renderAsync();
+    host.list().focusRow(-5);
+    await settleAsync();
+    const below = [focused(), viewport().scrollTop];
+    host.list().focusRow(5000);
+    await settleAsync();
+    const above = [focused(), viewport().scrollTop];
+    host.source.set(numbered(0));
+    await settleAsync();
+    DomFixture.one(element(), ".outside").focus();
+    host.list().focusRow(2);
+    await settleAsync();
+
+    expect([below, above, document.activeElement?.textContent]).toEqual([["item 0", 0], ["item 999", 29_700], "Outside"]);
+  });
+
+  it("focuses a feed's row by its position, rendering it first", async () => {
+    await renderFeedAsync();
+    const before = articles().some(t => t.querySelector(".label")?.textContent === "item 10");
+
+    feed.list().focusRow(10);
+    await settleAsync();
+
+    expect([before, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([false, "item 10", "11"]);
+  });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();
