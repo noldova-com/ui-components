@@ -19,6 +19,6 @@ export class SiteQuestionsPageResources {
   public static readonly roles: readonly string[] = [
     "It is a region named by its title, a level-2 heading with the id the site gives.",
     "Each nol-site-question is a native disclosure, its question the summary that opens it, read with its expanded state; its chevron is hidden from assistive technology.",
-    "The questions of one list share a name, so the browser keeps one open at a time."
+    "Opening a question of a list closes the one of that list that was open."
   ];
 }

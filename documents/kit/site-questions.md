@@ -26,8 +26,8 @@ The answer: `--nol-site-text` on a 1.8 line in `text`, its links in `accent`, un
 ## Surface and behavior
 
 A region named by its title, a level-2 heading with the id the site gives; a line break in the title starts a new line.
-Each `nol-site-question` is a disclosure, closed at first; the questions of one list share a name, so opening one closes the one that was open, and a question outside a list opens on its own.
-The question is its `question` text, or, for a site that needs markup in it, an element projected with the `nolSiteQuestionText` attribute; the answer is everything else the site projects.
+Each `nol-site-question` is a disclosure, closed at first; opening a question of a list closes the one of that list that was open, in every supported browser, and a question outside a list opens on its own.
+The question is its `question` text, or, for a site that needs markup in it, an element projected with the `nolSiteQuestionText` attribute; the answer, a block, is everything else the site projects, paragraphs and lists included.
 The chevron is decorative and turns over as the question opens, in 225ms, or at once when the system asks for less motion.
 Under the pointer the row's background is `text` at 8%, and its focus ring is 2px of `accent` inside its edge; in forced colors the pointer draws a dashed `Highlight` line inside it and focus a solid one.
 The text link is a `SiteAction`, as the repository section's is.

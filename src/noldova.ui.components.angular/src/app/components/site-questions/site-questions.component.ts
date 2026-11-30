@@ -11,7 +11,6 @@ import "@noldova/context.core";
 import { Component, input } from "@angular/core";
 
 import type { SiteAction } from "../../models/site-action.js";
-import { SiteQuestionsTokens } from "./site-questions-tokens.js";
 
 @Component({
   selector: "nol-site-questions",
@@ -19,8 +18,7 @@ import { SiteQuestionsTokens } from "./site-questions-tokens.js";
   styleUrl: "./site-questions.component.css",
   host: {
     "class": "nol-site-questions"
-  },
-  providers: [{ provide: SiteQuestionsTokens.group, useFactory: () => SiteQuestionsTokens.nextGroup() }]
+  }
 })
 export class SiteQuestionsComponent {
   public readonly eyebrow = input<string | null>(null);
