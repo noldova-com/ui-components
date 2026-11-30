@@ -20,10 +20,12 @@ import StuckTestReporter from "./stuck-test-reporter.ts";
 export class StuckTestPlugin {
   public readonly name: string = "noldova:stuck-test-reporter";
   private readonly limits: StuckTestLimits;
+  private readonly isArmedEarly: boolean;
   private readonly runs: WeakSet<IVitestInstance> = new WeakSet();
 
-  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT) {
+  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false) {
     this.limits = limits;
+    this.isArmedEarly = isArmedEarly;
   }
 
   // Vitest calls the hook once for each project, without the plugin as this.
@@ -31,6 +33,6 @@ export class StuckTestPlugin {
     if (this.runs.has(context.vitest))
       return;
     this.runs.add(context.vitest);
-    context.vitest.config.reporters.push(new StuckTestReporter(this.limits));
+    context.vitest.config.reporters.push(new StuckTestReporter(this.limits, this.isArmedEarly));
   };
 }

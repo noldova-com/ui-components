@@ -38,6 +38,8 @@ export default class StuckTestReporter {
   private static readonly SEPARATOR: string = "/";
 
   private readonly limits: StuckTestLimits;
+  private readonly isArmedEarly: boolean;
+  private readonly browsers: Map<string, IVitestBrowser> = new Map();
   private readonly modules: Map<string, HeardModule> = new Map();
   private readonly unfinished: Map<string, IVitestTestSpecification> = new Map();
   private readonly commands: BrowserCommandLog = new BrowserCommandLog();
@@ -46,8 +48,11 @@ export default class StuckTestReporter {
   private vitest: IVitestInstance | null = null;
   private timer: NodeJS.Timeout | null = null;
 
-  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT) {
+  // A page's debugger costs the run time while it is on, so by default it is turned on only once the run stops, when a busy page no longer answers;
+  // early arming turns each on before its session's first command, which reads a busy page's JavaScript stack too.
+  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false) {
     this.limits = limits;
+    this.isArmedEarly = isArmedEarly;
     this.stack = new PageStack(this.limits.pause);
   }
 
@@ -58,7 +63,8 @@ export default class StuckTestReporter {
   }
 
   // Every command a page sends runs through its project's triggerCommand, which Vitest looks up on each call and awaits, so a wrapper records each
-  // one, and runs a session's first command once its page's debugger is on, while the page, which awaits the command, still answers.
+  // one and its session's browser, and, when arming early, runs a session's first command once its page's debugger is on, while the page, which
+  // awaits the command, still answers.
   public onBrowserInit(project: IVitestTestProject): void {
     const browser = project.browser;
     if (Object.isUndefined(browser))
@@ -66,8 +72,10 @@ export default class StuckTestReporter {
     const trigger = browser.triggerCommand.bind(browser);
     browser.triggerCommand = async (name: string, context: IVitestCommandContext, ...payload: unknown[]): Promise<unknown> => {
       const end = this.commands.start(name, context.sessionId, context.testPath, performance.now());
+      this.browsers.set(context.sessionId, browser);
       try {
-        await this.armAsync(browser, context.sessionId);
+        if (this.isArmedEarly)
+          await this.armAsync(browser, context.sessionId);
         return await trigger(name, context, ...payload);
       }
       finally {
@@ -185,7 +193,7 @@ export default class StuckTestReporter {
 
   private async stopRunAsync(vitest: IVitestInstance, stuck: readonly string[]): Promise<void> {
     const now = performance.now();
-    const sessions = [...new Set([...this.stack.sessions(), ...this.commands.sessions()])];
+    const sessions = [...new Set([...this.browsers.keys(), ...this.stack.sessions(), ...this.commands.sessions()])];
     const described = await Promise.all(sessions.map(t => this.describeSessionAsync(vitest, t, now)));
     console.error([
       `No word for ${this.limits.margin} ms past a test's or hook's time limit, or for ${this.limits.load} ms while the run starts or a file loads, so the run stops; each file with its first unfinished test:`,
@@ -199,6 +207,9 @@ export default class StuckTestReporter {
   // A browser session's running commands and what its page's main thread does.
   private async describeSessionAsync(vitest: IVitestInstance, session: string, now: number): Promise<readonly string[]> {
     const commands = this.commands.describe(session, now, t => StuckTestReporter.relativeOf(vitest.config.root, t));
+    const browser = this.browsers.get(session);
+    if (!this.isArmedEarly && !Object.isUndefined(browser))
+      void this.armAsync(browser, session);
     const page = await this.stack.readAsync(session);
     return [
       `Browser session ${session}:`,

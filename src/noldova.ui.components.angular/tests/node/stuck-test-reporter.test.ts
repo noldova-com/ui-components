@@ -24,8 +24,9 @@ const fixture = fileURLToPath(new URL("../fixtures/stuck-test/", import.meta.url
 // Far past the fixture's limits, so a reporter that never fires fails the test rather than hang it.
 const runLimit = 120_000;
 
-const runFixtureAsync = async (name: string): Promise<ProcessResult> => await new ProcessRunner().captureAsync(process.execPath,
-  [vitest, "run", "--config", "vitest.config.mts"], fixture, runLimit, { ...process.env, NOLDOVA_STUCK_FIXTURE: name });
+const runFixtureAsync = async (name: string, settings: Readonly<Record<string, string>> = {}): Promise<ProcessResult> => await new ProcessRunner().captureAsync(
+  process.execPath, [vitest, "run", "--config", "vitest.config.mts"], fixture, runLimit, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
+const armedEarly: Readonly<Record<string, string>> = { NOLDOVA_STUCK_ARM_EARLY: "true" };
 const linesOf = (run: ProcessResult): readonly string[] => run.text.split(/\r?\n/u);
 
 // A page's Chrome DevTools Protocol session as the debugger's own replies make it: one that names its script once its debugger is on, then answers
@@ -148,7 +149,7 @@ describe("PageStack", () => {
     await stack.armAsync("session", async () => await new Promise<never>(() => undefined));
     await stack.armAsync("session", async () => await Promise.reject(new Error("opened twice")));
 
-    assert.deepEqual(await stack.readAsync("session"), ["unread: its debugger wasn't on within 200 ms, as it stopped answering first or the browser was slow"]);
+    assert.deepEqual(await stack.readAsync("session"), ["unread: its debugger wasn't on within 200 ms, as its main thread didn't answer or the browser was slow"]);
   });
 
   it("reads a page whose debugger turns on after the arm's wait", async () => {
@@ -182,8 +183,16 @@ describe("PageStack", () => {
 });
 
 describe("StuckTestReporter", () => {
-  it("names the file of a test whose page never yields, with the page's stack, which names the test's line, and stops the run with exit code 1", async () => {
+  it("names a page that never yields as unread when its debugger turns on only once the run stops, as it does by default", async () => {
     const run = await runFixtureAsync("busy");
+    const lines = linesOf(run);
+
+    assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts"),
+      lines.some(t => t.startsWith("  page: unread: its debugger wasn't on within 5000 ms, as its main thread didn't answer"))], [1, true, true], run.text);
+  });
+
+  it("names the file of a test whose page never yields, with the page's stack when its debugger is on early, which names the test's line, and stops the run with exit code 1", async () => {
+    const run = await runFixtureAsync("busy", armedEarly);
     const lines = linesOf(run);
 
     // The browser sends a file's tests to Vitest's main process as they run, so a file whose first test stops its page is named alone. Vite serves the
@@ -193,14 +202,14 @@ describe("StuckTestReporter", () => {
   });
 
   it("names a file whose import never settles, alone, once its load limit passes, and stops the run with exit code 1", async () => {
-    const run = await runFixtureAsync("loading");
+    const run = await runFixtureAsync("loading", { NOLDOVA_STUCK_LOAD: "3000" });
     const lines = linesOf(run);
 
     assert.deepEqual([run.exitCode, lines.includes("  loading.fixture.ts"), lines.some(t => t.startsWith("  loading.fixture.ts > "))], [1, true, false], run.text);
   });
 
   it("leaves a page whose debugger it turned on running past a debugger statement", async () => {
-    const run = await runFixtureAsync("debugger");
+    const run = await runFixtureAsync("debugger", armedEarly);
 
     assert.equal(run.exitCode, 0, run.text);
   });

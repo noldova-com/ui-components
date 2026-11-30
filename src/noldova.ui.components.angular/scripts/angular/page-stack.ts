@@ -20,7 +20,7 @@ import type { IPageDebugger } from "./interfaces/i-page-debugger.ts";
 export class PageStack {
   private static readonly IDLE: string = "idle: no JavaScript ran within %d ms of the debugger's pause, so it waits on something outside it";
   private static readonly SILENT: string = "silent: it didn't answer the debugger's pause within %d ms";
-  private static readonly LATE: string = "unread: its debugger wasn't on within %d ms, as it stopped answering first or the browser was slow";
+  private static readonly LATE: string = "unread: its debugger wasn't on within %d ms, as its main thread didn't answer or the browser was slow";
   private static readonly FAILED: string = "unread: its debugger didn't turn on: ";
   private static readonly THREW: string = "a value that isn't an Error was thrown";
   private static readonly BUSY: string = "busy, its JavaScript stack:";
@@ -52,7 +52,7 @@ export class PageStack {
     const armed = await PageStack.withinAsync(this.debuggers.get(session) ?? Promise.resolve(null), deadline);
     if (Object.isNull(armed))
       return [PageStack.LATE.replace("%d", String(this.wait))];
-    if (typeof armed === "string")
+    if (Object.isString(armed))
       return [`${PageStack.FAILED}${armed}`];
     const debuggerOf = armed.session;
     const paused = new Promise<readonly string[]>(resolve => debuggerOf.once("Debugger.paused", t => resolve(PageStack.framesOf(t, armed))));
@@ -87,7 +87,7 @@ export class PageStack {
     const arming = PageStack.enableAsync(openAsync);
     this.debuggers.set(session, arming);
     void arming.then(t => {
-      if (typeof t === "string" && this.debuggers.get(session) === arming)
+      if (Object.isString(t) && this.debuggers.get(session) === arming)
         this.failed.add(session);
     });
     return arming;
