@@ -49,7 +49,7 @@
 }
 
 .nol-site-card-title {
-  margin: 0 0 0.875rem;
+  margin: 0;
   color: var(--nol-setting-title);
   font-size: var(--nol-site-card-title-size);
   font-weight: var(--nol-weight-emphasis);
@@ -65,7 +65,7 @@
   flex-grow: 1;
   max-inline-size: 36em;
   min-height: var(--nol-site-card-text-least, 4.625rem);
-  margin: 0 0 1em;
+  margin: 0.875rem 0 0;
   color: var(--nol-text-muted);
   font-size: var(--nol-site-text-small);
   line-height: 1.8;
@@ -75,6 +75,20 @@
 /* A card with neither text nor projected text has no paragraph to hold room for. */
 .nol-site-card-text:empty {
   display: none;
+}
+
+/* What the card projects is set in block flow, as in a card without the column, so the text's 1em under it, or the title's
+ * 0.875rem in a card without text, collapses with the top margin of what comes first, keeping the larger of the two, and
+ * the projected blocks' own margins collapse between them. */
+.nol-site-card-content::before {
+  display: block;
+  margin-block-end: 1em;
+  font-size: var(--nol-site-text-small);
+  content: "";
+}
+
+.nol-site-card-text:empty + .nol-site-card-content::before {
+  margin-block-end: 0.875rem;
 }
 
 /* A card takes the narrower spacing by the width of the section it is in, the page's width. */

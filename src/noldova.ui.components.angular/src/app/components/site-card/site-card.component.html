@@ -18,4 +18,4 @@ LICENSE file in the root directory of this source tree.
 }
 <h3 class="nol-site-card-title">{{ title() }}</h3>
 <p class="nol-site-card-text">@if (text(); as bodyText) {<ng-container>{{ bodyText }}</ng-container>} @else {<ng-content select="[nolSiteCardText]" />}</p>
-<ng-content />
+<div class="nol-site-card-content"><ng-content /></div>
