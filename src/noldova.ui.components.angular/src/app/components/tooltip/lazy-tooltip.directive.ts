@@ -45,6 +45,7 @@ export class LazyTooltipDirective implements ITooltipSource {
   public readonly isDisabled = input<boolean>(false, { alias: "nolTooltipDisabled" });
   public readonly isTruncatedOnly = input<boolean>(this.defaults.isTruncatedOnly, { alias: "nolTooltipTruncated" });
   public readonly besideSelector = input<string | null>(null, { alias: "nolTooltipBeside" });
+  public readonly anchorSelector = input<string | null>(null, { alias: "nolTooltipAnchor" });
 
   public constructor() {
     const injector = inject(Injector);

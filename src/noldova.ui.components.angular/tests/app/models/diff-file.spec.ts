@@ -17,8 +17,14 @@ describe("DiffFile", () => {
   it("holds its id, paths, status, counts, language and content", () => {
     const file = new DiffFile("f1", "src/main.ts", null, DiffFileStatus.Modified, 3, 1, "typescript", content);
 
-    expect([file.id, file.path, file.oldPath, file.status, file.additions, file.deletions, file.language, file.content])
-      .toEqual(["f1", "src/main.ts", null, DiffFileStatus.Modified, 3, 1, "typescript", content]);
+    expect([file.id, file.path, file.oldPath, file.status, file.additions, file.deletions, file.language, file.content, file.pathTooltip])
+      .toEqual(["f1", "src/main.ts", null, DiffFileStatus.Modified, 3, 1, "typescript", content, null]);
+  });
+
+  it("holds the app's tooltip for its path", () => {
+    const file = new DiffFile("f1", "src/main.ts", null, DiffFileStatus.Modified, 3, 1, null, content, "~/work/notes/src/main.ts");
+
+    expect(file.pathTooltip).toBe("~/work/notes/src/main.ts");
   });
 
   it("holds an old path for a renamed file", () => {
@@ -27,10 +33,11 @@ describe("DiffFile", () => {
     expect([renamed.oldPath, renamed.language]).toEqual(["src/old.ts", null]);
   });
 
-  it("refuses an empty id, path or old path", () => {
+  it("refuses an empty id, path, old path or path tooltip", () => {
     expect(() => new DiffFile(" ", "a.ts", null, DiffFileStatus.Added, 1, 0, null, content)).toThrow(new DiffException("A file's id must not be empty."));
     expect(() => new DiffFile("f1", "", null, DiffFileStatus.Added, 1, 0, null, content)).toThrow(new DiffException("A file's path must not be empty."));
     expect(() => new DiffFile("f1", "a.ts", " ", DiffFileStatus.Renamed, 1, 0, null, content)).toThrow(new DiffException("A file's old path must not be empty."));
+    expect(() => new DiffFile("f1", "a.ts", null, DiffFileStatus.Added, 1, 0, null, content, " ")).toThrow(new DiffException("A file's path tooltip must not be empty."));
   });
 
   it("needs an old path for a renamed file, and refuses one for any other status", () => {
