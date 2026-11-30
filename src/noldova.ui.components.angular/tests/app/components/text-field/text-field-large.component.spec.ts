@@ -61,15 +61,20 @@ describe("TextFieldComponent's large size", () => {
     });
   }
 
-  function expectLarge(field: HTMLElement): void {
+  function expectLargeLook(field: HTMLElement): void {
     const style = getComputedStyle(field);
-    const padding = AppearanceFixture.measureLook("site-field-padding");
     AppearanceFixture.expectPixels(rect(field).height, AppearanceFixture.measureLook("site-field-height"));
-    AppearanceFixture.expectPixels(parseFloat(style.paddingLeft), padding);
-    AppearanceFixture.expectPixels(parseFloat(style.paddingRight), padding);
     AppearanceFixture.expectPixels(parseFloat(style.borderTopLeftRadius), AppearanceFixture.measureLook("site-radius"));
     AppearanceFixture.expectPixels(parseFloat(style.fontSize), AppearanceFixture.measureLook("site-text"));
     AppearanceFixture.expectPixels(parseFloat(style.lineHeight), parseFloat(style.fontSize) * 1.6);
+  }
+
+  function expectLarge(field: HTMLElement): void {
+    const style = getComputedStyle(field);
+    const padding = AppearanceFixture.measureLook("site-field-padding");
+    expectLargeLook(field);
+    AppearanceFixture.expectPixels(parseFloat(style.paddingLeft), padding);
+    AppearanceFixture.expectPixels(parseFloat(style.paddingRight), padding);
   }
 
   afterEach(() => AppearanceFixture.reset());
@@ -100,7 +105,7 @@ describe("TextFieldComponent's large size", () => {
 
         const glyphField = rect(input("glyph"));
         const glyph = rect(element(".glyph > .nol-text-field-start"));
-        expectLarge(input("glyph"));
+        expectLargeLook(input("glyph"));
         AppearanceFixture.expectPixels(glyph.left - glyphField.left - border, padding);
         AppearanceFixture.expectPixels(glyph.top - glyphField.top, glyphField.bottom - glyph.bottom);
         AppearanceFixture.expectPixels(glyphField.left + border + parseFloat(getComputedStyle(input("glyph")).paddingLeft) - glyph.right, AppearanceFixture.measureLook("space-2"));
@@ -108,14 +113,14 @@ describe("TextFieldComponent's large size", () => {
         const buttonField = rect(input("button"));
         const button = rect(element(".button > button"));
         const inset = (AppearanceFixture.measureLook("site-field-height") - border * 2 - AppearanceFixture.measureLook("icon-button-target")) / 2;
-        expectLarge(input("button"));
+        expectLargeLook(input("button"));
         AppearanceFixture.expectPixels(button.top - buttonField.top, buttonField.bottom - button.bottom);
         AppearanceFixture.expectPixels(buttonField.right - border - button.right, inset);
         AppearanceFixture.expectPixels(button.left - (buttonField.right - border - parseFloat(getComputedStyle(input("button")).paddingRight)), padding);
 
         const endField = rect(input("end"));
         const end = element(".end > .nol-text-field-end");
-        expectLarge(input("end"));
+        expectLargeLook(input("end"));
         AppearanceFixture.expectPixels(endField.right - border - rect(end).right, padding);
         AppearanceFixture.expectPixels(parseFloat(getComputedStyle(end).fontSize), AppearanceFixture.measureLook("site-text"));
         AppearanceFixture.expectPixels(rect(end).top - endField.top, endField.bottom - rect(end).bottom);

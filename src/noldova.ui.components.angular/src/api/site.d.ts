@@ -7,7 +7,7 @@
  */
 
 import type { InputSignal, ModelSignal } from "@angular/core";
-import type { ButtonVariant, IconName } from "@noldova/ui.components.angular";
+import type { ButtonVariant, FieldMessageComponent, IconButtonComponent, IconName } from "@noldova/ui.components.angular";
 
 /**
  * A call to action of a site hero, `SiteHeroComponent`, or a site
@@ -896,7 +896,7 @@ export declare enum SiteWordmarkSize {
 }
 
 /**
- * A one-line text field with the main entry's `IconButtonComponent` inside it, at its
+ * A one-line text field with an {@link IconButtonComponent} inside it, at its
  * end, such as a folder field's Choose folder button: `nol-text-field-box`
  * holds an `input[nol-text-field]` and then the icon button, as its direct
  * children. The box takes the field's width, and the input fills it with its
@@ -914,8 +914,7 @@ export declare enum SiteWordmarkSize {
  * @example
  * ```ts
  * import { Component } from "@angular/core";
- * import { IconButtonComponent } from "@noldova/ui.components.angular";
- * import { TextFieldBoxComponent, TextFieldComponent } from "@noldova/ui.components.angular/site";
+ * import { IconButtonComponent, TextFieldBoxComponent, TextFieldComponent } from "@noldova/ui.components.angular";
  *
  * @Component({
  *   selector: "nol-profile-folder",
@@ -955,7 +954,7 @@ export declare class TextFieldBoxComponent {
    * @example
    * ```ts
    * import { Component } from "@angular/core";
-   * import { TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective } from "@noldova/ui.components.angular/site";
+   * import { TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective } from "@noldova/ui.components.angular";
    *
    * @Component({
    *   selector: "nol-provider-name",
@@ -977,8 +976,8 @@ export declare class TextFieldBoxComponent {
  * The kit's text field, `input[nol-text-field]`, which styles a native input
  * and leaves its value, events and validation to it. The input needs an
  * accessible name, and `aria-invalid="true"` gives it the error border, a
- * dashed `CanvasText` border twice as wide under forced colors; the
- * main entry's `FieldMessageComponent` below it explains the error.
+ * dashed `CanvasText` border twice as wide under forced colors; a
+ * {@link FieldMessageComponent} below it explains the error.
  *
  * `textarea[nol-text-field]` is the same field on several lines, such as a
  * teammate's role: the same border, corners, colors, text, focus, invalid
@@ -989,7 +988,7 @@ export declare class TextFieldBoxComponent {
  * @example
  * ```ts
  * import { Component, type WritableSignal, signal } from "@angular/core";
- * import { TextFieldComponent } from "@noldova/ui.components.angular/site";
+ * import { TextFieldComponent } from "@noldova/ui.components.angular";
  *
  * @Component({
  *   selector: "nol-notes-search",
@@ -1051,7 +1050,7 @@ export declare class TextFieldComponent {
  * @example
  * ```ts
  * import { Component } from "@angular/core";
- * import { TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective } from "@noldova/ui.components.angular/site";
+ * import { TextFieldBoxComponent, TextFieldComponent, TextFieldEndDirective } from "@noldova/ui.components.angular";
  *
  * @Component({
  *   selector: "nol-provider-name",
