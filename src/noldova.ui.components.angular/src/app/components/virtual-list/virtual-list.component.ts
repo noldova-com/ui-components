@@ -98,8 +98,10 @@ export class VirtualListComponent<T> {
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
-  // Whether the list told its place once its rows were first measured, since its source was last set.
+  // Whether the list's rows were measured since its source was last set, when its first measure may tell its place.
   private isOpenTold: boolean = false;
+  // Whether a render within a measure stopped the clamp checker observing the view, which the next render observes again.
+  private isCheckerReleased: boolean = false;
   private latestDistance: number = 0;
   private pendingTop: number | null = null;
   private part: number | Element | null = null;
@@ -965,12 +967,15 @@ export class VirtualListComponent<T> {
   }
 
   // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
-  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. The list tells its first
-  // place once its rows are measured, as a reader may load more when it opens near an edge.
+  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. When its first measure moves
+  // its scroll, the list tells its place, as the scroll a frame later did, since a reader may load more when it opens near an edge.
   private measure(entries: readonly ResizeObserverEntry[]): void {
+    const top = this.scrollTop();
     if (!this.renderMeasured(entries) || this.isOpenTold)
       return;
     this.isOpenTold = true;
+    if (Math.abs(this.scrollTop() - top) < 1)
+      return;
     if (!this.isPlaced)
       this.anchor = this.anchorAt(this.scrollTop());
     this.tell();
@@ -1085,11 +1090,14 @@ export class VirtualListComponent<T> {
     }
     this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
     this.reserve();
+    const isPending = !Object.isNull(this.pendingTop);
     if (!Object.isNull(this.pendingTop)) {
       viewport.scrollTop = this.pendingTop;
       this.domTop = viewport.scrollTop;
       this.pendingTop = null;
-    } else {
+    }
+    if (!isPending || this.isCheckerReleased) {
+      this.isCheckerReleased = false;
       this.checker.unobserve(viewport);
       this.checker.observe(viewport);
     }
@@ -1139,9 +1147,10 @@ export class VirtualListComponent<T> {
   }
 
   // The browser delivers sizes in a frame's later passes only to boxes deeper than the shallowest it just delivered, and reports a ResizeObserver
-  // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box and rows of the same depth as those it
-  // delivered, and removes rows, which are out of the page, so none of them is observed until the next render observes them again; their first sizes
-  // then come in the next frame, as their changes after the render did before.
+  // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box, rows of the same depth as those it
+  // delivered and, where the host lets the view grow with its rows, the view, and removes rows, which are out of the page, so none of them is
+  // observed until the next render observes them again; their first sizes then come in the next frame, as their changes after the render did before.
+  // The measuring observer keeps the view, whose every size it takes as a change, which would measure again in each frame.
   private unobserveRendered(): void {
     const viewport = this.viewport().nativeElement;
     for (const element of this.observed)
@@ -1149,6 +1158,8 @@ export class VirtualListComponent<T> {
         this.observer.unobserve(element);
         this.observed.delete(element);
       }
+    this.checker.unobserve(viewport);
+    this.isCheckerReleased = true;
   }
 
   private observe(elements: readonly Element[]): void {
