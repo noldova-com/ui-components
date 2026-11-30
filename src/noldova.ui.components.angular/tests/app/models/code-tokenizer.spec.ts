@@ -9,7 +9,8 @@
 import * as engine from "@shikijs/engine-javascript";
 import * as shiki from "@shikijs/primitive";
 
-import type { CodeToken } from "../../../src/app/models/code-token";
+import { CodeTokenKind } from "../../../src/app/enums/code-token-kind";
+import { CodeToken } from "../../../src/app/models/code-token";
 import { CodeTokenizer } from "../../../src/app/models/code-tokenizer";
 import { Resources } from "../../../src/resources";
 
@@ -49,5 +50,27 @@ describe("CodeTokenizer", () => {
 
     expect([compiled, later.tokenize(code, "json", Resources.codeNoTokenizeTimeLimit)]).toEqual([[], firstTokens]);
     later.dispose();
+  });
+
+  it("compiles again a pattern whose compile failed for an earlier tokenizer on the page, so one failure leaves its grammar's code plain only there", async () => {
+    const grammar = { name: "failed-once", scopeName: "source.failed-once", patterns: [{ match: "\\bfailedOnce\\b", name: "keyword.control" }], repository: {} };
+    const failing: typeof engine = {
+      ...engine,
+      createJavaScriptRegexEngine: options => engine.createJavaScriptRegexEngine({
+        ...options,
+        regexConstructor: () => {
+          throw new RangeError("Maximum call stack size exceeded");
+        }
+      })
+    };
+    const tokensOf = async (regexEngine: typeof engine): Promise<readonly CodeToken[]> => {
+      const tokenizer = new CodeTokenizer(shiki, CodeTokenizer.primitiveOf(shiki, regexEngine));
+      await tokenizer.loadAsync(grammar);
+      const tokens = tokenizer.tokenize("failedOnce", grammar.name, Resources.codeNoTokenizeTimeLimit);
+      tokenizer.dispose();
+      return tokens;
+    };
+
+    expect([await tokensOf(failing), await tokensOf(engine)]).toEqual([[], [new CodeToken(0, "failedOnce", CodeTokenKind.Control)]]);
   });
 });
