@@ -252,16 +252,6 @@ export class Resources {
   public static readonly darkScheme: string = "dark";
   public static readonly darkSchemeQuery: string = "(prefers-color-scheme: dark)";
   public static readonly changeEvent: "change" = "change";
-  public static readonly defaultRootSize: number = 16;
-  public static readonly defaultPanelSize: number = 13;
-  public static readonly defaultMessageSize: number = 13;
-  public static readonly defaultCodeSize: number = 12;
-  public static readonly minimumTextSize: number = 12;
-  public static readonly maximumTextSize: number = 18;
-  public static readonly messageSizeVariable: string = "--nol-text-message";
-  public static readonly codeSizeVariable: string = "--nol-text-code";
-  public static readonly noldovaSansFonts: string = "\"Noldova Sans\", system-ui, \"Segoe UI\", Roboto, sans-serif";
-  public static readonly noldovaMonoFonts: string = "\"Noldova Mono\", ui-monospace, \"Cascadia Mono\", Consolas, monospace";
   public static readonly closeGlyph: IconName = "close";
   public static readonly verticalOrientation: string = "vertical";
   public static readonly badgeLimit: number = 99;
@@ -420,10 +410,6 @@ export class Resources {
 
   public static formatMissingThemeValue(themeId: string, name: string): string {
     return `The theme "${themeId}" has no value for "${name}".`;
-  }
-
-  public static formatTextSizeOutOfRange(parameterName: string, size: number): string {
-    return `The ${parameterName} must be from ${Resources.minimumTextSize} to ${Resources.maximumTextSize} CSS pixels; ${size} is outside that range.`;
   }
 
   public static formatMentionOptionId(listId: string, index: number): string {
