@@ -10,7 +10,6 @@ import type { FocusOrigin, InputModality } from "@angular/cdk/a11y";
 
 import "@noldova/context.core";
 
-import { CopyState } from "./app/enums/copy-state.js";
 import { DiffSide } from "./app/enums/diff-side.js";
 import { MarkdownNodeKind } from "./app/enums/markdown-node-kind.js";
 import type { IconName } from "./app/models/icon-name.js";
@@ -253,10 +252,8 @@ export class Resources {
   public static readonly darkSchemeQuery: string = "(prefers-color-scheme: dark)";
   public static readonly changeEvent: "change" = "change";
   public static readonly closeGlyph: IconName = "close";
-  public static readonly verticalOrientation: string = "vertical";
   public static readonly badgeLimit: number = 99;
   public static readonly badgeOverflow: string = "99+";
-  public static readonly horizontalOrientation: string = "horizontal";
   public static readonly focusInEvent: string = "focusin";
   public static readonly mouseFocusOrigin: FocusOrigin = "mouse";
   public static readonly programFocusOrigin: FocusOrigin = "program";
@@ -275,8 +272,6 @@ export class Resources {
   public static readonly pageUpKey: string = "PageUp";
   public static readonly enterKey: string = "Enter";
   public static readonly inputMethodKeyCode: number = 229;
-  public static readonly wordWrapGlyph: IconName = "wrap_text";
-  public static readonly wordWrapLabel: string = "Word wrap";
   public static readonly codeBlockHeaderClass: string = "nol-code-block-header";
   public static readonly terminalOutputPaletteSize: number = 256;
   public static readonly terminalOutputAnsiTokens: readonly string[] = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "bright-black", "bright-red",
@@ -284,17 +279,6 @@ export class Resources {
   public static readonly terminalOutputForeground: string = "var(--nol-terminal-foreground)";
   public static readonly terminalOutputBackground: string = "var(--nol-terminal-background)";
 
-  public static readonly copyGlyphs: Readonly<Record<CopyState, IconName>> = {
-    [CopyState.Ready]: "content_copy",
-    [CopyState.Copied]: "check",
-    [CopyState.Failed]: "content_copy"
-  };
-  public static readonly copyLabels: Readonly<Record<CopyState, string>> = {
-    [CopyState.Ready]: "Copy",
-    [CopyState.Copied]: "Copied",
-    [CopyState.Failed]: "Couldn't copy"
-  };
-  public static readonly copyFeedbackDuration: number = 1500;
   public static readonly codeThemeName: string = "noldova";
   public static readonly codeLoadFailureHold: number = 10_000;
   public static readonly linkReferenceSeparator: string = " · ";
@@ -302,7 +286,6 @@ export class Resources {
   public static readonly linkReferenceActionGlyph: IconName = "open_in_new";
   public static readonly codeNoTokenizeTimeLimit: number = 0;
   public static readonly codeTokensKeySeparator: string = "\n";
-  public static readonly codeLineBreak: string = "\n";
   public static readonly codeWorkerStartLimit: number = 10_000;
   public static readonly codeWorkerSilent: string = "it said nothing within 10 seconds of its start";
   public static readonly codeWorkerLoadFailure: string = "it did not load";
@@ -310,7 +293,6 @@ export class Resources {
   public static readonly codeWorkerUnreadAnswer: string = "the page could not read one of its answers";
   public static readonly codeWorkerAnswerLimit: number = 10_000;
   public static readonly codeWorkerHung: string = "it said nothing for 10 seconds while a request waited";
-  public static readonly codeLineClass: string = "nol-code-line";
   public static readonly markdownNestingLimit: number = 24;
   public static readonly markdownListDepthLimit: number = 8;
   public static readonly markdownQuoteDepthLimit: number = 8;
@@ -389,7 +371,6 @@ export class Resources {
   public static readonly rowAnsweredEvent: string = "nol-row-answered";
   public static readonly resizesRowLater: string = "later";
   public static readonly focusableSelector: string = "a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable=\"true\"]";
-  public static readonly forcedColorsQuery: string = "(forced-colors: active)";
   public static readonly reducedMotionQuery: string = "(prefers-reduced-motion: reduce)";
   public static readonly runningClockInterval: number = 1000;
   public static readonly toolCallLineBreak: string = "\n";

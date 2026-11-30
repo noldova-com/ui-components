@@ -29,6 +29,7 @@ import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { FixtureTheme } from "../../../../src/testing/models/fixture-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { Resources } from "../../../../src/resources";
+import { CodeLinesResources } from "../../../../src/app/models/code-lines.resources";
 import { AccessibilityFixture } from "../../../fixtures/accessibility.fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -955,7 +956,7 @@ describe("MarkdownViewComponent", () => {
         try {
           const code = Array.from({ length: 40 }, (_, t) => `const line${t} = ${t};`);
           const whole = `Start${code.join("\n")}`;
-          const spanned = (): Element[] => [...shownView().querySelectorAll(`nol-code-block .${Resources.codeLineClass}`)].filter(t => !Object.isNull(t.querySelector(":scope > span")));
+          const spanned = (): Element[] => [...shownView().querySelectorAll(`nol-code-block .${CodeLinesResources.codeLineClass}`)].filter(t => !Object.isNull(t.querySelector(":scope > span")));
           await streamAsync("Start");
           const line = Number.parseFloat(getComputedStyle(shownView()).lineHeight);
           const [held, frames, ahead, emptied, ended]: [boolean[], string[], number[], number[], number[]] = [[], [], [], [], []];
@@ -1248,7 +1249,7 @@ describe("MarkdownViewComponent", () => {
       await changeRevealAsync(t => t.text.set(`Intro\n\n\`\`\`ts\n${code}\n\`\`\`\n`));
       framesOf(4);
       await changeRevealAsync(t => t.streaming.set(false));
-      const spans = shownView().querySelectorAll(`nol-code-block .${Resources.codeLineClass} > span`).length;
+      const spans = shownView().querySelectorAll(`nol-code-block .${CodeLinesResources.codeLineClass} > span`).length;
       const settled = visible();
       const frames = framesOf(120);
 
@@ -1264,7 +1265,7 @@ describe("MarkdownViewComponent", () => {
       for (let frame = 0; frame < 300 && !visible().includes("line3 "); frame++)
         framesOf(1);
       const reached = visible();
-      const lines = (): HTMLElement[] => [...shownView().querySelectorAll<HTMLElement>(`.${Resources.codeLineClass}`)];
+      const lines = (): HTMLElement[] => [...shownView().querySelectorAll<HTMLElement>(`.${CodeLinesResources.codeLineClass}`)];
       const records: MutationRecord[] = [];
       const changes = new MutationObserver(t => records.push(...t));
       changes.observe(shownView(), { subtree: true, characterData: true });

@@ -23,6 +23,7 @@ import { ClockTokens } from "../../models/clock-tokens.js";
 import type { CodeBlockElements } from "../../models/code-block-elements.js";
 import { CodeHighlighterTokens } from "../../models/code-highlighter-tokens.js";
 import { CodeLines } from "../../models/code-lines.js";
+import { CodeLinesResources } from "../../models/code-lines.resources.js";
 import { CodeShown } from "../../models/code-shown.js";
 import { CodeShownSource } from "../../models/code-shown-source.js";
 import type { CodeToken } from "../../models/code-token.js";
@@ -35,7 +36,8 @@ import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import { CodeHighlights } from "../../services/code-highlights.js";
-import { Resources } from "../../../resources.js";
+import { CopyResources } from "../../../copy-resources.js";
+import { WordWrapResources } from "../../../word-wrap-resources.js";
 import { CodeBlockResources } from "./code-block.resources.js";
 
 // What a code block does, shared by CodeBlockComponent, whose toolbar's buttons take TooltipDirective, and SiteCodeBlockComponent, whose
@@ -73,13 +75,14 @@ export class CodeBlockBehavior {
 
   public readonly isInBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
 
-  public readonly resources: typeof Resources = Resources;
+  public readonly lineResources: typeof CodeLinesResources = CodeLinesResources;
+  public readonly wrapResources: typeof WordWrapResources = WordWrapResources;
   public readonly partResources: typeof CodeBlockResources = CodeBlockResources;
   public readonly runStates: typeof ShellRunState = ShellRunState;
   public readonly advanceRatio: WritableSignal<string | null> = signal(null);
   public readonly isCopied: Signal<boolean> = computed(() => this.copyState() === CopyState.Copied);
-  public readonly copyGlyph: Signal<IconName> = computed(() => Resources.copyGlyphs[this.copyState()]);
-  public readonly copyLabel: Signal<string> = computed(() => Resources.copyLabels[this.copyState()]);
+  public readonly copyGlyph: Signal<IconName> = computed(() => CopyResources.copyGlyphs[this.copyState()]);
+  public readonly copyLabel: Signal<string> = computed(() => CopyResources.copyLabels[this.copyState()]);
   public readonly runLanguage: Signal<string | null> = computed(() => {
     const language = this.source.language()?.trim() ?? null;
     return this.source.runnable() && !Object.isNull(language) && CodeBlockResources.shellLanguages.has(language.toLowerCase()) ? language : null;
@@ -180,11 +183,11 @@ export class CodeBlockBehavior {
       return;
     this.clearCopyTimer();
     this.copyState.set(state);
-    this.announcer.announce(Resources.copyLabels[state], AnnouncementPoliteness.Polite);
+    this.announcer.announce(CopyResources.copyLabels[state], AnnouncementPoliteness.Polite);
     this.cancelCopy = this.timeSource.after(() => {
       this.cancelCopy = null;
       this.copyState.set(CopyState.Ready);
-    }, Resources.copyFeedbackDuration);
+    }, CopyResources.copyFeedbackDuration);
   }
 
   private clearCopyTimer(): void {

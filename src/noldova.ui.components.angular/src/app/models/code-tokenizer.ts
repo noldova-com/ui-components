@@ -15,6 +15,7 @@ import { CodeTokenKind } from "../enums/code-token-kind.js";
 import { CodeSettledLines } from "./code-settled-lines.js";
 import { CodeToken } from "./code-token.js";
 import { Resources } from "../../resources.js";
+import { CodeLinesResources } from "./code-lines.resources.js";
 import { CodeTokenizerResources } from "./code-tokenizer.resources.js";
 
 export class CodeTokenizer {
@@ -59,10 +60,10 @@ export class CodeTokenizer {
     if (code.includes(CodeTokenizerResources.codeCarriageReturn))
       return CodeTokenizer.tokensOf(this.shiki.codeToTokensBase(this.primitive, code, options), 0);
     const settled = this.settled.find(t => t.isContinuedBy(code, languageId));
-    let start = Object.isUndefined(settled) ? 0 : settled.code.length + Resources.codeLineBreak.length;
+    let start = Object.isUndefined(settled) ? 0 : settled.code.length + CodeLinesResources.codeLineBreak.length;
     let tokens = settled?.tokens ?? [];
     let state: GrammarState | undefined = settled?.state;
-    const end = code.lastIndexOf(Resources.codeLineBreak);
+    const end = code.lastIndexOf(CodeLinesResources.codeLineBreak);
     if (end >= start) {
       const began = Date.now();
       const lines = this.shiki.codeToTokensBase(this.primitive, code.slice(start, end), CodeTokenizer.optionsFrom(options, state));
@@ -70,7 +71,7 @@ export class CodeTokenizer {
       state = this.shiki.getLastGrammarState(this.primitive, lines);
       if (timeLimit === Resources.codeNoTokenizeTimeLimit || Date.now() - began <= timeLimit)
         this.settle(new CodeSettledLines(languageId, code.slice(0, end), tokens, state), settled);
-      start = end + Resources.codeLineBreak.length;
+      start = end + CodeLinesResources.codeLineBreak.length;
     }
     if (start >= code.length)
       return tokens;

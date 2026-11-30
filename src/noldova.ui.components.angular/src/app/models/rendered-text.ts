@@ -11,6 +11,7 @@ import "@noldova/context.core";
 import { GraphemeText } from "./grapheme-text.js";
 import type { IRenderedChildren } from "../interfaces/i-rendered-children.js";
 import { Resources } from "../../resources.js";
+import { CodeLinesResources } from "./code-lines.resources.js";
 import { RenderedTextResources } from "./rendered-text.resources.js";
 
 export class RenderedText {
@@ -220,7 +221,7 @@ export class RenderedText {
   private showElement(element: HTMLElement): void {
     const count = this.countOf(element);
     const wanted = Math.min(Math.max(this.left, 0), count);
-    const hide = this.left <= 0 && !element.classList.contains(Resources.codeLineClass) && !this.holdsSkipped(element);
+    const hide = this.left <= 0 && !element.classList.contains(CodeLinesResources.codeLineClass) && !this.holdsSkipped(element);
     if (this.shown.get(element) === wanted && this.hidden.has(element) === hide) {
       this.left -= wanted;
       return;
@@ -325,7 +326,7 @@ export class RenderedText {
   }
 
   private static isCode(element: HTMLElement): boolean {
-    return element.firstElementChild?.classList.contains(Resources.codeLineClass) ?? false;
+    return element.firstElementChild?.classList.contains(CodeLinesResources.codeLineClass) ?? false;
   }
 
   private static isWhole(node: Node): boolean {
