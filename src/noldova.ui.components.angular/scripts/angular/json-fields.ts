@@ -95,6 +95,10 @@ export class JsonFields {
     return new JsonFields(Reflect.get(this.value, name), this.source, [...this.place, name]);
   }
 
+  public field(name: string): unknown {
+    return Reflect.get(this.value, name);
+  }
+
   public toJson(): object {
     return this.value;
   }
