@@ -157,7 +157,7 @@ describe("SiteFooterComponent", () => {
     AppearanceFixture.expectPixels(box(".nol-site-footer-line").height, Number.parseFloat(line.lineHeight) * 2);
   });
 
-  it("draws no fine print by default, and a site's fine print as the last row, across the content, the footer's gap under the lockup and the groups, at its own small size and in the faint text color", async () => {
+  it("draws no fine print by default, and a site's fine print as the last row, from the content's start, the footer's gap under the lockup and the groups, at its own small size and in the faint text color", async () => {
     await renderAsync();
     expect(DomFixture.maybe(footer(), ".nol-site-footer-fine-print")).toBeNull();
 
@@ -172,10 +172,34 @@ describe("SiteFooterComponent", () => {
       .toEqual(["Product names, logos and trademarks belong to their owners.", "nol-site-footer-fine-print", color("text-faint")]);
     AppearanceFixture.expectPixels(fine.top - Math.max(brand.bottom, groups.bottom), AppearanceFixture.measureLook("site-footer-gap"));
     AppearanceFixture.expectPixels(fine.left, brand.left);
-    AppearanceFixture.expectPixels(fine.right, groups.right);
+    expect(fine.right).toBeLessThanOrEqual(groups.right + 1 / 32);
     AppearanceFixture.expectPixels(Number.parseFloat(style.fontSize), AppearanceFixture.measureLook("site-footer-fine-print"));
     AppearanceFixture.expectPixels(Number.parseFloat(style.lineHeight), Number.parseFloat(style.fontSize) * 1.5);
   });
+
+  for (const width of [90, 120])
+    it(`keeps a long fine print to a reading measure of 75 characters on a ${String(width)}rem window, from the lockup's edge`, async () => {
+      const finePrint = "Product names, logos and trademarks belong to their owners, and naming them here is only to say which products work together; it implies no endorsement, partnership or affiliation of any kind.";
+      await page.viewport(AppearanceFixture.toPixels(width), 800);
+      await renderAsync(t => t.finePrint.set(finePrint));
+      const element = part(".nol-site-footer-fine-print");
+      const fine = element.getBoundingClientRect();
+      const context = DomFixture.present(document.createElement("canvas").getContext("2d"));
+      context.font = getComputedStyle(element).font;
+      const text = DomFixture.present(element.firstChild);
+      const range = document.createRange();
+      const tops: number[] = [];
+      for (let i = 0; i < finePrint.length; i++) {
+        range.setStart(text, (text.textContent ?? "").indexOf(finePrint) + i);
+        range.setEnd(text, (text.textContent ?? "").indexOf(finePrint) + i + 1);
+        tops.push(Math.round(range.getBoundingClientRect().top));
+      }
+      const longest = Math.max(...[...new Set(tops)].map(t => tops.filter(u => u === t).length));
+
+      AppearanceFixture.expectPixels(fine.width, context.measureText("0".repeat(75)).width);
+      AppearanceFixture.expectPixels(fine.left, box("nol-site-lockup").left);
+      expect([fine.width / AppearanceFixture.toPixels(1) < 30, longest <= 80, new Set(tops).size > 1]).toEqual([true, true, true]);
+    });
 
   it("names the lockup's link with the label the site gives, and draws a product's own wordmark at the large size", async () => {
     await renderAsync(t => {
