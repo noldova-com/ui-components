@@ -18,10 +18,12 @@ export class DiffBinary extends DiffContent {
   public readonly detail: string | null;
 
   public constructor(message: string = DiffBinaryResources.diffBinaryText, note: string | null = null, detail: string | null = null) {
-    for (const [subject, value] of [[DiffBinaryResources.diffBinaryMessageSubject, message], [DiffBinaryResources.diffBinaryNoteSubject, note],
-      [DiffBinaryResources.diffBinaryDetailSubject, detail]] as const)
-      if (!Object.isNull(value) && String.isNullOrWhitespace(value))
-        throw new DiffException(Resources.formatDiffTextEmpty(subject));
+    if (String.isNullOrWhitespace(message))
+      throw new DiffException(Resources.formatDiffTextEmpty(DiffBinaryResources.diffBinaryMessageSubject));
+    if (!Object.isNull(note) && String.isNullOrWhitespace(note))
+      throw new DiffException(Resources.formatDiffTextEmpty(DiffBinaryResources.diffBinaryNoteSubject));
+    if (!Object.isNull(detail) && String.isNullOrWhitespace(detail))
+      throw new DiffException(Resources.formatDiffTextEmpty(DiffBinaryResources.diffBinaryDetailSubject));
     super([], message);
     this.note = note;
     this.detail = detail;
