@@ -9,11 +9,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import CommandFailedException from "../../noldova.ui.components.angular/scripts/command-failed.exception.ts";
 import Config from "../../noldova.ui.components.angular/scripts/config.ts";
 import Script from "../../noldova.ui.components.angular/scripts/script.ts";
 import { AngularCoverageReport } from "../../noldova.ui.components.angular/scripts/angular/angular-coverage-report.ts";
 import { AngularTestReport } from "../../noldova.ui.components.angular/scripts/angular/angular-test-report.ts";
+import { BrowserSessionStages } from "../../noldova.ui.components.angular/scripts/angular/browser-session-stages.ts";
+import { ProcessRunner } from "../../noldova.ui.components.angular/scripts/processes/process-runner.ts";
 import { DocsSiteCheck } from "./docs-site-check.ts";
 import { DocsPreparation } from "./docs/docs-preparation.ts";
 import { DocsSymbols } from "./docs/docs-symbols.ts";
@@ -30,6 +31,7 @@ export class TestDocs extends Script {
   private static readonly BLANK_LINE: string = "";
   private static readonly SYMBOLS_TITLE: string = "The docs site's subset of the symbol font";
   private static readonly WORKSPACE_FOLDER: string = ".";
+  private static readonly TEST_RUNNER: ProcessRunner = new ProcessRunner();
   private static readonly PLATFORM: NodeJS.Platform = "linux";
   private static readonly SUITE_OPTION: string = "--suite";
   private static readonly ACCEPTED_OPTIONS: readonly string[] = [TestDocs.SUITE_OPTION, "--skip-test-details", "--skip-coverage-details"];
@@ -65,15 +67,11 @@ export class TestDocs extends Script {
     await fs.rm(file, { force: true });
     await fs.rm(coverage.path, { force: true });
     await fs.rm(TestDocs.DEPENDENCY_CACHE, { recursive: true, force: true });
-    let failed = false;
-    try {
-      await this.executeProcessAsync(process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER);
-    }
-    catch (error) {
-      if (!(error instanceof CommandFailedException))
-        throw error;
-      failed = true;
-    }
+    // The kit's browser debug lines, so a stalled run's log shows how far each browser session got, its provider's and its socket's last events (#270).
+    const stages = new BrowserSessionStages();
+    const failed = await stages.runAsync(TestDocs.TEST_RUNNER, process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER) !== 0;
+    for (const line of stages.report())
+      await this.writeLogAsync(line);
     const findings = [...await report.checkAsync(file, specs), ...await coverage.listUnhitAsync()];
     for (const finding of findings)
       await this.writeLogAsync(finding);
