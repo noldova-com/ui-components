@@ -16,6 +16,7 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.diffNoOpeningCaption"><nol-diff-view [label]="text.diffLabel" [files]="diffFiles" [readOnly]="true" [canOpenFiles]="false" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.diffStatesCaption"><nol-diff-view [label]="text.diffLabel" [files]="diffStates" [collapseLimit]="diffHeldLimit" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.diffEmptyCaption"><nol-diff-view [label]="text.diffLabel" [files]="[]" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffBinaryCaption"><nol-diff-view [label]="text.diffLabel" [files]="diffBinaries" [readOnly]="true" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.focus"><nol-diff-view nolGalleryFocus=".nol-diff-cell-changed" [label]="text.diffLabel" [files]="diffFiles" /></nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">
     <nol-diff-view class="nol-gallery-narrow" [label]="text.diffLabel" [files]="diffLong" />

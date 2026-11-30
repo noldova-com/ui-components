@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
+import { StuckTestLimits } from "./scripts/angular/stuck-test-limits.ts";
+import { StuckTestPlugin } from "./scripts/angular/stuck-test-plugin.ts";
 import { ClassMetadataCoverage } from "./tests/coverage/class-metadata-coverage.ts";
 import { ClosedPort } from "./tests/network/closed-port.ts";
 import { FailedModuleRequests } from "./tests/network/failed-module-requests.ts";
@@ -42,11 +44,14 @@ const hangLimit = 30_000;
 const pollLimit = hangLimit / 2;
 // One recorder gives both the command that watches the page and the one a spec marks a module it fails on purpose with.
 const failedModuleRequests = new FailedModuleRequests();
+// The stuck test reporter turns a page's debugger on only once the run stops, so a busy page reads unread, in CI and its flake-proof runs too;
+// NOLDOVA_STUCK_ARM_EARLY=1 turns each on from its first command, for a busy page's stack in a run on this computer or a test machine.
+const isStuckArmedEarly = process.env["NOLDOVA_STUCK_ARM_EARLY"] === "1";
 
 // The Angular builder makes each test project from this file's test, resolve, optimizeDeps and plugins alone, so the project's Vite cache comes from a plugin;
 // "pre" sets it before Vitest adds its vitest/<project> folder under it.
 export default defineConfig({
-  plugins: [new ClassMetadataCoverage(), new KeptConnections(), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
+  plugins: [new ClassMetadataCoverage(), new KeptConnections(), new StuckTestPlugin(StuckTestLimits.DEFAULT, isStuckArmedEarly), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
   resolve: {
     alias: Object.entries(compilerOptions.paths).map(([name, targets]) => aliasOf(name, String(targets[0])))
   },

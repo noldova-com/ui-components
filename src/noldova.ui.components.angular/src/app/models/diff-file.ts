@@ -23,6 +23,7 @@ export class DiffFile {
   public readonly deletions: number;
   public readonly language: string | null;
   public readonly content: DiffContent;
+  public readonly pathTooltip: string | null;
 
   public constructor(
     id: string,
@@ -32,13 +33,16 @@ export class DiffFile {
     additions: number,
     deletions: number,
     language: string | null,
-    content: DiffContent) {
+    content: DiffContent,
+    pathTooltip: string | null = null) {
     if (String.isNullOrWhitespace(id))
       throw new DiffException(Resources.formatDiffTextEmpty(DiffFileResources.diffFileIdSubject));
     if (String.isNullOrWhitespace(path))
       throw new DiffException(Resources.formatDiffTextEmpty(DiffFileResources.diffPathSubject));
     if (!Object.isNull(oldPath) && String.isNullOrWhitespace(oldPath))
       throw new DiffException(Resources.formatDiffTextEmpty(DiffFileResources.diffOldPathSubject));
+    if (!Object.isNull(pathTooltip) && String.isNullOrWhitespace(pathTooltip))
+      throw new DiffException(Resources.formatDiffTextEmpty(DiffFileResources.diffPathTooltipSubject));
     if (status === DiffFileStatus.Renamed && Object.isNull(oldPath))
       throw new DiffException(DiffFileResources.formatDiffOldPathMissing(status));
     if (status !== DiffFileStatus.Renamed && !Object.isNull(oldPath))
@@ -55,5 +59,6 @@ export class DiffFile {
     this.deletions = deletions;
     this.language = language;
     this.content = content;
+    this.pathTooltip = pathTooltip;
   }
 }

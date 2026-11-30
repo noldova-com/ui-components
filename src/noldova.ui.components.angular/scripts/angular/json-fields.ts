@@ -9,6 +9,8 @@
 import CommandFailedException from "../command-failed.exception.ts";
 
 export class JsonFields {
+  private static readonly OWN_FIELDS: WeakMap<object, ReadonlyMap<string, unknown>> = new WeakMap();
+
   private readonly value: object;
   private readonly source: string;
   private readonly place: readonly string[];
@@ -35,35 +37,35 @@ export class JsonFields {
   }
 
   public count(name: string): number {
-    const value: unknown = Reflect.get(this.value, name);
+    const value = this.fields().get(name);
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0)
       throw new CommandFailedException(`${this.subject} has no count ${name}.`);
     return value;
   }
 
   public number(name: string): number {
-    const value: unknown = Reflect.get(this.value, name);
+    const value = this.fields().get(name);
     if (typeof value !== "number" || !Number.isFinite(value))
       throw new CommandFailedException(`${this.subject} has no number ${name}.`);
     return value;
   }
 
   public flag(name: string): boolean {
-    const value: unknown = Reflect.get(this.value, name);
+    const value = this.fields().get(name);
     if (typeof value !== "boolean")
       throw new CommandFailedException(`${this.subject} has no flag ${name}.`);
     return value;
   }
 
   public text(name: string): string {
-    const value: unknown = Reflect.get(this.value, name);
+    const value = this.fields().get(name);
     if (typeof value !== "string")
       throw new CommandFailedException(`${this.subject} has no text ${name}.`);
     return value;
   }
 
   public list(name: string): readonly unknown[] {
-    const value: unknown = Reflect.get(this.value, name);
+    const value = this.fields().get(name);
     if (!Array.isArray(value))
       throw new CommandFailedException(`${this.subject} has no list ${name}.`);
     return value;
@@ -92,11 +94,16 @@ export class JsonFields {
   }
 
   public object(name: string): JsonFields {
-    return new JsonFields(Reflect.get(this.value, name), this.source, [...this.place, name]);
+    return new JsonFields(this.fields().get(name), this.source, [...this.place, name]);
   }
 
   public fields(): ReadonlyMap<string, unknown> {
-    return new Map<string, unknown>(Object.entries(this.value));
+    const known = JsonFields.OWN_FIELDS.get(this.value);
+    if (known !== undefined)
+      return known;
+    const fields = new Map<string, unknown>(Object.entries(this.value));
+    JsonFields.OWN_FIELDS.set(this.value, fields);
+    return fields;
   }
 
   public toJson(): object {
@@ -104,12 +111,13 @@ export class JsonFields {
   }
 
   public holdsObject(name: string): boolean {
-    const value: unknown = Reflect.get(this.value, name);
+    const value = this.fields().get(name);
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
   public has(name: string): boolean {
-    return Reflect.has(this.value, name) && Reflect.get(this.value, name) !== null;
+    const value = this.fields().get(name);
+    return value !== undefined && value !== null;
   }
 
   private get subject(): string {
