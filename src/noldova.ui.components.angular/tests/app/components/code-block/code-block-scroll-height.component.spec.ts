@@ -13,8 +13,8 @@ import { AppearanceFixture } from "../../../../src/testing/services/appearance-f
 import { CodeBlockHarness } from "../../../fixtures/code-block-harness.fixture";
 
 // A one-line block's line, short enough to fit in a phone's column, and one that scrolls there.
-const FITS = "sha256sum TeamRun-0.0.5-linux-x64.deb";
-const SCROLLS = "Get-FileHash .\\TeamRun-0.0.5-windows-x64.exe -Algorithm SHA256";
+const FITS = "sha256sum Example-0.0.5-linux-x64.deb";
+const SCROLLS = "Get-FileHash .\\Example-0.0.5-windows-x64.exe -Algorithm SHA256";
 
 // A classic sideways scrollbar's height, as the kit draws one. The test browser runs headless, where no scrollbar takes
 // room, so its block measures none; a classic bar's case sets the measured height on the body as the block would.

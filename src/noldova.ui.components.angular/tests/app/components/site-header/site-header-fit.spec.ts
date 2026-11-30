@@ -49,7 +49,7 @@ class HeaderSite {
 
 // A company's site, with six links and no Download, and a product's, with a large wordmark, three links and Download.
 const company = new HeaderSite("a company's site with six links", 1311.818 / 197.396, SiteWordmarkSize.Small,
-  ["TeamRun", "Commitline", "UI Components", "Context", "About", "Contact"].map(t => new SiteLink(t, `#${t.toLowerCase().replaceAll(" ", "-")}`)), null);
+  ["Products", "Enterprise", "Documentation", "Customers", "About", "Contact"].map(t => new SiteLink(t, `#${t.toLowerCase().replaceAll(" ", "-")}`)), null);
 const product = new HeaderSite("a product's site with three links and Download", 4, SiteWordmarkSize.Large,
   ["Product", "Docs", "Changelog"].map(t => new SiteLink(t, `#${t.toLowerCase()}`)), "#download");
 // A documentation site, wide, with a search, three links and Download.

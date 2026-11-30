@@ -26,6 +26,7 @@ import { NativeElementAssertionCheck } from "./checks/native-element-assertion-c
 import { OnPushCheck } from "./checks/on-push-check.ts";
 import { PartGlyphsCheck } from "./checks/part-glyphs-check.ts";
 import { PollBoundCheck } from "./checks/poll-bound-check.ts";
+import { ProductNamesCheck } from "./checks/product-names-check.ts";
 import CommandFailedException from "./command-failed.exception.ts";
 import Config from "./config.ts";
 import { LayoutTraceSuite } from "../tests/fixtures/layout-trace-suite.ts";
@@ -109,6 +110,7 @@ export class Test extends Script {
       await this.runCheckAsync(new NativeElementAssertionCheck(Test.ROOT));
       await this.runCheckAsync(new BrowserApiCheck(Test.ROOT));
       await this.runCheckAsync(new OnPushCheck(Test.ROOT, new ProcessRunner()));
+      await this.runCheckAsync(new ProductNamesCheck(Test.ROOT, new ProcessRunner()));
       await this.runCheckAsync(new PollBoundCheck(Test.ROOT));
       await this.runCheckAsync(new IconNamesCheck(Test.ROOT));
       await this.runCheckAsync(new PartGlyphsCheck(Test.ROOT));

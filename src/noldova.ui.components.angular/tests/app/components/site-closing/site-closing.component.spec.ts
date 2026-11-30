@@ -35,7 +35,7 @@ class SiteClosingHostComponent {
   public readonly markDark = signal<string | null>(null);
   public readonly eyebrow = signal<string | null>("Ready when you are");
   public readonly title = signal<string | null>("Your team of agents\nis one download away.");
-  public readonly action = signal<SiteAction | null>(new SiteAction("Download TeamRun", "/download/", "download"));
+  public readonly action = signal<SiteAction | null>(new SiteAction("Download Example", "/download/", "download"));
   public readonly link = signal<SiteAction | null>(new SiteAction("Find your first step", "/docs/", "arrow_forward"));
 }
 
@@ -74,7 +74,7 @@ describe("SiteClosingComponent", () => {
       "closing-title", "closing-title", "Your team of agents\nis one download away.", "Ready when you are"]);
     expect([part(".nol-site-closing-mark img").getAttribute("alt"), part(".nol-site-closing-mark img").getAttribute("width")]).toEqual(["", "37"]);
     expect(links.map(t => [t.textContent, t.getAttribute("href"), t.hasAttribute("nol-button")])).toEqual([
-      ["Download TeamRundownload", "/download/", true], ["Find your first steparrow_forward", "/docs/", false]]);
+      ["Download Exampledownload", "/download/", true], ["Find your first steparrow_forward", "/docs/", false]]);
     expect(DomFixture.all(closing(), ".material-symbols-rounded").map(t => t.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
     expect([part(".nol-site-closing-note .by").textContent, part(".nol-site-closing-note .wordmark").getAttribute("alt")]).toEqual(["Free and open source, made by", "Noldova"]);
   });
@@ -174,7 +174,6 @@ describe("SiteClosingComponent", () => {
         AppearanceFixture.expectPixels(box(".nol-site-closing-note").top - box(".nol-site-closing-actions").bottom, rem(1.4375));
         AppearanceFixture.expectPixels(box("a[nol-button]").height, rem(2.5));
         AppearanceFixture.expectPixels(link.height, rem(1.5));
-        // The link's arrow is the kit's icon size, larger than the link's text, as TeamRun draws it.
         AppearanceFixture.expectPixels(box(".nol-site-closing-link-icon").width, AppearanceFixture.measureLook("icon"));
         AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part(".nol-site-closing-link-icon")).fontSize), AppearanceFixture.measureLook("icon"));
         AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h2")).fontSize), Math.min(Math.max(rem(2.4375), outer.width * 0.05), rem(3.8125)));

@@ -35,7 +35,7 @@ class SiteHeroHostComponent {
   public readonly accent = signal<string | null>("working as one team.");
   public readonly closing = signal<string | null>("Less copying between agents.\nMore work done.");
   public readonly actions = signal<readonly SiteAction[]>([
-    new SiteAction("Download TeamRun", "/download/", "download"),
+    new SiteAction("Download Example", "/download/", "download"),
     new SiteAction("Get started", "/docs/", "keyboard_arrow_right", ButtonVariant.Secondary)
   ]);
   public readonly shot = signal<SiteShot | null>(new SiteShot(pixel, `${pixel}#dark`, 1438, 1022, "The product at work.", `${pixel}#light-2x`, `${pixel}#dark-2x`));
@@ -100,7 +100,7 @@ describe("SiteHeroComponent", () => {
     expect([part(".nol-site-eyebrow").textContent?.trim(), part(".nol-site-hero-copy").textContent, part(".nol-site-hero-closing").innerText]).toEqual([
       "Your agents. One team.", "Put your agents in the same chat. Less copying between agents.\nMore work done.", "Less copying between agents.\nMore work done."]);
     expect(links.map(t => [t.textContent, t.getAttribute("href"), t.classList.contains("nol-button-secondary")])).toEqual([
-      ["Download TeamRundownload", "/download/", false], ["Get startedkeyboard_arrow_right", "/docs/", true]]);
+      ["Download Exampledownload", "/download/", false], ["Get startedkeyboard_arrow_right", "/docs/", true]]);
     expect(DomFixture.all(hero(), ".nol-site-hero-action-icon").map(t => t.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
     expect(part(".nol-site-hero-shot").id).toBe("product");
     expect(images.map(t => [t.getAttribute("srcset"), t.alt, t.getAttribute("width"), t.getAttribute("height"), t.loading])).toEqual([
