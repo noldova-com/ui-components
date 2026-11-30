@@ -10,6 +10,7 @@ import { ArgumentOutOfRangeException } from "@noldova/context.exceptions";
 
 import { FontChoice } from "../../../src/app/enums/font-choice";
 import { Typography } from "../../../src/app/models/typography";
+import { TypographyResources } from "../../../src/app/models/typography.resources";
 
 describe("Typography", () => {
   it("defaults to 13 pixel panels and messages, 12 pixel code, and the Noldova fonts", () => {
@@ -31,6 +32,10 @@ describe("Typography", () => {
     expect(typography.codeFont).toBe(FontChoice.System);
     expect(typography.rootSize).toBeCloseTo(16 * 12 / 13, 10);
     expect(new Typography(18).rootSize).toBeCloseTo(16 * 18 / 13, 10);
+  });
+
+  it("words a size outside the range with the range and the size", () => {
+    expect(TypographyResources.formatTextSizeOutOfRange("panelSize", 20)).toBe("The panelSize must be from 12 to 18 CSS pixels; 20 is outside that range.");
   });
 
   it("refuses sizes outside 12 to 18 pixels, naming the size", () => {

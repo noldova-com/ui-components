@@ -38,6 +38,7 @@ import { MessageTime } from "../../../../src/app/models/message-time";
 import { TimeFormats } from "../../../../src/app/models/time-formats";
 import { TooltipTokens } from "../../../../src/app/models/tooltip-tokens";
 import { Typography } from "../../../../src/app/models/typography";
+import { TypographyResources } from "../../../../src/app/models/typography.resources";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { provideTimeFormats } from "../../../../src/app/services/provide-time-formats";
 import { TypographyPainter } from "../../../../src/app/services/typography-painter";
@@ -423,14 +424,14 @@ describe("LinkReferenceChipComponent", () => {
       if (heights.length > 0)
         fixture.destroy();
       await renderAsync(itemOf({ details: [new LinkReferenceDetail("On", "notes-sync")] }));
-      TypographyPainter.paint(document.documentElement, new Typography(Resources.defaultPanelSize, size));
+      TypographyPainter.paint(document.documentElement, new Typography(TypographyResources.defaultPanelSize, size));
       const shown = await focusAsync();
       const texts = [chip(), shown, cardPart("state"), cardPart("location"), cardPart("age"), cardPart("title"), cardPart("author"), ...shown.querySelectorAll<HTMLElement>(".nol-link-reference-card-pill")];
       const boxes = [shown, cardPart("top"), cardPart("state"), cardPart("foot"), ...shown.querySelectorAll<HTMLElement>(".nol-link-reference-card-pill")];
       const line = Number.parseFloat(getComputedStyle(shown).lineHeight);
       found.push([size, ...texts.map(t => getComputedStyle(t).fontSize), getComputedStyle(cardPart("details")).fontSize, getComputedStyle(cardPart("title")).fontWeight,
         line >= size + pixels(0.3125) - 0.01, ...boxes.map(t => t.scrollHeight <= t.clientHeight)]);
-      expected.push([size, ...texts.map(() => `${size}px`), `${Math.max(Resources.minimumTextSize, size - 1)}px`, "500", true, ...boxes.map(() => true)]);
+      expected.push([size, ...texts.map(() => `${size}px`), `${Math.max(TypographyResources.minimumTextSize, size - 1)}px`, "500", true, ...boxes.map(() => true)]);
       heights.push(shown.getBoundingClientRect().height);
     }
 
@@ -451,7 +452,7 @@ describe("LinkReferenceChipComponent", () => {
         if (heights.length > 0)
           fixture.destroy();
         await renderAsync(itemOf({ details: [new LinkReferenceDetail("On", "notes-sync")] }), undefined, mode);
-        TypographyPainter.paint(document.documentElement, new Typography(Resources.defaultPanelSize, size));
+        TypographyPainter.paint(document.documentElement, new Typography(TypographyResources.defaultPanelSize, size));
         const shown = await focusAsync();
         const texts = [chip(), shown, cardPart("state"), cardPart("location"), cardPart("age"), cardPart("title"), cardPart("author"), ...shown.querySelectorAll<HTMLElement>(".nol-link-reference-card-pill")];
         const boxes = [shown, cardPart("top"), cardPart("state"), cardPart("foot"), ...shown.querySelectorAll<HTMLElement>(".nol-link-reference-card-pill")];
@@ -472,7 +473,7 @@ describe("LinkReferenceChipComponent", () => {
       throw new Error("The card isn't in an overlay container.");
     const style = scope.getAttribute("style");
     try {
-      TypographyPainter.paint(scope, new Typography(Resources.defaultPanelSize, 16));
+      TypographyPainter.paint(scope, new Typography(TypographyResources.defaultPanelSize, 16));
       const root = getComputedStyle(document.documentElement);
 
       expect([getComputedStyle(cardPart("title")).fontSize, getComputedStyle(cardPart("details")).fontSize, Number.parseFloat(getComputedStyle(shown).lineHeight) >= 16 + pixels(0.3125) - 0.01,
@@ -1125,7 +1126,7 @@ describe("LinkReferenceChipComponent", () => {
       AppearanceFixture.expectPixels(second.left - labelRight, pixels(0.75));
       AppearanceFixture.expectPixels(second.top - first.bottom, pixels(0.25));
       expect([getComputedStyle(label).color, getComputedStyle(value).color, getComputedStyle(list).fontSize, getComputedStyle(value).marginLeft])
-        .toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted"), AppearanceFixture.readColor(DefaultTheme.theme, mode, "text"), `${Resources.defaultMessageSize - 1}px`, "0px"]);
+        .toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted"), AppearanceFixture.readColor(DefaultTheme.theme, mode, "text"), `${TypographyResources.defaultMessageSize - 1}px`, "0px"]);
     });
 
   it("wraps a detail's long value and a long footnote within the card, never widening it", async () => {

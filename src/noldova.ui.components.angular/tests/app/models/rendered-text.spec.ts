@@ -8,6 +8,7 @@
 
 import { RenderedText } from "../../../src/app/models/rendered-text";
 import { Resources } from "../../../src/resources";
+import { CodeLinesResources } from "../../../src/app/models/code-lines.resources";
 import { RenderedTextResources } from "../../../src/app/models/rendered-text.resources";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../fixtures/forced-colors.fixture";
@@ -19,7 +20,7 @@ const rendered = (html: string): { root: HTMLElement; text: RenderedText } => {
   return { root, text: new RenderedText(root) };
 };
 const visible = (node: Node): string => RevealedTextFixture.visible(node);
-const codeOf = (lines: readonly string[]): string => `<pre><code>${lines.map(t => `<span class="${Resources.codeLineClass}">${t}</span>`).join(String.empty)}</code></pre>`;
+const codeOf = (lines: readonly string[]): string => `<pre><code>${lines.map(t => `<span class="${CodeLinesResources.codeLineClass}">${t}</span>`).join(String.empty)}</code></pre>`;
 
 describe("RenderedText's written text", () => {
   it("writes each text short to the part it shows, and back whole once it is shown or put back", () => {
@@ -54,7 +55,7 @@ describe("RenderedText's written text", () => {
     const { root, text } = rendered(codeOf(["one\n", "two\n", "three"]));
     document.body.append(root);
     try {
-      const lines = [...root.querySelectorAll<HTMLElement>(`.${Resources.codeLineClass}`)];
+      const lines = [...root.querySelectorAll<HTMLElement>(`.${CodeLinesResources.codeLineClass}`)];
       const read = (): (string | null)[] => lines.map(t => t.textContent);
       const full = root.getBoundingClientRect().height;
       text.show(2);
@@ -88,9 +89,9 @@ describe("RenderedText's written text", () => {
   });
 
   it("cuts a code line its token spans hold in the span the reveal reaches, writing the spans after it empty", () => {
-    const line = (...tokens: string[]): string => `<span class="${Resources.codeLineClass}">${tokens.map(t => `<span>${t}</span>`).join(String.empty)}</span>`;
+    const line = (...tokens: string[]): string => `<span class="${CodeLinesResources.codeLineClass}">${tokens.map(t => `<span>${t}</span>`).join(String.empty)}</span>`;
     const { root, text } = rendered(`<pre><code>${line("con", "st a\n")}${line("b")}</code></pre>`);
-    const tokens = (): (string | null)[] => [...root.querySelectorAll(`.${Resources.codeLineClass} > span`)].map(t => t.textContent);
+    const tokens = (): (string | null)[] => [...root.querySelectorAll(`.${CodeLinesResources.codeLineClass} > span`)].map(t => t.textContent);
     text.show(5);
     const inside = tokens();
     text.show(3);
@@ -177,7 +178,7 @@ describe("RenderedText's written text", () => {
       const shown = visible(root);
       const added = walked(() => {
         const line = document.createElement("span");
-        line.className = Resources.codeLineClass;
+        line.className = CodeLinesResources.codeLineClass;
         line.append("no");
         textOf(5).data = "klm\n";
         code.append(line);
@@ -636,10 +637,10 @@ for (const isForced of [false, true])
 
     it("shows the text whole up to the reveal, nothing skipped or twice, after a render splits a code line before it into token spans, walking less than from the start", () => {
       const lines = Array.from({ length: 20 }, (_, t) => `l${t % 10}\n`);
-      const split = `<span class="${Resources.codeLineClass}"><span class="nol-code-variable">l</span><span>5\n</span></span>`;
-      const after = codeOf(lines).replace(`<span class="${Resources.codeLineClass}">l5\n</span>`, split);
+      const split = `<span class="${CodeLinesResources.codeLineClass}"><span class="nol-code-variable">l</span><span>5\n</span></span>`;
+      const after = codeOf(lines).replace(`<span class="${CodeLinesResources.codeLineClass}">l5\n</span>`, split);
       const [added, shown, twin, read, fromStart] = shownAfterRender(codeOf(lines), after, (root, text) => {
-        const line = DomFixture.at([...root.querySelectorAll(`.${Resources.codeLineClass}`)], 5);
+        const line = DomFixture.at([...root.querySelectorAll(`.${CodeLinesResources.codeLineClass}`)], 5);
         const old = [...line.childNodes];
         const variable = document.createElement("span");
         variable.className = "nol-code-variable";

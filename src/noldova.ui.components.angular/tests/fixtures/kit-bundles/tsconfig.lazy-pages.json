@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "files": [
+    "lazy-pages-app.fixture.ts"
+  ]
+}

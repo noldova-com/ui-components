@@ -9,7 +9,7 @@
 import type { GrammarState } from "@shikijs/primitive/types";
 
 import type { CodeToken } from "./code-token.js";
-import { Resources } from "../../resources.js";
+import { CodeLinesResources } from "./code-lines.resources.js";
 
 export class CodeSettledLines {
   public readonly languageId: string;
@@ -25,6 +25,6 @@ export class CodeSettledLines {
   }
 
   public isContinuedBy(code: string, languageId: string): boolean {
-    return languageId === this.languageId && code[this.code.length] === Resources.codeLineBreak && code.startsWith(this.code);
+    return languageId === this.languageId && code[this.code.length] === CodeLinesResources.codeLineBreak && code.startsWith(this.code);
   }
 }

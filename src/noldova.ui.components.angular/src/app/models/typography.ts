@@ -9,7 +9,6 @@
 import { ArgumentOutOfRangeException } from "@noldova/context.exceptions";
 
 import { FontChoice } from "../enums/font-choice.js";
-import { Resources } from "../../resources.js";
 import { TypographyResources } from "./typography.resources.js";
 
 export class Typography {
@@ -20,9 +19,9 @@ export class Typography {
   public readonly codeFont: FontChoice;
 
   public constructor(
-    panelSize: number = Resources.defaultPanelSize,
-    messageSize: number = Resources.defaultMessageSize,
-    codeSize: number = Resources.defaultCodeSize,
+    panelSize: number = TypographyResources.defaultPanelSize,
+    messageSize: number = TypographyResources.defaultMessageSize,
+    codeSize: number = TypographyResources.defaultCodeSize,
     interfaceFont: FontChoice = FontChoice.Noldova,
     codeFont: FontChoice = FontChoice.Noldova) {
     Typography.validateSize(panelSize, TypographyResources.panelSizeParameter);
@@ -37,11 +36,11 @@ export class Typography {
   }
 
   public get rootSize(): number {
-    return Resources.defaultRootSize * this.panelSize / Resources.defaultPanelSize;
+    return TypographyResources.defaultRootSize * this.panelSize / TypographyResources.defaultPanelSize;
   }
 
   private static validateSize(size: number, parameterName: string): void {
-    if (!Number.isFinite(size) || size < Resources.minimumTextSize || size > Resources.maximumTextSize)
-      throw new ArgumentOutOfRangeException(parameterName, size, Resources.formatTextSizeOutOfRange(parameterName, size));
+    if (!Number.isFinite(size) || size < TypographyResources.minimumTextSize || size > TypographyResources.maximumTextSize)
+      throw new ArgumentOutOfRangeException(parameterName, size, TypographyResources.formatTextSizeOutOfRange(parameterName, size));
   }
 }

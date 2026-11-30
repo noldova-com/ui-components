@@ -39,6 +39,12 @@ export class DomResources {
 
   public static readonly resizeEvent: string = "resize";
 
+  public static readonly horizontalOrientation: string = "horizontal";
+
+  public static readonly verticalOrientation: string = "vertical";
+
+  public static readonly forcedColorsQuery: string = "(forced-colors: active)";
+
   public static readonly scrollEvent: string = "scroll";
 
   public static formatLookVariable(name: string): string {

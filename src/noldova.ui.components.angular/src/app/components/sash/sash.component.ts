@@ -15,6 +15,7 @@ import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { PointerDrag } from "../../services/pointer-drag.js";
 import { Resources } from "../../../resources.js";
+import { DomResources } from "../../../dom-resources.js";
 import { SashResources } from "./sash.resources.js";
 
 @Component({
@@ -47,7 +48,7 @@ export class SashComponent {
   private drag: PointerDrag | null = null;
 
   protected readonly isVertical: Signal<boolean> = computed(() => this.orientation() === SashOrientation.Vertical);
-  protected readonly ariaOrientation: Signal<string> = computed(() => this.isVertical() ? Resources.verticalOrientation : Resources.horizontalOrientation);
+  protected readonly ariaOrientation: Signal<string> = computed(() => this.isVertical() ? DomResources.verticalOrientation : DomResources.horizontalOrientation);
   protected readonly isActive: Signal<boolean> = computed(() => this.isHovered() || this.isDragging());
 
   public readonly orientation = input.required<SashOrientation>();

@@ -36,6 +36,7 @@ Its type declarations carry the documentation of every export and public member,
 
 An app keeps the kit's parts that only a lazy page uses, such as a route's `loadComponent`, out of its start, the first load of every page, only when its start never imports the main entry, `@noldova/ui.components.angular`.
 The main entry exports every component, and when the start imports anything from it, the app's build puts in the start every part of the kit that any page uses, lazy or not.
+Each entry's parts keep their strings in their own files, so a lazy page's parts add nothing to a start that doesn't use them.
 So the start imports from entries that hold only what it needs, and a lazy page that shows the code block imports it from its own entry:
 
 | Entry | What it exports |

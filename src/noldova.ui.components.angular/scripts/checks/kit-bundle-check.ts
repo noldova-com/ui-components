@@ -36,6 +36,7 @@ export class KitBundleCheck implements ICheck {
   private static readonly WORKER_ENTRY: string = "tests/fixtures/kit-bundles/code-highlighting.worker.ts";
   private static readonly BUTTON_BUNDLE: string = "bundle-button";
   private static readonly LAZY_CODE_BLOCK_BUNDLE: string = "bundle-lazy-code-block";
+  private static readonly LAZY_PAGES_BUNDLE: string = "bundle-lazy-pages";
   private static readonly CODE_BLOCK_ENTRY_BUNDLE: string = "bundle-code-block-entry";
   private static readonly SITE_CODE_BLOCK_BUNDLE: string = "bundle-site-code-block";
   private static readonly MATH_LIBRARY: string = "/katex/";
@@ -58,6 +59,8 @@ export class KitBundleCheck implements ICheck {
   private static readonly TOOLTIP_ENGINE_PARTS: readonly string[] = [KitBundleCheck.TOOLTIP_ENGINE, "/@noldova/ui.components.angular/app/services/anchored-overlay.js",
     "/@angular/cdk/fesm2022/dialog.mjs", "/@angular/cdk/fesm2022/overlay.mjs", "/@angular/cdk/fesm2022/_overlay-module-chunk.mjs", "/@angular/cdk/fesm2022/portal.mjs"];
   private static readonly STRINGS_FILE: string = "resources.js";
+  private static readonly CODE_BLOCK_STRINGS: readonly string[] = ["/@noldova/ui.components.angular/app/components/code-block/code-block.resources.js",
+    "/@noldova/ui.components.angular/app/models/code-lines.resources.js", "/@noldova/ui.components.angular/copy-resources.js", "/@noldova/ui.components.angular/word-wrap-resources.js"];
   private static readonly BUTTON_STRINGS: readonly string[] = ["/@noldova/ui.components.angular/dom-resources.js", "/@noldova/ui.components.angular/app/components/progress/reveal-delay.resources.js",
     "/@noldova/ui.components.angular/app/models/clock-tokens.resources.js", "/@noldova/ui.components.angular/app/services/busy-guard.resources.js",
     "/@noldova/ui.components.angular/app/services/system-time-source.resources.js"];
@@ -75,6 +78,7 @@ export class KitBundleCheck implements ICheck {
     ["bundle-menu", false],
     [KitBundleCheck.BUTTON_BUNDLE, false],
     [KitBundleCheck.LAZY_CODE_BLOCK_BUNDLE, false],
+    [KitBundleCheck.LAZY_PAGES_BUNDLE, false],
     [KitBundleCheck.SITE_BUNDLE, false],
     [KitBundleCheck.SITE_FRAME_BUNDLE, false]
   ]);
@@ -82,6 +86,7 @@ export class KitBundleCheck implements ICheck {
   private static readonly WORKER_RULE: string = "an app's highlighting worker holds every grammar the kit knows and imports no other chunk, since Angular's build leaves out the chunks a worker's lazy imports share, as src/noldova.ui.components.angular/README.md, Code highlighting, says.";
   private static readonly STRINGS_RULE: string = `an app that imports ButtonComponent alone ships only the shared strings and those of the classes it reaches, at most ${KitBundleCheck.STRINGS_LIMIT} bytes, since each class keeps its own strings in its own file, as documents/ARCHITECTURE.md, Code, says.`;
   private static readonly CODE_BLOCK_RULE: string = "an app whose start imports only the button and typography entries, never the main one, ships the code block, its toolbar and its tooltip in the chunk of the lazy page that shows it, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
+  private static readonly LAZY_START_RULE: string = "an app whose start imports only the button and typography entries holds in its start the same parts of the kit, and none of the kit's shared strings in src/resources.ts nor the code block's own strings, its copy and word-wrap strings and its lines' class, whether or not a lazy page shows the code block, whose chunk holds its own strings and none of src/resources.ts, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly SITE_RULE: string = "an app whose start imports only the site entry ships in its start only the site's header and footer and the parts they show, the site hero, sections, cards and closing, the button, the icon button, the tooltip's directives, the choice pills, the spinner and the progress bar, none of the kit's shared strings in src/resources.ts, nor its icon list, nor the Angular CDK; the tooltip's engine, with the CDK, comes in a lazy chunk, and the code block in the chunk of the lazy page that shows it, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly SITE_FRAME_RULE: string = "an app whose start imports only the site header, footer and stage entries ships in its start neither the site hero, sections, cards nor closing, which come in the chunk of the lazy page that imports them from their own entries, as src/noldova.ui.components.angular/README.md, Lazy pages, says.";
   private static readonly CODE_BLOCK_ENTRY_RULE: string = `an app that imports the code block and its ClipboardWriter from the code-block entry alone, never the main one, ships neither KaTeX nor markdown-it, and its initial chunks hold the code block and at most ${KitBundleCheck.CODE_BLOCK_ENTRY_LIMIT} bytes of code, as src/noldova.ui.components.angular/README.md, Lazy pages, says.`;
@@ -100,8 +105,10 @@ export class KitBundleCheck implements ICheck {
 
   public async runAsync(output: Writable): Promise<boolean> {
     const findings: string[] = [];
+    const starts = new Map<string, readonly ChunkFile[]>();
     for (const [project, highlights] of KitBundleCheck.BUNDLES)
-      findings.push(...await this.inspectAsync(project, highlights, output));
+      findings.push(...await this.inspectAsync(project, highlights, output, starts));
+    findings.push(...KitBundleCheck.compareLazyStarts(starts, output));
     for (const finding of findings)
       output.write(`${finding}\n`);
     output.write(`Built ${KitBundleCheck.BUNDLES.size} apps against the packed kit and checked their chunks.\n`);
@@ -305,7 +312,7 @@ export class KitBundleCheck implements ICheck {
     return findings;
   }
 
-  private async inspectAsync(project: string, highlights: boolean, output: Writable): Promise<readonly string[]> {
+  private async inspectAsync(project: string, highlights: boolean, output: Writable, starts: Map<string, readonly ChunkFile[]>): Promise<readonly string[]> {
     const folder = path.join(this.root, ...KitBundleCheck.OUTPUT_SEGMENTS, project);
     await rm(folder, { recursive: true, force: true });
     const result = await this.runner.captureAsync(process.execPath, [path.join(this.root, KitBundleCheck.CLI), KitBundleCheck.BUILD_COMMAND, project], path.join(this.root, KitBundleCheck.WORKSPACE_FOLDER), KitBundleCheck.BUILD_TIMEOUT);
@@ -338,6 +345,38 @@ export class KitBundleCheck implements ICheck {
     findings.push(...KitBundleCheck.inspectParser(project, outputs, initial));
     findings.push(...KitBundleCheck.inspectWorker(project, outputs));
     findings.push(...KitBundleCheck.inspectStrings(project, outputs, initial, output));
+    findings.push(...KitBundleCheck.inspectLazyCodeBlock(project, outputs, initial));
+    if (project === KitBundleCheck.LAZY_CODE_BLOCK_BUNDLE || project === KitBundleCheck.LAZY_PAGES_BUNDLE)
+      starts.set(project, [...outputs].filter(([name]) => initial.has(name)).flatMap(([name, t]) => [...t.inputBytes].map(([u, bytes]) => new ChunkFile(name, u, bytes))));
+    return findings;
+  }
+
+  private static inspectLazyCodeBlock(project: string, outputs: ReadonlyMap<string, BundleOutput>, initial: ReadonlySet<string>): readonly string[] {
+    if (project !== KitBundleCheck.LAZY_CODE_BLOCK_BUNDLE)
+      return [];
+    const lazy = [...outputs].filter(([name, t]) => !initial.has(name) && KitBundleCheck.holds(t, [KitBundleCheck.CODE_BLOCK]));
+    const findings = lazy.filter(([, t]) => KitBundleCheck.holds(t, [KitBundleCheck.SHARED_STRINGS]))
+      .map(([name]) => `${project}: its lazy chunk ${name} holds the code block and the kit's shared strings, src/resources.ts; ${KitBundleCheck.LAZY_START_RULE}`);
+    if (lazy.length === 0)
+      findings.push(`${project}: emits no lazy chunk of the code block, though its page loads later; ${KitBundleCheck.LAZY_START_RULE}`);
+    return findings;
+  }
+
+  private static compareLazyStarts(starts: ReadonlyMap<string, readonly ChunkFile[]>, output: Writable): readonly string[] {
+    const shown = starts.get(KitBundleCheck.LAZY_CODE_BLOCK_BUNDLE);
+    const hidden = starts.get(KitBundleCheck.LAZY_PAGES_BUNDLE);
+    if (Object.isUndefined(shown) || Object.isUndefined(hidden))
+      return [];
+    const kitOf = (files: readonly ChunkFile[]): readonly ChunkFile[] => files.filter(t => t.file.includes(KitBundleCheck.KIT_FILES));
+    const bytesOf = (files: readonly ChunkFile[]): number => files.reduce((sum, t) => sum + t.bytes, 0);
+    output.write(`${KitBundleCheck.LAZY_CODE_BLOCK_BUNDLE}: its initial chunks hold ${bytesOf(shown)} bytes of code, ${bytesOf(kitOf(shown))} of the kit; without the lazy code block, ${KitBundleCheck.LAZY_PAGES_BUNDLE} holds ${bytesOf(hidden)}, ${bytesOf(kitOf(hidden))} of the kit.\n`);
+    const hiddenFiles = new Set(kitOf(hidden).map(t => t.file));
+    const findings = kitOf(shown).filter(t => !hiddenFiles.has(t.file))
+      .map(t => `${KitBundleCheck.LAZY_CODE_BLOCK_BUNDLE}: its initial chunk ${t.chunk} holds ${t.file}, which the same start without the lazy code block doesn't; ${KitBundleCheck.LAZY_START_RULE}`);
+    findings.push(...[...starts].flatMap(([project, files]) => files.filter(t => t.file.endsWith(KitBundleCheck.SHARED_STRINGS))
+      .map(t => `${project}: its initial chunk ${t.chunk} holds the kit's shared strings, ${t.file}; ${KitBundleCheck.LAZY_START_RULE}`)));
+    findings.push(...[...starts].flatMap(([project, files]) => files.filter(t => KitBundleCheck.CODE_BLOCK_STRINGS.some(u => t.file.endsWith(u)))
+      .map(t => `${project}: its initial chunk ${t.chunk} holds ${t.file}, the lazy code block's strings; ${KitBundleCheck.LAZY_START_RULE}`)));
     return findings;
   }
 

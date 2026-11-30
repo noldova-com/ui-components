@@ -11,8 +11,8 @@ LICENSE file in the root directory of this source tree.
     <span class="nol-code-block-language" data-truncates>{{ language }}</span>
   }
   <div class="nol-code-block-actions" nolToolbar [nolToolbarLabel]="view.partResources.codeBlockActionsLabel">
-    <button type="button" nol-icon-button nolToolbarItem class="nol-code-block-wrap" data-nol-resizes-row [icon]="view.resources.wordWrapGlyph" [label]="view.resources.wordWrapLabel" [pressed]="wrapped()"
-      [nolTooltip]="view.resources.wordWrapLabel" (click)="view.toggleWrap()"></button>
+    <button type="button" nol-icon-button nolToolbarItem class="nol-code-block-wrap" data-nol-resizes-row [icon]="view.wrapResources.wordWrapGlyph" [label]="view.wrapResources.wordWrapLabel" [pressed]="wrapped()"
+      [nolTooltip]="view.wrapResources.wordWrapLabel" (click)="view.toggleWrap()"></button>
     @if (view.runLanguage(); as language) {
       <button type="button" nol-icon-button nolToolbarItem class="nol-code-block-run" [icon]="view.partResources.shellRunGlyph" [label]="view.runLabel(language)" [busy]="view.shownRunState() === view.runStates.Running"
         [busyPressable]="true" [nolTooltip]="view.runLabel(language)" (click)="view.runCode(language)"></button>
@@ -21,5 +21,5 @@ LICENSE file in the root directory of this source tree.
       [nolTooltip]="view.copyLabel()" (click)="view.copy()"></button>
   </div>
 </div>
-<pre #body class="nol-code-block-body" [style.max-height.rem]="maxHeight()" (scroll)="view.follow(body)">@if (view.isInBrowser) {<code #text></code>} @else {<code>@for (line of view.serverLines(); track $index) {<span [class]="view.resources.codeLineClass">{{ line }}</span>}</code>}</pre>
+<pre #body class="nol-code-block-body" [style.max-height.rem]="maxHeight()" (scroll)="view.follow(body)">@if (view.isInBrowser) {<code #text></code>} @else {<code>@for (line of view.serverLines(); track $index) {<span [class]="view.lineResources.codeLineClass">{{ line }}</span>}</code>}</pre>
 <span class="nol-code-block-advance" aria-hidden="true"><span #advanceOne [attr.data-sample]="view.partResources.codeAdvanceCharacter"></span><span #advanceRun [attr.data-sample]="view.partResources.codeAdvanceSample"></span></span>

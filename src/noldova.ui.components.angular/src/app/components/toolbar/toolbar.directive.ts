@@ -12,7 +12,6 @@ import "@noldova/context.core";
 
 import { ToolbarOrientation } from "../../enums/toolbar-orientation.js";
 import { DomResources } from "../../../dom-resources.js";
-import { Resources } from "../../../resources.js";
 import { ToolbarItemDirective } from "./toolbar-item.directive.js";
 import { ToolbarResources } from "./toolbar.resources.js";
 
@@ -37,7 +36,7 @@ export class ToolbarDirective {
   private hasFocus: boolean = false;
 
   protected readonly ariaOrientation: Signal<string> = computed(() =>
-    this.orientation() === ToolbarOrientation.Vertical ? Resources.verticalOrientation : Resources.horizontalOrientation);
+    this.orientation() === ToolbarOrientation.Vertical ? DomResources.verticalOrientation : DomResources.horizontalOrientation);
 
   public readonly orientation = input<ToolbarOrientation>(ToolbarOrientation.Horizontal, { alias: "nolToolbarOrientation" });
   public readonly label = input<string | null>(null, { alias: "nolToolbarLabel" });
