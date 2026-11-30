@@ -22,6 +22,7 @@ import type { DocsOutlineEntry } from "../../models/docs-outline-entry.js";
 export class DocsOnThisPageComponent {
   private static readonly READING_EDGE: number = 1;
   private static readonly END_SLACK: number = 1;
+  private static readonly FOCUS_TARGET_INDEX: number = -1;
   private static readonly READER_INPUTS: readonly string[] = ["wheel", "keydown", "pointerdown", "touchstart"];
 
   private readonly document: Document = inject(DOCUMENT);
@@ -72,6 +73,8 @@ export class DocsOnThisPageComponent {
   protected follow(entry: DocsOutlineEntry): void {
     this.fragmentToReach = entry.id;
     this.reachFragment();
+    entry.heading.tabIndex = DocsOnThisPageComponent.FOCUS_TARGET_INDEX;
+    entry.heading.focus({ preventScroll: true });
   }
 
   private arrive(url: string): void {

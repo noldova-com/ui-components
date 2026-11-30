@@ -129,6 +129,31 @@ describe("DocsSearchComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(field(host).value).toBe(""));
   });
 
+  it("closes the results when Tab takes focus out of the search, keeping the text", async () => {
+    const host = await renderAsync();
+    const next = document.body.appendChild(document.createElement("button"));
+    try {
+      await typedAsync(host, "button");
+
+      await userEvent.keyboard("{ArrowDown}{Tab}");
+      await DomChangeFixture.untilAsync(() => expect(host.querySelector(".nol-docs-search-results")).toBeNull());
+      expect([document.activeElement === next, field(host).value, field(host).getAttribute("aria-expanded"), field(host).getAttribute("aria-activedescendant")]).toEqual([true, "button", "false", null]);
+    } finally {
+      next.remove();
+    }
+  });
+
+  it("closes the results on Escape from a focused result and returns focus to the field, keeping the text", async () => {
+    const host = await renderAsync();
+    await typedAsync(host, "button");
+    DocsFixture.one(host, ".nol-docs-search-result").focus();
+    expect(host.querySelector(".nol-docs-search-results")).not.toBeNull();
+
+    await userEvent.keyboard("{Escape}");
+    await DomChangeFixture.untilAsync(() => expect(host.querySelector(".nol-docs-search-results")).toBeNull());
+    expect([document.activeElement === field(host), field(host).value, field(host).getAttribute("aria-expanded")]).toEqual([true, "button", "false"]);
+  });
+
   it("opens the closed results again on the down arrow", async () => {
     const host = await renderAsync();
     await typedAsync(host, "button");

@@ -123,6 +123,13 @@ export class DocsShellComponent {
     this.pagesBarButton().focus();
   }
 
+  protected leaveMenu(event: FocusEvent): void {
+    const target = event.relatedTarget;
+    if (!(target instanceof Node) || (event.currentTarget instanceof Node && event.currentTarget.contains(target)) || this.pagesBar().nativeElement.contains(target))
+      return;
+    this.isMenuOpen.set(false);
+  }
+
   protected choosePage(): void {
     if (!this.isMenuOpen())
       return;
