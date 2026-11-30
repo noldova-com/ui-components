@@ -209,10 +209,6 @@
     color: inherit;
   }
 
-  .nol-tab .nol-tab-dot {
-    forced-color-adjust: none;
-  }
-
   .nol-tab-image-loaded > .nol-tab-image-glyph {
     visibility: visible;
   }
