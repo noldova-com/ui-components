@@ -27,8 +27,9 @@ import { StuckTestLimits } from "./stuck-test-limits.ts";
 // Vitest's own test and hook limits are timers in the browser page, which can't fire while the page doesn't answer, and the page sends its tests'
 // progress from a timer too, so a stopped page holds the run silent until the job's limit (#270). This reporter, in Vitest's main process, names each
 // file that stays silent past its limits, with its first unfinished test, the browser commands each session still runs and what each page's main
-// thread does, and stops the run with exit code 1. Its shape and limits come from Noldova's Git repository's stuck test reporter. It reads Vitest's
-// objects through interfaces of its own, as Vitest's types bring in the browser's, which the scripts' compile leaves out.
+// thread does, and stops the run with exit code 1. Its shape and limits come from Noldova's Git repository's stuck test reporter; StuckTestPlugin
+// adds it to a run. It reads Vitest's objects through interfaces of its own, as Vitest's types bring in the browser's, which the scripts' compile
+// leaves out.
 export default class StuckTestReporter {
   private static readonly FAILURE_EXIT_CODE: number = 1;
   private static readonly RUN_MODES: readonly string[] = ["run", "only"];
@@ -45,9 +46,8 @@ export default class StuckTestReporter {
   private vitest: IVitestInstance | null = null;
   private timer: NodeJS.Timeout | null = null;
 
-  // Vitest gives a reporter it loads by path the options beside the path in its configuration.
-  public constructor(options: unknown = {}) {
-    this.limits = StuckTestLimits.fromOptions(options);
+  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT) {
+    this.limits = limits;
     this.stack = new PageStack(this.limits.pause);
   }
 

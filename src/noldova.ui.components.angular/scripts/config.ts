@@ -21,9 +21,6 @@ export default class Config {
   public static readonly ROOT: string = "../..";
   public static readonly BUILD_FOLDER: string = "../../_build/packages";
   public static readonly PACKAGES_FOLDER: string = "../../_packages";
-  // The kit's and the docs site's Angular test runs report to the stuck test reporter, by its path with forward slashes, which Vitest imports on
-  // every platform.
-  public static readonly STUCK_TEST_REPORTER: string = `--reporters=${fileURLToPath(new URL("./angular/stuck-test-reporter.ts", import.meta.url)).replaceAll("\\", "/")}`;
 
   public static readonly KIT_INFO: PackageInfo = new PackageInfo("noldova.ui.components.angular", "noldova.ui.components.angular", "@noldova/ui.components.angular");
 

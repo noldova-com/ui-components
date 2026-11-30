@@ -15,7 +15,6 @@ import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts"
 import type { IDebuggerPausedEvent } from "../../scripts/angular/interfaces/i-debugger-paused-event.ts";
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
 import { PageStack } from "../../scripts/angular/page-stack.ts";
-import { StuckTestLimits } from "../../scripts/angular/stuck-test-limits.ts";
 import type { ProcessResult } from "../../scripts/process-result.ts";
 import { ProcessRunner } from "../../scripts/processes/process-runner.ts";
 
@@ -77,16 +76,6 @@ describe("BrowserCommandLog", () => {
       ["\"__vitest_viewport\" from the session's orchestrator, running for 2500 ms", "\"__vitest_click\" from tests/a.spec.ts, running for 1500 ms"],
       []
     ]);
-  });
-});
-
-describe("StuckTestLimits", () => {
-  it("takes each limit a reporter's options give as a number, and the default for each they leave out or give otherwise", () => {
-    const given = StuckTestLimits.fromOptions({ check: 250, load: "3000", pause: 2_000 });
-    const defaults = [StuckTestLimits.fromOptions({}), StuckTestLimits.fromOptions(null), StuckTestLimits.fromOptions(undefined)];
-
-    assert.deepEqual([[given.check, given.margin, given.load, given.pause], defaults.map(t => [t.check, t.margin, t.load, t.pause])],
-      [[250, 30_000, 100_000, 2_000], [[5_000, 30_000, 100_000, 5_000], [5_000, 30_000, 100_000, 5_000], [5_000, 30_000, 100_000, 5_000]]]);
   });
 });
 
