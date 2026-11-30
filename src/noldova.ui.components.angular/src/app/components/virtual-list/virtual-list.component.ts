@@ -962,10 +962,8 @@ export class VirtualListComponent<T> {
   }
 
   // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
-  // once and measures its new rows within this frame, until no measure moves it. The new rows are observed at the next render, as before: observing
-  // them here would deliver their first sizes in this same loop.
+  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it.
   private measure(entries: readonly ResizeObserverEntry[]): void {
-    const seen = new Set<Element>(this.observed);
     let measured: readonly IMeasuredBox[] = entries;
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
       if (!this.applyMeasures(measured))
@@ -973,14 +971,10 @@ export class VirtualListComponent<T> {
       this.changeDetector.detectChanges();
       this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
-      const rows = this.slots().map(t => t.nativeElement).filter(t => !seen.has(t));
-      if (rows.length === 0)
-        return;
-      for (const row of rows)
-        seen.add(row);
-      measured = rows.map(t => ({ target: t, contentRect: t.getBoundingClientRect() }));
+      measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
     }
-    console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+    if (this.applyMeasures(measured))
+      console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
   }
 
   // Whether the measures moved the rows.
@@ -1130,13 +1124,13 @@ export class VirtualListComponent<T> {
   }
 
   // The browser delivers sizes in a frame's later passes only to boxes deeper than the shallowest it just delivered, and reports a ResizeObserver
-  // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box, which may be in the same batch as
-  // its rows, and removes rows, which are out of the page, so neither is observed until the next render observes them again; its first size
-  // then comes in the next frame, as the box's change after the render did before.
+  // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box and rows of the same depth as those it
+  // delivered, and removes rows, which are out of the page, so none of them is observed until the next render observes them again; their first sizes
+  // then come in the next frame, as their changes after the render did before.
   private unobserveRendered(): void {
-    const list = this.list().nativeElement;
+    const viewport = this.viewport().nativeElement;
     for (const element of this.observed)
-      if (element === list || !element.isConnected) {
+      if (element !== viewport) {
         this.observer.unobserve(element);
         this.observed.delete(element);
       }
