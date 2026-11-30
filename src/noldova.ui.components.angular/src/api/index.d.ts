@@ -15120,6 +15120,15 @@ export declare class TooltipDirective {
   public readonly besideSelector: InputSignal<string | null>;
 
   /**
+   * A CSS selector of an element inside the host that the tooltip opens
+   * over, `nolTooltipAnchor`, or null, the default, to open over the host.
+   * The host still opens it on hover and keyboard focus, and is the element
+   * it describes, as for a row's path text in a header button. When the
+   * selector finds nothing, it opens over the host.
+   */
+  public readonly anchorSelector: InputSignal<string | null>;
+
+  /**
    * Creates the directive, which Angular does for each element that uses
    * `nolTooltip`.
    *

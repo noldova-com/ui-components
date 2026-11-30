@@ -18,4 +18,5 @@ export interface ITooltipSource {
   readonly isDisabled: Signal<boolean>;
   readonly isTruncatedOnly: Signal<boolean>;
   readonly besideSelector: Signal<string | null>;
+  readonly anchorSelector: Signal<string | null>;
 }

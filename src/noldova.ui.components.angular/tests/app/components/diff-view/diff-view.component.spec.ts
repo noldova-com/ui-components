@@ -225,18 +225,33 @@ describe("DiffViewComponent", () => {
     ]);
   });
 
-  it("shows the app's path tooltip on hovering a file's header, describes the header with it, and gives a file without one neither", async () => {
+  it("shows the app's path tooltip over the path on hovering it and on its header's keyboard focus, describes the header with it, and gives a file without one neither", async () => {
     TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
     await renderAsync(t => t.files.set([changedImage, addedImage]));
-    const [described, plain] = files().map(t => find(".nol-diff-file-toggle", t));
+    const described = item(all(".nol-diff-file-toggle"), 0);
+    const plain = item(all(".nol-diff-file-toggle"), 1);
+    const path = item(all(".nol-diff-file-path"), 0);
     const shown = (): HTMLElement | null => document.querySelector<HTMLElement>(".cdk-overlay-container nol-tooltip");
-    const description = (target: HTMLElement | undefined): string[] => (target?.getAttribute("aria-describedby") ?? String.empty).split(" ").filter(t => t !== String.empty)
+    const centre = (target: Element | null | undefined): number => (target?.getBoundingClientRect().left ?? Number.NaN) + (target?.getBoundingClientRect().width ?? Number.NaN) / 2;
+    const description = (target: HTMLElement): string[] => (target.getAttribute("aria-describedby") ?? String.empty).split(" ").filter(t => t !== String.empty)
       .map(t => text(document.getElementById(t)));
 
-    await userEvent.hover(find(".nol-diff-file-path", files()[0]));
+    try {
+      await userEvent.hover(path);
+      await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/projects/notes/assets/logo.png"));
+      AppearanceFixture.expectPixels(centre(shown()), centre(path));
+      expect(centre(path)).toBeLessThan(centre(described) - 50);
+      expect([description(described), description(plain)]).toEqual([["~/projects/notes/assets/logo.png"], []]);
+      await userEvent.hover(item(all(".nol-diff-file-path"), 1));
+      await DomChangeFixture.untilAsync(() => expect(shown()).toBeNull());
+    } finally {
+      await userEvent.unhover(item(all(".nol-diff-file-path"), 1));
+    }
+    await userEvent.keyboard("{ArrowLeft}");
+    described.focus();
     await DomChangeFixture.untilAsync(() => expect(text(shown())).toBe("~/projects/notes/assets/logo.png"));
-    expect([description(described), description(plain)]).toEqual([["~/projects/notes/assets/logo.png"], []]);
-    await userEvent.hover(find(".nol-diff-file-path", files()[1]));
+    AppearanceFixture.expectPixels(centre(shown()), centre(path));
+    described.blur();
     await DomChangeFixture.untilAsync(() => expect(shown()).toBeNull());
   });
 

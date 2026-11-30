@@ -34,6 +34,7 @@ class EngineAnchorComponent implements ITooltipSource {
   public readonly isDisabled = signal(false);
   public readonly isTruncatedOnly = signal(false);
   public readonly besideSelector = signal<string | null>(null);
+  public readonly anchorSelector = signal<string | null>(null);
   public readonly engine: TooltipEngine = new TooltipEngine(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, this);
 }
 
@@ -81,6 +82,27 @@ describe("TooltipEngine", () => {
     first.engine.hide();
 
     expect([shown, first.engine.isShown]).toEqual([[true, "Split the group to the right", "Ctrl+K"], false]);
+  });
+
+  it("centres itself on the element its anchor selector finds in the host, and on the host when the selector finds none", async () => {
+    await renderAsync();
+    first.width.set("6rem");
+    fixture.detectChanges();
+    const centreOf = (element: Element): number => element.getBoundingClientRect().left + element.getBoundingClientRect().width / 2;
+    const centresAsync = async (selector: string): Promise<number> => {
+      first.anchorSelector.set(selector);
+      first.engine.show();
+      await DomChangeFixture.untilAsync(() => expect(tooltips()).toHaveLength(1));
+      const centre = centreOf(DomFixture.one(document, ".cdk-overlay-container nol-tooltip"));
+      first.engine.hide();
+      await DomChangeFixture.untilAsync(() => expect(tooltips()).toEqual([]));
+      return centre;
+    };
+    const label = DomFixture.one(anchor(".first"), "[data-truncates]");
+
+    AppearanceFixture.expectPixels(await centresAsync("[data-truncates]"), centreOf(label));
+    AppearanceFixture.expectPixels(await centresAsync(".missing"), centreOf(anchor(".first")));
+    expect(centreOf(label)).toBeLessThan(centreOf(anchor(".first")) - 50);
   });
 
   it("shows one tooltip a page at a time, hiding the one shown before", async () => {

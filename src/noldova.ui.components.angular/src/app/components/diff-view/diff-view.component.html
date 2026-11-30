@@ -19,7 +19,7 @@ LICENSE file in the root directory of this source tree.
   <section #fileSection class="nol-diff-file" [attr.aria-labelledby]="id + '-file-' + fileIndex">
     <div class="nol-diff-file-header">
       <button type="button" class="nol-diff-file-toggle" data-nol-resizes-row [id]="id + '-file-' + fileIndex" [attr.aria-expanded]="isOpen"
-        [nolTooltip]="file.pathTooltip ?? ''" [nolTooltipDisabled]="file.pathTooltip === null" (click)="toggleFile(file)">
+        [nolTooltip]="file.pathTooltip ?? ''" [nolTooltipAnchor]="partResources.diffFilePathSelector" [nolTooltipDisabled]="file.pathTooltip === null" (click)="toggleFile(file)">
         <span class="nol-diff-file-twistie material-symbols-rounded" aria-hidden="true">{{ resources.twistieGlyph }}</span>
         <span class="nol-diff-file-path" data-truncates>{{ file.oldPath === null ? file.path : partResources.formatDiffRename(file.oldPath, file.path) }}</span>
         <span class="nol-diff-file-status">{{ partResources.diffStatusTexts[file.status] }}</span>

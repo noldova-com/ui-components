@@ -130,7 +130,8 @@ export class TooltipEngine {
     const overlay = this.overlay ?? this.createOverlay();
     const side = this.source.side();
     const anchoring = new OverlayAnchoring(side, OverlayAlignment.Center, this.bounds.gap);
-    this.tooltip = overlay.openComponent(new ComponentPortal(TooltipComponent), this.host, anchoring, this.areaBeside(side));
+    const anchor = this.anchor();
+    this.tooltip = overlay.openComponent(new ComponentPortal(TooltipComponent), anchor, anchoring, this.areaBeside(side, anchor));
     this.tooltip.setInput(TooltipDirectiveResources.tooltipTextInput, this.source.text());
     this.tooltip.setInput(TooltipDirectiveResources.tooltipDescriptionInput, this.source.description());
     this.tooltip.changeDetectorRef.detectChanges();
@@ -180,13 +181,18 @@ export class TooltipEngine {
     return overlay;
   }
 
-  private areaBeside(side: OverlaySide): (() => DOMRect) | null {
+  private anchor(): HTMLElement {
+    const selector = this.source.anchorSelector();
+    return (Object.isNull(selector) ? null : this.host.querySelector<HTMLElement>(selector)) ?? this.host;
+  }
+
+  private areaBeside(side: OverlaySide, anchorElement: HTMLElement): (() => DOMRect) | null {
     const selector = this.source.besideSelector();
     if (Object.isNull(selector))
       return null;
     const around = this.host.closest(selector) ?? this.host;
     return () => {
-      const anchor = this.host.getBoundingClientRect();
+      const anchor = anchorElement.getBoundingClientRect();
       const edges = around.getBoundingClientRect();
       return side.isVertical ? new DOMRect(anchor.left, edges.top, anchor.width, edges.height) : new DOMRect(edges.left, anchor.top, edges.width, anchor.height);
     };
