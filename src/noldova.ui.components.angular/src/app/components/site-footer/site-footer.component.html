@@ -13,16 +13,7 @@ LICENSE file in the root directory of this source tree.
     @if (line(); as lineText) {
       <p class="nol-site-footer-line">{{ lineText }}</p>
     }
-    <p class="nol-site-footer-notice">
-      @if (notice(); as noticeText) {
-        {{ noticeText }}
-      } @else {
-        {{ partResources.formatCopyright(year) }}<a class="nol-site-footer-owner" [href]="ownerHref" [attr.aria-label]="partResources.owner"
-          ><svg class="nol-site-footer-logo" [attr.viewBox]="logoResources.viewBox" aria-hidden="true" focusable="false"
-            ><path fill="currentColor" fill-rule="evenodd" [attr.d]="logoResources.path" /></svg
-        ></a>
-      }
-    </p>
+    <p class="nol-site-footer-notice"><ng-container [ngTemplateOutlet]="noticeContent" /></p>
     <ng-content />
   </div>
   <div class="nol-site-footer-groups">
@@ -41,7 +32,18 @@ LICENSE file in the root directory of this source tree.
       </nav>
     }
   </div>
+  <p class="nol-site-footer-notice nol-site-footer-notice-end"><ng-container [ngTemplateOutlet]="noticeContent" /></p>
   @if (finePrint(); as finePrintText) {
     <p class="nol-site-footer-fine-print">{{ finePrintText }}</p>
   }
 </div>
+<ng-template #noticeContent>
+  @if (notice(); as noticeText) {
+    {{ noticeText }}
+  } @else {
+    {{ partResources.formatCopyright(year) }}<a class="nol-site-footer-owner" [href]="ownerHref" [attr.aria-label]="partResources.owner"
+      ><svg class="nol-site-footer-logo" [attr.viewBox]="logoResources.viewBox" aria-hidden="true" focusable="false"
+        ><path fill="currentColor" fill-rule="evenodd" [attr.d]="logoResources.path" /></svg
+    ></a>
+  }
+</ng-template>
