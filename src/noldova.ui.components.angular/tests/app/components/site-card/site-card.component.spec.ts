@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { Component, PLATFORM_ID, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { onTestFinished } from "vitest";
 import { page } from "vitest/browser";
@@ -223,7 +223,37 @@ describe("SiteCardComponent", () => {
       expectRows([across(3, [1, 1, 1])]);
     });
 
-    it("measures its columns again when the window narrows, from three cards on a row to the third spanning the second", async () => {
+    it("spans the third card over the second row as the server renders it, with no script run, at 48rem", async () => {
+      TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
+      vi.stubGlobal("ngServerMode", true);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      await renderDefaultAsync(768);
+
+      expectRows([across(2, [1, 1]), across(2, [2])]);
+    });
+
+    it("spans a fourth card over the second row of three columns at 64rem", async () => {
+      await renderDefaultAsync(1024);
+      other.componentInstance.cards.set(["One", "Two", "Three", "Four"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(3, [1, 1, 1]), across(3, [3])]);
+    });
+
+    it("keeps a lone card one column wide, with its text's least height, at 48rem", async () => {
+      await renderDefaultAsync(768);
+      other.componentInstance.cards.set(["One"]);
+      other.detectChanges();
+      await other.whenStable();
+
+      expectRows([across(1, [1])]);
+      AppearanceFixture.expectPixels(DomFixture.one(DomFixture.host(other), ".nol-site-card-text").getBoundingClientRect().height, rem(4.625));
+    });
+
+    it("sets its columns again when the window narrows, from three cards on a row to the third spanning the second", async () => {
       await renderDefaultAsync(1024);
       await page.viewport(768, 800);
 
@@ -352,6 +382,18 @@ describe("SiteCardComponent", () => {
     AppearanceFixture.expectPixels(edge(1, ".first").top - edge(1, ".nol-site-card-text").bottom, textEm);
     AppearanceFixture.expectPixels(edge(2, ".first").top - edge(2, "h3").bottom, rem(2));
     AppearanceFixture.expectPixels(edge(3, ".first").top - edge(3, "h3").bottom, rem(0.875));
+  });
+
+  it("takes the wide title and insets by the section's width, not the narrower default grid's, at 1180 pixels", async () => {
+    await page.viewport(1180, 800);
+    await renderAsync();
+    // A grid inset from its section, as a site's shell sets it.
+    grid().style.marginInline = "3rem";
+    const section = DomFixture.one(DomFixture.host(fixture), "nol-site-section").getBoundingClientRect();
+
+    expect([section.width >= rem(68.75), grid().getBoundingClientRect().width < rem(68.75)]).toEqual([true, true]);
+    AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(part("h3")).fontSize), rem(1.5));
+    AppearanceFixture.expectPixels(box(".nol-site-card-icon").left - first().getBoundingClientRect().left, rem(1.6875) + 1);
   });
 
   it("draws each card as an article with its icon, index, title, text and content, the icon hidden from assistive tech", async () => {

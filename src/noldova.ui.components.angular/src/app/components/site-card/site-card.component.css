@@ -93,7 +93,24 @@
 }
 
 /* A card takes the narrower spacing by the width of the section it is in, the page's width. */
-@container (width < 68.75rem) {
+/* In the default grid, a last card that would sit alone on its row spans it: in two columns, from 37.25rem, after an even
+ * count of cards, and in three, from 56.5rem, after a count of three. Four columns need 75.75rem, wider than a site's
+ * content. */
+@container nol-site-card-grid (37.25rem <= width < 56.5rem) {
+  :host(:last-child:nth-child(odd):not(:first-child)) {
+    --nol-site-card-grid-last-span: 2;
+    --nol-site-card-grid-last-column: 1 / -1;
+  }
+}
+
+@container nol-site-card-grid (width >= 56.5rem) {
+  :host(:last-child:nth-child(3n+1):not(:first-child)) {
+    --nol-site-card-grid-last-span: 3;
+    --nol-site-card-grid-last-column: 1 / -1;
+  }
+}
+
+@container nol-site-section (width < 68.75rem) {
   :host {
     --nol-site-card-title-size: 1.375rem;
 
@@ -101,11 +118,15 @@
   }
 }
 
-@container (width < 47.5rem) {
+@container nol-site-section (width < 47.5rem) {
   :host {
     --nol-site-card-title-size: 1.6875rem;
 
     padding: min(1.5625rem, 6cqi);
+  }
+
+  :host-context(.nol-site-card-grid:not(.nol-site-card-grid-fixed)) {
+    padding: var(--nol-site-card-grid-section-inset);
   }
 
   .nol-site-card-head {

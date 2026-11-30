@@ -6,11 +6,26 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/* As many 18rem columns as fit, sharing the row; one on a phone. */
+/* The phone inset of a card in the default grid, taken by the width of the section around the grid, as a card's own inset
+ * is outside it; registered, it is a length where it is declared, not where a card reads it. */
+@property --nol-site-card-grid-section-inset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* As many 18rem columns as fit, sharing the row; one on a phone. The grid is a container of its own width, so a card can
+ * tell how many columns fit and span a row it would sit alone on. */
 :host {
   display: grid;
   gap: 1.25rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+:host(:not(.nol-site-card-grid-fixed)) {
+  --nol-site-card-grid-section-inset: min(1.5625rem, 6cqi);
+
+  container: nol-site-card-grid / inline-size;
 }
 
 /* With columns set: that many on a wide screen, two on a tablet and one on a phone, as the site's pages break, the last
