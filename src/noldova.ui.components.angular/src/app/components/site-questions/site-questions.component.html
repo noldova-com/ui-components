@@ -1,0 +1,23 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<section class="nol-site-questions-block nol-site-shell" [attr.aria-labelledby]="headingId()">
+  <div class="nol-site-questions-head">
+    @if (eyebrow(); as eyebrowText) {
+      <p class="nol-site-eyebrow nol-site-questions-eyebrow">{{ eyebrowText }}</p>
+    }
+    <h2 class="nol-site-questions-title" [id]="headingId()">{{ title() }}</h2>
+    @if (copy(); as copyText) {
+      <p class="nol-site-questions-copy">{{ copyText }}</p>
+    }
+    @if (link(); as textLink) {
+      <a class="nol-site-questions-link" [href]="textLink.href">{{ textLink.label }}@if (textLink.icon; as glyph) {<span class="material-symbols-rounded nol-site-questions-link-icon" aria-hidden="true">{{ glyph }}</span>}</a>
+    }
+  </div>
+  <div class="nol-site-questions-list"><ng-content select="nol-site-question" /></div>
+</section>

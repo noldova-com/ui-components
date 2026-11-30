@@ -74,6 +74,14 @@
       "types": "./api/site-hero.d.ts",
       "default": "./api/site-hero.js"
     },
+    "./site/questions": {
+      "types": "./api/site-questions.d.ts",
+      "default": "./api/site-questions.js"
+    },
+    "./site/repository": {
+      "types": "./api/site-repository.d.ts",
+      "default": "./api/site-repository.js"
+    },
     "./site/section": {
       "types": "./api/site-section.d.ts",
       "default": "./api/site-section.js"
@@ -81,6 +89,10 @@
     "./site/stage": {
       "types": "./api/site-stage.d.ts",
       "default": "./api/site-stage.js"
+    },
+    "./site/strip": {
+      "types": "./api/site-strip.d.ts",
+      "default": "./api/site-strip.js"
     },
     "./symbols": {
       "types": "./api/symbols.d.ts",

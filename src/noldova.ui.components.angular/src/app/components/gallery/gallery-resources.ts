@@ -83,6 +83,8 @@ export class GalleryResources {
   public static readonly focusedFooterLink: string = ".nol-site-footer-link[aria-current]";
   public static readonly heroAction: string = ".nol-site-hero-action";
   public static readonly closingLink: string = ".nol-site-closing-link";
+  public static readonly repositoryLink: string = ".nol-site-repository-link";
+  public static readonly questionRow: string = ".nol-site-question-summary";
   public static readonly siteShot: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23808080'/%3E%3C/svg%3E";
   public static readonly messageActionsTop: string = "var(--nol-space-2)";
   public static readonly messageActionsEnd: string = "var(--nol-space-4)";
@@ -595,6 +597,31 @@ export class GalleryResources {
     siteClosingLink: "Find your first step",
     siteClosingNote: "Free and open source, made by",
     siteClosingLongTitle: "A closing title far too long to stand on one line of a narrow page",
+    siteStrip: "Site strip",
+    siteStripTitle: "Works with the tools you use",
+    siteStripNames: ["Git", "Terminal", "Editor"],
+    siteStripNote: "Names belong to their owners.",
+    siteStripLongName: "A tool whose name is far too long for one line of a narrow strip",
+    siteRepository: "Site repository",
+    siteRepositoryEyebrow: "Open source",
+    siteRepositoryTitle: "Built in the open.\nRead every line.",
+    siteRepositoryCopy: "Every change is reviewed and tested before it ships.",
+    siteRepositoryLink: "View the source",
+    siteRepositoryName: "example/product",
+    siteRepositoryBadge: "Public",
+    siteRepositoryHeading: "Free and open source,\nfrom the first commit.",
+    siteRepositoryFacts: ["Apache 2.0", "Windows, macOS and Linux"],
+    siteRepositoryLongName: "example/a-repository-whose-name-is-far-too-long-for-a-narrow-card",
+    siteQuestions: "Site questions",
+    siteQuestionsEyebrow: "Questions",
+    siteQuestionsTitle: "Questions, answered.",
+    siteQuestionsCopy: "What people ask before they start.",
+    siteQuestionsLink: "Read the guide",
+    siteQuestions1: "Is it free?",
+    siteAnswers1: "Yes, and its code is public.",
+    siteQuestions2: "Which systems does it run on?",
+    siteAnswers2: "Windows, macOS and Linux.",
+    siteQuestionsLong: "A question far too long to stand on one line of a narrow list of questions?",
     sectionRecent: "Recent",
     sectionOlder: "Older",
     sectionRowNotes: "Meeting notes",

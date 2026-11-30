@@ -58,11 +58,20 @@
       "@noldova/ui.components.angular/site/hero": [
         "./src/api/site-hero.ts"
       ],
+      "@noldova/ui.components.angular/site/questions": [
+        "./src/api/site-questions.ts"
+      ],
+      "@noldova/ui.components.angular/site/repository": [
+        "./src/api/site-repository.ts"
+      ],
       "@noldova/ui.components.angular/site/section": [
         "./src/api/site-section.ts"
       ],
       "@noldova/ui.components.angular/site/stage": [
         "./src/api/site-stage.ts"
+      ],
+      "@noldova/ui.components.angular/site/strip": [
+        "./src/api/site-strip.ts"
       ],
       "@noldova/ui.components.angular/symbols": [
         "./src/api/symbols.ts"

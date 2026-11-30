@@ -1,0 +1,36 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-gallery-specimen [name]="text.siteRepository" [size]="sizes.Full">
+  <nol-gallery-cell [caption]="text.siteProduct">
+    <nol-site-repository class="nol-gallery-site" [eyebrow]="text.siteRepositoryEyebrow" [title]="text.siteRepositoryTitle" [copy]="text.siteRepositoryCopy" [link]="repositoryLink"
+      [name]="text.siteRepositoryName" [badge]="text.siteRepositoryBadge" [mark]="mark" [heading]="text.siteRepositoryHeading" [facts]="repositoryFacts"
+      headingId="nol-gallery-repository-product" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.sitePhone">
+    <div class="nol-gallery-site nol-gallery-site-phone">
+      <nol-site-repository [eyebrow]="text.siteRepositoryEyebrow" [title]="text.siteRepositoryTitle" [copy]="text.siteRepositoryCopy" [link]="repositoryLink"
+        [name]="text.siteRepositoryName" [badge]="text.siteRepositoryBadge" [mark]="mark" [heading]="text.siteRepositoryHeading" [facts]="repositoryFacts"
+        headingId="nol-gallery-repository-phone" />
+    </div>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.hover">
+    <nol-site-repository class="nol-gallery-site" [nolGalleryHover]="repositoryLinkPart" [title]="text.siteRepositoryTitle" [link]="repositoryLink" [name]="text.siteRepositoryName"
+      [heading]="text.siteRepositoryHeading" headingId="nol-gallery-repository-hover" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.focus">
+    <nol-site-repository class="nol-gallery-site" [nolGalleryFocus]="repositoryLinkPart" [title]="text.siteRepositoryTitle" [link]="repositoryLink" [name]="text.siteRepositoryName"
+      [heading]="text.siteRepositoryHeading" headingId="nol-gallery-repository-focus" />
+  </nol-gallery-cell>
+  <nol-gallery-cell long [caption]="text.longCaption">
+    <div class="nol-gallery-site nol-gallery-narrow">
+      <nol-site-repository [title]="text.siteRepositoryTitle" [name]="text.siteRepositoryLongName" [badge]="text.siteRepositoryBadge" [heading]="text.siteRepositoryHeading"
+        headingId="nol-gallery-repository-long" />
+    </div>
+  </nol-gallery-cell>
+</nol-gallery-specimen>

@@ -1,0 +1,95 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+/* The head beside the list, which takes the right half; the list's rows reach past the content's edge by their inset,
+ * so a question's text lines up with the content. */
+.nol-site-questions-block {
+  --nol-site-question-inset: min(1.5rem, var(--nol-site-shell-gutter));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50%;
+  gap: 1.875rem;
+  padding-block: var(--nol-site-section-space);
+}
+
+.nol-site-questions-eyebrow {
+  margin-bottom: 1em;
+}
+
+.nol-site-questions-title {
+  margin: 0 0 0.83em;
+  color: var(--nol-setting-title);
+  font-size: var(--nol-site-title-size);
+  font-weight: var(--nol-weight-emphasis);
+  line-height: var(--nol-site-title-line);
+  letter-spacing: var(--nol-site-title-tracking);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nol-site-questions-copy {
+  margin: 0 0 1em;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-site-text-large);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.nol-site-questions-link {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: var(--nol-pointer-target);
+  align-items: center;
+  gap: 0.4375rem;
+  overflow-wrap: anywhere;
+  color: var(--nol-accent);
+  font-size: var(--nol-site-text-small);
+  font-weight: var(--nol-weight-emphasis);
+  text-decoration: none;
+
+  &:is(:hover, [data-nol-state="Hover"]) {
+    color: var(--nol-text);
+
+    @media (forced-colors: active) {
+      outline: var(--nol-border-width) dashed Highlight;
+      outline-offset: var(--nol-border-width);
+    }
+  }
+
+  &:focus-visible,
+  &[data-nol-state="Focus"] {
+    outline: 2px solid var(--nol-accent);
+    outline-offset: 5px;
+
+    @media (forced-colors: active) {
+      outline: calc(var(--nol-border-width) * 2) solid Highlight;
+    }
+  }
+}
+
+.nol-site-questions-link-icon {
+  font-size: 1rem;
+}
+
+.nol-site-questions-list {
+  margin-inline: calc(-1 * var(--nol-site-question-inset));
+}
+
+@container (width < 47.5rem) {
+  .nol-site-questions-block {
+    --nol-site-shell-gutter: 1.25rem;
+    --nol-site-section-space: 4.375rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.4375rem;
+  }
+}

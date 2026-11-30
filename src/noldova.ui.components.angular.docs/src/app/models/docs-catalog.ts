@@ -53,6 +53,9 @@ import { RadioPage } from "./pages/radio-page.js";
 import { SashPage } from "./pages/sash-page.js";
 import { SectionHeaderPage } from "./pages/section-header-page.js";
 import { SelectPage } from "./pages/select-page.js";
+import { SiteQuestionsPage } from "./pages/site-questions-page.js";
+import { SiteRepositoryPage } from "./pages/site-repository-page.js";
+import { SiteStripPage } from "./pages/site-strip-page.js";
 import { SpinnerPage } from "./pages/spinner-page.js";
 import { SplitButtonPage } from "./pages/split-button-page.js";
 import { SwitchPage } from "./pages/switch-page.js";
@@ -119,7 +122,10 @@ export class DocsCatalog {
     DocsCatalog.componentPage(TerminalOutputPage.content, "terminal-output", DocsGroup.Layout),
     DocsCatalog.componentPage(ConfigurationTablePage.content, "configuration-table", DocsGroup.Layout),
     DocsCatalog.componentPage(MessagePage.content, "message", DocsGroup.Content),
-    DocsCatalog.componentPage(MarkdownViewPage.content, "markdown-view", DocsGroup.Content)
+    DocsCatalog.componentPage(MarkdownViewPage.content, "markdown-view", DocsGroup.Content),
+    DocsCatalog.componentPage(SiteStripPage.content, "site-strip", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteRepositoryPage.content, "site-repository", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteQuestionsPage.content, "site-questions", DocsGroup.Site)
   ];
   public static readonly excludedComponents: ReadonlySet<string> = new Set([
     "CanvasMapComponent",
@@ -139,7 +145,9 @@ export class DocsCatalog {
     "SiteFooterComponent",
     "SiteHeaderComponent",
     "SiteHeroComponent",
+    "SiteQuestionComponent",
     "SiteSectionComponent",
+    "SiteStripItemComponent",
     "ToolCallComponent"
   ]);
   public static readonly componentPages: readonly DocsPage[] = ApiReference.components.flatMap(t => DocsCatalog.writtenPages.filter(u => u.componentName === t.name));

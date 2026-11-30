@@ -12,7 +12,9 @@ import type { ButtonVariant, IconName } from "@noldova/ui.components.angular";
 /**
  * A call to action of a site hero, `SiteHeroComponent`, or a site
  * closing, `SiteClosingComponent`: a button link with its
- * label and an optional Material Symbols icon after it.
+ * label and an optional Material Symbols icon after it. A site repository,
+ * `SiteRepositoryComponent`, and a site's questions,
+ * `SiteQuestionsComponent`, draw it as a text link.
  */
 export declare class SiteAction {
   /**
@@ -178,6 +180,30 @@ export declare class SiteClosingComponent {
    * the label; null, the default, for none. Its variant is not used.
    */
   public readonly link: InputSignal<SiteAction | null>;
+}
+
+/**
+ * A line of a site repository's card, `SiteRepositoryComponent`: a
+ * Material Symbols glyph in the accent color, then its text.
+ */
+export declare class SiteFact {
+  /**
+   * The Material Symbols name of the glyph before the text, such as `code`.
+   */
+  public readonly glyph: IconName;
+
+  /**
+   * The line's text.
+   */
+  public readonly text: string;
+
+  /**
+   * Creates the line.
+   *
+   * @param glyph The glyph before the text.
+   * @param text The line's text.
+   */
+  public constructor(glyph: IconName, text: string);
 }
 
 /**
@@ -625,6 +651,222 @@ export declare class SiteLinkGroup {
 }
 
 /**
+ * A mark of a site strip's item, `SiteStripItemComponent`, drawn as two
+ * images, one for each mode, such as a product's logo in its own colors.
+ */
+export declare class SiteMark {
+  /**
+   * The file drawn in light mode.
+   */
+  public readonly light: string;
+
+  /**
+   * The file drawn in dark mode; the same file as `light` for a mark that
+   * reads on both.
+   */
+  public readonly dark: string;
+
+  /**
+   * The files' own width, which with `height` sets the mark's proportions.
+   */
+  public readonly width: number;
+
+  /**
+   * The files' own height.
+   */
+  public readonly height: number;
+
+  /**
+   * The height the mark is drawn at, in rem; its width follows from the
+   * files' proportions.
+   */
+  public readonly size: number;
+
+  /**
+   * Creates the mark.
+   *
+   * @param light The file for light mode.
+   * @param dark The file for dark mode.
+   * @param width The files' own width.
+   * @param height The files' own height.
+   * @param size The height it is drawn at, in rem; 1.5 when left out.
+   */
+  public constructor(light: string, dark: string, width: number, height: number, size?: number);
+}
+
+/**
+ * A question of a site's questions, `nol-site-question`, placed in a
+ * `nol-site-questions`: a row that opens its answer below it, with a chevron
+ * at its end that turns up while it is open. Opening it closes the question
+ * of the same list that was open. The answer is the content projected into
+ * it, a line that can hold links, drawn in the accent color and underlined,
+ * and elements of the site's own, such as a key name. It needs the site
+ * parts' styles, `styles/site.css`.
+ *
+ * @example
+ * ```html
+ * <nol-site-question question="Is it free?">Yes, and its code is <a href="https://github.com/noldova-com">on GitHub</a>.</nol-site-question>
+ * ```
+ */
+export declare class SiteQuestionComponent {
+  /**
+   * The question; null, the default, for the content projected with the
+   * `nolSiteQuestionText` attribute, which then fills the row in its style,
+   * such as a question holding markup of its own.
+   */
+  public readonly question: InputSignal<string | null>;
+}
+
+/**
+ * A website's questions and their answers, `nol-site-questions`: an optional
+ * line in the monospace font and the accent color, the level-2 title, optional
+ * copy and an optional text link on the left, and on the right half the
+ * `nol-site-question` elements projected into it, which open one at a time.
+ * The rows reach past the content's right and left edges by their inset, so
+ * a question's text lines up with the content. Below 47.5rem the list stands
+ * under the copy. It needs the site parts' styles, `styles/site.css`.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { SiteAction, SiteQuestionComponent, SiteQuestionsComponent } from "@noldova/ui.components.angular/site";
+ *
+ * @Component({
+ *   selector: "nol-home-questions",
+ *   imports: [SiteQuestionComponent, SiteQuestionsComponent],
+ *   template: `
+ *     <nol-site-questions title="Questions" headingId="questions-title" [link]="start">
+ *       <nol-site-question question="Is it free?">Yes.</nol-site-question>
+ *       <nol-site-question question="Where does it run?">On Windows, macOS and Linux.</nol-site-question>
+ *     </nol-site-questions>
+ *   `
+ * })
+ * export class HomeQuestionsComponent {
+ *   protected readonly start: SiteAction = new SiteAction("Get started", "/docs/", "arrow_outward");
+ * }
+ * ```
+ */
+export declare class SiteQuestionsComponent {
+  /**
+   * The line above the title, drawn in capitals; null, the default, for
+   * none.
+   */
+  public readonly eyebrow: InputSignal<string | null>;
+
+  /**
+   * The title, where each line break starts a new line.
+   */
+  public readonly title: InputSignal<string>;
+
+  /**
+   * The title's id, which names the questions' region.
+   */
+  public readonly headingId: InputSignal<string>;
+
+  /**
+   * The copy under the title, muted; null, the default, for none.
+   */
+  public readonly copy: InputSignal<string | null>;
+
+  /**
+   * The text link under the copy, in the accent color, with its icon after
+   * the label; null, the default, for none. Its variant is not used.
+   */
+  public readonly link: InputSignal<SiteAction | null>;
+}
+
+/**
+ * A website's section on its open repository, `nol-site-repository`: an
+ * optional line in the monospace font and the accent color, the level-2 title,
+ * optional copy and an optional text link, beside a card tilted by a degree.
+ * The card has a bar with the repository's name in the monospace font and an
+ * optional badge, then the product's optional mark, a level-3 heading and the
+ * facts, each after its glyph. Each column is at least 23rem wide; below
+ * that, or below 47.5rem, the card stands straight under the copy. It needs
+ * the site parts' styles, `styles/site.css`.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { SiteAction, SiteFact, SiteRepositoryComponent } from "@noldova/ui.components.angular/site";
+ *
+ * @Component({
+ *   selector: "nol-home-repository",
+ *   imports: [SiteRepositoryComponent],
+ *   template: "<nol-site-repository title=\"Built in the open.\" headingId=\"open-title\" name=\"noldova-com/product\" badge=\"Public\" heading=\"Read every line.\" [facts]=\"facts\" [link]=\"source\" />"
+ * })
+ * export class HomeRepositoryComponent {
+ *   protected readonly facts: readonly SiteFact[] = [new SiteFact("code", "Apache 2.0"), new SiteFact("forum", "Issues welcome")];
+ *   protected readonly source: SiteAction = new SiteAction("View on GitHub", "https://github.com/noldova-com", "arrow_outward");
+ * }
+ * ```
+ */
+export declare class SiteRepositoryComponent {
+  /**
+   * The line above the title, drawn in capitals; null, the default, for
+   * none.
+   */
+  public readonly eyebrow: InputSignal<string | null>;
+
+  /**
+   * The title, where each line break starts a new line.
+   */
+  public readonly title: InputSignal<string>;
+
+  /**
+   * The title's id, which names the section's region.
+   */
+  public readonly headingId: InputSignal<string>;
+
+  /**
+   * The copy under the title, muted; null, the default, for none.
+   */
+  public readonly copy: InputSignal<string | null>;
+
+  /**
+   * The text link under the copy, in the accent color, with its icon after
+   * the label; null, the default, for none. Its variant is not used.
+   */
+  public readonly link: InputSignal<SiteAction | null>;
+
+  /**
+   * The repository's name, in the card's bar, such as
+   * `noldova-com/product`.
+   */
+  public readonly name: InputSignal<string>;
+
+  /**
+   * The badge at the bar's end, such as `Public`; null, the default, for
+   * none.
+   */
+  public readonly badge: InputSignal<string | null>;
+
+  /**
+   * The file of the product's mark, drawn 2.75rem tall in its own
+   * proportions above the heading; null, the default, for none. It is
+   * decorative, so it has no text alternative.
+   */
+  public readonly mark: InputSignal<string | null>;
+
+  /**
+   * The mark to draw in dark mode in place of `mark`; `mark` in both modes
+   * when not bound.
+   */
+  public readonly markDark: InputSignal<string | null>;
+
+  /**
+   * The card's heading, where each line break starts a new line.
+   */
+  public readonly heading: InputSignal<string>;
+
+  /**
+   * The card's lines under its heading, each after its glyph; none by
+   * default.
+   */
+  public readonly facts: InputSignal<readonly SiteFact[]>;
+}
+
+/**
  * Marks the search field projected into a {@link SiteHeaderComponent}, which
  * draws it before the social links, or under the bar while the phone search
  * is open, focusing it as the search opens.
@@ -875,6 +1117,83 @@ export declare class SiteStageService {
    * @returns A new link at the page's stage.
    */
   public link(link: SiteLink): SiteLink;
+}
+
+/**
+ * A strip of names, `nol-site-strip`, such as the tools a product works with,
+ * under a page's hero: a short muted level-2 title, the
+ * `nol-site-strip-item` elements projected into it in a centred row that
+ * wraps, and an optional muted note under them, such as a trademark notice.
+ * Below 47.5rem the names close up and draw smaller. It needs the site parts'
+ * styles, `styles/site.css`.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { SiteMark, SiteStripComponent, SiteStripItemComponent } from "@noldova/ui.components.angular/site";
+ *
+ * @Component({
+ *   selector: "nol-home-strip",
+ *   imports: [SiteStripComponent, SiteStripItemComponent],
+ *   template: `
+ *     <nol-site-strip title="Works with" headingId="strip-title" note="Names belong to their owners.">
+ *       <nol-site-strip-item name="Git" mask="/assets/git.svg" />
+ *       <nol-site-strip-item name="Agent" [mark]="agent" />
+ *     </nol-site-strip>
+ *   `
+ * })
+ * export class HomeStripComponent {
+ *   protected readonly agent: SiteMark = new SiteMark("/assets/agent-light.svg", "/assets/agent-dark.svg", 96, 96);
+ * }
+ * ```
+ */
+export declare class SiteStripComponent {
+  /**
+   * The title above the names.
+   */
+  public readonly title: InputSignal<string>;
+
+  /**
+   * The title's id, which names the strip's region.
+   */
+  public readonly headingId: InputSignal<string>;
+
+  /**
+   * The note under the names; null, the default, for none.
+   */
+  public readonly note: InputSignal<string | null>;
+}
+
+/**
+ * A name of a site strip, `nol-site-strip-item`, placed in a
+ * `nol-site-strip`: an optional mark, then the name. The mark is a mask, drawn
+ * 1.5rem square in the name's color, or a pair of images, one for each mode;
+ * for any other mark, such as an inline SVG, leave both unset and project it,
+ * and it is drawn before the name. The mark is decorative, so it has no text
+ * alternative.
+ *
+ * @example
+ * ```html
+ * <nol-site-strip-item name="Git" mask="/assets/git.svg" />
+ * ```
+ */
+export declare class SiteStripItemComponent {
+  /**
+   * The name.
+   */
+  public readonly name: InputSignal<string>;
+
+  /**
+   * The file of a mark drawn as a mask in the name's color, so one file
+   * serves both modes; null, the default, for none. It wins over `mark`.
+   */
+  public readonly mask: InputSignal<string | null>;
+
+  /**
+   * A mark drawn as an image for each mode, such as a logo in its own
+   * colors; null, the default, for none.
+   */
+  public readonly mark: InputSignal<SiteMark | null>;
 }
 
 /**

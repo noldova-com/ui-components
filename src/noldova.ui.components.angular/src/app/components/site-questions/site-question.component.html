@@ -1,0 +1,15 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<details class="nol-site-question-block" [attr.name]="group">
+  <summary class="nol-site-question-summary"
+    ><span class="nol-site-question-text">@if (question(); as questionText) {<ng-container>{{ questionText }}</ng-container>} @else {<ng-content select="[nolSiteQuestionText]" />}</span
+    ><span class="material-symbols-rounded nol-site-question-icon" aria-hidden="true">expand_more</span></summary
+  >
+  <p class="nol-site-question-answer"><ng-content /></p>
+</details>

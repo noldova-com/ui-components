@@ -1,0 +1,15 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<section class="nol-site-strip-block nol-site-shell" [attr.aria-labelledby]="headingId()">
+  <h2 class="nol-site-strip-title" [id]="headingId()">{{ title() }}</h2>
+  <div class="nol-site-strip-names" role="list"><ng-content select="nol-site-strip-item" /></div>
+  @if (note(); as text) {
+    <p class="nol-site-strip-note">{{ text }}</p>
+  }
+</section>

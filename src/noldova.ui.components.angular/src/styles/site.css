@@ -68,6 +68,12 @@
   }
 }
 
+/* A link in a question's answer, which the site projects, so the part's own styles can't reach it. */
+.nol-site-question-answer a {
+  color: var(--nol-accent);
+  text-decoration: underline;
+}
+
 /* A website draws every icon at one optical size, weight, fill and grade, whatever its size, so each site's icons look
  * alike: the variable font would otherwise take its optical size from each icon's size. */
 .material-symbols-rounded {

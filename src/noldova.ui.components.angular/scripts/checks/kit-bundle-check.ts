@@ -47,9 +47,9 @@ export class KitBundleCheck implements ICheck {
   private static readonly KIT_COMPONENTS: string = "/@noldova/ui.components.angular/app/components/";
   private static readonly SITE_FRAME_BUNDLE: string = "bundle-site-frame";
   private static readonly SITE_FRAME: readonly string[] = ["site-footer", "site-header"];
-  private static readonly SITE_PAGE_PARTS: readonly string[] = ["site-card", "site-closing", "site-hero", "site-section"];
+  private static readonly SITE_PAGE_PARTS: readonly string[] = ["site-card", "site-closing", "site-hero", "site-questions", "site-repository", "site-section", "site-strip"];
   private static readonly SITE_COMPONENTS: readonly string[] = ["button", "choice-pills", "icon-button", "progress", "site-card", "site-closing", "site-footer", "site-header", "site-hero", "site-lockup",
-    "site-section", "site-theme-switch", "spinner", "tooltip"];
+    "site-questions", "site-repository", "site-section", "site-strip", "site-theme-switch", "spinner", "tooltip"];
   private static readonly CODE_BLOCK: string = "/@noldova/ui.components.angular/app/components/code-block/";
   private static readonly SHARED_STRINGS: string = "/@noldova/ui.components.angular/resources.js";
   private static readonly ICON_LIST: string = "/@noldova/ui.components.angular/app/models/icon-names.js";
