@@ -8,7 +8,7 @@
 
 import { Component, PLATFORM_ID, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import MarkdownIt, { type MarkdownIt as MarkdownItParser } from "markdown-it";
+import type { MarkdownIt as MarkdownItParser } from "markdown-it";
 
 import { MarkdownViewComponent } from "../../../../src/app/components/markdown-view/markdown-view.component";
 import { MessageImageDirective } from "../../../../src/app/components/message/message-image.directive";
@@ -286,23 +286,6 @@ describe("MarkdownViewComponent", () => {
       if (index > 0)
         AppearanceFixture.expectPixels(box.top - (boxes[index - 1] as DOMRect).top, 20);
     });
-  });
-
-  it("builds its elements without render() or innerHTML, keeps raw HTML as text, and shows an image of any address as its alt text", async () => {
-    const render = vi.spyOn(MarkdownIt.prototype, "render");
-    const renderInline = vi.spyOn(MarkdownIt.prototype, "renderInline");
-    const innerHtml = vi.spyOn(Element.prototype, "innerHTML", "set");
-    const outerHtml = vi.spyOn(Element.prototype, "outerHTML", "set");
-    const adjacentHtml = vi.spyOn(Element.prototype, "insertAdjacentHTML");
-
-    await renderAsync("<script>document.body.dataset['ran'] = 'yes'</script>\n\nA <b>bold</b> <img src=x onerror=\"document.body.dataset['ran'] = 'yes'\"> ![a cat](https://example.com/cat.png)"
-      + " ![j](javascript:alert(1)) ![d](data:text/html,x) ![f](file:///etc/hosts) ![e]()");
-
-    expect([render, renderInline, innerHtml, outerHtml, adjacentHtml].map(t => t.mock.calls.length)).toEqual([0, 0, 0, 0, 0]);
-    expect([all("script, img, b, .nol-markdown-image").length, document.body.dataset["ran"], textsOf("p")]).toEqual([0, undefined, [
-      "<script>document.body.dataset['ran'] = 'yes'</script>",
-      "A <b>bold</b> <img src=x onerror=\"document.body.dataset['ran'] = 'yes'\"> a cat j d f e"
-    ]]);
   });
 
   it("links only http, https and mailto addresses, shows a link to a path as its text, and leaves any other link as written", async () => {

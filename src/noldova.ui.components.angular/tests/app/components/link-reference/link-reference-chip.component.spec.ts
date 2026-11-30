@@ -20,6 +20,7 @@ import type { ILinkReferenceOptions } from "../../../../src/app/interfaces/i-lin
 import type { ILinkReferenceSource } from "../../../../src/app/interfaces/i-link-reference-source";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { DocumentTokens } from "../../../../src/app/models/document-tokens";
 import { LinkReference } from "../../../../src/app/models/link-reference";
 import type { LinkMenuEvent } from "../../../../src/app/models/link-menu-event";
 import type { LinkOpenEvent } from "../../../../src/app/models/link-open-event";
@@ -53,6 +54,7 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { ScreenshotFixture } from "../../../fixtures/screenshot.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
+import { WindowFocusFixture } from "../../../fixtures/window-focus.fixture";
 
 class TestReferences implements ILinkReferenceSource {
   public readonly asked: string[] = [];
@@ -794,6 +796,8 @@ describe("LinkReferenceChipComponent", () => {
   });
 
   it("keeps the card and focus on its action while the window loses focus, and hides it when focus then leaves for elsewhere", async () => {
+    const windowFocus = new WindowFocusFixture();
+    TestBed.overrideProvider(DocumentTokens.windowFocus, { useValue: windowFocus });
     await renderAsync(runOf());
     const after = document.createElement("button");
     DomFixture.host(fixture).after(after);
@@ -801,13 +805,9 @@ describe("LinkReferenceChipComponent", () => {
     const shown = await focusAsync();
     await userEvent.tab();
     const action = cardPart("action");
-    const windowFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
-    try {
-      action.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
-    }
-    finally {
-      windowFocus.mockRestore();
-    }
+    windowFocus.isFocused = false;
+    action.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    windowFocus.isFocused = true;
     const isKept = [card() === shown, document.activeElement === action];
     after.focus();
     await DomChangeFixture.untilAsync(() => expect(card()).toBeNull());

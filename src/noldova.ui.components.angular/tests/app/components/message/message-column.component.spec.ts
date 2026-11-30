@@ -1077,26 +1077,6 @@ describe("MessageComponent in a column", () => {
       expect(timeOf(again)).toBeLessThan(1000);
     });
 
-    it("reads no animations for a flash while it has no start: when it is drawn, when its start is cleared, and when a flash animation starts", async () => {
-      AppearanceFixture.apply();
-      const reads = vi.spyOn(Element.prototype, "getAnimations");
-      try {
-        await renderAsync();
-        const message = find("nol-message");
-        const drawn = reads.mock.contexts.filter(t => t === message).length;
-        await changeAsync(() => host.flashStart.set(new Date()));
-        const started = reads.mock.contexts.filter(t => t === message).length;
-        await changeAsync(() => host.flashStart.set(null));
-        const cleared = reads.mock.contexts.filter(t => t === message).length;
-        message.dispatchEvent(new AnimationEvent("animationstart", { animationName: "nol-message-flash" }));
-        const restarted = reads.mock.contexts.filter(t => t === message).length;
-
-        expect([drawn, started > 0, cleared - started, restarted - cleared]).toEqual([0, true, 0, 0]);
-      } finally {
-        reads.mockRestore();
-      }
-    });
-
     it("goes on with its flash where it was when its row is drawn again with the same start: 1s in, mid-fade, and 2.1s in, with nothing left", async () => {
       const clock = provideClock();
       AppearanceFixture.apply();

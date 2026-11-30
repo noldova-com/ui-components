@@ -13,6 +13,7 @@ import { page } from "vitest/browser";
 import { AvatarComponent } from "../../../../src/app/components/avatar/avatar.component";
 import { AvatarSize } from "../../../../src/app/enums/avatar-size";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { DocumentTokens } from "../../../../src/app/models/document-tokens";
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { CountingResizeObserversFixture } from "../../../fixtures/counting-resize-observers.fixture";
@@ -20,6 +21,7 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
+import { NoCanvasContextsFixture } from "../../../fixtures/no-canvas-contexts.fixture";
 
 @Component({
   imports: [AvatarComponent],
@@ -505,10 +507,9 @@ describe("AvatarComponent", () => {
   it("fits its initials' text box inside its circle when the browser gives no 2D canvas to measure their letters", async () => {
     AppearanceFixture.apply();
     await document.fonts.ready;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    TestBed.overrideProvider(DocumentTokens.canvasContexts, { useValue: new NoCanvasContextsFixture() });
     await renderAsync(t => t.initials.set("MW"));
     const fitted = [drawnScale() !== "", textRoom() >= 1];
-    vi.restoreAllMocks();
 
     expect(fitted).toEqual([true, true]);
   });

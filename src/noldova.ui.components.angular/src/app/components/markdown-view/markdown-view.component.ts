@@ -8,7 +8,7 @@
 
 import { isPlatformBrowser } from "@angular/common";
 import {
-  Component, DestroyRef, ElementRef, PLATFORM_ID, type ResourceRef, type Signal, ViewEncapsulation, afterRenderEffect, computed, contentChild, effect, inject, input,
+  Component, DOCUMENT, DestroyRef, ElementRef, PLATFORM_ID, type ResourceRef, type Signal, ViewEncapsulation, afterRenderEffect, computed, contentChild, effect, inject, input,
   output, resource, untracked
 } from "@angular/core";
 import type { MarkdownIt } from "markdown-it";
@@ -67,7 +67,7 @@ export class MarkdownViewComponent {
   private readonly markdown: IMarkdownParser | null = inject(MarkdownViewTokens.parser);
   private readonly reader: MarkdownReader = new MarkdownReader();
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly reveal: MarkdownReveal | null = isPlatformBrowser(inject(PLATFORM_ID)) ? new MarkdownReveal(this.host, inject(MediaTokens.queries)) : null;
+  private readonly reveal: MarkdownReveal | null = isPlatformBrowser(inject(PLATFORM_ID)) ? new MarkdownReveal(this.host, inject(MediaTokens.queries), inject(DOCUMENT)) : null;
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
   private readonly outerImages: MarkdownImages = inject(MarkdownViewTokens.images, { skipSelf: true });

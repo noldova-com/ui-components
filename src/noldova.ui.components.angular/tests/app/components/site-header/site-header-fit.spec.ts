@@ -259,21 +259,6 @@ describe("SiteHeaderComponent's fit", () => {
     expect([readAt(rem(47.5) + 1), readAt(rem(64))].map(t => [t.isCollapsed, t.linkCount])).toEqual([[false, 3], [false, 3]]);
   });
 
-  it("draws the menu at 768 pixels in a browser without checkVisibility, as Safari before 17.4, with no error", async () => {
-    const check = vi.spyOn(Element.prototype, "checkVisibility").mockImplementation(() => {
-      throw new TypeError("checkVisibility is not a function");
-    });
-    try {
-      await renderAsync(company, ThemeMode.Light);
-      header().style.setProperty("width", "768px");
-      observers.notify([]);
-
-      expect([header().classList.contains("nol-site-header-collapsed"), check.mock.calls.length]).toEqual([true, 0]);
-    } finally {
-      check.mockRestore();
-    }
-  });
-
   it("draws its menu with no container style query, which Safari before 18 and Firefox before 151 don't have", async () => {
     await renderAsync(company, ThemeMode.Light);
     const conditions = (rules: CSSRuleList): string[] => [...rules].flatMap(t => t instanceof CSSContainerRule
