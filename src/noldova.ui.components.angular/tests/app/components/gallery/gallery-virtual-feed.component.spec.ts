@@ -8,6 +8,7 @@
 
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 
 import { GalleryResources } from "../../../../src/app/components/gallery/gallery-resources";
 import { GalleryVirtualFeedComponent } from "../../../../src/app/components/gallery/gallery-virtual-feed.component";
@@ -35,7 +36,12 @@ describe("GalleryVirtualFeedComponent", () => {
     await fixture.whenStable();
   }
 
+  // Each list 6rem tall rather than 24rem, so a test renders a few rows of each list's messages, with Markdown and code, rather than a screen of them.
   async function renderAsync(): Promise<void> {
+    const style = document.createElement("style");
+    style.textContent = ".nol-gallery-feed-list { height: 6rem !important; }";
+    document.head.append(style);
+    onTestFinished(() => style.remove());
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
     fixture = TestBed.createComponent(GalleryVirtualFeedComponent);
     await settleAsync();
@@ -62,12 +68,15 @@ describe("GalleryVirtualFeedComponent", () => {
     AppearanceFixture.reset();
   });
 
-  it("shows a conversation of 10,000 messages at its end, each named by its author and time, with code among them", async () => {
+  it("shows a conversation of 10,000 messages at its end, each named by its author and time, with code among them, its specimen filling the component's box", async () => {
     await renderAsync();
+    const box = element().getBoundingClientRect();
+    const specimen = DomFixture.one(element(), ":scope > nol-gallery-specimen").getBoundingClientRect();
     const name = document.getElementById(last().getAttribute("aria-labelledby") ?? String.empty);
 
     expect([feed().getAttribute("aria-label"), last().getAttribute("aria-setsize"), name?.textContent?.startsWith("Sample Author 8, ")]).toEqual(["Gallery conversation", "10000", true]);
     expect([feed().querySelector("nol-code-block") !== null, articles().length < 40, Math.round(viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop)]).toEqual([true, true, 0]);
+    expect([specimen.top - box.top, box.bottom - specimen.bottom, specimen.left - box.left, box.right - specimen.right]).toEqual([0, 0, 0, 0]);
   });
 
   it("streams a reply word by word at its end, which the feed follows and marks busy meanwhile, and the message announces its end politely", async () => {

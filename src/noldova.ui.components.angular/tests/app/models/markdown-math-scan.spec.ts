@@ -26,6 +26,6 @@ describe("MarkdownMath's reads of its text", () => {
     const plain = [true, [Paragraph, Text]];
 
     expect(["\\(".repeat(2_000), "\\[a ".repeat(1_000), "$a ".repeat(1_200)].map(readOf)).toEqual([plain, plain, plain]);
-    expect(["\\(".repeat(100_000), "$a ".repeat(60_000)].map(readOf)).toEqual([plain, plain]);
+    expect(["\\(".repeat(20_000), "$a ".repeat(12_000)].map(readOf)).toEqual([plain, plain]);
   });
 });

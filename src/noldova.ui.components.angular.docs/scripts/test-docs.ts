@@ -14,6 +14,7 @@ import Script from "../../noldova.ui.components.angular/scripts/script.ts";
 import { AngularCoverageReport } from "../../noldova.ui.components.angular/scripts/angular/angular-coverage-report.ts";
 import { AngularTestReport } from "../../noldova.ui.components.angular/scripts/angular/angular-test-report.ts";
 import { BrowserSessionStages } from "../../noldova.ui.components.angular/scripts/angular/browser-session-stages.ts";
+import { TestTimes } from "../../noldova.ui.components.angular/scripts/angular/test-times.ts";
 import { ProcessRunner } from "../../noldova.ui.components.angular/scripts/processes/process-runner.ts";
 import { DocsSiteCheck } from "./docs-site-check.ts";
 import { DocsPreparation } from "./docs/docs-preparation.ts";
@@ -22,6 +23,7 @@ import { DocsSymbols } from "./docs/docs-symbols.ts";
 export class TestDocs extends Script {
   private static readonly ANGULAR_PROJECT: string = "docs";
   private static readonly ROOT: string = path.resolve(Config.ROOT);
+  private static readonly BUILD_FOLDER: string = "_build";
   private static readonly ANGULAR_CLI_PATH: string = path.join(TestDocs.ROOT, "node_modules/@angular/cli/bin/ng.js");
   private static readonly ANGULAR_TEST_ARGUMENTS: readonly string[] = ["test", TestDocs.ANGULAR_PROJECT, "--reporters=verbose", "--reporters=json", "--output-file"];
   private static readonly REPORT_FILE: string = "../../_build/docs-tests.json";
@@ -42,19 +44,22 @@ export class TestDocs extends Script {
   private static readonly SEPARATE_TEST: string = "docs";
   private static readonly SKIPPED_SEPARATE: string = "The docs site's build and tests skipped: they run in their own job, as npm run test:docs.";
 
+  private readonly times: TestTimes = new TestTimes(path.join(TestDocs.ROOT, TestDocs.BUILD_FOLDER), TestDocs.ANGULAR_PROJECT);
+
   public override async runAsync(): Promise<void> {
     const arguments_ = process.argv.slice(2);
+    await this.times.clearAsync();
     if (arguments_.includes(TestDocs.SUITE_OPTION)) {
       if (process.env[TestDocs.SEPARATE_TEST_VARIABLE] === TestDocs.SEPARATE_TEST) {
-        await this.writeLogAsync(TestDocs.SKIPPED_SEPARATE);
+        await this.skipAsync(TestDocs.SKIPPED_SEPARATE);
         return;
       }
       if (process.platform !== TestDocs.PLATFORM) {
-        await this.writeLogAsync(TestDocs.SKIPPED_OFF_PLATFORM);
+        await this.skipAsync(TestDocs.SKIPPED_OFF_PLATFORM);
         return;
       }
       if (arguments_.some(t => !TestDocs.ACCEPTED_OPTIONS.includes(t))) {
-        await this.writeLogAsync(TestDocs.SKIPPED_FILTERED);
+        await this.skipAsync(TestDocs.SKIPPED_FILTERED);
         return;
       }
       await this.executeProcessAsync(process.execPath, [path.resolve(TestDocs.BUILD_SCRIPT)], process.cwd());
@@ -72,6 +77,8 @@ export class TestDocs extends Script {
     const failed = await stages.runAsync(TestDocs.TEST_RUNNER, process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER) !== 0;
     for (const line of stages.report())
       await this.writeLogAsync(line);
+    if (!failed)
+      await this.times.keepAsync(file);
     const findings = [...await report.checkAsync(file, specs), ...await coverage.listUnhitAsync()];
     for (const finding of findings)
       await this.writeLogAsync(finding);
@@ -84,6 +91,12 @@ export class TestDocs extends Script {
     const isSiteSound = await site.runAsync(process.stdout);
     if (failed || findings.length > 0 || !isSubsetSound || !isSiteSound)
       process.exitCode = 1;
+  }
+
+  // A skipped run tells the timing check why it kept no times, so the check passes it rather than fail as if npm test never ran.
+  private async skipAsync(why: string): Promise<void> {
+    await this.writeLogAsync(why);
+    await this.times.noteSkippedAsync(why);
   }
 
   private async checkSubsetAsync(): Promise<boolean> {
