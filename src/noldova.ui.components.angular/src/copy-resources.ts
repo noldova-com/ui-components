@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-
 import { CopyState } from "./app/enums/copy-state.js";
 import type { IconName } from "./app/models/icon-name.js";
 

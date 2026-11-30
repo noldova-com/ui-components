@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-
 import type { IconName } from "./app/models/icon-name.js";
 
 export class WordWrapResources {
