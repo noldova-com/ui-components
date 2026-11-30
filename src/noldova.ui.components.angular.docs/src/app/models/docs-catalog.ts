@@ -53,8 +53,18 @@ import { RadioPage } from "./pages/radio-page.js";
 import { SashPage } from "./pages/sash-page.js";
 import { SectionHeaderPage } from "./pages/section-header-page.js";
 import { SelectPage } from "./pages/select-page.js";
+import { SiteCardGridPage } from "./pages/site-card-grid-page.js";
+import { SiteCardPage } from "./pages/site-card-page.js";
+import { SiteClosingPage } from "./pages/site-closing-page.js";
+import { SiteCodeBlockPage } from "./pages/site-code-block-page.js";
+import { SiteFooterPage } from "./pages/site-footer-page.js";
+import { SiteHeaderPage } from "./pages/site-header-page.js";
+import { SiteHeroPage } from "./pages/site-hero-page.js";
+import { SiteQuestionPage } from "./pages/site-question-page.js";
 import { SiteQuestionsPage } from "./pages/site-questions-page.js";
 import { SiteRepositoryPage } from "./pages/site-repository-page.js";
+import { SiteSectionPage } from "./pages/site-section-page.js";
+import { SiteStripItemPage } from "./pages/site-strip-item-page.js";
 import { SiteStripPage } from "./pages/site-strip-page.js";
 import { SpinnerPage } from "./pages/spinner-page.js";
 import { SplitButtonPage } from "./pages/split-button-page.js";
@@ -125,7 +135,17 @@ export class DocsCatalog {
     DocsCatalog.componentPage(MarkdownViewPage.content, "markdown-view", DocsGroup.Content),
     DocsCatalog.componentPage(SiteStripPage.content, "site-strip", DocsGroup.Site),
     DocsCatalog.componentPage(SiteRepositoryPage.content, "site-repository", DocsGroup.Site),
-    DocsCatalog.componentPage(SiteQuestionsPage.content, "site-questions", DocsGroup.Site)
+    DocsCatalog.componentPage(SiteQuestionsPage.content, "site-questions", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteHeaderPage.content, "site-header", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteFooterPage.content, "site-footer", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteHeroPage.content, "site-hero", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteSectionPage.content, "site-section", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteCardPage.content, "site-card", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteCardGridPage.content, "site-card-grid", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteClosingPage.content, "site-closing", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteCodeBlockPage.content, "site-code-block", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteQuestionPage.content, "site-question", DocsGroup.Site),
+    DocsCatalog.componentPage(SiteStripItemPage.content, "site-strip-item", DocsGroup.Site)
   ];
   public static readonly excludedComponents: ReadonlySet<string> = new Set([
     "CanvasMapComponent",
@@ -138,16 +158,6 @@ export class DocsCatalog {
     "GallerySpecimenComponent",
     "PermissionCardComponent",
     "PlanComponent",
-    "SiteCardComponent",
-    "SiteCardGridComponent",
-    "SiteClosingComponent",
-    "SiteCodeBlockComponent",
-    "SiteFooterComponent",
-    "SiteHeaderComponent",
-    "SiteHeroComponent",
-    "SiteQuestionComponent",
-    "SiteSectionComponent",
-    "SiteStripItemComponent",
     "ToolCallComponent"
   ]);
   public static readonly componentPages: readonly DocsPage[] = ApiReference.components.flatMap(t => DocsCatalog.writtenPages.filter(u => u.componentName === t.name));
