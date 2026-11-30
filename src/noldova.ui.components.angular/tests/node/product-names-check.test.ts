@@ -60,11 +60,11 @@ class ProductNamesCheckResult {
 }
 
 describe("ProductNamesCheck", () => {
-  it("passes tracked files that name only examples, and leaves the release notes and untracked files alone", async () => {
+  it("passes tracked files that name only examples, and leaves the release notes of 0.0.47 and before and untracked files alone", async () => {
     const result = await ProductNamesCheckResult.runAsync(
       new Map([
         ["src/site.ts", "export const name = \"Example\";\nexport const host = \"example.noldova.com\";\nexport const team = \"a team, run by you\";\n"],
-        ["CHANGELOG.md", `- Every site's header has one look, ${first.join("")}'s.\n`]
+        ["CHANGELOG.md", `# Changelog\n\n## 0.0.47\n\n- Every site's header has one look, ${first.join("")}'s.\n\n## 0.0.9\n\n- As ${second.join(" ")} draws it.\n`]
       ]),
       new Map([["notes.md", `${second.join("")}\n`]]));
 
@@ -78,10 +78,20 @@ describe("ProductNamesCheck", () => {
       ["src/b.spec.ts", `\nconst host = "${first.join("").toLowerCase()}.noldova.com";\n`],
       ["documents/c.md", `Like ${first.join(" ")} and ${second.join("-").toUpperCase()}.\n`],
       ["d.css", `/* as ${second.join(" ")} draws it */\n`],
-      ["e.png", new Uint8Array([137, 80, 78, 71, 0, ...Buffer.from(first.join(""))])]
+      ["e.png", new Uint8Array([137, 80, 78, 71, 0, ...Buffer.from(first.join(""))])],
+      ["f.md", `${first.join("_")}, ${first.join("  ")}, ${second.join(" - ")} and ${second.join("__")}\n`]
     ]));
 
     assert.equal(result.isPassed, false);
-    assert.deepEqual(result.places, ["d.css:1", "documents/c.md:1", "documents/c.md:1", "src/a.ts:1", "src/b.spec.ts:2"]);
+    assert.deepEqual(result.places, ["d.css:1", "documents/c.md:1", "documents/c.md:1", "f.md:1", "f.md:1", "f.md:1", "f.md:1", "src/a.ts:1", "src/b.spec.ts:2"]);
+  });
+
+  it("fails on a product name in the release notes' opening and in a version's section after 0.0.47, but not in 0.0.47's", async () => {
+    const result = await ProductNamesCheckResult.runAsync(new Map([
+      ["CHANGELOG.md", `# Changelog\n\nLike ${first.join("")}.\n\n## 0.0.48\n\n- As ${second.join("")} draws it.\n\n## 0.1.0\n\n- ${first.join("")}.\n\n## 0.0.47\n\n- ${first.join("")}.\n`]
+    ]));
+
+    assert.equal(result.isPassed, false);
+    assert.deepEqual(result.places, ["CHANGELOG.md:3", "CHANGELOG.md:7", "CHANGELOG.md:11"]);
   });
 });
