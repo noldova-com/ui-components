@@ -187,8 +187,6 @@ describe("SiteFooterComponent", () => {
       await renderAsync(t => t.finePrint.set(finePrint));
       const element = part(".nol-site-footer-fine-print");
       const fine = element.getBoundingClientRect();
-      const context = DomFixture.present(document.createElement("canvas").getContext("2d"));
-      context.font = getComputedStyle(element).font;
       const text = DomFixture.present(element.firstChild);
       const range = document.createRange();
       const tops: number[] = [];
@@ -198,8 +196,13 @@ describe("SiteFooterComponent", () => {
         tops.push(Math.round(range.getBoundingClientRect().top));
       }
       const longest = Math.max(...[...new Set(tops)].map(t => tops.filter(u => u === t).length));
+      const digits = element.appendChild(document.createElement("span"));
+      digits.style.setProperty("white-space", "pre");
+      digits.textContent = "0".repeat(58);
+      const measure = digits.getBoundingClientRect().width;
+      digits.remove();
 
-      AppearanceFixture.expectPixels(fine.width, context.measureText("0".repeat(58)).width);
+      AppearanceFixture.expectPixels(fine.width, measure);
       AppearanceFixture.expectPixels(fine.width, AppearanceFixture.toPixels(21.75));
       AppearanceFixture.expectPixels(fine.left, box("nol-site-lockup").left);
       expect([longest <= 75, longest >= 60, new Set(tops).size > 2]).toEqual([true, true, true]);
