@@ -6,10 +6,17 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { IIdleCallbacks } from "../interfaces/i-idle-callbacks.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { SystemTimeSourceResources } from "./system-time-source.resources.js";
 
 export class SystemTimeSource implements ITimeSource {
+  private readonly idleCallbacks: IIdleCallbacks;
+
+  public constructor(idleCallbacks: IIdleCallbacks = globalThis) {
+    this.idleCallbacks = idleCallbacks;
+  }
+
   public now(): number {
     return Date.now();
   }
@@ -34,9 +41,10 @@ export class SystemTimeSource implements ITimeSource {
   }
 
   public idle(callback: () => void): () => void {
-    if (typeof globalThis.requestIdleCallback !== "function")
+    const callbacks = this.idleCallbacks;
+    if (typeof callbacks.requestIdleCallback !== "function")
       return this.after(callback, SystemTimeSourceResources.idleFallbackDelay);
-    const idle = requestIdleCallback(() => callback());
-    return () => cancelIdleCallback(idle);
+    const idle = callbacks.requestIdleCallback(() => callback());
+    return () => callbacks.cancelIdleCallback(idle);
   }
 }

@@ -224,18 +224,18 @@ describe("DiffViewComponent", () => {
   });
 
   it("shows each line's sign and code, its changed lines marked, and throws nothing, in a browser without the CSS Highlight API", async () => {
-    const shown: unknown[] = [];
+    CodeHighlightsFixture.withoutHighlightApi();
 
-    await CodeHighlightsFixture.withoutHighlightApiAsync(async () => {
-      await renderAsync(t => t.files.set([modified]));
-      const lines = cells(item(hunks(), 0));
-      shown.push(lines.map(t => text(find(".nol-diff-sign", t))), lines.map(t => text(find(".nol-diff-text", t))), lines.map(t => t.classList.contains("nol-diff-cell-changed")));
-    });
+    await renderAsync(t => t.files.set([modified]));
+    const lines = cells(item(hunks(), 0));
+    const shown = [lines.map(t => text(find(".nol-diff-sign", t))), lines.map(t => text(find(".nol-diff-text", t))), lines.map(t => t.classList.contains("nol-diff-cell-changed")),
+      ["nol-diff-removed-change", "nol-diff-added-change", "nol-code-keyword"].map(t => CSS.highlights.has(t))];
 
     expect(shown).toEqual([
       ["", "-", "+", "+", ""],
       ["Line 10 const a = 1;", "Removed line 11 const b = 1;", "Added line 11 const b = 2;", "Added line 12 const c = 3;", "Line 13 return a;"],
-      [false, true, true, true, false]
+      [false, true, true, true, false],
+      [false, false, false]
     ]);
   });
 

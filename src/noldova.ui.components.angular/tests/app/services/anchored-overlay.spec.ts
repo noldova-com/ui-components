@@ -413,13 +413,13 @@ describe("AnchoredOverlay", () => {
   it("does nothing when asked to reposition while closed and lets go of its listeners once closed", () => {
     overlay.reposition();
     expect(overlay.placement).toBeNull();
-    const added = vi.spyOn(window, "removeEventListener");
     overlay.openComponent(new ComponentPortal(ContentComponent), anchor(), below());
 
     overlay.close();
+    const repositions = vi.spyOn(overlay, "reposition");
+    window.dispatchEvent(new Event("resize"));
 
-    expect(overlay.isOpen).toBe(false);
-    expect(added).toHaveBeenCalledWith("resize", expect.any(Function));
+    expect([overlay.isOpen, repositions.mock.calls.length]).toEqual([false, 0]);
   });
 
   it("passes on its keyboard and outside pointer events and its detachments", () => {

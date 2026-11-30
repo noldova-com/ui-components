@@ -34,6 +34,8 @@ export abstract class AngularTimingScript extends Script {
   private static readonly ANGULAR_TEST_COMMAND: string = "test";
   private static readonly ANGULAR_FILTER_OPTION: string = "--filter";
   private static readonly ANGULAR_INCLUDE_OPTION: string = "--include";
+  private static readonly ANGULAR_EXCLUDE_OPTION: string = "--exclude";
+  private static readonly ANGULAR_ISOLATE_OPTION: string = "--isolate";
   private static readonly TIMING_FOLDER: string = "../../_build/timing";
   private static readonly DEPENDENCY_CACHE: string = "../../node_modules/.vite";
   private static readonly WORKSPACE_FOLDER: string = ".";
@@ -48,18 +50,21 @@ export abstract class AngularTimingScript extends Script {
   private static readonly SELF_CHECK_FAILED: string = "The timing check failed its own check, so it times nothing.";
   private static readonly SELECTION_CASE: string =
     "a workspace with a spec file that traces layout and one that doesn't runs every test outside the tracing suite first, then the suite from that file alone, "
-    + "and spec files named by their file names run only those files, in the same parts";
+    + "and spec files named by their file names run only those files, in the same parts; a listed spec file runs alone, in a part of its own with isolate on, "
+    + "and the other parts leave it out";
   private static readonly TRACED_SPEC: string = "tests/traced.spec.ts";
   private static readonly UNTRACED_SPEC: string = "tests/untraced.spec.ts";
   private static readonly SHARED_NAME_SPEC: string = "tests/other/untraced.spec.ts";
 
   private readonly project: string;
   private readonly owner: string;
+  private readonly isolated: readonly string[];
 
-  protected constructor(project: string, owner: string) {
+  protected constructor(project: string, owner: string, isolated: readonly string[] = []) {
     super();
     this.project = project;
     this.owner = owner;
+    this.isolated = isolated;
   }
 
   // Spec files named by their file names, such as code-block-run.component.spec.ts, are the only ones timed; with none named, every spec file is.
@@ -87,7 +92,7 @@ export abstract class AngularTimingScript extends Script {
     await fs.rm(AngularTimingScript.DEPENDENCY_CACHE, { recursive: true, force: true });
     const timing = new AngularTestTiming(AngularTimingScript.WORKSPACE_FOLDER);
     const tests = new AngularTestReport(AngularTimingScript.WORKSPACE_FOLDER, this.project);
-    const parts = await AngularTimingScript.partsAsync(AngularTimingScript.WORKSPACE_FOLDER, tests, specs);
+    const parts = await AngularTimingScript.partsAsync(AngularTimingScript.WORKSPACE_FOLDER, tests, specs, this.isolated);
     for (let run = 1; run <= AngularTimingScript.RUNS; run++) {
       await this.writeLogAsync(`Timing run ${run} of ${AngularTimingScript.RUNS} of ${this.owner} specs...`);
       const reports: string[] = [];
@@ -129,7 +134,7 @@ export abstract class AngularTimingScript extends Script {
 
   // The test builder's selections for one timing run: one for every spec, or, when spec files trace layout, first every test outside the tracing
   // suite, then only the suite's tests from the files that hold it, each in a browser of its own.
-  private static async partsAsync(folder: string, tests: AngularTestReport, specs: readonly string[] = []): Promise<readonly (readonly string[])[]> {
+  private static async partsAsync(folder: string, tests: AngularTestReport, specs: readonly string[], isolatedFiles: readonly string[]): Promise<readonly (readonly string[])[]> {
     const files = await tests.listSpecFilesAsync();
     const matches = specs.map(t => [t, files.filter(u => u === t || path.posix.basename(u) === t)] as const);
     const unknown = matches.filter(([, t]) => t.length === 0).map(([t]) => t);
@@ -141,17 +146,20 @@ export abstract class AngularTimingScript extends Script {
       throw new CommandFailedException(`${shared.map(([t, u]) => `${t} names ${u.join(" and ")}`).join("; ")}; name such a spec file by its path from the workspace's folder.`);
     const chosen = specs.length === 0 ? files : files.filter(t => matches.some(([, u]) => u.includes(t)));
     const include = (selected: readonly string[]): readonly string[] => selected.flatMap(t => [AngularTimingScript.ANGULAR_INCLUDE_OPTION, t]);
+    const isolated = chosen.filter(t => isolatedFiles.includes(t));
+    const onPage = chosen.filter(t => !isolated.includes(t));
     const traced: string[] = [];
-    for (const spec of chosen)
+    for (const spec of onPage)
       if ((await fs.readFile(path.resolve(folder, spec), AngularTimingScript.ENCODING)).includes(LayoutTraceSuite.mark))
         traced.push(spec);
-    const named = specs.length === 0 ? [] : include(chosen);
+    const named = specs.length === 0 ? isolatedFiles.flatMap(t => [AngularTimingScript.ANGULAR_EXCLUDE_OPTION, t]) : include(onPage);
+    const untraced = `${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.untracedFilter}`;
+    const alone = isolated.length === 0 ? [] : [[AngularTimingScript.ANGULAR_ISOLATE_OPTION, untraced, ...include(isolated)]];
+    if (onPage.length === 0)
+      return alone;
     if (traced.length === 0)
-      return [named];
-    return [
-      [`${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.untracedFilter}`, ...named],
-      [`${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.title}`, ...include(traced)]
-    ];
+      return [named, ...alone];
+    return [[untraced, ...named], [`${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.title}`, ...include(traced)], ...alone];
   }
 
   private static async checkRanOnceAsync(tests: AngularTestReport, reports: readonly string[]): Promise<readonly string[]> {
@@ -268,17 +276,23 @@ export abstract class AngularTimingScript extends Script {
       await fs.writeFile(path.join(folder, AngularTimingScript.SHARED_NAME_SPEC), "describe(\"Shared name\", () => {});\n", AngularTimingScript.ENCODING);
       const report = new AngularTestReport(folder, AngularTimingScript.SELF_CHECK_PROJECT);
       const tracedPart = [`${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.title}`, AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.TRACED_SPEC];
+      const untraced = `${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.untracedFilter}`;
+      const isolated = [AngularTimingScript.SHARED_NAME_SPEC];
+      const alonePart = [AngularTimingScript.ANGULAR_ISOLATE_OPTION, untraced, AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.SHARED_NAME_SPEC];
       const selections = [
-        [[], [[`${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.untracedFilter}`], tracedPart]],
-        [[AngularTimingScript.UNTRACED_SPEC], [[AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.UNTRACED_SPEC]]],
-        [[path.posix.basename(AngularTimingScript.TRACED_SPEC)],
-          [[`${AngularTimingScript.ANGULAR_FILTER_OPTION}=${LayoutTraceSuite.untracedFilter}`, AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.TRACED_SPEC], tracedPart]]
+        [[], [], [[untraced], tracedPart]],
+        [[AngularTimingScript.UNTRACED_SPEC], [], [[AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.UNTRACED_SPEC]]],
+        [[path.posix.basename(AngularTimingScript.TRACED_SPEC)], [], [[untraced, AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.TRACED_SPEC], tracedPart]],
+        [[], isolated, [[untraced, AngularTimingScript.ANGULAR_EXCLUDE_OPTION, AngularTimingScript.SHARED_NAME_SPEC], tracedPart, alonePart]],
+        [[AngularTimingScript.UNTRACED_SPEC, AngularTimingScript.SHARED_NAME_SPEC], isolated,
+          [[AngularTimingScript.ANGULAR_INCLUDE_OPTION, AngularTimingScript.UNTRACED_SPEC], alonePart]],
+        [[AngularTimingScript.SHARED_NAME_SPEC], isolated, [alonePart]]
       ] as const;
-      for (const [specs, expected] of selections)
-        if (JSON.stringify(await AngularTimingScript.partsAsync(folder, report, specs)) !== JSON.stringify(expected))
+      for (const [specs, isolatedFiles, expected] of selections)
+        if (JSON.stringify(await AngularTimingScript.partsAsync(folder, report, specs, isolatedFiles)) !== JSON.stringify(expected))
           return false;
       for (const specs of [["missing.spec.ts"], [path.posix.basename(AngularTimingScript.UNTRACED_SPEC)]])
-        if (await AngularTimingScript.partsAsync(folder, report, specs).then(() => true, (error: unknown) => !(error instanceof CommandFailedException)))
+        if (await AngularTimingScript.partsAsync(folder, report, specs, []).then(() => true, (error: unknown) => !(error instanceof CommandFailedException)))
           return false;
       return true;
     }

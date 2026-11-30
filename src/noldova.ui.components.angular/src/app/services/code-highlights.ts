@@ -13,12 +13,14 @@ import "@noldova/context.core";
 
 import { CodeTokenKind } from "../enums/code-token-kind.js";
 import type { CodeToken } from "../models/code-token.js";
+import { HighlightTokens } from "../models/highlight-tokens.js";
+import { MediaTokens } from "../models/media-tokens.js";
 import { DomResources } from "../../dom-resources.js";
 import { CodeHighlightsResources } from "./code-highlights.resources.js";
 
 @Injectable({ providedIn: "root" })
 export class CodeHighlights {
-  private readonly highlights: Readonly<Record<CodeTokenKind, Highlight>> | null = isPlatformBrowser(inject(PLATFORM_ID)) && CodeHighlights.canHighlight()
+  private readonly highlights: Readonly<Record<CodeTokenKind, Highlight>> | null = isPlatformBrowser(inject(PLATFORM_ID)) && inject(HighlightTokens.available)
     ? CodeHighlights.createHighlights() : null;
 
   public constructor() {
@@ -26,7 +28,7 @@ export class CodeHighlights {
       return;
     const highlights = this.highlights;
     const kinds = Object.values(CodeTokenKind);
-    const forcedColors = matchMedia(DomResources.forcedColorsQuery);
+    const forcedColors = inject(MediaTokens.queries).match(DomResources.forcedColorsQuery);
     const register = (): void => {
       for (const kind of kinds)
         if (forcedColors.matches)
@@ -61,10 +63,6 @@ export class CodeHighlights {
 
   public static nameOf(kind: CodeTokenKind): string {
     return `${CodeHighlightsResources.codeHighlightPrefix}${kind.toLowerCase()}`;
-  }
-
-  public static canHighlight(): boolean {
-    return Object.isFunction(globalThis.Highlight) && !Object.isNullOrUndefined(globalThis.CSS.highlights);
   }
 
   private static createHighlights(): Readonly<Record<CodeTokenKind, Highlight>> {

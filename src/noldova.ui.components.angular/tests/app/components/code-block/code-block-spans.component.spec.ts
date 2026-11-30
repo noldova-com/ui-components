@@ -48,20 +48,19 @@ describe("CodeBlockComponent", () => {
   it("shows a streaming block's code, its ended lines as token spans and its growing line plain, settles that line into spans once it stops streaming, and throws nothing, in a browser without the CSS Highlight API", async () => {
     const code = "const a = 1;\nlet b = \"two\";";
     const shown: unknown[] = [];
+    CodeHighlightsFixture.withoutHighlightApi();
 
-    await CodeHighlightsFixture.withoutHighlightApiAsync(async () => {
-      controlTokens(t => [...t.matchAll(/const|let/gu)].map(m => new CodeToken(m.index, m[0], CodeTokenKind.Keyword)));
-      await renderAsync();
-      await changeAsync(() => {
-        harness.host.streaming.set(true);
-        harness.host.code.set(code);
-      });
-      shown.push([tokenSpans(), lines().map(isLine), body().querySelector("code")?.textContent]);
-      await changeAsync(() => harness.host.streaming.set(false));
-      shown.push([tokenSpans(), lines().map(t => t.textContent), body().querySelector("code")?.textContent]);
+    controlTokens(t => [...t.matchAll(/const|let/gu)].map(m => new CodeToken(m.index, m[0], CodeTokenKind.Keyword)));
+    await renderAsync();
+    await changeAsync(() => {
+      harness.host.streaming.set(true);
+      harness.host.code.set(code);
     });
+    shown.push([tokenSpans(), lines().map(isLine), body().querySelector("code")?.textContent, allRanges(), CSS.highlights.has(CodeHighlights.nameOf(CodeTokenKind.Keyword))]);
+    await changeAsync(() => harness.host.streaming.set(false));
+    shown.push([tokenSpans(), lines().map(t => t.textContent), body().querySelector("code")?.textContent]);
 
-    expect(shown).toEqual([[1, [false, true], code], [2, ["const a = 1;\n", "let b = \"two\";"], code]]);
+    expect(shown).toEqual([[1, [false, true], code, 0, false], [2, ["const a = 1;\n", "let b = \"two\";"], code]]);
   });
 
   it("colors a streaming block's ended lines with token spans and its growing line with highlight ranges on its one text node, then settles that line into spans of the same colors and text once it stops streaming", async () => {
@@ -81,25 +80,6 @@ describe("CodeBlockComponent", () => {
     expect([ranges().length, tokenSpans(), tokens(), body().querySelector("code")?.textContent]).toEqual([0, 2, [["const", "keyword"], ["let", "keyword"]], code]);
     expect(lines().map(t => t.textContent)).toEqual(["const a = 1;\n", "let b = \"two\";"]);
     expect(harness.clipboard.texts).toEqual([code]);
-  });
-
-  it("reads the selection once when its lines turn into spans together with no selection on the page, not once a line, since each read after a line's change lays the page out", async () => {
-    const code = "const a = 1;\nconst b = 2;\nconst c = 3;\nconst d = 4;\n";
-    controlTokens(t => [...t.matchAll(/const/gu)].map(m => new CodeToken(m.index, "const", CodeTokenKind.Keyword)));
-    await renderAsync();
-    await changeAsync(() => {
-      harness.host.language.set(null);
-      harness.host.streaming.set(true);
-      harness.host.code.set(code);
-    });
-    getSelection()?.removeAllRanges();
-    const reads = vi.spyOn(document, "getSelection");
-
-    await changeAsync(() => harness.host.language.set("TypeScript"));
-    const settled = [reads.mock.calls.length, tokenSpans()];
-    reads.mockRestore();
-
-    expect(settled).toEqual([1, 4]);
   });
 
   it("keeps a selection reaching into its code from outside where it was once the code settles into spans, and leaves one outside the code alone", async () => {

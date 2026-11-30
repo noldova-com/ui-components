@@ -85,49 +85,43 @@ describe("SystemTimeSource", () => {
   it("calls back when the browser's idle callback comes, and not at all once cancelled", () => {
     const pending = new Map<number, IdleRequestCallback>();
     let requests = 0;
-    const request = vi.spyOn(globalThis, "requestIdleCallback").mockImplementation(callback => {
-      requests++;
-      pending.set(requests, callback);
-      return requests;
+    const cancelled: number[] = [];
+    const source = new SystemTimeSource({
+      requestIdleCallback: callback => {
+        requests++;
+        pending.set(requests, callback);
+        return requests;
+      },
+      cancelIdleCallback: id => {
+        cancelled.push(id);
+        pending.delete(id);
+      }
     });
-    const cancel = vi.spyOn(globalThis, "cancelIdleCallback").mockImplementation(id => {
-      pending.delete(id);
-    });
-    try {
-      const source = new SystemTimeSource();
-      const calls: string[] = [];
-      source.idle(() => calls.push("cancelled"))();
-      source.idle(() => calls.push("idle"));
-      const before = [...calls];
-      for (const callback of pending.values())
-        callback({ didTimeout: false, timeRemaining: () => 50 });
+    const calls: string[] = [];
+    source.idle(() => calls.push("cancelled"))();
+    source.idle(() => calls.push("idle"));
+    const before = [...calls];
+    for (const callback of pending.values())
+      callback({ didTimeout: false, timeRemaining: () => 50 });
 
-      expect([before, calls, request.mock.calls.length, cancel.mock.calls]).toEqual([[], ["idle"], 2, [[1]]]);
-    } finally {
-      request.mockRestore();
-      cancel.mockRestore();
-    }
+    expect([before, calls, requests, cancelled]).toEqual([[], ["idle"], 2, [1]]);
   });
 
   it("calls back after 100 milliseconds where the browser has no idle callback, and not at all once cancelled", async () => {
-    vi.stubGlobal("requestIdleCallback", undefined);
-    try {
-      const source = new SystemTimeSource();
-      const after = vi.spyOn(source, "after");
-      const calls: string[] = [];
-      const changes = new ChangeSignalFixture();
-      const call = (name: string) => (): void => {
-        calls.push(name);
-        changes.fire();
-      };
-      source.idle(call("cancelled"))();
-      source.idle(call("idle"));
+    const cancelled: number[] = [];
+    const source = new SystemTimeSource({ cancelIdleCallback: id => cancelled.push(id) });
+    const after = vi.spyOn(source, "after");
+    const calls: string[] = [];
+    const changes = new ChangeSignalFixture();
+    const call = (name: string) => (): void => {
+      calls.push(name);
+      changes.fire();
+    };
+    source.idle(call("cancelled"))();
+    source.idle(call("idle"));
 
-      await changes.untilAsync(() => expect(calls).toContain("idle"));
+    await changes.untilAsync(() => expect(calls).toContain("idle"));
 
-      expect([calls, after.mock.calls.map(t => t[1])]).toEqual([["idle"], [SystemTimeSourceResources.idleFallbackDelay, SystemTimeSourceResources.idleFallbackDelay]]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    expect([calls, after.mock.calls.map(t => t[1]), cancelled]).toEqual([["idle"], [SystemTimeSourceResources.idleFallbackDelay, SystemTimeSourceResources.idleFallbackDelay], []]);
   });
 });

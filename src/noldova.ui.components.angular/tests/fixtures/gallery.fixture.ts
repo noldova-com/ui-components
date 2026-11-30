@@ -23,6 +23,7 @@ import type { Theme } from "../../src/app/models/theme";
 import { CodeHighlighter } from "../../src/app/services/code-highlighter";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomFixture } from "./dom.fixture";
+import { NativeElementHolderFixture } from "./native-element-holder.fixture";
 
 @Component({
   selector: "nol-gallery-forms",
@@ -117,7 +118,7 @@ export class GalleryFixture {
   }
 
   public static busyControls(root: unknown): readonly HTMLElement[] {
-    return DomFixture.all(DomFixture.host({ nativeElement: root }), "[aria-busy=\"true\"]");
+    return DomFixture.all(DomFixture.host(new NativeElementHolderFixture(root)), "[aria-busy=\"true\"]");
   }
 
   public static expectSpinnerCentred(control: HTMLElement): void {

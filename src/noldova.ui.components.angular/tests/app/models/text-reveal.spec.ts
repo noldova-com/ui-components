@@ -153,15 +153,14 @@ describe("TextReveal", () => {
   });
 
   it("stops asking for frames when it has caught up and when it is disposed", () => {
-    const request = vi.spyOn(globalThis, "requestAnimationFrame");
     const changed = vi.fn();
     const reveal = new TextReveal(0, changed);
     reveal.follow(10, false, true);
     vi.advanceTimersByTime(1000);
-    const requests = request.mock.calls.length;
+    const requests = vi.getTimerCount();
     vi.advanceTimersByTime(1000);
 
-    expect(request.mock.calls.length).toBe(requests);
+    expect([requests, vi.getTimerCount()]).toEqual([0, 0]);
 
     reveal.follow(1000, false, true);
     vi.advanceTimersByTime(40);
@@ -171,7 +170,6 @@ describe("TextReveal", () => {
 
     expect(changed.mock.calls.length).toBe(seen);
     expect(reveal.count).toBeLessThan(1000);
-    request.mockRestore();
   });
 
   it("goes on a little each burst when told again after it was disposed, however long ago", () => {

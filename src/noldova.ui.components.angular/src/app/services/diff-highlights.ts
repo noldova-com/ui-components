@@ -12,12 +12,12 @@ import "@noldova/context.core";
 
 import { DiffSide } from "../enums/diff-side.js";
 import type { DiffChange } from "../models/diff-change.js";
-import { CodeHighlights } from "./code-highlights.js";
+import { HighlightTokens } from "../models/highlight-tokens.js";
 import { DiffHighlightsResources } from "./diff-highlights.resources.js";
 
 @Injectable({ providedIn: "root" })
 export class DiffHighlights {
-  private readonly highlights: Readonly<Record<DiffSide, Highlight>> | null = CodeHighlights.canHighlight() ? {
+  private readonly highlights: Readonly<Record<DiffSide, Highlight>> | null = inject(HighlightTokens.available) ? {
     [DiffSide.Old]: new Highlight(),
     [DiffSide.New]: new Highlight()
   } : null;
