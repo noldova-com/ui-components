@@ -105,7 +105,7 @@ export class Build extends Script {
     if (await this.pathExistsAsync(path.join(Build.ROOT, Build.NODE_MODULES_DIRECTORY_NAME)))
       return;
     await this.writeLogAsync(Build.INSTALLING_PACKAGES);
-    await this.executeNPMCommandAsync(Build.CI_ARGUMENTS, Build.ROOT);
+    this.executeNPMCi(Build.CI_ARGUMENTS, Build.ROOT);
   }
 
   private async buildKitAsync(version: string, commit: string | null): Promise<void> {

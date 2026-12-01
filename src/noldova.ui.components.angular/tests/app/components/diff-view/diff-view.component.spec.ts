@@ -71,6 +71,30 @@ const deletedImage = new DiffFile("b3", "assets/old.png", null, DiffFileStatus.D
   new DiffBinary("old.png is a binary file, so there's no text to compare.", "binary, deleted"));
 const lazy = (content: DiffContent): DiffFile => new DiffFile("f4", "src/lazy.ts", null, DiffFileStatus.Modified, 1, 0, null, content);
 
+class FileMoveCase {
+  public readonly from: number;
+  public readonly key: string;
+  public readonly to: number;
+  public readonly isHandled: boolean;
+
+  public constructor(from: number, key: string, to: number, isHandled: boolean) {
+    this.from = from;
+    this.key = key;
+    this.to = to;
+    this.isHandled = isHandled;
+  }
+}
+
+class UnhandledKeyCase {
+  public readonly key: string;
+  public readonly init: KeyboardEventInit;
+
+  public constructor(key: string, init: KeyboardEventInit) {
+    this.key = key;
+    this.init = init;
+  }
+}
+
 @Component({
   imports: [DiffViewComponent],
   template: `
@@ -847,6 +871,76 @@ describe("DiffViewComponent", () => {
     expect(document.activeElement).toBe(toggles[0]);
   });
 
+  it("moves between the files' headers with Up, Down, Home and End, without wrapping or leaving the list", async () => {
+    await renderAsync();
+    const toggles = all(".nol-diff-file-toggle");
+    const moves: readonly FileMoveCase[] = [
+      new FileMoveCase(0, "ArrowDown", 1, true),
+      new FileMoveCase(1, "ArrowDown", 2, true),
+      new FileMoveCase(2, "ArrowDown", 2, false),
+      new FileMoveCase(2, "ArrowUp", 1, true),
+      new FileMoveCase(1, "ArrowUp", 0, true),
+      new FileMoveCase(0, "ArrowUp", 0, false),
+      new FileMoveCase(0, "End", 2, true),
+      new FileMoveCase(1, "End", 2, true),
+      new FileMoveCase(2, "End", 2, true),
+      new FileMoveCase(2, "Home", 0, true),
+      new FileMoveCase(1, "Home", 0, true),
+      new FileMoveCase(0, "Home", 0, true)
+    ];
+
+    for (const move of moves) {
+      const from = item(toggles, move.from);
+      from.focus();
+      const event = press(from, move.key);
+      expect(document.activeElement, `${move.key} from ${move.from}`).toBe(item(toggles, move.to));
+      expect(event.defaultPrevented, `${move.key} from ${move.from}`).toBe(move.isHandled);
+    }
+  });
+
+  it("keeps a single file's header focused on Up, Down, Home and End", async () => {
+    await renderAsync(t => t.files.set([modified]));
+    const toggle = find(".nol-diff-file-toggle");
+
+    for (const key of ["ArrowDown", "ArrowUp", "Home", "End"]) {
+      toggle.focus();
+      press(toggle, key);
+      expect(document.activeElement, key).toBe(toggle);
+    }
+  });
+
+  it("leaves a file header's other keys and the modified arrows alone", async () => {
+    await renderAsync(t => t.hasShortcuts.set(false));
+    const first = item(all(".nol-diff-file-toggle"), 0);
+
+    const keys: readonly UnhandledKeyCase[] = [
+      new UnhandledKeyCase("ArrowDown", { altKey: true }),
+      new UnhandledKeyCase("ArrowDown", { ctrlKey: true }),
+      new UnhandledKeyCase("End", { metaKey: true }),
+      new UnhandledKeyCase("Home", { shiftKey: true }),
+      new UnhandledKeyCase("PageDown", {})
+    ];
+
+    for (const unhandled of keys) {
+      first.focus();
+      const event = press(first, unhandled.key, unhandled.init);
+      expect(document.activeElement, unhandled.key).toBe(first);
+      expect(event.defaultPrevented, unhandled.key).toBe(false);
+    }
+  });
+
+  it("focuses the first file's header and reports whether there was one", async () => {
+    await renderAsync();
+    item(all(".nol-diff-file-toggle"), 1).focus();
+
+    expect(view().focusFirstFile()).toBe(true);
+    expect(document.activeElement).toBe(item(all(".nol-diff-file-toggle"), 0));
+
+    await changeAsync(() => host.files.set([]));
+    expect(view().focusFirstFile()).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("moves to a change with Alt and the arrow keys and to a file with Alt+Shift, unless its shortcuts are off or another modifier is held", async () => {
     await renderAsync();
     const toggles = all(".nol-diff-file-toggle");
@@ -866,8 +960,11 @@ describe("DiffViewComponent", () => {
     press(cells(first)[1] as HTMLElement, "ArrowDown", { altKey: true, shiftKey: true });
     expect(document.activeElement).toBe(toggles[1]);
 
-    for (const init of [{ altKey: true, shiftKey: true, ctrlKey: true }, { altKey: true, shiftKey: true, metaKey: true }, { shiftKey: true }, {}])
+    for (const init of [{ altKey: true, shiftKey: true, ctrlKey: true }, { altKey: true, shiftKey: true, metaKey: true }, { shiftKey: true }])
       expect(press(toggles[0] as HTMLElement, "ArrowDown", init).defaultPrevented).toBe(false);
+    expect(press(item(toggles, 0), "ArrowDown").defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(toggles[1]);
+    toggles[0]?.focus();
     for (const key of ["Home", "PageDown"])
       expect(press(toggles[0] as HTMLElement, key, { altKey: true }).defaultPrevented).toBe(false);
     await changeAsync(() => host.hasShortcuts.set(false));

@@ -10,6 +10,7 @@ import { Component } from "@angular/core";
 
 import { GallerySize } from "../../enums/gallery-size.js";
 import { CompletionChoice } from "../../models/completion-choice.js";
+import { CompletionMatch } from "../../models/completion-match.js";
 import { CompletionListComponent } from "../completion-list/completion-list.component.js";
 import { GalleryCellComponent } from "./gallery-cell.component.js";
 import { GalleryResources } from "./gallery-resources.js";
@@ -34,6 +35,7 @@ export class GalleryCompletionListComponent {
   protected readonly codeListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly roomListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly longListId: string = GalleryCompletionListComponent.nextListId();
+  protected readonly groupsListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly commands: readonly CompletionChoice[] = [
     new CompletionChoice(GalleryResources.text.completionReview, GalleryResources.text.completionReviewNote),
     new CompletionChoice(GalleryResources.text.completionPlan, GalleryResources.text.completionPlanNote),
@@ -44,10 +46,21 @@ export class GalleryCompletionListComponent {
     new CompletionChoice(GalleryResources.text.completionReadonly, GalleryResources.text.completionKeyword),
     new CompletionChoice(GalleryResources.text.completionReadableStream, GalleryResources.text.completionClass)
   ];
+  protected readonly locations: readonly CompletionChoice[] = [
+    GalleryCompletionListComponent.location(GalleryResources.text.completionChildPath, false),
+    GalleryCompletionListComponent.location(GalleryResources.text.completionOtherChildPath, false),
+    GalleryCompletionListComponent.location(GalleryResources.text.completionRecentPath, true)
+  ];
   protected readonly long: readonly CompletionChoice[] = [
     new CompletionChoice(GalleryResources.text.completionLong, GalleryResources.text.completionReviewNote),
     new CompletionChoice(GalleryResources.text.completionLong)
   ];
+
+  private static location(path: string, isRecent: boolean): CompletionChoice {
+    const start = GalleryResources.text.completionMatchStart;
+    return new CompletionChoice(path, null, isRecent ? GalleryResources.text.glyphHistory : GalleryResources.text.glyphFolder,
+      isRecent ? GalleryResources.text.completionRecentGroup : null, isRecent, new CompletionMatch(start, path.length - start));
+  }
 
   private static nextListId(): string {
     return `${GalleryResources.completionListIdPrefix}${GalleryCompletionListComponent.count++}`;

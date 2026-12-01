@@ -998,6 +998,49 @@ export declare enum ShellRunState {
 }
 
 /**
+ * Where a {@link TabMarker} sits in its tab.
+ */
+export declare enum TabMarkerPlacement {
+  /**
+   * First, before the tab's image.
+   */
+  Start = "Start",
+
+  /**
+   * In the close button's place, at the tab's end: the close button takes its
+   * place while the pointer is over the tab or the tab has keyboard focus, and
+   * the tab keeps its width either way, as for a document's unsaved changes.
+   */
+  Close = "Close"
+}
+
+/**
+ * The color of a {@link TabMarker}'s glyph or dot, from the kit's colors; the tab's
+ * text color in forced colors.
+ */
+export declare enum TabMarkerTone {
+  /**
+   * `--nol-accent`.
+   */
+  Accent = "Accent",
+
+  /**
+   * `--nol-icon-color`, the color of the tab's other glyphs.
+   */
+  Neutral = "Neutral",
+
+  /**
+   * `--nol-warning`.
+   */
+  Warning = "Warning",
+
+  /**
+   * `--nol-error`, such as for a document that failed to save.
+   */
+  Danger = "Danger"
+}
+
+/**
  * The color of a {@link TabStatus}'s glyph, from the kit's status colors.
  */
 export declare enum TabTone {
@@ -2414,7 +2457,12 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
    * @param keyOf Gives an item's key, which stays the same while the item
    * exists and differs from every other item's.
    * @param estimate The height in CSS pixels a row takes until it is
-   * measured, above 0; 120 when left out.
+   * measured, above 0; 120 when left out. A wrong estimate costs only a
+   * re-layout once the rows are measured, never a hidden row: a row revealed
+   * before then still ends where its alignment puts it, fully in view, or,
+   * when it is taller than the view, with its top at the view's top by Start
+   * or Nearest, its middle at the view's middle by Center, or its bottom at
+   * the view's bottom by End.
    * @throws VirtualListException synchronously when the estimate is not a
    * number above 0.
    * @example
@@ -2525,6 +2573,191 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
    * ```
    */
   public replace(at: number, items: readonly T[]): void;
+}
+
+/**
+ * An address bar, the kind a file manager shows above a folder: the current
+ * location as a row of segments, which turns into an editable path.
+ *
+ * At rest it is a toolbar, named by {@link AddressBarComponent.label}, of a
+ * button per segment, the last marked as the current location, with a
+ * chevron button between each two that lists the earlier segment's children,
+ * which {@link AddressBarComponent.childrenOf} gives, in a menu, the one on
+ * the path checked. A segment's tooltip is its full path, and a click on it
+ * reports {@link AddressBarComponent.navigated}. One tab stop sits on the
+ * current segment; Left and Right move it across the segments and chevrons,
+ * Home and End to the first and the last.
+ *
+ * When the segments don't fit, the leading ones fold into a More button,
+ * whose menu lists them nearest first, each with its icon or a folder's, and
+ * the current segment stays and is the last to be cut with an ellipsis.
+ *
+ * {@link AddressBarComponent.edit}, a click after the last segment, or the
+ * history button inside the field's end turns the bar into a combobox
+ * holding the whole path, selected. Typing reports
+ * {@link AddressBarComponent.queryChange}, so the app can give the typed
+ * folder's matching children as {@link AddressBarComponent.suggestions};
+ * the list under the field shows them, then the recent locations that start
+ * with the typed text under Recent, each with its match emphasized. Down
+ * and Up move the active choice, whose label's rest shows muted after the
+ * typed text; Tab completes it, Enter goes to it or to the typed text, and
+ * Delete removes an active recent location by
+ * {@link AddressBarComponent.historyRemoved}. Escape closes the list, then
+ * puts the segments back; leaving the field puts them back too. The history
+ * button lists every recent location.
+ *
+ * The kit adds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to
+ * {@link AddressBarComponent.edit}.
+ */
+export declare class AddressBarComponent {
+  /**
+   * The bar's accessible name, such as Location, for its toolbar and its
+   * field.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The current location's segments, from the root to the current one.
+   */
+  public readonly segments: InputSignal<readonly AddressSegment[]>;
+
+  /**
+   * The current location's path, which the field holds when editing starts.
+   */
+  public readonly path: InputSignal<string>;
+
+  /**
+   * The recent locations, newest first; empty when not bound.
+   */
+  public readonly history: InputSignal<readonly string[]>;
+
+  /**
+   * The full paths that complete the typed text, such as the typed folder's
+   * children that start with what follows its last separator, which the app
+   * gives after {@link AddressBarComponent.queryChange}; empty when not bound.
+   */
+  public readonly suggestions: InputSignal<readonly string[]>;
+
+  /**
+   * Gives the children of the location at a path, for a chevron's menu,
+   * which shows Loading until they come and No folders when there are none or the
+   * promise rejects. An answer that comes after another chevron opened is
+   * dropped.
+   */
+  public readonly childrenOf: InputSignal<(path: string) => Promise<readonly AddressSegment[]>>;
+
+  /**
+   * Whether a Browse for a folder button shows after the field; false when
+   * not bound.
+   */
+  public readonly canBrowse: InputSignal<boolean>;
+
+  /**
+   * The app's message for the path it couldn't open, or null, the default,
+   * for none. While it is set the bar edits the path last reported by
+   * {@link AddressBarComponent.navigated}, with the error border and the
+   * message below the field, which describes the field. The app clears it
+   * on {@link AddressBarComponent.queryChange} or once it navigates.
+   */
+  public readonly error: InputSignal<string | null>;
+
+  /**
+   * Emits the path to go to: a clicked segment's or menu row's, or the
+   * field's on Enter.
+   */
+  public readonly navigated: OutputEmitterRef<string>;
+
+  /**
+   * Emits a recent location the person removed, by its Remove button or by
+   * Delete while it is active; the app takes it out of
+   * {@link AddressBarComponent.history}.
+   */
+  public readonly historyRemoved: OutputEmitterRef<string>;
+
+  /**
+   * Emits when the person clicks Browse, for the app to open the system's
+   * folder picker.
+   */
+  public readonly browsed: OutputEmitterRef<void>;
+
+  /**
+   * Emits the field's text each time the person changes it, by typing or by
+   * Tab completing a choice.
+   */
+  public readonly queryChange: OutputEmitterRef<string>;
+
+  /**
+   * Creates the component, which Angular does for each `nol-address-bar`
+   * element.
+   *
+   * @example
+   * ```ts
+   * import { Component, type WritableSignal, signal } from "@angular/core";
+   * import { AddressBarComponent, AddressSegment } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-folder-bar",
+   *   imports: [AddressBarComponent],
+   *   template: `
+   *     <nol-address-bar label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
+   *       [childrenOf]="childrenOf" (navigated)="go($event)" (queryChange)="suggestions.set([])" />
+   *   `
+   * })
+   * export class FolderBarComponent {
+   *   protected readonly path: WritableSignal<string> = signal("/srv/files/docs");
+   *   protected readonly segments: WritableSignal<readonly AddressSegment[]> = signal([
+   *     new AddressSegment("files", "/srv/files"), new AddressSegment("docs", "/srv/files/docs")
+   *   ]);
+   *   protected readonly history: WritableSignal<readonly string[]> = signal([]);
+   *   protected readonly suggestions: WritableSignal<readonly string[]> = signal([]);
+   *   protected readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> => Promise.resolve([]);
+   *
+   *   protected go(path: string): void {
+   *     this.path.set(path);
+   *   }
+   * }
+   * ```
+   */
+  public constructor();
+
+  /**
+   * Turns the bar into its field, holding the whole path, selected and
+   * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager.
+   */
+  public edit(): void;
+}
+
+/**
+ * A segment of an {@link AddressBarComponent}'s location, such as a folder
+ * on the path.
+ */
+export declare class AddressSegment {
+  /**
+   * The name the segment shows.
+   */
+  public readonly label: string;
+
+  /**
+   * The full path the segment stands for, which its tooltip shows and a
+   * click on it reports.
+   */
+  public readonly path: string;
+
+  /**
+   * The icon before the label, such as a drive's, or null when it has none.
+   */
+  public readonly icon: IconName | null;
+
+  /**
+   * Creates a segment.
+   *
+   * @param label The name, not blank.
+   * @param path The full path, not blank.
+   * @param icon The icon; null, the default, for none.
+   * @throws ArgumentException synchronously when the label or the path is
+   * blank.
+   */
+  public constructor(label: string, path: string, icon?: IconName | null);
 }
 
 /**
@@ -4440,7 +4673,11 @@ export declare class DefaultTheme {
  * and the primary pointer button moves it by its title bar, away from the
  * bar's buttons, within those bounds, where it stays as the window resizes;
  * Escape during the drag puts it back where the drag began. A maximized
- * dialog doesn't move, and Restore puts it back where it was moved.
+ * dialog doesn't move, and Restore puts it back where it was moved. While
+ * an action, or a control in one, has the focus, Left and Right without a
+ * modifier move it to the next action the arrow points to that can take the
+ * focus, wrapping at the row's ends, and leave a field, list or other
+ * control that has the focus its arrows.
  *
  * @example
  * ```ts
@@ -5867,6 +6104,43 @@ export declare class DiffViewComponent {
    * ```
    */
   public previousFile(): void;
+
+  /**
+   * Moves focus to the first file's header and returns true, or returns
+   * false and leaves the focus where it is when the view shows no file, as
+   * when it has no files or hasn't rendered them yet. While a header has
+   * the focus, Down and Up move it to the next or previous file's header,
+   * and Home and End to the first or last; none of them wraps or leaves
+   * the list.
+   *
+   * @returns True when a file's header took the focus, false when the view
+   * shows no file.
+   * @example
+   * ```ts
+   * import { Component, ElementRef, type Signal, afterNextRender, viewChild } from "@angular/core";
+   * import { type DiffFile, DiffViewComponent } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-review-start",
+   *   imports: [DiffViewComponent],
+   *   template: "<nol-diff-view label=\"Changes\" [files]=\"files\" /><button type=\"button\" #close>Close</button>"
+   * })
+   * export class ReviewStartComponent {
+   *   private readonly view: Signal<DiffViewComponent> = viewChild.required(DiffViewComponent);
+   *   private readonly close: Signal<ElementRef<HTMLButtonElement>> = viewChild.required("close", { read: ElementRef });
+   *
+   *   protected readonly files: readonly DiffFile[] = [];
+   *
+   *   public constructor() {
+   *     afterNextRender(() => {
+   *       if (!this.view().focusFirstFile())
+   *         this.close().nativeElement.focus();
+   *     });
+   *   }
+   * }
+   * ```
+   */
+  public focusFirstFile(): boolean;
 }
 
 /**
@@ -11043,6 +11317,11 @@ export declare class ColorPickerComponent {
  * such as in an overlay above its field, and sizes it. Its height is at most
  * twelve rows, or {@link CompletionListComponent.maxHeight} when that is
  * less, and the rows scroll inside it.
+ *
+ * A row shows its choice's icon before the label, and its match in the
+ * emphasis weight. Choices next to each other with the same group are a
+ * group named by a muted label, as a menu's group is, after a separator when
+ * rows come before it; choices with no group have no label.
  */
 export declare class CompletionListComponent {
   /**
@@ -11080,10 +11359,35 @@ export declare class CompletionListComponent {
   public readonly maxHeight: InputSignal<number | null>;
 
   /**
+   * The accessible name of a removable choice's Remove button, from the
+   * choice's label, such as `Remove ${label} from history`; Remove when not
+   * bound.
+   */
+  public readonly removeLabel: InputSignal<(label: string) => string>;
+
+  /**
+   * Whether the active row takes the list's active fill, `--nol-list-active`,
+   * with `--nol-list-active-text` on its label, icon, note and Remove button,
+   * as a list of places does, rather than the hover fill; a row under the
+   * pointer keeps the hover fill. False when not bound.
+   */
+  public readonly isActiveFilled: InputSignal<boolean>;
+
+  /**
    * Emits the choice the person clicked, the same instance the owner gave in
    * {@link CompletionListComponent.choices}.
    */
   public readonly chosen: OutputEmitterRef<CompletionChoice>;
+
+  /**
+   * Emits the removable choice whose Remove button the person clicked, the
+   * same instance the owner gave in {@link CompletionListComponent.choices};
+   * the owner takes it out of the choices. The button shows on a row under
+   * the pointer and on the active row, and only the pointer reaches it: the
+   * owner's field removes the active removable choice on Delete, which each
+   * such option's accessible description names.
+   */
+  public readonly removed: OutputEmitterRef<CompletionChoice>;
 
   /**
    * Creates the component, which Angular does for each `nol-completion-list`
@@ -11143,14 +11447,78 @@ export declare class CompletionChoice {
   public readonly note: string | null;
 
   /**
+   * The icon shown before the label, or null when it has none.
+   */
+  public readonly icon: IconName | null;
+
+  /**
+   * The name of the group the choice is in, shown as a label above the
+   * group's first row, or null when it is in none.
+   */
+  public readonly group: string | null;
+
+  /**
+   * Whether the row offers a Remove button, which emits
+   * {@link CompletionListComponent.removed}, such as a recent entry the
+   * person may forget.
+   */
+  public readonly isRemovable: boolean;
+
+  /**
+   * The part of the label that matches what the person typed, shown in the
+   * emphasis weight, or null when none is shown.
+   */
+  public readonly match: CompletionMatch | null;
+
+  /**
    * Creates a choice.
    *
    * @param label The label, not blank.
    * @param note The note, not blank when given; null, the default, for none.
+   * @param icon The icon before the label; null, the default, for none.
+   * @param group The group's name, not blank when given; null, the default,
+   * for none.
+   * @param isRemovable Whether the row offers a Remove button; false by
+   * default.
+   * @param match The part of the label to emphasize, inside the label; null,
+   * the default, for none.
    * @throws ArgumentException synchronously when the label is blank, or the
-   * note is given and blank.
+   * note or the group is given and blank.
+   * @throws ArgumentOutOfRangeException synchronously when the match ends
+   * past the label's end.
    */
-  public constructor(label: string, note?: string | null);
+  public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null);
+}
+
+/**
+ * The part of a {@link CompletionChoice}'s label that matches what the person
+ * typed, as characters from the label's start.
+ */
+export declare class CompletionMatch {
+  /**
+   * The index of the match's first character.
+   */
+  public readonly start: number;
+
+  /**
+   * The number of characters the match holds.
+   */
+  public readonly length: number;
+
+  /**
+   * The index just past the match's last character.
+   */
+  public get end(): number;
+
+  /**
+   * Creates a match.
+   *
+   * @param start The first character's index, a whole number from 0.
+   * @param length The number of characters, a whole number from 1.
+   * @throws ArgumentOutOfRangeException synchronously when the start or the
+   * length is out of range.
+   */
+  public constructor(start: number, length: number);
 }
 
 /**
@@ -13640,15 +14008,18 @@ export declare class TextFieldEndDirective {
 }
 
 /**
- * A glyph a {@link TabComponent} shows first, before its image, in the
- * accent color, such as `subdirectory_arrow_right` for a page opened from
- * another, with its own tooltip.
+ * A glyph or a filled dot a {@link TabComponent} shows, with its own tooltip:
+ * by default first, before its image, in the accent color, such as
+ * `subdirectory_arrow_right` for a page opened from another; or, with
+ * {@link TabMarkerPlacement.Close}, in the close button's place, such as the
+ * filled dot for unsaved changes.
  */
 export declare class TabMarker {
   /**
-   * The glyph's name in the kit's icon font.
+   * The glyph's name in the kit's icon font, or null for a filled dot,
+   * `--nol-tab-dot` (0.5rem) across.
    */
-  public readonly glyph: IconName;
+  public readonly glyph: IconName | null;
 
   /**
    * The tooltip, such as "Opened from Plans and pricing", which the tab's
@@ -13657,18 +14028,33 @@ export declare class TabMarker {
   public readonly label: string;
 
   /**
+   * The glyph's or the dot's color.
+   */
+  public readonly tone: TabMarkerTone;
+
+  /**
+   * Where the marker sits.
+   */
+  public readonly placement: TabMarkerPlacement;
+
+  /**
    * Creates the marker.
    *
-   * @param glyph The glyph's name.
-   * @param label The tooltip and the accessible name's part.
+   * @param glyph The glyph's name, or null for a filled dot.
+   * @param label The tooltip and the accessible name's part; in the close
+   * button's place, the close button's tooltip and name too, before its own.
+   * @param tone Its color; {@link TabMarkerTone.Accent} when left out.
+   * @param placement Where it sits; {@link TabMarkerPlacement.Start} when left
+   * out.
    * @example
    * ```ts
-   * import { TabMarker } from "@noldova/ui.components.angular";
+   * import { TabMarker, TabMarkerPlacement, TabMarkerTone } from "@noldova/ui.components.angular";
    *
    * export const opened: TabMarker = new TabMarker("subdirectory_arrow_right", "Opened from Plans and pricing");
+   * export const unsaved: TabMarker = new TabMarker(null, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close);
    * ```
    */
-  public constructor(glyph: IconName, label: string);
+  public constructor(glyph: IconName | null, label: string, tone?: TabMarkerTone, placement?: TabMarkerPlacement);
 }
 
 /**
@@ -15904,6 +16290,10 @@ export declare class VirtualListJump {
  * ring; a click into it shows none. `--nol-virtual-list-focus-width`, which
  * centered an article's ring at a narrower column's width, has no effect.
  *
+ * A list taken out of the document and put back, as an app moves a page,
+ * shows the same first row in view at the same offset, with its selection
+ * unchanged, from the first frame it paints.
+ *
  * The module sizes the list; it scrolls inside the height it is given.
  *
  * @typeParam T The type of the source's items.
@@ -16092,10 +16482,50 @@ export declare class VirtualListComponent<T> {
   public focus(): void;
 
   /**
+   * Moves focus to the row at a position, as the arrow keys do, for an app
+   * that keeps its own cursor in the list: the list scrolls the least that
+   * shows the row, renders it if it hasn't, and focuses it once it is
+   * drawn. In an options list the row becomes the list's Tab stop. A row
+   * still loading takes the focus when it loads, provided the focus stays in
+   * the list, on nothing, or on what held it at the call while the row
+   * loads; once the focus goes anywhere else, the row gives it up. A
+   * position beyond either end focuses the row at that end, a feed's hidden
+   * row focuses the next row the feed draws, a hidden last row moves no
+   * focus, and nothing happens while the list has no rows.
+   *
+   * @param index The row's position, from 0.
+   * @example
+   * ```ts
+   * import { Component, type Signal, viewChild } from "@angular/core";
+   * import { ArrayVirtualListSource, VirtualListComponent, VirtualRowDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-file-panel",
+   *   imports: [VirtualListComponent, VirtualRowDirective],
+   *   template: "<nol-virtual-list label=\"Files\" [source]=\"files\"><ng-template [nolVirtualRow]=\"files\" let-file>{{ file }}</ng-template></nol-virtual-list><button type=\"button\" (click)=\"focusLast()\">Last file</button>"
+   * })
+   * export class FilePanelComponent {
+   *   private readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+   *
+   *   protected readonly files: ArrayVirtualListSource<string> = new ArrayVirtualListSource(["notes.txt", "plan.md", "report.pdf"], t => t);
+   *
+   *   protected focusLast(): void {
+   *     this.list().focusRow(this.files.length() - 1);
+   *   }
+   * }
+   * ```
+   */
+  public focusRow(index: number): void;
+
+  /**
    * Scrolls the list so the row at a position shows where the alignment
    * puts it, as far as the list can scroll, without moving focus; a
    * position beyond either end reveals the row at that end, and nothing
-   * happens while the list has no rows.
+   * happens while the list has no rows. The list holds the row there as it
+   * and the rows around it are measured, until the person moves the view;
+   * a row the view already showed, revealed by Nearest, stays where it is
+   * unless its measured height leaves part of it outside the view, when
+   * the list scrolls the least that shows it whole.
    *
    * With a part, the alignment places that part of the row instead, and
    * the list holds it there as the row and the rows around it are
@@ -16288,7 +16718,12 @@ export declare abstract class VirtualListSource<T> {
    *
    * @param length How many items the list has, a whole number of 0 or more.
    * @param estimate The height in CSS pixels a row takes until it is
-   * measured, above 0; 120 when left out.
+   * measured, above 0; 120 when left out. A wrong estimate costs only a
+   * re-layout once the rows are measured, never a hidden row: a row revealed
+   * before then still ends where its alignment puts it, fully in view, or,
+   * when it is taller than the view, with its top at the view's top by Start
+   * or Nearest, its middle at the view's middle by Center, or its bottom at
+   * the view's bottom by End.
    * @throws VirtualListException synchronously when the length is not a
    * whole number of 0 or more, or the estimate is not a number above 0.
    * @example

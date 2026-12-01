@@ -9,4 +9,10 @@
 export class CompletionChoiceResources {
   public static readonly completionLabelParameter: string = "label";
   public static readonly completionNoteParameter: string = "note";
+  public static readonly completionGroupParameter: string = "group";
+  public static readonly completionMatchParameter: string = "match";
+
+  public static formatCompletionMatchOutOfRange(end: number, label: string): string {
+    return `A completion match ends inside its label, and ${end} is past the end of "${label}".`;
+  }
 }

@@ -1,0 +1,107 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<div #field class="nol-address-bar-field" [class.nol-address-bar-editing]="isEditing()" [class.nol-address-bar-invalid]="isInvalid()">
+  @if (isEditing()) {
+    <span class="nol-address-bar-edit">
+      <input #input class="nol-address-bar-input" type="text" role="combobox" spellcheck="false" autocomplete="off" aria-autocomplete="list" [attr.aria-label]="label()"
+        [attr.aria-expanded]="isOpen()" [attr.aria-controls]="isOpen() ? listId : null" [attr.aria-activedescendant]="activeId()"
+        [attr.aria-invalid]="isInvalid() ? true : null" [attr.aria-describedby]="isInvalid() ? messageId : null"
+        [value]="text()" (input)="type(input)" (keydown)="key($event, input)" (blur)="leave($event)" (scroll)="trackScroll(input)" />
+      @if (completionRest(); as rest) {
+        @if (!isScrolled()) {
+          <span class="nol-address-bar-rest" aria-hidden="true"><span class="nol-address-bar-typed">{{ text() }}</span>{{ rest }}</span>
+        }
+      }
+    </span>
+  } @else {
+    <div #crumbList class="nol-address-bar-crumbs" role="toolbar" [attr.aria-label]="label()" (keydown)="moveFocus($event)">
+      @for (crumb of crumbs(); track $index) {
+        @switch (crumb.kind) {
+          @case (crumbKinds.More) {
+            <button type="button" nol-icon-button class="nol-address-bar-more" [icon]="partResources.addressMoreGlyph" [label]="partResources.addressMoreLabel"
+              [tabindex]="$index === focusAt() ? 0 : -1" [attr.data-nol-roving]="$index === focusAt()" [nolMenuTriggerFor]="moreMenu" (focus)="focusCrumb($index)"></button>
+          }
+          @case (crumbKinds.Chevron) {
+            @if (crumb.segment; as segment) {
+              <button type="button" class="nol-address-bar-chevron" [attr.aria-label]="childrenLabel(segment)" [tabindex]="$index === focusAt() ? 0 : -1"
+                [attr.data-nol-roving]="$index === focusAt()" [nolMenuTriggerFor]="childrenMenu" (click)="openChildren(segment)" (focus)="focusCrumb($index)"
+                ><span class="nol-address-bar-chevron-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.addressChevronGlyph }}</span></button>
+            }
+          }
+          @case (crumbKinds.Segment) {
+            @if (crumb.segment; as segment) {
+              <button type="button" class="nol-address-bar-segment" [attr.aria-current]="crumb.isCurrent ? 'location' : null" [nolTooltip]="segment.path"
+                [tabindex]="$index === focusAt() ? 0 : -1" [attr.data-nol-roving]="$index === focusAt()" (click)="navigated.emit(segment.path)" (focus)="focusCrumb($index)">
+                @if (segment.icon; as glyph) {
+                  <span class="nol-address-bar-segment-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
+                }
+                <span class="nol-address-bar-segment-label" data-truncates>{{ segment.label }}</span>
+              </button>
+            }
+          }
+        }
+      }
+      <span class="nol-address-bar-gap" aria-hidden="true" (click)="edit()"></span>
+    </div>
+  }
+  <button type="button" nol-icon-button class="nol-address-bar-history" [icon]="isHistoryShown() && isOpen() ? partResources.addressHistoryOpenGlyph : partResources.addressHistoryClosedGlyph"
+    [label]="partResources.addressHistoryLabel" [attr.aria-expanded]="isHistoryShown() && isOpen()" (mousedown)="$event.preventDefault()" (click)="toggleHistory()"></button>
+</div>
+@if (canBrowse()) {
+  <button type="button" nol-icon-button class="nol-address-bar-browse" [icon]="partResources.addressBrowseGlyph" [label]="partResources.addressBrowseLabel" (click)="browsed.emit()"></button>
+}
+@if (isInvalid()) {
+  <nol-field-message class="nol-address-bar-message" [id]="messageId">{{ error() }}</nol-field-message>
+}
+<div #measure class="nol-address-bar-measure" aria-hidden="true" inert>
+  <span #measureMore class="nol-address-bar-measure-more"></span>
+  <span #measureChevron class="nol-address-bar-chevron"></span>
+  <span #measureEnd class="nol-address-bar-measure-end"></span>
+  @for (segment of segments(); track $index) {
+    <span class="nol-address-bar-segment">
+      @if (segment.icon; as glyph) {
+        <span class="nol-address-bar-segment-icon material-symbols-rounded">{{ glyph }}</span>
+      }
+      <span class="nol-address-bar-segment-label">{{ segment.label }}</span>
+    </span>
+  }
+</div>
+
+<ng-template #childrenMenu>
+  @if (childrenOwner(); as owner) {
+    <nol-menu [attr.aria-label]="childrenLabel(owner)">
+      @if (children(); as rows) {
+        @for (row of rows; track row.path) {
+          <button type="button" nol-menu-item [label]="row.label" [checked]="onPath().has(row.path)" (triggered)="navigated.emit(row.path)"></button>
+        } @empty {
+          <button type="button" nol-menu-item [label]="partResources.addressNoChildren" [disabled]="true"></button>
+        }
+      } @else {
+        <button type="button" nol-menu-item [label]="partResources.addressLoading" [disabled]="true"><nol-spinner nolMenuItemLead [isDelayed]="false" /></button>
+      }
+    </nol-menu>
+  }
+</ng-template>
+
+<ng-template #moreMenu>
+  <nol-menu [attr.aria-label]="partResources.addressMoreMenuLabel">
+    @for (segment of hidden(); track segment.path) {
+      <button type="button" nol-menu-item [label]="segment.label" [icon]="segment.icon ?? partResources.addressSegmentGlyph" (triggered)="navigated.emit(segment.path)"></button>
+    }
+  </nol-menu>
+</ng-template>
+
+<ng-template #dropdown>
+  @if (isEmptyShown()) {
+    <div class="nol-address-bar-empty" role="status" [style.width.px]="listWidth()"><span class="nol-address-bar-empty-row">{{ partResources.addressNoHistory }}</span></div>
+  } @else {
+    <nol-completion-list class="nol-address-bar-list" [listId]="listId" [label]="partResources.addressListLabel" [choices]="choices()" [active]="active()"
+      [removeLabel]="removeLabel" [isActiveFilled]="true" [style.width.px]="listWidth()" (chosen)="choose($event)" (removed)="remove($event)" />
+  }
+</ng-template>

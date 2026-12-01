@@ -34,6 +34,14 @@ export class VirtualListSourceFixture extends VirtualListSource<string> {
     return read;
   }
 
+  // Answers every read not yet answered, and those the answers bring, running the given settle step after each, until none waits.
+  public async answerAllAsync(settleAsync: () => Promise<void>): Promise<void> {
+    for (let read = this.reads.find(t => !t.isSettled); !Object.isUndefined(read); read = this.reads.find(t => !t.isSettled)) {
+      await read.answerAsync();
+      await settleAsync();
+    }
+  }
+
   public describeReads(): string[] {
     return this.reads.map(t => `${t.start}-${t.end}${t.abort.aborted ? " aborted" : ""}`);
   }

@@ -1,0 +1,55 @@
+# Address bar
+
+**Scope:** The kit's address bar: its default geometry, the text role it uses, and its surface and behavior.
+
+The themes, the tokens and the rules every control shares are in [KIT.md](../KIT.md), whose [Controls](../KIT.md#controls) section says how this specification reads.
+
+## Default geometry
+
+As wide as its owner makes it; the field fills the bar, and with `canBrowse` a Browse for a folder [icon button](icon-button.md) follows it, `space-1` (0.25rem) after.
+The field is a one-line [text field](text-field.md)'s box: 1.625rem minimum high, a 1px border, a small radius, with the tab's side inset, 0.125rem, inside its border; the history icon button sits at its end, inside it.
+Segments are 1.375rem high, the icon button's height, with the field padding, 0.375rem, at each side and the small radius; a segment's icon, 1rem, is `space-1` before its name.
+A segment is at most `--nol-address-bar-segment-width` (16rem) wide, its name cut with an ellipsis past that.
+A chevron is 1rem wide and as high as a segment, between each two segments.
+After the last segment the rest of the field is a click target that starts editing; the bar keeps at least `--nol-address-bar-gap` (1.5rem) of it while segments fold.
+When the segments don't fit, the leading ones fold, fewest first, into a More icon button at the field's start, followed by the last folded segment's chevron; the current segment is never folded, and when it alone doesn't fit it is cut with an ellipsis.
+Editing, the field holds an input whose text starts the field padding inside the border, as a text field's.
+The list under the field is the [completion list](completion-list.md), as wide as the field, its start on the field's start and its top the tab's side inset below the field.
+
+## Text role
+
+Panel, in the input's text color; chevrons muted; the rest of an active choice's label after the typed text muted.
+The list's active row takes the list's active fill, `list-active`, with `list-active-text` on its label, icon and Remove button; a row under the pointer takes the hover fill.
+A recent location's Remove button is named "Remove", the path, then "from history".
+
+## Surface and behavior
+
+Input tokens for the field; a segment or chevron under the pointer, or a chevron whose menu is open, takes the toolbar hover fill; one the keyboard focused has a 1px accent outline inside its edge, a solid 2px `Highlight` one under forced colors.
+While editing, the field has the focus border; while the app reports an error, the error border, and under forced colors a dashed `CanvasText` one.
+
+At rest the bar is a toolbar, named by its `label`, of a button per segment, the last marked `aria-current="location"`, with a chevron button between each two, named "Folders in" and the earlier segment's name.
+A segment's tooltip is its full path, and a click on it reports `navigated` with that path.
+One tab stop sits on the current segment, or on the item the focus last left; Left and Right move it across the More button, the segments and the chevrons, swapped in a right-to-left layout, and Home and End move it to the first and the last.
+A chevron opens a [menu](menu.md) of its segment's children, which the app's `childrenOf` gives: a disabled Loading row with a spinner until they come, then a row per child, the one on the path checked; a disabled No folders row when there are none or the promise rejects.
+An answer that comes after another chevron opened is dropped.
+While its menu is open the chevron turns down.
+The More button's menu lists the folded segments nearest first, each with its icon, or a folder's.
+A row of either menu reports `navigated` with its path.
+
+`edit()`, a click after the last segment, or the history button turns the bar into its field: a combobox, named by the bar's `label`, holding the current path, selected and focused.
+The kit binds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to `edit()`, as file managers do.
+Each change of the text reports `queryChange`, so the app can give the typed folder's matching children as `suggestions`, full paths.
+The list shows the suggestions, each with a folder icon, then the recent locations, from `history`, that start with the typed text, ignoring case, under a Recent group label, each with a history icon and removable; each label's part after the typed text's last separator, `/` or `\`, is in the emphasis weight.
+Down and Up move the active choice, wrapping at the ends, and open the list when it is closed; the rest of the active choice's label shows muted after the typed text while the input isn't scrolled.
+Tab completes the active choice into the field and reports `queryChange`; with none active, Tab moves on.
+Enter reports `navigated` with the active choice, or with the typed text, and puts the segments back with the focus on the current one; a blank text goes nowhere.
+Delete on an active recent location reports `historyRemoved`; on a suggestion it does nothing.
+A click on a choice goes to it, and a click on a recent location's Remove button reports `historyRemoved`.
+Escape closes the list; with the list closed, it puts the segments back with the focus on the current one, and leaving the field puts them back too.
+The history button, inside the field's end, lists every recent location, newest first and each removable, and points up while that list is open; with no history, a status row of the list's look says No recent folders, muted, its text where the rows' labels start, after a blank icon column.
+The button keeps the focus in the field when pressed.
+
+While `error` is set, the bar edits the path it last reported, with the error border, the input marked `aria-invalid`, and the app's message in a [field message](field-message.md) below the field, which describes the input.
+The app clears the error on `queryChange` or once it navigates.
+
+`canBrowse` shows a Browse for a folder icon button after the field, which reports `browsed` for the app to open the system's folder picker.

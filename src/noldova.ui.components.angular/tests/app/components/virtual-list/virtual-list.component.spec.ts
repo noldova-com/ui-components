@@ -9,6 +9,7 @@
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { ApplicationRef, Component, Directive, ElementRef, afterNextRender, inject, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { cdp, userEvent } from "vitest/browser";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
@@ -40,6 +41,8 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 import type { VirtualListReadFixture } from "../../../fixtures/virtual-list-read.fixture";
 import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.fixture";
+import { VirtualListShown } from "../../../fixtures/virtual-list-shown";
+import { VirtualListViewFixture } from "../../../fixtures/virtual-list-view.fixture";
 
 function numbered(count: number): ArrayVirtualListSource<string> {
   return new ArrayVirtualListSource(Array.from({ length: count }, (_, t) => `item ${t}`), t => t, 30);
@@ -520,6 +523,150 @@ describe("VirtualListComponent", () => {
     expect([before, stops()]).toEqual([["1"], ["1"]]);
   });
 
+  it("focuses a rendered row by its position, without scrolling, and makes it the Tab stop", async () => {
+    await renderAsync();
+
+    host.list().focusRow(3);
+    await settleAsync();
+
+    expect([focused(), viewport().scrollTop, stops()]).toEqual(["item 3", 0, ["4"]]);
+  });
+
+  it("renders a row outside the rendered range, scrolls the least that shows it and focuses it", async () => {
+    await renderAsync();
+    const before = options().some(t => t.textContent === "item 500");
+
+    host.list().focusRow(500);
+    await settleAsync();
+    const row = document.activeElement?.getBoundingClientRect();
+    const view = viewport().getBoundingClientRect();
+
+    expect([before, focused(), stops()]).toEqual([false, "item 500", ["501"]]);
+    expect([row?.top, row?.bottom].map(t => (t ?? 0) - view.top)).toEqual([270, 296]);
+  });
+
+  it("focuses a row asked for while the focus is outside the list, as from a toolbar button", async () => {
+    await renderAsync();
+    DomFixture.one(element(), ".outside").focus();
+
+    host.list().focusRow(500);
+    await settleAsync();
+
+    expect([focused(), stops()]).toEqual(["item 500", ["501"]]);
+  });
+
+  it("focuses the row at the nearer end for a position out of range, and nothing while the list has no rows", async () => {
+    await renderAsync();
+    host.list().focusRow(-5);
+    await settleAsync();
+    const below = [focused(), viewport().scrollTop];
+    host.list().focusRow(5000);
+    await settleAsync();
+    const above = [focused(), viewport().scrollTop];
+    host.source.set(numbered(0));
+    await settleAsync();
+    DomFixture.one(element(), ".outside").focus();
+    host.list().focusRow(2);
+    await settleAsync();
+
+    expect([below, above, document.activeElement?.textContent]).toEqual([["item 0", 0], ["item 999", 29_700], "Outside"]);
+  });
+
+  it("focuses a feed's row by its position, rendering it first", async () => {
+    await renderFeedAsync();
+    const before = articles().some(t => t.querySelector(".label")?.textContent === "item 10");
+
+    feed.list().focusRow(10);
+    await settleAsync();
+
+    expect([before, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([false, "item 10", "11"]);
+  });
+
+  for (const kind of [VirtualListKind.Options, VirtualListKind.Feed])
+    for (const frames of [0, 2])
+      for (const isAnimated of [true, false])
+        it(`shows the same first row in view at the same offset, with its selection, in the task that puts its page back into the document ${frames === 0 ? "it was taken out of" : `${frames} frames later`}, as a ${kind} list${isAnimated ? "" : " on a page that turns off every animation"}, and scrolls on from there`, async () => {
+          if (!isAnimated) {
+            const still = document.createElement("style");
+            still.textContent = "*, *::before, *::after { animation: none !important; }";
+            document.head.append(still);
+            onTestFinished(() => still.remove());
+          }
+          if (kind === VirtualListKind.Feed)
+            await renderFeedAsync();
+          else {
+            await renderAsync();
+            host.selected.set(43);
+          }
+          await scrollAsync(1234);
+          const before = VirtualListViewFixture.shown(element());
+
+          fixture.componentRef.changeDetectorRef.detach();
+          const back = await VirtualListViewFixture.putBackAsync(element(), frames);
+          fixture.componentRef.changeDetectorRef.reattach();
+          await settleAsync();
+          const after = VirtualListViewFixture.shown(element());
+          await scrollAsync(viewport().scrollTop + 30);
+
+          // A feed scrolled on by 30px from here comes to the next row 8px down, as one never taken out does.
+          expect([before, back, after, VirtualListViewFixture.firstInView(element())])
+            .toEqual([new VirtualListShown("item 41 4", kind === VirtualListKind.Feed ? null : "item 43"), before, before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
+        });
+
+  it("focuses the next row a feed draws for a hidden row", async () => {
+    await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 10");
+    await scrollAsync(0);
+
+    feed.list().focusRow(10);
+    await settleAsync();
+
+    expect([focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual(["item 11", "12"]);
+  });
+
+  it("focuses the next row a feed draws for a row it was asked for that turns out hidden once it loads", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    await renderFeedAsync(source, null, VirtualListEdge.End, "ltr", t => t === "item 10");
+    await source.answerAllAsync(settleAsync);
+
+    feed.list().focusRow(10);
+    await settleAsync();
+    const waiting = document.activeElement === document.body;
+    await source.answerAllAsync(settleAsync);
+
+    expect([waiting, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([true, "item 11", "12"]);
+  });
+
+  it("moves no focus for a feed's hidden last row, and none when that row shows later", async () => {
+    await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 999");
+    const outside = DomFixture.one(element(), ".outside");
+    outside.focus();
+
+    feed.list().focusRow(999);
+    await settleAsync();
+    const kept = document.activeElement === outside;
+    feed.hidden.set(() => false);
+    await settleAsync();
+
+    expect([kept, document.activeElement === outside]).toEqual([true, true]);
+  });
+
+  for (const isMoved of [false, true])
+    it(isMoved ? "leaves the focus outside the list when it moved there before the row it was asked for loaded" : "focuses a feed's row it was asked for once the row loads, while the focus stays where it was", async () => {
+      const source = new VirtualListSourceFixture(200, 30);
+      await renderFeedAsync(source);
+      await source.answerAllAsync(settleAsync);
+      const outside = DomFixture.one(element(), ".outside");
+
+      feed.list().focusRow(10);
+      await settleAsync();
+      const waiting = document.activeElement === document.body;
+      if (isMoved)
+        outside.focus();
+      await source.answerAllAsync(settleAsync);
+
+      expect([waiting, document.activeElement === outside, focused() ?? null]).toEqual(isMoved ? [true, true, null] : [true, false, "item 10"]);
+    });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();
@@ -684,6 +831,44 @@ describe("VirtualListComponent", () => {
     const seen = await rowTopsAsync(500);
 
     expect([...new Set(seen)]).toEqual([0]);
+  });
+
+  for (const index of [28, 29])
+    it(`focuses row ${index}, moved to right after the source changes to rows estimated at 10px against their 30px, fully in view once the rows are measured`, async () => {
+      await renderAsync();
+      host.source.set(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 10));
+      fixture.detectChanges();
+
+      host.list().focusRow(index);
+      await settleAsync();
+      const view = viewport().getBoundingClientRect();
+      const row = document.activeElement?.getBoundingClientRect();
+
+      expect([focused(), Math.round((row?.top ?? Number.NaN) - view.top) >= 0, Math.round((row?.bottom ?? Number.NaN) - view.bottom) <= 0]).toEqual([`item ${index}`, true, true]);
+    });
+
+  it("keeps the place a person scrolled to before the rows measure, rather than the row a Nearest reveal held where the view showed it on their estimate", async () => {
+    const measures = new HoldingResizeObserversFixture();
+    measures.isHolding = false;
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: measures }] });
+    await renderAsync();
+    measures.isHolding = true;
+    host.source.set(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 10));
+    fixture.detectChanges();
+    host.list().reveal(28, VirtualListAlign.Nearest);
+    await fixture.whenStable();
+    const revealed = viewport().scrollTop;
+
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    viewport().scrollTop = 400;
+    viewport().dispatchEvent(new Event("scroll"));
+    await fixture.whenStable();
+    measures.release();
+    await settleAsync();
+    const view = viewport().getBoundingClientRect();
+    const shown = options().filter(t => t.getBoundingClientRect().bottom > view.top && t.getBoundingClientRect().top < view.bottom).map(t => t.querySelector(".label")?.textContent);
+
+    expect([revealed, shown.at(0), shown.includes("item 28")]).toEqual([0, "item 40", false]);
   });
 
   it("holds a row the view already shows where it is when revealed by Nearest, in every frame once the rows before it are read and measured", async () => {

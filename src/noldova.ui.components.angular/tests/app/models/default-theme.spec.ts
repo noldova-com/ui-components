@@ -169,6 +169,7 @@ describe("DefaultTheme", () => {
       new ExpectedSize("spinner-stroke", "calc(var(--nol-border-width) * 2)"),
       new ExpectedSize("tab-image", "0.875rem"),
       new ExpectedSize("tab-image-radius", "0.1875rem"),
+      new ExpectedSize("tab-dot", "0.5rem"),
       new ExpectedSize("tab-part-gap", "0.375rem"),
       new ExpectedSize("tab-spinner", "0.75rem"),
       new ExpectedSize("tab-spinner-stroke", "0.09375rem"),

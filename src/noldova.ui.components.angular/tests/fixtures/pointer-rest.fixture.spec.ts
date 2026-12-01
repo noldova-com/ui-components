@@ -29,6 +29,10 @@ describe("PointerRestFixture", () => {
     return [...document.querySelectorAll(":hover")];
   }
 
+  it("starts a spec file with the pointer outside the page, which the shared setup moved there before its tests", () => {
+    expect([hovered(), PointerRestFixture.moved]).toEqual([[], false]);
+  });
+
   it("leaves the pointer outside the page, over none of its elements", async () => {
     await userEvent.hover(cover);
     await DomChangeFixture.untilAsync(() => expect(cover.matches(":hover")).toBe(true));

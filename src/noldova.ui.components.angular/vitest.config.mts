@@ -36,7 +36,7 @@ const cacheDir = fileURLToPath(new URL("../../node_modules/.vite", import.meta.u
 
 // The specs' one hang limit, for tests and hooks: at least three times the slowest test in main's runs on any target, as README's Checks gives it. A
 // test's time there includes its beforeEach and afterEach hooks. The beforeAll hooks, under the same limit and outside that figure, are the shared
-// setup's media reset and the TypeScript grammar's warm, in every kit spec file, the two language specs' grammar loads and the tokenizer spec's
+// setup's media reset and the pointer's first move out of the page, and the TypeScript grammar's warm, in every kit spec file, the two language specs' grammar loads and the tokenizer spec's
 // first tokenizer, whose afterAll, the only one, disposes it; README gives the slowest. A test that reaches it is a bug to fix, never a reason to
 // raise it.
 const hangLimit = 30_000;

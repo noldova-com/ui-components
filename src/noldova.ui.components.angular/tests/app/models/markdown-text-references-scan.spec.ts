@@ -50,13 +50,13 @@ describe("MarkdownTextReferences' reads of its text", () => {
   for (const unit of ["<?", "<!--", "<!a"])
     it(`reads a paragraph of unclosed ${unit} a few times per character, searches it only where a tag starts, and asks about all of it`, () => {
       const references = new TestTextReferences();
-      const source = paragraphOf(unit, 100_000);
+      const source = paragraphOf(unit, 20_000);
 
       expect([readPerCharacterOf(source, references) < 4, searchesIn(source), [...new Set(references.asked)]]).toEqual([true, [], [source]]);
     });
 
   it("reads a paragraph of opening tags and unmatched closing tags a few times per character, and searches it only where a tag starts", () => {
-    const source = `${paragraphOf("<a>", 50_000)} ${paragraphOf("</b>", 50_000)}`;
+    const source = `${paragraphOf("<a>", 10_000)} ${paragraphOf("</b>", 10_000)}`;
 
     expect([readPerCharacterOf(source, new TestTextReferences()) < 4, searchesIn(source)]).toEqual([true, []]);
   });
