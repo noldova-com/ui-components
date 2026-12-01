@@ -27,6 +27,8 @@ describe("GalleryMessageComponent", () => {
   async function renderAsync(): Promise<void> {
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
     fixture = TestBed.createComponent(GalleryMessageComponent);
+    // Read first once the fixture is stable, so a pass that finds the messages as they were confirms them, rather than the second pass after the first.
+    await fixture.whenStable();
     await LayoutSettleFixture.settledAsync("the messages' parts and size", () => {
       const host = DomFixture.host(fixture);
       const box = host.getBoundingClientRect();
