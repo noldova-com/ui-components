@@ -2416,7 +2416,10 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
    * @param estimate The height in CSS pixels a row takes until it is
    * measured, above 0; 120 when left out. A wrong estimate costs only a
    * re-layout once the rows are measured, never a hidden row: a row revealed
-   * before then still ends where its alignment puts it, fully in view.
+   * before then still ends where its alignment puts it, fully in view, or,
+   * when it is taller than the view, with its top at the view's top by Start
+   * or Nearest, its middle at the view's middle by Center, or its bottom at
+   * the view's bottom by End.
    * @throws VirtualListException synchronously when the estimate is not a
    * number above 0.
    * @example
@@ -16315,7 +16318,10 @@ export declare abstract class VirtualListSource<T> {
    * @param estimate The height in CSS pixels a row takes until it is
    * measured, above 0; 120 when left out. A wrong estimate costs only a
    * re-layout once the rows are measured, never a hidden row: a row revealed
-   * before then still ends where its alignment puts it, fully in view.
+   * before then still ends where its alignment puts it, fully in view, or,
+   * when it is taller than the view, with its top at the view's top by Start
+   * or Nearest, its middle at the view's middle by Center, or its bottom at
+   * the view's bottom by End.
    * @throws VirtualListException synchronously when the length is not a
    * whole number of 0 or more, or the estimate is not a number above 0.
    * @example
