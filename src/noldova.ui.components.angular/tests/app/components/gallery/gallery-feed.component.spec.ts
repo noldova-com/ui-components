@@ -71,12 +71,17 @@ describe("GalleryFeedComponent", () => {
   beforeAll(async () => {
     const start = performance.now();
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
-    const warm = TestBed.createComponent(ProbeWarm);
+    TestBed.configureTestingModule({ providers: [provideMarkdown()] }).overrideComponent(GalleryFeedComponent, {
+      remove: { imports: [GalleryMessageComponent, GalleryVirtualFeedComponent] },
+      add: { imports: [GalleryMessageStandIn, GalleryVirtualFeedStandIn] }
+    });
+    const warm = TestBed.createComponent(GalleryFeedComponent);
     await warm.whenStable();
+    await new Promise<void>(t => setTimeout(t));
     warm.destroy();
     TestBed.resetTestingModule();
     AppearanceFixture.reset();
-    console.log(`PROBE generic warm ${Math.round(performance.now() - start)} ms`);
+    console.log(`PROBE feed warm ${Math.round(performance.now() - start)} ms`);
   });
 
   const element = (): HTMLElement => DomFixture.host(fixture);
