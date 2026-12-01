@@ -1055,9 +1055,9 @@ export class VirtualListComponent<T> {
       if (this.isRangeRendered())
         return;
       this.changeDetector.detectChanges();
-      this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
+      this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
@@ -1277,11 +1277,12 @@ export class VirtualListComponent<T> {
   // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box, rows of the same depth as those it
   // delivered and, where the host lets the view grow with its rows, the view, and removes rows, which are out of the page, so none of them is
   // observed until the next render observes them again; their first sizes then come in the next frame, as their changes after the render did before.
-  // The measuring observer keeps the view, whose every size it takes as a change, which would measure again in each frame.
-  private unobserveRendered(): void {
+  // The measuring observer keeps the view, whose every size it takes as a change, which would measure again in each frame, unless the render resized
+  // it: its new size then comes in the next frame and measures once more.
+  private unobserveRendered(isViewResized: boolean): void {
     const viewport = this.viewport().nativeElement;
     for (const element of this.observed)
-      if (element !== viewport) {
+      if (element !== viewport || isViewResized) {
         this.observer.unobserve(element);
         this.observed.delete(element);
       }
