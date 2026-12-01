@@ -265,6 +265,8 @@ describe("VirtualListComponent", () => {
 
   async function renderFeedAsync(source: VirtualListSource<string> = numbered(1000), position: VirtualListPosition | null = null, latest = VirtualListEdge.End, direction: "ltr" | "rtl" = "ltr",
     hidden: (item: string) => boolean = () => false): Promise<void> {
+    if (!document.documentElement.hasAttribute("style"))
+      AppearanceFixture.apply();
     const created = TestBed.createComponent(FeedHostComponent);
     fixture = created;
     feed = created.componentInstance;
