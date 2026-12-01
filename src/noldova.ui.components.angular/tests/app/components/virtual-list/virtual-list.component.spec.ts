@@ -789,6 +789,45 @@ describe("VirtualListComponent", () => {
     expect([...new Set(seen)]).toEqual([0]);
   });
 
+  for (const index of [28, 29])
+    it(`focuses row ${index}, moved to right after the source changes to rows estimated at 10px against their 30px, fully in view once the rows are measured`, async () => {
+      await renderAsync();
+      host.source.set(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 10));
+      fixture.detectChanges();
+
+      host.list().focusRow(index);
+      await settleAsync();
+      const view = viewport().getBoundingClientRect();
+      const row = document.activeElement?.getBoundingClientRect();
+
+      expect([focused(), Math.round((row?.top ?? Number.NaN) - view.top) >= 0, Math.round((row?.bottom ?? Number.NaN) - view.bottom) <= 0]).toEqual([`item ${index}`, true, true]);
+    });
+
+  it("keeps the place a person scrolled to before the rows measure, rather than the row revealed on their estimate", async () => {
+    const measures = new HoldingResizeObserversFixture();
+    measures.isHolding = false;
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: measures }] });
+    await renderAsync();
+    measures.isHolding = true;
+    host.source.set(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 10));
+    fixture.detectChanges();
+    host.list().reveal(100, VirtualListAlign.Nearest);
+    await fixture.whenStable();
+    await RenderedFrameFixture.nextAsync();
+    const revealed = viewport().scrollTop;
+
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    viewport().scrollTop = 0;
+    viewport().dispatchEvent(new Event("scroll"));
+    await fixture.whenStable();
+    measures.release();
+    await settleAsync();
+
+    const first = options().find(t => t.querySelector(".label")?.textContent === "item 0")?.getBoundingClientRect().top;
+
+    expect([revealed > 0, viewport().scrollTop, Math.round((first ?? Number.NaN) - viewport().getBoundingClientRect().top)]).toEqual([true, 0, 0]);
+  });
+
   it("holds a row the view already shows where it is when revealed by Nearest, in every frame once the rows before it are read and measured", async () => {
     const source = await renderPagedPlanAsync();
     await scrollAsync(600);
