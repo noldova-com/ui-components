@@ -798,7 +798,7 @@ describe("VirtualListComponent", () => {
   const partEdges = (selector: string = ".part"): readonly [number, number] | null => {
     const box = element().querySelector(selector)?.getBoundingClientRect();
     const top = viewport().getBoundingClientRect().top + viewport().clientTop;
-    return box === undefined ? null : [Math.round(box.top - top), Math.round(box.bottom - top)];
+    return box === undefined ? null : [Math.round(box.top - top) || 0, Math.round(box.bottom - top) || 0];
   };
 
   async function renderPagedPlanAsync(): Promise<VirtualListSourceFixture> {
@@ -2390,7 +2390,7 @@ describe("VirtualListComponent", () => {
       expect([Math.round(fromEnd()), Math.round((places.at(-1) ?? 0) - (places[0] ?? 0)), isNeverBack(places), isJumpShown()]).toEqual([100, 100, true, false]);
     });
 
-  it("never moves a row it shows back when a smooth scroll near the start measures rows that grew by more than the space before them, which sets the scroll position at once", async () => {
+  it("moves a smooth scroll near the start of a feed its full distance over rows that measure taller than their estimate by more than the space before them, and never moves a row it shows back", async () => {
     await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(300, null, 0));
     const start = (): number => Number(viewport().querySelector("[data-nol-row]")?.getAttribute("data-nol-row"));
     for (let step = 0; step < 600 && start() > 3; step++)
@@ -2398,7 +2398,7 @@ describe("VirtualListComponent", () => {
 
     const places = await smoothPlacesAsync(30);
 
-    expect([isNeverBack(places), (places.at(-1) ?? 0) > (places[0] ?? 0)]).toEqual([true, true]);
+    expect([isNeverBack(places), Math.round((places.at(-1) ?? 0) - (places[0] ?? 0))]).toEqual([true, 100]);
   });
 
   for (const mode of AppearanceFixture.modes)
