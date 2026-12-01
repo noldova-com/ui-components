@@ -143,22 +143,22 @@ describe("ToolCallComponent", () => {
       hasEnded = true;
       ended.fire();
     };
+    // Where the key went, for the failure message: whether its keydown reached the output and left the window unprevented, and what else scrolled (#305).
     const trace: string[] = [];
     const started = performance.now();
     const at = (): string => `${Math.round(performance.now() - started)} ms`;
-    const named = (target: EventTarget | null): string => target instanceof Element ? `${target.tagName}.${(target.getAttribute("class") ?? "").trim().split(/\s+/).join(".")}` : String(target);
-    const keyIn = (event: Event): void => {
-      trace.push(`keydown ${(event as KeyboardEvent).key} on ${named(event.target)} at ${at()}`);
+    const reached = (event: KeyboardEvent): void => {
+      trace.push(`keydown ${event.key} reached ${nameOf(event.target)} at ${at()}`);
     };
-    const keyOut = (event: Event): void => {
-      trace.push(`keydown left the window ${event.defaultPrevented ? "prevented" : "not prevented"} at ${at()}`);
+    const left = (event: KeyboardEvent): void => {
+      trace.push(`left the window ${event.defaultPrevented ? "prevented" : "unprevented"} at ${at()}`);
     };
     const elsewhere = (event: Event): void => {
       if (event.target !== area)
-        trace.push(`scroll on ${event.target === document ? "the document" : named(event.target)} at ${at()}`);
+        trace.push(`${event.target === document ? "the document" : nameOf(event.target)} scrolled at ${at()}`);
     };
-    window.addEventListener("keydown", keyIn, true);
-    window.addEventListener("keydown", keyOut);
+    window.addEventListener("keydown", reached, true);
+    window.addEventListener("keydown", left);
     document.addEventListener("scroll", elsewhere, true);
     area.addEventListener("scroll", see);
     area.addEventListener("scrollend", end);
@@ -167,11 +167,11 @@ describe("ToolCallComponent", () => {
       await ended.untilAsync(() => expect(hasEnded).toBe(true));
     }
     catch (error) {
-      throw new Error(`${scrollFailure(key, before, area.scrollTop, seen)} PROBE: ${trace.join("; ") || "no keydown"}.`, { cause: error });
+      throw new Error(`${scrollFailure(key, before, area.scrollTop, seen)} The key: ${trace.length === 0 ? "no keydown reached the window" : trace.join(", ")}.`, { cause: error });
     }
     finally {
-      window.removeEventListener("keydown", keyIn, true);
-      window.removeEventListener("keydown", keyOut);
+      window.removeEventListener("keydown", reached, true);
+      window.removeEventListener("keydown", left);
       document.removeEventListener("scroll", elsewhere, true);
       area.removeEventListener("scroll", see);
       area.removeEventListener("scrollend", end);
@@ -185,12 +185,17 @@ describe("ToolCallComponent", () => {
     const events = seen.length === 0 ? "no scroll events" : `${seen.length} scroll events, ${read}`;
     const shown = DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-output");
     const focused = document.activeElement;
-    const classes = focused?.getAttribute("class")?.trim() ?? "";
-    const element = focused === null ? "nothing" : classes === "" ? focused.tagName : `${focused.tagName}.${classes.split(/\s+/).join(".")}`;
-    const where = shown !== null && focused === shown ? "on the output" : `on ${element}`;
+    const where = shown !== null && focused === shown ? "on the output" : `on ${focused === null ? "nothing" : nameOf(focused)}`;
     const scrolls = shown === null ? "the output is gone" : `the output scrolls ${shown.scrollHeight} over ${shown.clientHeight}`;
     return `${key} didn't scroll the output from ${pixels([before])} to a scroll end: it is at ${pixels([after])} and read ${events}; `
       + `the page ${document.hasFocus() ? "has" : "doesn't have"} the focus, ${where}, and ${scrolls}, the page ${document.hidden ? "hidden" : "shown"}.`;
+  }
+
+  function nameOf(target: EventTarget | null): string {
+    if (!(target instanceof Element))
+      return String(target);
+    const classes = target.getAttribute("class")?.trim() ?? "";
+    return classes === "" ? target.tagName : `${target.tagName}.${classes.split(/\s+/).join(".")}`;
   }
 
   async function pressAsync(element: HTMLElement): Promise<void> {
