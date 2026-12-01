@@ -2904,10 +2904,13 @@ describe("VirtualListComponent", () => {
     feed.source.set(new ArrayVirtualListSource([...Array.from({ length: 999 }, (_, t) => `item ${t}`), "tall 999"], t => t, 30));
     feed.position.set(new VirtualListPosition(999, null, 200));
     created.detectChanges();
+    const lastTop = (viewport().querySelector("[data-nol-row=\"999\"]")?.getBoundingClientRect().top ?? Number.NaN) - viewport().getBoundingClientRect().top;
+    const clamped = [Math.abs(viewport().scrollTop - (viewport().scrollHeight - viewport().clientHeight)) < 1, lastTop > 0];
 
     viewport().dispatchEvent(new Event("scroll"));
     await settleAsync();
 
+    expect(clamped).toEqual([true, true]);
     expect([Math.round(offsetOfArticle("tall 999")), feed.positions.some(t => t.isFollowing), isJumpShown()]).toEqual([-200, false, true]);
   });
 
