@@ -85,17 +85,17 @@ describe("BrowserSessionStages", () => {
   });
 
   it("adds its namespaces to the DEBUG the environment names, or names them alone", () => {
-    const own = "vitest:browser:playwright,vitest:browser:api";
+    const own = "vitest:browser:playwright,vitest:browser:api,vite:deps";
 
-    assert.deepEqual([BrowserSessionStages.debugOf(undefined), BrowserSessionStages.debugOf(""), BrowserSessionStages.debugOf("vite:deps")], [own, own, `vite:deps,${own}`]);
+    assert.deepEqual([BrowserSessionStages.debugOf(undefined), BrowserSessionStages.debugOf(""), BrowserSessionStages.debugOf("vite:config")], [own, own, `vite:config,${own}`]);
   });
 
   it("runs a test run with its namespaces added to the environment's DEBUG, reads its lines into the stages, and returns its exit code", async () => {
     const stages = new BrowserSessionStages();
     const lines = JSON.stringify(`${DebugLines.provider(`[${first}][chromium] ${opening}`)}\n${failure}\n`);
-    const script = `process.stdout.write(${lines}, () => process.exit(process.env.DEBUG === "vite:deps,vitest:browser:playwright,vitest:browser:api" ? 5 : 9));`;
+    const script = `process.stdout.write(${lines}, () => process.exit(process.env.DEBUG === "vite:config,vitest:browser:playwright,vitest:browser:api,vite:deps" ? 5 : 9));`;
 
-    const exitCode = await stages.runAsync(new ProcessRunner(), process.execPath, ["-e", script], process.cwd(), { ...process.env, DEBUG: "vite:deps" });
+    const exitCode = await stages.runAsync(new ProcessRunner(), process.execPath, ["-e", script], process.cwd(), { ...process.env, DEBUG: "vite:config" });
 
     assert.deepEqual([exitCode, stages.report()], [5, DebugLines.reportOf([DebugLines.provider(`[${first}][chromium] ${opening}`), failure])]);
   });

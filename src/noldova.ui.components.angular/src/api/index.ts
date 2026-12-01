@@ -8,6 +8,7 @@
 
 export { ViewBadgeComponent } from "../app/components/view-badge/view-badge.component.js";
 export { AddressBarComponent } from "../app/components/address-bar/address-bar.component.js";
+export { AddressBarLeadDirective } from "../app/components/address-bar/address-bar-lead.directive.js";
 export { AvatarComponent } from "../app/components/avatar/avatar.component.js";
 export { ButtonComponent } from "../app/components/button/button.component.js";
 export { CardComponent } from "../app/components/card/card.component.js";

@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type WritableSignal, signal } from "@angular/core";
+import { Component, Injector, type WritableSignal, afterNextRender, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { userEvent } from "vitest/browser";
@@ -26,7 +26,7 @@ import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
     <button type="button" class="before">Before</button>
     <nol-address-bar class="bar" [style.width]="width()" [attr.dir]="dir()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
       [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
-      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" />
+      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" [keepsFocus]="keepsFocus()" (editingEnded)="end($event)" />
   `,
   styles: ".bar { margin: 2rem; }"
 })
@@ -42,13 +42,22 @@ class AddressBarHostComponent {
   public readonly suggestions: WritableSignal<readonly string[]> = signal([]);
   public readonly canBrowse: WritableSignal<boolean> = signal(false);
   public readonly error: WritableSignal<string | null> = signal(null);
+  public readonly keepsFocus: WritableSignal<boolean> = signal(true);
   public readonly navigated: string[] = [];
+  public readonly ended: string[] = [];
+  public focusesBefore: boolean = false;
   public readonly removed: string[] = [];
   public readonly browsed: boolean[] = [];
   public readonly queries: string[] = [];
   public readonly asked: string[] = [];
   public answer: (rows: readonly AddressSegment[]) => void = () => undefined;
   public fail: (reason: Error) => void = () => undefined;
+
+  public end(isCancelled: boolean): void {
+    this.ended.push(`${isCancelled ? "cancelled" : "entered"} after ${this.navigated.length.toString()}`);
+    if (this.focusesBefore)
+      DomFixture.one(document, ".before").focus();
+  }
 
   public readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> => {
     this.asked.push(path);
@@ -133,6 +142,12 @@ describe("AddressBarComponent", () => {
     fixture.debugElement.query(By.directive(AddressBarComponent)).injector.get(AddressBarComponent).edit();
     await settleAsync();
     await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(input()));
+  }
+
+  async function renderedAsync(): Promise<void> {
+    const rendered = new Promise<void>(resolve => afterNextRender(() => resolve(), { injector: TestBed.inject(Injector) }));
+    await settleAsync();
+    await rendered;
   }
 
   async function typeAsync(text: string): Promise<void> {
@@ -374,6 +389,45 @@ describe("AddressBarComponent", () => {
     await settleAsync();
 
     expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length]).toEqual([0, 5]);
+  });
+
+  it("reports once that each edit ended, entered on Enter just before going, and cancelled on an Escape that puts the segments back or when the focus leaves", async () => {
+    const host = fixture.componentInstance;
+
+    await editAsync();
+    await userEvent.keyboard("{Enter}");
+    await settleAsync();
+    await editAsync();
+    await typeAsync("x");
+    await userEvent.keyboard("{Escape}");
+    const listClosed = [...host.ended];
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+    await editAsync();
+    DomFixture.one(DomFixture.host(fixture), ".before").focus();
+    await settleAsync();
+
+    expect([listClosed, host.ended, host.navigated]).toEqual([["entered after 0"], ["entered after 0", "cancelled after 1", "cancelled after 1"], ["D:\\Projects\\noldova\\ui-components\\src"]]);
+  });
+
+  it("leaves the focus where the app moved it when Enter or Escape ends the edit, once it keeps no focus, and takes it back to the current segment while it keeps it", async () => {
+    const host = fixture.componentInstance;
+    host.focusesBefore = true;
+    const before = DomFixture.one(DomFixture.host(fixture), ".before");
+    const endAsync = async (keeps: boolean, key: string): Promise<string> => {
+      host.keepsFocus.set(keeps);
+      await settleAsync();
+      await editAsync();
+      await userEvent.keyboard(key);
+      await renderedAsync();
+      if (document.activeElement === before)
+        return "before";
+      return document.activeElement === DomFixture.at(segments(), 4) ? "current segment" : "elsewhere";
+    };
+
+    const focused = [await endAsync(true, "{Enter}"), await endAsync(false, "{Enter}"), await endAsync(false, "{Escape}")];
+
+    expect([focused, host.ended]).toEqual([["current segment", "before", "before"], ["entered after 0", "entered after 1", "cancelled after 2"]]);
   });
 
   it("reports each change of the typed text, and lists the typed folder's matching children, then the matching recent locations under Recent, each match emphasized", async () => {
