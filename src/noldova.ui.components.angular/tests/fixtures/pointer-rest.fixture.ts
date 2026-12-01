@@ -23,8 +23,7 @@ declare global {
 export class PointerRestFixture {
   // Whether the real pointer has come into the page since it last left it. Every way a spec moves it, a user event, a locator's click or hover
   // and the like, ends in the browser's own pointer events, which a script's dispatched events never pass for, so the page's listeners catch
-  // them all. It starts as whether anything in the page is under the pointer when the page's first spec file loads: in the headless browser no
-  // real pointer has come in by then, so nothing is, and the first test pays no move.
+  // them all. It starts true, since the browser starts a page's pointer inside it; the shared setup's beforeAll moves it out once per page.
   public static get moved(): boolean {
     return PointerRestFixture.watch().moved;
   }
@@ -46,17 +45,13 @@ export class PointerRestFixture {
     }
   }
 
-  public static isUnderPointer(root: ParentNode): boolean {
-    return root.querySelector(":hover") !== null;
-  }
-
   private static inPage(event: PointerEvent): boolean {
     return event.clientX >= 0 && event.clientY >= 0 && event.clientX < window.innerWidth && event.clientY < window.innerHeight;
   }
 
   private static watch(): PointerRest {
     if (window.nolPointerRest === undefined) {
-      const rest: PointerRest = { moved: PointerRestFixture.isUnderPointer(document) };
+      const rest: PointerRest = { moved: true };
       for (const type of ["pointerover", "pointermove", "pointerdown"]) {
         window.addEventListener(type, event => {
           if (event.isTrusted)
