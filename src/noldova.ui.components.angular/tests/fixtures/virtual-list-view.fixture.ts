@@ -8,6 +8,7 @@
 
 import { DomFixture } from "./dom.fixture";
 import { RenderedFrameFixture } from "./rendered-frame.fixture";
+import { VirtualListShown } from "./virtual-list-shown";
 
 export class VirtualListViewFixture {
   // The label of the first row whose box reaches into the list's view, and how far above the view's top that box starts, in whole pixels.
@@ -24,9 +25,14 @@ export class VirtualListViewFixture {
     return host.querySelector("[aria-selected=true] .label")?.textContent ?? null;
   }
 
-  // Takes the page out of the document and puts it back where it was the given number of frames later, then reads the first row in view and the
-  // selection in the task that put it back, before the browser paints.
-  public static async putBackAsync(page: HTMLElement, frames: number): Promise<readonly [string, string | null]> {
+  // What the list's view shows now.
+  public static shown(host: HTMLElement): VirtualListShown {
+    return new VirtualListShown(VirtualListViewFixture.firstInView(host), VirtualListViewFixture.selectedLabel(host));
+  }
+
+  // Takes the page out of the document and puts it back where it was the given number of frames later, then reads what the list's view shows in the
+  // task that put it back, before the browser paints.
+  public static async putBackAsync(page: HTMLElement, frames: number): Promise<VirtualListShown> {
     const parent = page.parentNode;
     if (Object.isNull(parent))
       throw new Error("The page has no parent.");
@@ -35,6 +41,6 @@ export class VirtualListViewFixture {
     for (let frame = 0; frame < frames; frame++)
       await RenderedFrameFixture.nextAsync();
     parent.insertBefore(page, next);
-    return [VirtualListViewFixture.firstInView(page), VirtualListViewFixture.selectedLabel(page)];
+    return VirtualListViewFixture.shown(page);
   }
 }

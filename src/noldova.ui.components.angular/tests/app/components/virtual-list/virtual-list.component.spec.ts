@@ -40,6 +40,7 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 import type { VirtualListReadFixture } from "../../../fixtures/virtual-list-read.fixture";
 import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.fixture";
+import { VirtualListShown } from "../../../fixtures/virtual-list-shown";
 import { VirtualListViewFixture } from "../../../fixtures/virtual-list-view.fixture";
 
 function numbered(count: number): ArrayVirtualListSource<string> {
@@ -588,18 +589,18 @@ describe("VirtualListComponent", () => {
             host.selected.set(43);
           }
           await scrollAsync(1234);
-          const before = [VirtualListViewFixture.firstInView(element()), VirtualListViewFixture.selectedLabel(element())];
+          const before = VirtualListViewFixture.shown(element());
 
           fixture.componentRef.changeDetectorRef.detach();
           const back = await VirtualListViewFixture.putBackAsync(element(), frames);
           fixture.componentRef.changeDetectorRef.reattach();
           await settleAsync();
-          const after = [VirtualListViewFixture.firstInView(element()), VirtualListViewFixture.selectedLabel(element())];
+          const after = VirtualListViewFixture.shown(element());
           await scrollAsync(viewport().scrollTop + 30);
 
           // A feed scrolled on by 30px from here comes to the next row 8px down, as one never taken out does.
           expect([before, back, after, VirtualListViewFixture.firstInView(element())])
-            .toEqual([["item 41 4", kind === VirtualListKind.Feed ? null : "item 43"], before, before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
+            .toEqual([new VirtualListShown("item 41 4", kind === VirtualListKind.Feed ? null : "item 43"), before, before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
         });
 
   it("focuses the next row a feed draws for a hidden row", async () => {
