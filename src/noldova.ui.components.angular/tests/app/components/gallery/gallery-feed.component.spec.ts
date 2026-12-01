@@ -8,6 +8,7 @@
 
 import { Component } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 
 import { GalleryFeedComponent } from "../../../../src/app/components/gallery/gallery-feed.component";
 import { GalleryMessageComponent } from "../../../../src/app/components/gallery/gallery-message.component";
@@ -38,10 +39,6 @@ class GalleryMessageStandIn {
 class GalleryVirtualFeedStandIn {
   protected readonly name: string = GalleryResources.text.virtualFeed;
   protected readonly size: GallerySize = GallerySize.Wide;
-}
-
-@Component({ selector: "nol-probe-warm", template: "<p>warm</p>" })
-class ProbeWarm {
 }
 
 describe("GalleryFeedComponent", () => {
@@ -86,6 +83,8 @@ describe("GalleryFeedComponent", () => {
 
   const element = (): HTMLElement => DomFixture.host(fixture);
 
+  beforeEach(() => console.log(`PROBE beforeEach at ${Math.round(performance.now())}`));
+
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideMarkdown()] }).overrideComponent(GalleryFeedComponent, {
     remove: { imports: [GalleryMessageComponent, GalleryVirtualFeedComponent] },
     add: { imports: [GalleryMessageStandIn, GalleryVirtualFeedStandIn] }
@@ -93,10 +92,18 @@ describe("GalleryFeedComponent", () => {
 
   afterEach(() => {
     AppearanceFixture.reset();
+    console.log(`PROBE afterEach at ${Math.round(performance.now())}`);
+  });
+
+  afterAll(() => {
+    console.log(`PROBE afterAll at ${Math.round(performance.now())}`);
   });
 
   it("shows the messages, the reference chips, the work item states and the virtual feed in turn, each in its own section component, the virtual feed's right under the states and as wide as the chips' specimen, and marks the chips' Focus cell's chip, drawn before any parser loads, keeping the gallery in place when it is clicked", async () => {
+    console.log(`PROBE test start at ${Math.round(performance.now())}`);
+    onTestFinished(() => console.log(`PROBE finished at ${Math.round(performance.now())}`));
     await renderAsync();
+    console.log(`PROBE rendered at ${Math.round(performance.now())}`);
     const parts = [...element().children].map(t => t.tagName.toLowerCase());
     const chips = DomFixture.one(element(), ":scope > nol-gallery-link-reference-chip > nol-gallery-specimen").getBoundingClientRect();
     const states = DomFixture.one(element(), ":scope > nol-gallery-link-reference-work-item-state > nol-gallery-specimen").getBoundingClientRect();
