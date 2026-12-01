@@ -362,6 +362,8 @@
   --nol-toast-width: 22.5rem;
   --nol-text-field-width: 12.5rem;
   --nol-select-width: 20rem;
+  --nol-address-bar-segment-width: 16rem;
+  --nol-address-bar-gap: 1.5rem;
   --nol-number-field-width: 5rem;
   --nol-setting-marker: 0.625rem;
   --nol-tree-row-height: 1.625rem;

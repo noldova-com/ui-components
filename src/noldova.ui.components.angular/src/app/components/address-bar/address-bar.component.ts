@@ -1,0 +1,366 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { TemplatePortal } from "@angular/cdk/portal";
+import {
+  Component, DestroyRef, type ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, afterRenderEffect, computed,
+  effect, inject, input, output, signal, untracked, viewChild
+} from "@angular/core";
+
+import "@noldova/context.core";
+
+import { AddressCrumbKind } from "../../enums/address-crumb-kind.js";
+import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { AddressCrumb } from "../../models/address-crumb.js";
+import { AddressFold } from "../../models/address-fold.js";
+import type { AddressSegment } from "../../models/address-segment.js";
+import { CompletionChoice } from "../../models/completion-choice.js";
+import { CompletionMatch } from "../../models/completion-match.js";
+import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
+import { OverlaySide } from "../../models/overlay-side.js";
+import { AnchoredOverlay } from "../../services/anchored-overlay.js";
+import { CompletionListComponent } from "../completion-list/completion-list.component.js";
+import { FieldMessageComponent } from "../field-message/field-message.component.js";
+import { IconButtonComponent } from "../icon-button/icon-button.component.js";
+import { MenuItemComponent } from "../menu/menu-item.component.js";
+import { MenuTriggerDirective } from "../menu/menu-trigger.directive.js";
+import { MenuComponent } from "../menu/menu.component.js";
+import { SpinnerComponent } from "../spinner/spinner.component.js";
+import { TooltipDirective } from "../tooltip/tooltip.directive.js";
+import { AddressBarResources } from "./address-bar.resources.js";
+import { DomResources } from "../../../dom-resources.js";
+import { Resources } from "../../../resources.js";
+
+@Component({
+  selector: "nol-address-bar",
+  imports: [CompletionListComponent, FieldMessageComponent, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective, SpinnerComponent, TooltipDirective],
+  templateUrl: "./address-bar.component.html",
+  styleUrl: "./address-bar.component.css",
+  host: {
+    "class": "nol-address-bar",
+    "[class.nol-address-bar-browsable]": "canBrowse()"
+  }
+})
+export class AddressBarComponent {
+  private static count: number = 0;
+
+  private readonly injector: Injector = inject(Injector);
+  private readonly viewContainer: ViewContainerRef = inject(ViewContainerRef);
+  private readonly field: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("field");
+  private readonly crumbList: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("crumbList");
+  private readonly measure: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measure");
+  private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
+  private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
+  private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
+  private readonly room: WritableSignal<number> = signal(0);
+  private readonly roving: WritableSignal<number> = signal(-1);
+  private overlay: AnchoredOverlay | null = null;
+  private resizer: ResizeObserver | null = null;
+  private attempt: string | null = null;
+  private childrenRequest: number = 0;
+
+  protected readonly partResources: typeof AddressBarResources = AddressBarResources;
+  protected readonly crumbKinds: typeof AddressCrumbKind = AddressCrumbKind;
+  protected readonly listId: string = `${this.idPrefix}${AddressBarResources.addressBarListIdSuffix}`;
+  protected readonly messageId: string = `${this.idPrefix}${AddressBarResources.addressBarMessageIdSuffix}`;
+  protected readonly isEditing: WritableSignal<boolean> = signal(false);
+  protected readonly text: WritableSignal<string> = signal(String.empty);
+  protected readonly isOpen: WritableSignal<boolean> = signal(false);
+  protected readonly isHistoryShown: WritableSignal<boolean> = signal(false);
+  protected readonly active: WritableSignal<number> = signal(-1);
+  protected readonly isScrolled: WritableSignal<boolean> = signal(false);
+  protected readonly folded: WritableSignal<number> = signal(0);
+  protected readonly childrenOwner: WritableSignal<AddressSegment | null> = signal(null);
+  protected readonly children: WritableSignal<readonly AddressSegment[] | null> = signal(null);
+  protected readonly listWidth: WritableSignal<number> = signal(0);
+
+  public readonly label = input.required<string>();
+  public readonly segments = input.required<readonly AddressSegment[]>();
+  public readonly path = input.required<string>();
+  public readonly history = input<readonly string[]>([]);
+  public readonly suggestions = input<readonly string[]>([]);
+  public readonly childrenOf = input.required<(path: string) => Promise<readonly AddressSegment[]>>();
+  public readonly canBrowse = input<boolean>(false);
+  public readonly error = input<string | null>(null);
+  public readonly navigated = output<string>();
+  public readonly historyRemoved = output<string>();
+  public readonly browsed = output<void>();
+  public readonly queryChange = output<string>();
+
+  protected readonly crumbs: Signal<readonly AddressCrumb[]> = computed(() => AddressCrumb.of(this.segments(), this.folded()));
+  protected readonly focusAt: Signal<number> = computed(() => {
+    const at = this.roving();
+    const crumbs = this.crumbs();
+    return at >= 0 && at < crumbs.length ? at : crumbs.findIndex(t => t.isCurrent);
+  });
+  protected readonly hidden: Signal<readonly AddressSegment[]> = computed(() => this.segments().slice(0, this.folded()).toReversed());
+  protected readonly onPath: Signal<string | null> = computed(() => {
+    const owner = this.childrenOwner();
+    const segments = this.segments();
+    return Object.isNull(owner) ? null : segments.at(segments.indexOf(owner) + 1)?.path ?? null;
+  });
+  protected readonly isInvalid: Signal<boolean> = computed(() => this.isEditing() && !Object.isNull(this.error()));
+  protected readonly choices: Signal<readonly CompletionChoice[]> = computed(() => {
+    if (this.isHistoryShown())
+      return this.history().map(t => new CompletionChoice(t, null, AddressBarResources.addressHistoryGlyph, null, true));
+    const text = this.text();
+    if (String.isNullOrEmpty(text))
+      return [];
+    const parentEnd = AddressBarComponent.parentEnd(text);
+    const suggestions = this.suggestions();
+    const typed = text.toLocaleLowerCase();
+    const recent = this.history().filter(t => t.toLocaleLowerCase().startsWith(typed) && !suggestions.includes(t));
+    return [...suggestions.map(t => new CompletionChoice(t, null, AddressBarResources.addressSuggestionGlyph, null, false, AddressBarComponent.matchOf(t, text, parentEnd))),
+      ...recent.map(t => new CompletionChoice(t, null, AddressBarResources.addressHistoryGlyph, AddressBarResources.addressRecentGroup, true,
+        AddressBarComponent.matchOf(t, text, parentEnd)))];
+  });
+  protected readonly isEmptyShown: Signal<boolean> = computed(() => this.isHistoryShown() && this.choices().length === 0);
+  protected readonly activeId: Signal<string | null> = computed(() => {
+    const active = this.active();
+    return this.isOpen() && active >= 0 && active < this.choices().length ? CompletionListComponent.optionId(this.listId, active) : null;
+  });
+  protected readonly completionRest: Signal<string | null> = computed(() => {
+    const choice = this.isOpen() && !this.isHistoryShown() ? this.choices().at(this.active()) : undefined;
+    const text = this.text();
+    return !Object.isUndefined(choice) && this.active() >= 0 && choice.label.length > text.length && choice.label.toLocaleLowerCase().startsWith(text.toLocaleLowerCase())
+      ? choice.label.slice(text.length)
+      : null;
+  });
+
+  public constructor() {
+    afterRenderEffect(() => {
+      this.segments();
+      this.room();
+      this.folded.set(this.measureFolds(this.field().nativeElement.clientWidth));
+    });
+    effect(() => {
+      if (!Object.isNull(this.error()))
+        untracked(() => this.editAgain());
+    });
+    effect(() => {
+      const isShown = this.isOpen() && (this.choices().length > 0 || this.isEmptyShown());
+      untracked(() => {
+        if (isShown && Object.isNull(this.overlay))
+          this.openDropdown();
+        else if (!isShown && !Object.isNull(this.overlay))
+          this.closeDropdown();
+      });
+    });
+    afterNextRender(() => {
+      const crumbs = this.field().nativeElement;
+      this.resizer = new ResizeObserver(() => this.room.set(crumbs.clientWidth));
+      this.resizer.observe(crumbs);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.resizer?.disconnect();
+      this.closeDropdown();
+    });
+  }
+
+  public edit(): void {
+    this.startEditing(this.path(), false);
+  }
+
+  protected focusCrumb(index: number): void {
+    this.roving.set(index);
+  }
+
+  protected childrenLabel(segment: AddressSegment): string {
+    return AddressBarResources.formatAddressChildrenLabel(segment.label);
+  }
+
+  protected openChildren(segment: AddressSegment): void {
+    const request = ++this.childrenRequest;
+    this.childrenOwner.set(segment);
+    this.children.set(null);
+    this.childrenOf()(segment.path).then(
+      rows => this.showChildren(request, rows),
+      () => this.showChildren(request, [])
+    );
+  }
+
+  protected toggleHistory(): void {
+    if (this.isHistoryShown() && this.isOpen()) {
+      this.isOpen.set(false);
+      this.focusInput();
+      return;
+    }
+    this.startEditing(this.isEditing() ? this.text() : this.path(), true);
+  }
+
+  protected moveFocus(event: KeyboardEvent): void {
+    const count = this.crumbs().length;
+    const isRtl = event.currentTarget instanceof Element && event.currentTarget.matches(DomResources.rightToLeftSelector);
+    const step = new Map<string, number>([[AddressBarResources.addressRightKey, isRtl ? -1 : 1], [AddressBarResources.addressLeftKey, isRtl ? 1 : -1]]).get(event.key);
+    const at = event.key === Resources.homeKey ? 0 : event.key === Resources.endKey ? count - 1 : Object.isUndefined(step) ? null : this.focusAt() + step;
+    if (Object.isNull(at) || at < 0 || at >= count)
+      return;
+    event.preventDefault();
+    this.roving.set(at);
+    this.crumbList()?.nativeElement.querySelectorAll<HTMLElement>(AddressBarResources.crumbSelector).item(at)?.focus();
+  }
+
+  protected type(event: Event): void {
+    if (!(event.target instanceof HTMLInputElement))
+      return;
+    this.text.set(event.target.value);
+    this.isHistoryShown.set(false);
+    this.active.set(-1);
+    this.isOpen.set(true);
+    this.trackScroll(event.target);
+    this.queryChange.emit(event.target.value);
+  }
+
+  protected key(event: KeyboardEvent): void {
+    const count = this.choices().length;
+    const active = this.active();
+    const choice = this.isOpen() ? this.choices().at(active) : undefined;
+    if (event.key === Resources.arrowDownKey || event.key === Resources.arrowUpKey) {
+      event.preventDefault();
+      if (!this.isOpen()) {
+        this.isOpen.set(true);
+        return;
+      }
+      if (count > 0)
+        this.active.set(event.key === Resources.arrowDownKey ? (active + 1) % count : active <= 0 ? count - 1 : active - 1);
+    } else if (event.key === Resources.tabKey && !event.shiftKey && !Object.isUndefined(choice) && active >= 0) {
+      event.preventDefault();
+      this.complete(choice.label);
+    } else if (event.key === Resources.enterKey) {
+      event.preventDefault();
+      this.go(!Object.isUndefined(choice) && active >= 0 ? choice.label : this.text());
+    } else if (event.key === DomResources.escapeKey) {
+      event.preventDefault();
+      if (this.isOpen())
+        this.isOpen.set(false);
+      else
+        this.stopEditing(true);
+    } else if (event.key === AddressBarResources.addressDeleteKey && !Object.isUndefined(choice) && active >= 0 && choice.isRemovable) {
+      event.preventDefault();
+      this.historyRemoved.emit(choice.label);
+    }
+  }
+
+  protected leave(event: FocusEvent): void {
+    if (event.relatedTarget instanceof Node && this.field().nativeElement.contains(event.relatedTarget))
+      return;
+    this.stopEditing(false);
+  }
+
+  protected choose(choice: CompletionChoice): void {
+    this.go(choice.label);
+  }
+
+  protected remove(choice: CompletionChoice): void {
+    this.historyRemoved.emit(choice.label);
+  }
+
+  protected trackScroll(input: HTMLInputElement): void {
+    this.isScrolled.set(input.scrollLeft > 0 || input.scrollWidth > input.clientWidth);
+  }
+
+  private static parentEnd(text: string): number {
+    return Math.max(...AddressBarResources.addressSeparators.map(t => text.lastIndexOf(t))) + 1;
+  }
+
+  private static matchOf(label: string, text: string, parentEnd: number): CompletionMatch | null {
+    return label.length > parentEnd && label.toLocaleLowerCase().startsWith(text.slice(0, parentEnd).toLocaleLowerCase())
+      ? new CompletionMatch(parentEnd, label.length - parentEnd)
+      : null;
+  }
+
+  private showChildren(request: number, rows: readonly AddressSegment[]): void {
+    if (request === this.childrenRequest)
+      this.children.set(rows);
+  }
+
+  private measureFolds(room: number): number {
+    const measure = this.measure().nativeElement;
+    const widths = Array.from(measure.querySelectorAll<HTMLElement>(AddressBarResources.measureSegmentSelector), t => t.getBoundingClientRect().width);
+    const width = (selector: string): number => measure.querySelector<HTMLElement>(selector)?.getBoundingClientRect().width ?? 0;
+    return AddressFold.count(widths, width(AddressBarResources.measureChevronSelector), width(AddressBarResources.measureMoreSelector),
+      room - width(AddressBarResources.measureEndSelector));
+  }
+
+  private startEditing(text: string, isHistoryShown: boolean): void {
+    this.text.set(text);
+    this.active.set(-1);
+    this.isHistoryShown.set(isHistoryShown);
+    this.isOpen.set(isHistoryShown);
+    const wasEditing = this.isEditing();
+    this.isEditing.set(true);
+    afterNextRender(() => {
+      const input = this.input()?.nativeElement;
+      if (Object.isUndefined(input))
+        return;
+      input.focus();
+      if (!wasEditing)
+        input.select();
+      this.trackScroll(input);
+    }, { injector: this.injector });
+  }
+
+  private editAgain(): void {
+    this.startEditing(this.attempt ?? this.path(), false);
+  }
+
+  private complete(label: string): void {
+    this.text.set(label);
+    this.active.set(-1);
+    this.isHistoryShown.set(false);
+    const input = this.input()?.nativeElement;
+    if (!Object.isUndefined(input)) {
+      input.value = label;
+      input.setSelectionRange(label.length, label.length);
+      this.trackScroll(input);
+    }
+    this.queryChange.emit(label);
+  }
+
+  private go(path: string): void {
+    if (String.isNullOrWhitespace(path))
+      return;
+    this.attempt = path;
+    this.stopEditing(true);
+    this.navigated.emit(path);
+  }
+
+  private stopEditing(isFocusKept: boolean): void {
+    if (!this.isEditing())
+      return;
+    this.isEditing.set(false);
+    this.isOpen.set(false);
+    this.isHistoryShown.set(false);
+    this.roving.set(-1);
+    if (isFocusKept)
+      afterNextRender(() => this.crumbList()?.nativeElement.querySelector<HTMLElement>(AddressBarResources.rovingSelector)?.focus(), { injector: this.injector });
+  }
+
+  private focusInput(): void {
+    this.input()?.nativeElement.focus();
+  }
+
+  private openDropdown(): void {
+    const field = this.field().nativeElement;
+    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass);
+    overlay.outsidePointerEvents.subscribe(event => {
+      if (!(event.target instanceof Node && field.contains(event.target)))
+        this.isOpen.set(false);
+    });
+    overlay.originLost.subscribe(() => this.isOpen.set(false));
+    this.overlay = overlay;
+    this.listWidth.set(field.offsetWidth);
+    overlay.openTemplate(new TemplatePortal(this.dropdown(), this.viewContainer), field,
+      new OverlayAnchoring(OverlaySide.below, OverlayAlignment.Start, Number.parseFloat(getComputedStyle(field).paddingInlineStart), 0, false));
+  }
+
+  private closeDropdown(): void {
+    this.overlay?.dispose();
+    this.overlay = null;
+  }
+}

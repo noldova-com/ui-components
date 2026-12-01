@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { GalleryAddressBarComponent } from "../../../../src/app/components/gallery/gallery-address-bar.component";
 import { GalleryButtonComponent } from "../../../../src/app/components/gallery/gallery-button.component";
 import { GalleryCheckboxComponent } from "../../../../src/app/components/gallery/gallery-checkbox.component";
 import { GalleryChoicePillsComponent } from "../../../../src/app/components/gallery/gallery-choice-pills.component";
@@ -23,7 +24,7 @@ import { GalleryState } from "../../../../src/app/enums/gallery-state";
 import { GalleryStateFixture } from "../../../fixtures/gallery-state.fixture";
 
 describe("GalleryStateDirective Focus cells of the forms section", () => {
-  const specimens = [GalleryButtonComponent, GalleryCheckboxComponent, GalleryChoicePillsComponent, GalleryChoiceRowComponent, GalleryColorChooserComponent, GalleryIconButtonComponent,
+  const specimens = [GalleryAddressBarComponent, GalleryButtonComponent, GalleryCheckboxComponent, GalleryChoicePillsComponent, GalleryChoiceRowComponent, GalleryColorChooserComponent, GalleryIconButtonComponent,
     GalleryIconChooserComponent, GalleryRadioComponent, GallerySelectComponent, GallerySplitButtonComponent, GallerySwitchComponent, GalleryTextFieldComponent];
 
   it.each(GalleryStateFixture.specimens(specimens))("shows in each of the Focus cells of $name the look its control has when it really holds the keyboard focus", async ({ specimen }) => {

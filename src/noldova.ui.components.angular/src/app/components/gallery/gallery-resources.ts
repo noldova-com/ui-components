@@ -26,6 +26,8 @@ export class GalleryResources {
   public static readonly focusedSwitch: string = ".nol-switch-track";
   public static readonly focusedRadio: string = ".nol-radio-box";
   public static readonly focusedSelect: string = ".nol-select-button";
+  public static readonly hoveredAddressSegment: string = ".nol-address-bar-crumbs > .nol-address-bar-segment";
+  public static readonly focusedAddressSegment: string = ".nol-address-bar-crumbs > .nol-address-bar-segment[aria-current]";
   public static readonly focusedRow: string = ".nol-virtual-list-row[tabindex=\"0\"]";
   public static readonly focusedFeed: string = ".nol-virtual-list-viewport[role=\"feed\"]";
   public static readonly focusedIconChooser: string = ".nol-icon-chooser-viewport";
@@ -651,6 +653,7 @@ export class GalleryResources {
     groupHeader: "Group header",
     groupAdd: "New note",
     glyphFolder: "folder",
+    glyphHistory: "history",
     panelShell: "On the shell surface",
     panelPanel: "On the panel surface",
     panelLong: "A card whose text is far too long to fit the width of its panel, so it wraps",
@@ -720,6 +723,24 @@ export class GalleryResources {
     completionKeyword: "keyword",
     completionClass: "class",
     completionLong: "/a_command_whose_name_is_far_too_long_to_fit_the_width_of_its_list",
+    completionGroups: "Icons, a group and Remove",
+    addressBar: "Address bar",
+    addressLabel: "Location",
+    addressFolded: "Folded, with Browse",
+    addressSegments: [
+      { label: "D:", path: "D:\\", icon: "hard_drive" },
+      { label: "Projects", path: "D:\\Projects", icon: null },
+      { label: "noldova", path: "D:\\Projects\\noldova", icon: null },
+      { label: "ui-components", path: "D:\\Projects\\noldova\\ui-components", icon: null },
+      { label: "src", path: "D:\\Projects\\noldova\\ui-components\\src", icon: null }
+    ],
+    addressLongName: "a-folder-with-a-very-long-name",
+    addressLongPath: "D:\\a-folder-with-a-very-long-name",
+    completionChildPath: "D:\\Projects\\noldova",
+    completionOtherChildPath: "D:\\Projects\\notes",
+    completionRecentPath: "D:\\Projects\\noldova\\ui-components",
+    completionRecentGroup: "Recent",
+    completionMatchStart: 12,
     mentionField: "Mention field",
     mentionLabel: "Mentions",
     mentionFieldCaption: "Type @ to mention",

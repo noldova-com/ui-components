@@ -536,6 +536,8 @@ export class FixtureTheme {
     ["toast-width", "25rem"],
     ["text-field-width", "15rem"],
     ["select-width", "22.5rem"],
+    ["address-bar-segment-width", "18rem"],
+    ["address-bar-gap", "2rem"],
     ["number-field-width", "6rem"],
     ["setting-marker", "0.75rem"],
     ["tree-row-height", "1.875rem"],

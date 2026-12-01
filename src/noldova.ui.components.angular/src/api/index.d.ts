@@ -2571,6 +2571,190 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
 }
 
 /**
+ * An address bar, the kind a file manager shows above a folder: the current
+ * location as a row of segments, which turns into an editable path.
+ *
+ * At rest it is a toolbar, named by {@link AddressBarComponent.label}, of a
+ * button per segment, the last marked as the current location, with a
+ * chevron button between each two that lists the earlier segment's children,
+ * which {@link AddressBarComponent.childrenOf} gives, in a menu, the one on
+ * the path checked. A segment's tooltip is its full path, and a click on it
+ * reports {@link AddressBarComponent.navigated}. One tab stop sits on the
+ * current segment; Left and Right move it across the segments and chevrons,
+ * Home and End to the first and the last.
+ *
+ * When the segments don't fit, the leading ones fold into a More button,
+ * whose menu lists them nearest first, each with its icon or a folder's, and
+ * the current segment stays and is the last to be cut with an ellipsis.
+ *
+ * {@link AddressBarComponent.edit}, a click after the last segment, or the
+ * history button inside the field's end turns the bar into a combobox
+ * holding the whole path, selected. Typing reports
+ * {@link AddressBarComponent.queryChange}, so the app can give the typed
+ * folder's matching children as {@link AddressBarComponent.suggestions};
+ * the list under the field shows them, then the recent locations that start
+ * with the typed text under Recent, each with its match emphasized. Down
+ * and Up move the active choice, whose label's rest shows muted after the
+ * typed text; Tab completes it, Enter goes to it or to the typed text, and
+ * Delete removes an active recent location by
+ * {@link AddressBarComponent.historyRemoved}. Escape closes the list, then
+ * puts the segments back; leaving the field puts them back too. The history
+ * button lists every recent location.
+ *
+ * The kit adds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to
+ * {@link AddressBarComponent.edit}.
+ */
+export declare class AddressBarComponent {
+  /**
+   * The bar's accessible name, such as Location, for its toolbar and its
+   * field.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The current location's segments, from the root to the current one.
+   */
+  public readonly segments: InputSignal<readonly AddressSegment[]>;
+
+  /**
+   * The current location's path, which the field holds when editing starts.
+   */
+  public readonly path: InputSignal<string>;
+
+  /**
+   * The recent locations, newest first; empty when not bound.
+   */
+  public readonly history: InputSignal<readonly string[]>;
+
+  /**
+   * The full paths that complete the typed text, such as the typed folder's
+   * children that start with what follows its last separator, which the app
+   * gives after {@link AddressBarComponent.queryChange}; empty when not bound.
+   */
+  public readonly suggestions: InputSignal<readonly string[]>;
+
+  /**
+   * Gives the children of the location at a path, for a chevron's menu,
+   * which shows Loading until they come and Empty when there are none or the
+   * promise rejects. An answer that comes after another chevron opened is
+   * dropped.
+   */
+  public readonly childrenOf: InputSignal<(path: string) => Promise<readonly AddressSegment[]>>;
+
+  /**
+   * Whether a Browse button shows after the field; false when not bound.
+   */
+  public readonly canBrowse: InputSignal<boolean>;
+
+  /**
+   * The app's message for the path it couldn't open, or null, the default,
+   * for none. While it is set the bar edits the path last reported by
+   * {@link AddressBarComponent.navigated}, with the error border and the
+   * message below the field, which describes the field. The app clears it
+   * on {@link AddressBarComponent.queryChange} or once it navigates.
+   */
+  public readonly error: InputSignal<string | null>;
+
+  /**
+   * Emits the path to go to: a clicked segment's or menu row's, or the
+   * field's on Enter.
+   */
+  public readonly navigated: OutputEmitterRef<string>;
+
+  /**
+   * Emits a recent location the person removed, by its Remove button or by
+   * Delete while it is active; the app takes it out of
+   * {@link AddressBarComponent.history}.
+   */
+  public readonly historyRemoved: OutputEmitterRef<string>;
+
+  /**
+   * Emits when the person clicks Browse, for the app to open the system's
+   * folder picker.
+   */
+  public readonly browsed: OutputEmitterRef<void>;
+
+  /**
+   * Emits the field's text each time the person changes it, by typing or by
+   * Tab completing a choice.
+   */
+  public readonly queryChange: OutputEmitterRef<string>;
+
+  /**
+   * Creates the component, which Angular does for each `nol-address-bar`
+   * element.
+   *
+   * @example
+   * ```ts
+   * import { Component, type WritableSignal, signal } from "@angular/core";
+   * import { AddressBarComponent, AddressSegment } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-folder-bar",
+   *   imports: [AddressBarComponent],
+   *   template: `
+   *     <nol-address-bar label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
+   *       [childrenOf]="childrenOf" (navigated)="go($event)" (queryChange)="suggestions.set([])" />
+   *   `
+   * })
+   * export class FolderBarComponent {
+   *   protected readonly path: WritableSignal<string> = signal("/srv/files/docs");
+   *   protected readonly segments: WritableSignal<readonly AddressSegment[]> = signal([
+   *     new AddressSegment("files", "/srv/files"), new AddressSegment("docs", "/srv/files/docs")
+   *   ]);
+   *   protected readonly history: WritableSignal<readonly string[]> = signal([]);
+   *   protected readonly suggestions: WritableSignal<readonly string[]> = signal([]);
+   *   protected readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> => Promise.resolve([]);
+   *
+   *   protected go(path: string): void {
+   *     this.path.set(path);
+   *   }
+   * }
+   * ```
+   */
+  public constructor();
+
+  /**
+   * Turns the bar into its field, holding the whole path, selected and
+   * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager.
+   */
+  public edit(): void;
+}
+
+/**
+ * A segment of an {@link AddressBarComponent}'s location, such as a folder
+ * on the path.
+ */
+export declare class AddressSegment {
+  /**
+   * The name the segment shows.
+   */
+  public readonly label: string;
+
+  /**
+   * The full path the segment stands for, which its tooltip shows and a
+   * click on it reports.
+   */
+  public readonly path: string;
+
+  /**
+   * The icon before the label, such as a drive's, or null when it has none.
+   */
+  public readonly icon: IconName | null;
+
+  /**
+   * Creates a segment.
+   *
+   * @param label The name, not blank.
+   * @param path The full path, not blank.
+   * @param icon The icon; null, the default, for none.
+   * @throws ArgumentException synchronously when the label or the path is
+   * blank.
+   */
+  public constructor(label: string, path: string, icon?: IconName | null);
+}
+
+/**
  * An avatar, `nol-avatar`, for a person or an agent: a circle at every
  * size, filled with its {@link AvatarColor}'s fill, showing its image
  * clipped to that circle, or else its initials in that color's letter
@@ -11086,6 +11270,11 @@ export declare class ColorPickerComponent {
  * such as in an overlay above its field, and sizes it. Its height is at most
  * twelve rows, or {@link CompletionListComponent.maxHeight} when that is
  * less, and the rows scroll inside it.
+ *
+ * A row shows its choice's icon before the label, and its match in the
+ * emphasis weight. Choices next to each other with the same group are a
+ * group named by a muted label, as a menu's group is, after a separator when
+ * rows come before it; choices with no group have no label.
  */
 export declare class CompletionListComponent {
   /**
@@ -11127,6 +11316,16 @@ export declare class CompletionListComponent {
    * {@link CompletionListComponent.choices}.
    */
   public readonly chosen: OutputEmitterRef<CompletionChoice>;
+
+  /**
+   * Emits the removable choice whose Remove button the person clicked, the
+   * same instance the owner gave in {@link CompletionListComponent.choices};
+   * the owner takes it out of the choices. The button shows on a row under
+   * the pointer and on the active row, and only the pointer reaches it: the
+   * owner's field removes the active removable choice on Delete, which each
+   * such option's accessible description names.
+   */
+  public readonly removed: OutputEmitterRef<CompletionChoice>;
 
   /**
    * Creates the component, which Angular does for each `nol-completion-list`
@@ -11186,14 +11385,78 @@ export declare class CompletionChoice {
   public readonly note: string | null;
 
   /**
+   * The icon shown before the label, or null when it has none.
+   */
+  public readonly icon: IconName | null;
+
+  /**
+   * The name of the group the choice is in, shown as a label above the
+   * group's first row, or null when it is in none.
+   */
+  public readonly group: string | null;
+
+  /**
+   * Whether the row offers a Remove button, which emits
+   * {@link CompletionListComponent.removed}, such as a recent entry the
+   * person may forget.
+   */
+  public readonly isRemovable: boolean;
+
+  /**
+   * The part of the label that matches what the person typed, shown in the
+   * emphasis weight, or null when none is shown.
+   */
+  public readonly match: CompletionMatch | null;
+
+  /**
    * Creates a choice.
    *
    * @param label The label, not blank.
    * @param note The note, not blank when given; null, the default, for none.
+   * @param icon The icon before the label; null, the default, for none.
+   * @param group The group's name, not blank when given; null, the default,
+   * for none.
+   * @param isRemovable Whether the row offers a Remove button; false by
+   * default.
+   * @param match The part of the label to emphasize, inside the label; null,
+   * the default, for none.
    * @throws ArgumentException synchronously when the label is blank, or the
-   * note is given and blank.
+   * note or the group is given and blank.
+   * @throws ArgumentOutOfRangeException synchronously when the match ends
+   * past the label's end.
    */
-  public constructor(label: string, note?: string | null);
+  public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null);
+}
+
+/**
+ * The part of a {@link CompletionChoice}'s label that matches what the person
+ * typed, as characters from the label's start.
+ */
+export declare class CompletionMatch {
+  /**
+   * The index of the match's first character.
+   */
+  public readonly start: number;
+
+  /**
+   * The number of characters the match holds.
+   */
+  public readonly length: number;
+
+  /**
+   * The index just past the match's last character.
+   */
+  public get end(): number;
+
+  /**
+   * Creates a match.
+   *
+   * @param start The first character's index, a whole number from 0.
+   * @param length The number of characters, a whole number from 1.
+   * @throws ArgumentOutOfRangeException synchronously when the start or the
+   * length is out of range.
+   */
+  public constructor(start: number, length: number);
 }
 
 /**

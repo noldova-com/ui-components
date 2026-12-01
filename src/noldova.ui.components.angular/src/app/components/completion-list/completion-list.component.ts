@@ -11,10 +11,13 @@ import { Component, ElementRef, type Signal, afterRenderEffect, computed, inject
 import "@noldova/context.core";
 
 import type { CompletionChoice } from "../../models/completion-choice.js";
+import { CompletionRun } from "../../models/completion-run.js";
+import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { CompletionListResources } from "./completion-list.resources.js";
 
 @Component({
   selector: "nol-completion-list",
+  imports: [IconButtonComponent],
   templateUrl: "./completion-list.component.html",
   styleUrl: "./completion-list.component.css",
   host: {
@@ -30,11 +33,20 @@ import { CompletionListResources } from "./completion-list.resources.js";
 export class CompletionListComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  protected readonly partResources: typeof CompletionListResources = CompletionListResources;
+
   protected readonly ids: Signal<readonly string[]> = computed(() => {
     const listId = this.listId();
     return this.choices().map((_, index) => CompletionListComponent.optionId(listId, index));
   });
   protected readonly names: Signal<readonly string[]> = computed(() => this.choices().map(t => CompletionListResources.formatCompletionOption(t.label, t.note)));
+  protected readonly runs: Signal<readonly CompletionRun[]> = computed(() => CompletionRun.of(this.choices()));
+  protected readonly groupIds: Signal<readonly string[]> = computed(() => {
+    const listId = this.listId();
+    return this.runs().map(t => CompletionListResources.formatCompletionGroupId(listId, t.first));
+  });
+  protected readonly removeHintId: Signal<string> = computed(() => CompletionListResources.formatCompletionRemoveHintId(this.listId()));
+  protected readonly hasRemovable: Signal<boolean> = computed(() => this.choices().some(t => t.isRemovable));
   protected readonly room: Signal<string | null> = computed(() => {
     const maxHeight = this.maxHeight();
     return Object.isNull(maxHeight) ? null : CompletionListResources.formatCompletionListRoom(maxHeight);
@@ -47,6 +59,7 @@ export class CompletionListComponent {
   public readonly isCode = input<boolean>(false);
   public readonly maxHeight = input<number | null>(null);
   public readonly chosen = output<CompletionChoice>();
+  public readonly removed = output<CompletionChoice>();
 
   public constructor() {
     afterRenderEffect(() => {
@@ -54,6 +67,11 @@ export class CompletionListComponent {
       if (!Object.isNull(row))
         CompletionListComponent.reveal(this.host, row);
     });
+  }
+
+  protected remove(event: Event, choice: CompletionChoice): void {
+    event.stopPropagation();
+    this.removed.emit(choice);
   }
 
   public static optionId(listId: string, index: number): string {

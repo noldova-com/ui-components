@@ -1,0 +1,458 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Component, type WritableSignal, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
+import { userEvent } from "vitest/browser";
+
+import { AddressBarComponent } from "../../../../src/app/components/address-bar/address-bar.component";
+import { AddressSegment } from "../../../../src/app/models/address-segment";
+import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
+import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
+import { DomFixture } from "../../../fixtures/dom.fixture";
+
+@Component({
+  selector: "test-address-bar-host",
+  imports: [AddressBarComponent],
+  template: `
+    <button type="button" class="before">Before</button>
+    <nol-address-bar class="bar" [style.width]="width()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
+      [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
+      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" />
+  `,
+  styles: ".bar { margin: 2rem; }"
+})
+class AddressBarHostComponent {
+  public readonly width: WritableSignal<string> = signal("40rem");
+  public readonly segments: WritableSignal<readonly AddressSegment[]> = signal([
+    new AddressSegment("D:", "D:\\", "hard_drive"), new AddressSegment("Projects", "D:\\Projects"), new AddressSegment("noldova", "D:\\Projects\\noldova"),
+    new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components"), new AddressSegment("src", "D:\\Projects\\noldova\\ui-components\\src")
+  ]);
+  public readonly path: WritableSignal<string> = signal("D:\\Projects\\noldova\\ui-components\\src");
+  public readonly history: WritableSignal<readonly string[]> = signal(["D:\\Projects\\noldova\\ui-components\\src", "D:\\Projects\\noldova\\commander", "C:\\Shared\\Reports"]);
+  public readonly suggestions: WritableSignal<readonly string[]> = signal([]);
+  public readonly canBrowse: WritableSignal<boolean> = signal(false);
+  public readonly error: WritableSignal<string | null> = signal(null);
+  public readonly navigated: string[] = [];
+  public readonly removed: string[] = [];
+  public readonly browsed: boolean[] = [];
+  public readonly queries: string[] = [];
+  public readonly asked: string[] = [];
+  public answer: (rows: readonly AddressSegment[]) => void = () => undefined;
+  public fail: (reason: Error) => void = () => undefined;
+
+  public readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> => {
+    this.asked.push(path);
+    return new Promise((resolve, reject) => {
+      this.answer = resolve;
+      this.fail = reject;
+    });
+  };
+}
+
+describe("AddressBarComponent", () => {
+  let fixture: ComponentFixture<AddressBarHostComponent>;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
+    AppearanceFixture.apply();
+    fixture = TestBed.createComponent(AddressBarHostComponent);
+    await settleAsync();
+  });
+
+  afterEach(async () => {
+    await userEvent.keyboard("{Escape}");
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  async function settleAsync(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  function bar(): HTMLElement {
+    return DomFixture.one(DomFixture.host(fixture), "nol-address-bar");
+  }
+
+  function field(): HTMLElement {
+    return DomFixture.one(bar(), ".nol-address-bar-field");
+  }
+
+  function crumbs(): HTMLElement[] {
+    return DomFixture.all(bar(), ".nol-address-bar-crumbs > button");
+  }
+
+  function segments(): HTMLElement[] {
+    return DomFixture.all(bar(), ".nol-address-bar-crumbs > .nol-address-bar-segment");
+  }
+
+  function chevrons(): HTMLElement[] {
+    return DomFixture.all(bar(), ".nol-address-bar-crumbs > .nol-address-bar-chevron");
+  }
+
+  function input(): HTMLInputElement {
+    return DomFixture.oneOf(bar(), ".nol-address-bar-input", HTMLInputElement);
+  }
+
+  function options(): HTMLElement[] {
+    return DomFixture.all(document, ".nol-address-bar-list [role=\"option\"]");
+  }
+
+  function menuRows(): HTMLElement[] {
+    return DomFixture.all(document, "nol-menu [nol-menu-item]");
+  }
+
+  function color(token: string): string {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.backgroundColor = `var(${token})`;
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return value;
+  }
+
+  function textColor(token: string): string {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.color = `var(${token})`;
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }
+
+  async function editAsync(): Promise<void> {
+    fixture.debugElement.query(By.directive(AddressBarComponent)).injector.get(AddressBarComponent).edit();
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(input()));
+  }
+
+  async function typeAsync(text: string): Promise<void> {
+    await userEvent.type(input(), text);
+    await settleAsync();
+  }
+
+  it("is a toolbar named by its label of a button per segment, the last marked as the current location, with a chevron button between each two", () => {
+    const toolbar = DomFixture.one(bar(), ".nol-address-bar-crumbs");
+
+    expect([toolbar.getAttribute("role"), toolbar.getAttribute("aria-label")]).toEqual(["toolbar", "Location"]);
+    expect(segments().map(t => [t.textContent?.trim(), t.getAttribute("aria-current")])).toEqual([
+      ["hard_driveD:", null], ["Projects", null], ["noldova", null], ["ui-components", null], ["src", "location"]
+    ]);
+    expect(chevrons().map(t => t.getAttribute("aria-label"))).toEqual(["Inside D:", "Inside Projects", "Inside noldova", "Inside ui-components"]);
+    expect(crumbs().map(t => t.className.includes("chevron") ? ">" : t.textContent?.trim())).toEqual(["hard_driveD:", ">", "Projects", ">", "noldova", ">", "ui-components", ">", "src"]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`draws the field as a text field, its segments as toolbar buttons and its chevrons muted, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await settleAsync();
+        await userEvent.hover(DomFixture.at(segments(), 2));
+        const box = field().getBoundingClientRect();
+        const look = getComputedStyle(field());
+        const border = AppearanceFixture.measureLook("border-width");
+        const first = DomFixture.at(segments(), 0).getBoundingClientRect();
+        const icon = DomFixture.one(DomFixture.at(segments(), 0), ".nol-address-bar-segment-icon").getBoundingClientRect();
+        const label = DomFixture.one(DomFixture.at(segments(), 1), ".nol-address-bar-segment-label").getBoundingClientRect();
+        const second = DomFixture.at(segments(), 1).getBoundingClientRect();
+        const chevron = DomFixture.at(chevrons(), 0).getBoundingClientRect();
+
+        AppearanceFixture.expectPixels(box.height, AppearanceFixture.measureLook("field-height"));
+        expect([look.backgroundColor, look.borderTopColor]).toEqual([color("--nol-input"), color("--nol-input-border")]);
+        AppearanceFixture.expectLook(look.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius", "border-radius");
+        AppearanceFixture.expectPixels(first.left - box.left, border + AppearanceFixture.measureLook("tab-inset"));
+        AppearanceFixture.expectPixels(first.height, AppearanceFixture.measureLook("icon-button"));
+        AppearanceFixture.expectPixels(first.top + first.height / 2, box.top + box.height / 2);
+        AppearanceFixture.expectPixels(icon.left - first.left, AppearanceFixture.measureLook("field-padding"));
+        AppearanceFixture.expectPixels(icon.width, AppearanceFixture.measureLook("icon"));
+        AppearanceFixture.expectPixels(label.left - second.left, AppearanceFixture.measureLook("field-padding"));
+        AppearanceFixture.expectPixels(second.right - label.right, AppearanceFixture.measureLook("field-padding"));
+        AppearanceFixture.expectPixels(chevron.width, AppearanceFixture.measureLook("icon"));
+        AppearanceFixture.expectPixels(chevron.left, first.right);
+        expect(getComputedStyle(DomFixture.at(chevrons(), 0)).color).toBe(textColor("--nol-text-muted"));
+        expect([getComputedStyle(DomFixture.at(segments(), 2)).backgroundColor, getComputedStyle(DomFixture.at(segments(), 1)).backgroundColor])
+          .toEqual([color("--nol-toolbar-hover"), "rgba(0, 0, 0, 0)"]);
+      });
+
+  it("reports a clicked segment's path as navigated", async () => {
+    await userEvent.click(DomFixture.at(segments(), 2));
+
+    expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova"]);
+  });
+
+  it("shows a segment's full path as its tooltip", async () => {
+    await userEvent.hover(DomFixture.at(segments(), 2));
+
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim()).toBe("D:\\Projects\\noldova"));
+  });
+
+  it("folds the leading segments into More when they don't fit, keeps the rest whole, and lists the folded ones in More nearest first, each with its icon", async () => {
+    fixture.componentInstance.width.set("20rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    const shown = segments().map(t => t.textContent?.trim());
+    const all = fixture.componentInstance.segments().map(t => t.label);
+    const folded = all.slice(0, all.length - shown.length);
+    const history = DomFixture.one(bar(), ".nol-address-bar-history").getBoundingClientRect();
+    const last = DomFixture.at(segments(), segments().length - 1);
+    const firstChevron = DomFixture.at(chevrons(), 0);
+
+    expect(shown).toEqual(all.slice(folded.length));
+    expect([crumbs()[0]?.classList.contains("nol-address-bar-more"), firstChevron.getAttribute("aria-label")]).toEqual([true, `Inside ${folded.at(-1)}`]);
+    expect(DomFixture.all(bar(), ".nol-address-bar-crumbs .nol-address-bar-segment-label").every(t => t.scrollWidth <= t.clientWidth)).toBe(true);
+    expect(last.getBoundingClientRect().right + AppearanceFixture.measureLook("address-bar-gap")).toBeLessThanOrEqual(history.left + 1);
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-more"));
+    await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(folded.length));
+    expect(menuRows().map(t => t.textContent?.replace(/\s+/gu, " ").trim())).toEqual(folded.toReversed().map(t => t === "D:" ? "hard_driveD:" : `folder${t}`));
+    await userEvent.click(DomFixture.at(menuRows(), 0));
+    expect(fixture.componentInstance.navigated).toEqual([fixture.componentInstance.segments()[folded.length - 1]?.path]);
+  });
+
+  it("shows every segment again once the bar is wide enough", async () => {
+    fixture.componentInstance.width.set("20rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    fixture.componentInstance.width.set("40rem");
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
+    expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(0);
+  });
+
+  it("folds all but the current folder in a narrow bar and cuts the current folder's long name with an ellipsis inside the field", async () => {
+    fixture.componentInstance.segments.set([new AddressSegment("D:", "D:\\"), new AddressSegment("a-folder-with-a-very-long-name-that-goes-on-and-on-past-the-bar", "D:\\a")]);
+    fixture.componentInstance.width.set("12rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(1));
+    const label = DomFixture.one(DomFixture.at(segments(), 0), ".nol-address-bar-segment-label");
+
+    AppearanceFixture.expectTruncates(label);
+    expect(DomFixture.at(segments(), 0).getBoundingClientRect().right).toBeLessThanOrEqual(DomFixture.one(bar(), ".nol-address-bar-history").getBoundingClientRect().left + 1);
+  });
+
+  it("lists a chevron's folder children in a menu, Loading until they come, the one on the path checked, and turns the chevron down while open", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 2));
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.trim())).toEqual(["Loading"]));
+    const loading = DomFixture.at(menuRows(), 0);
+    const glyph = getComputedStyle(DomFixture.one(DomFixture.at(chevrons(), 2), ".nol-address-bar-chevron-glyph")).rotate;
+    fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander"),
+      new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components")]);
+    await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(2));
+
+    expect([fixture.componentInstance.asked, loading.matches(":disabled, [aria-disabled=\"true\"]"), DomFixture.all(loading, "nol-spinner").length, glyph])
+      .toEqual([["D:\\Projects\\noldova"], true, 1, "90deg"]);
+    expect(menuRows().map(t => [t.textContent?.replace(/check/gu, String.empty).trim(), t.getAttribute("aria-checked")])).toEqual([["commander", "false"], ["ui-components", "true"]]);
+    await userEvent.click(DomFixture.at(menuRows(), 0));
+    expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova\\commander"]);
+  });
+
+  it("says a chevron's folder holds nothing when it has no children", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 0));
+    fixture.componentInstance.answer([]);
+
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => [t.textContent?.trim(), t.matches(":disabled, [aria-disabled=\"true\"]")])).toEqual([["Empty", true]]));
+  });
+
+  it("says a chevron's folder holds nothing when its children fail to load", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 1));
+    fixture.componentInstance.fail(new Error("Access is denied."));
+
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.trim())).toEqual(["Empty"]));
+  });
+
+  it("shows only the children of the chevron opened last when an earlier one's answer comes late", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 0));
+    const late = fixture.componentInstance.answer;
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(DomFixture.at(chevrons(), 1));
+    const current = fixture.componentInstance.answer;
+    late([new AddressSegment("Windows", "D:\\Windows")]);
+    current([new AddressSegment("noldova", "D:\\Projects\\noldova")]);
+
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.replace(/check/gu, String.empty).trim())).toEqual(["noldova"]));
+  });
+
+  it("keeps one tab stop on the current segment and moves it with Left, Right, Home and End across segments and chevrons", async () => {
+    DomFixture.one(DomFixture.host(fixture), ".before").focus();
+    await userEvent.tab();
+    const first = document.activeElement;
+    await userEvent.keyboard("{ArrowLeft}");
+    const left = document.activeElement;
+    await userEvent.keyboard("{Home}");
+    const home = document.activeElement;
+    await userEvent.keyboard("{ArrowRight}");
+
+    expect([first, left, home, document.activeElement]).toEqual([DomFixture.at(segments(), 4), DomFixture.at(chevrons(), 3), DomFixture.at(segments(), 0), DomFixture.at(chevrons(), 0)]);
+    expect(crumbs().filter(t => t.tabIndex === 0)).toEqual([DomFixture.at(chevrons(), 0)]);
+    await userEvent.keyboard("{End}");
+    expect(document.activeElement).toBe(DomFixture.at(segments(), 4));
+  });
+
+  it("outlines a segment the keyboard focused in the accent color inside its edge", async () => {
+    DomFixture.one(DomFixture.host(fixture), ".before").focus();
+    await userEvent.tab();
+    const look = getComputedStyle(DomFixture.at(segments(), 4));
+
+    const border = AppearanceFixture.measureLook("border-width");
+
+    expect([look.outlineStyle, look.outlineWidth, look.outlineColor, look.outlineOffset]).toEqual(["solid", `${border}px`, textColor("--nol-accent"), `${-border}px`]);
+  });
+
+  it("edits the whole path, selected, in a focused combobox with the accent border, from edit()", async () => {
+    await editAsync();
+
+    expect([input().value, input().selectionStart, input().selectionEnd, input().getAttribute("role"), input().getAttribute("aria-label"), input().getAttribute("aria-expanded")])
+      .toEqual(["D:\\Projects\\noldova\\ui-components\\src", 0, "D:\\Projects\\noldova\\ui-components\\src".length, "combobox", "Location", "false"]);
+    expect(getComputedStyle(field()).borderTopColor).toBe(color("--nol-accent"));
+  });
+
+  it("edits on a click in the room after the last segment, and Escape puts the segments back with the focus on the current one", async () => {
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-gap"));
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(input()));
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(DomFixture.at(segments(), 4)));
+    expect(fixture.componentInstance.navigated).toEqual([]);
+  });
+
+  it("puts the segments back when the field loses the focus", async () => {
+    await editAsync();
+    DomFixture.one(DomFixture.host(fixture), ".before").focus();
+    await settleAsync();
+
+    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length]).toEqual([0, 5]);
+  });
+
+  it("reports each change of the typed text, and lists the typed folder's matching children, then the matching recent locations under Recent, each match emphasized", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    fixture.componentInstance.suggestions.set(["D:\\Projects\\noldova", "D:\\Projects\\notes"]);
+    await typeAsync("D:\\Projects\\n");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(4));
+
+    expect(fixture.componentInstance.queries.at(-1)).toBe("D:\\Projects\\n");
+    expect(options().map(t => [DomFixture.one(t, ".nol-completion-icon").textContent, DomFixture.one(t, ".nol-completion-match").textContent, t.closest("[role=\"group\"]")?.getAttribute("aria-labelledby") ? "Recent" : null]))
+      .toEqual([["folder", "noldova", null], ["folder", "notes", null], ["history", "noldova\\ui-components\\src", "Recent"], ["history", "noldova\\commander", "Recent"]]);
+    expect([input().getAttribute("aria-expanded"), input().getAttribute("aria-controls")]).toEqual(["true", DomFixture.one(document, ".nol-address-bar-list").id]);
+  });
+
+  it("makes the next choice active on Down, shows the rest of its label muted after the typed text, completes it on Tab and goes to it on Enter", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    fixture.componentInstance.history.set([]);
+    fixture.componentInstance.suggestions.set(["D:\\Projects\\noldova\\ui-components", "D:\\Projects\\noldova\\ui-kit"]);
+    await typeAsync("D:\\Projects\\noldova\\ui");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}");
+    await settleAsync();
+    const rest = DomFixture.one(bar(), ".nol-address-bar-rest");
+    const typed = DomFixture.one(rest, ".nol-address-bar-typed");
+    const restText = rest.lastChild?.textContent;
+    const restStart = document.createRange();
+    restStart.selectNodeContents(DomFixture.present(rest.lastChild));
+
+    expect([input().getAttribute("aria-activedescendant"), DomFixture.at(options(), 0).id, restText, getComputedStyle(rest).color, getComputedStyle(typed).visibility])
+      .toEqual([DomFixture.at(options(), 0).id, DomFixture.at(options(), 0).id, "-components", textColor("--nol-text-muted"), "hidden"]);
+    AppearanceFixture.expectPixels(restStart.getBoundingClientRect().left - input().getBoundingClientRect().left,
+      AppearanceFixture.measureLook("field-padding") - AppearanceFixture.measureLook("tab-inset") + typed.getBoundingClientRect().width);
+    await userEvent.keyboard("{Tab}");
+    await settleAsync();
+    expect([input().value, document.activeElement, fixture.componentInstance.queries.at(-1)]).toEqual(["D:\\Projects\\noldova\\ui-components", input(), "D:\\Projects\\noldova\\ui-components"]);
+    await userEvent.keyboard("{Enter}");
+    await settleAsync();
+    expect([fixture.componentInstance.navigated, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([["D:\\Projects\\noldova\\ui-components"], 0]);
+  });
+
+  it("goes to the typed text on Enter while no choice is active", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("C:\\Temp");
+    await userEvent.keyboard("{Enter}");
+
+    expect(fixture.componentInstance.navigated).toEqual(["C:\\Temp"]);
+  });
+
+  it("removes the active recent location on Delete, and leaves a child of the typed folder alone", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    fixture.componentInstance.suggestions.set(["D:\\Projects\\noldova"]);
+    await typeAsync("D:\\Projects\\no");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    await userEvent.keyboard("{ArrowDown}{Delete}{ArrowDown}{Delete}");
+
+    expect([fixture.componentInstance.removed, input().value]).toEqual([["D:\\Projects\\noldova\\ui-components\\src"], "D:\\Projects\\no"]);
+  });
+
+  it("lists every recent location, newest first and each removable, from the history button, with the button pointing up while it's open", async () => {
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    const button = DomFixture.one(bar(), ".nol-address-bar-history");
+
+    expect(options().map(t => [DomFixture.one(t, ".nol-completion-label").textContent, DomFixture.one(t, ".nol-completion-icon").textContent, DomFixture.all(t, ".nol-completion-remove").length]))
+      .toEqual(fixture.componentInstance.history().map(t => [t, "history", 1]));
+    expect([button.getAttribute("aria-expanded"), button.textContent?.trim(), document.activeElement, input().selectionEnd]).toEqual(["true", "keyboard_arrow_up", input(), input().value.length]);
+    await userEvent.click(DomFixture.at(options(), 1));
+    expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova\\commander"]);
+  });
+
+  it("reports a recent location whose Remove button was clicked", async () => {
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    await userEvent.hover(DomFixture.at(options(), 2));
+    await userEvent.click(DomFixture.one(DomFixture.at(options(), 2), ".nol-completion-remove"));
+
+    expect([fixture.componentInstance.removed, fixture.componentInstance.navigated]).toEqual([["C:\\Shared\\Reports"], []]);
+  });
+
+  it("says there are no recent locations when the history is empty, in a row of the list's look under the field", async () => {
+    fixture.componentInstance.history.set([]);
+    await settleAsync();
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".nol-address-bar-empty")).not.toBeNull());
+    const empty = DomFixture.one(document, ".nol-address-bar-empty");
+    const row = DomFixture.one(empty, ".nol-address-bar-empty-row").getBoundingClientRect();
+    const box = empty.getBoundingClientRect();
+
+    expect([empty.textContent, empty.getAttribute("role"), getComputedStyle(empty).backgroundColor]).toEqual(["No recent locations", "status", color("--nol-menu")]);
+    AppearanceFixture.expectPixels(box.width, field().getBoundingClientRect().width);
+    AppearanceFixture.expectPixels(box.left, field().getBoundingClientRect().left);
+    AppearanceFixture.expectPixels(box.top - field().getBoundingClientRect().bottom, AppearanceFixture.measureLook("tab-inset"));
+    AppearanceFixture.expectPixels(row.height, AppearanceFixture.measureLook("menu-item-height") + AppearanceFixture.measureLook("row-gap"));
+  });
+
+  it("keeps the attempted path in the field with the error border and the app's message below when the app reports an error", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\noldova\\ui-componets");
+    await userEvent.keyboard("{Enter}");
+    fixture.componentInstance.error.set("Can't find D:\\Projects\\noldova\\ui-componets. Check the path and try again.");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(input()));
+    const message = DomFixture.one(bar(), "nol-field-message");
+
+    expect([input().value, input().getAttribute("aria-invalid"), input().getAttribute("aria-describedby"), message.textContent?.trim()])
+      .toEqual(["D:\\Projects\\noldova\\ui-componets", "true", message.id, "Can't find D:\\Projects\\noldova\\ui-componets. Check the path and try again."]);
+    expect(getComputedStyle(field()).borderTopColor).toBe(color("--nol-error"));
+    expect(message.getBoundingClientRect().top).toBeGreaterThanOrEqual(field().getBoundingClientRect().bottom);
+  });
+
+  it("shows Browse outside the field only when the app can browse, and reports its click", async () => {
+    const none = DomFixture.all(bar(), ".nol-address-bar-browse").length;
+    fixture.componentInstance.canBrowse.set(true);
+    await settleAsync();
+    const browse = DomFixture.one(bar(), ".nol-address-bar-browse");
+    await userEvent.click(browse);
+
+    expect([none, browse.getAttribute("aria-label"), fixture.componentInstance.browsed]).toEqual([0, "Browse", [true]]);
+    AppearanceFixture.expectPixels(browse.getBoundingClientRect().left - field().getBoundingClientRect().right, AppearanceFixture.measureLook("space-1"));
+    AppearanceFixture.expectPixels(browse.getBoundingClientRect().right, bar().getBoundingClientRect().right);
+  });
+});

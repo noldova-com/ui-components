@@ -6,11 +6,43 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-@for (choice of choices(); track $index) {
-  <div class="nol-completion-option" role="option" [id]="ids()[$index]" [attr.aria-selected]="$index === active()" [attr.aria-label]="names()[$index]" (click)="chosen.emit(choice)">
-    <span class="nol-completion-label" data-truncates>{{ choice.label }}</span>
-    @if (choice.note; as note) {
-      <span class="nol-completion-note">{{ note }}</span>
+@for (run of runs(); track run.first) {
+  <div class="nol-completion-run" [attr.role]="run.group === null ? 'none' : 'group'" [attr.aria-labelledby]="run.group === null ? null : groupIds()[$index]">
+    @if (run.group; as group) {
+      @if (run.first > 0) {
+        <div class="nol-completion-separator" aria-hidden="true"></div>
+      }
+      <div class="nol-completion-group-label" [id]="groupIds()[$index]">{{ group }}</div>
+    }
+    @for (choice of run.choices; track $index; let at = $index) {
+      @let index = run.first + at;
+      <div class="nol-completion-option" role="option" [id]="ids()[index]" [attr.aria-selected]="index === active()" [attr.aria-label]="names()[index]"
+        [attr.aria-describedby]="choice.isRemovable ? removeHintId() : null" (click)="chosen.emit(choice)">
+        <span class="nol-completion-lead">
+          @if (choice.icon; as glyph) {
+            <span class="nol-completion-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
+          }
+          @if (choice.match; as match) {
+            <span class="nol-completion-label" data-truncates>{{ choice.label.slice(0, match.start) }}<span class="nol-completion-match">{{ choice.label.slice(match.start, match.end) }}</span>{{ choice.label.slice(match.end) }}</span>
+          } @else {
+            <span class="nol-completion-label" data-truncates>{{ choice.label }}</span>
+          }
+        </span>
+        @if (choice.isRemovable) {
+          <span class="nol-completion-end">
+            @if (choice.note; as note) {
+              <span class="nol-completion-note">{{ note }}</span>
+            }
+            <button type="button" nol-icon-button class="nol-completion-remove" tabindex="-1" aria-hidden="true" [icon]="partResources.completionRemoveGlyph"
+              [label]="partResources.completionRemoveLabel" (click)="remove($event, choice)"></button>
+          </span>
+        } @else if (choice.note; as note) {
+          <span class="nol-completion-note">{{ note }}</span>
+        }
+      </div>
     }
   </div>
+}
+@if (hasRemovable()) {
+  <span class="nol-completion-remove-hint" [id]="removeHintId()" hidden>{{ partResources.completionRemoveHint }}</span>
 }

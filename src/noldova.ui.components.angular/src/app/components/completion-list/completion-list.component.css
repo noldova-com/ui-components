@@ -28,6 +28,30 @@
   line-height: var(--nol-line-panel);
 }
 
+.nol-completion-run {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-auto-rows: min-content;
+}
+
+.nol-completion-separator {
+  grid-column: 1 / -1;
+  height: var(--nol-border-width);
+  margin-block: var(--nol-menu-separator-spacing);
+  background-color: var(--nol-menu-separator);
+
+  @media (forced-colors: active) {
+    background-color: CanvasText;
+  }
+}
+
+.nol-completion-group-label {
+  grid-column: 1 / -1;
+  padding: var(--nol-menu-label-padding);
+  color: var(--nol-text-muted);
+}
+
 .nol-completion-option {
   position: relative;
   isolation: isolate;
@@ -69,6 +93,23 @@
   }
 }
 
+.nol-completion-option:has(.nol-completion-remove) {
+  padding-inline-end: calc(var(--nol-menu-item-inset) + var(--nol-tab-inset));
+}
+
+.nol-completion-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--nol-menu-item-padding);
+  min-width: 0;
+}
+
+.nol-completion-icon {
+  flex: none;
+  color: var(--nol-icon-color);
+  font-size: var(--nol-icon);
+}
+
 .nol-completion-label {
   min-width: 0;
   overflow: hidden;
@@ -79,7 +120,23 @@
   font-family: var(--nol-font-mono);
 }
 
+.nol-completion-match {
+  font-weight: var(--nol-weight-emphasis);
+}
+
 .nol-completion-note {
   grid-column: 2;
   color: var(--nol-text-muted);
+}
+
+.nol-completion-end {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  justify-content: end;
+  gap: var(--nol-menu-item-padding);
+}
+
+.nol-completion-option:not(:hover, [data-nol-state="Hover"], [aria-selected="true"]) .nol-completion-remove {
+  visibility: hidden;
 }
