@@ -2457,7 +2457,12 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
    * @param keyOf Gives an item's key, which stays the same while the item
    * exists and differs from every other item's.
    * @param estimate The height in CSS pixels a row takes until it is
-   * measured, above 0; 120 when left out.
+   * measured, above 0; 120 when left out. A wrong estimate costs only a
+   * re-layout once the rows are measured, never a hidden row: a row revealed
+   * before then still ends where its alignment puts it, fully in view, or,
+   * when it is taller than the view, with its top at the view's top by Start
+   * or Nearest, its middle at the view's middle by Center, or its bottom at
+   * the view's bottom by End.
    * @throws VirtualListException synchronously when the estimate is not a
    * number above 0.
    * @example
@@ -16178,7 +16183,11 @@ export declare class VirtualListComponent<T> {
    * Scrolls the list so the row at a position shows where the alignment
    * puts it, as far as the list can scroll, without moving focus; a
    * position beyond either end reveals the row at that end, and nothing
-   * happens while the list has no rows.
+   * happens while the list has no rows. The list holds the row there as it
+   * and the rows around it are measured, until the person moves the view;
+   * a row the view already showed, revealed by Nearest, stays where it is
+   * unless its measured height leaves part of it outside the view, when
+   * the list scrolls the least that shows it whole.
    *
    * With a part, the alignment places that part of the row instead, and
    * the list holds it there as the row and the rows around it are
@@ -16371,7 +16380,12 @@ export declare abstract class VirtualListSource<T> {
    *
    * @param length How many items the list has, a whole number of 0 or more.
    * @param estimate The height in CSS pixels a row takes until it is
-   * measured, above 0; 120 when left out.
+   * measured, above 0; 120 when left out. A wrong estimate costs only a
+   * re-layout once the rows are measured, never a hidden row: a row revealed
+   * before then still ends where its alignment puts it, fully in view, or,
+   * when it is taller than the view, with its top at the view's top by Start
+   * or Nearest, its middle at the view's middle by Center, or its bottom at
+   * the view's bottom by End.
    * @throws VirtualListException synchronously when the length is not a
    * whole number of 0 or more, or the estimate is not a number above 0.
    * @example

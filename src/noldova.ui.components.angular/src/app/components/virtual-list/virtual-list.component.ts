@@ -759,20 +759,19 @@ export class VirtualListComponent<T> {
     return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, this.anchor.index)) : ledger.isMeasured(Math.min(index, this.anchor.index), ledger.count);
   }
 
-  private alignedTop(index: number, align: VirtualListAlign): number {
+  private alignedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
     const { ledger } = this.state();
-    return Math.min(Math.max(0, this.wantedTop(index, align)), Math.max(0, Math.floor(ledger.total - this.viewHeight())));
+    return Math.min(Math.max(0, this.wantedTop(index, align, scrollTop)), Math.max(0, Math.floor(ledger.total - this.viewHeight())));
   }
 
-  private wantedTop(index: number, align: VirtualListAlign): number {
+  private wantedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
     const { ledger } = this.state();
     const top = ledger.offsetOf(index);
-    return this.alignTop(top, top + ledger.heightOf(index), align);
+    return this.alignTop(top, top + ledger.heightOf(index), align, scrollTop);
   }
 
-  private alignTop(top: number, bottom: number, align: VirtualListAlign): number {
+  private alignTop(top: number, bottom: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
     const view = this.viewHeight();
-    const scrollTop = this.scrollTop();
     switch (align) {
       case VirtualListAlign.Start:
         return top;
@@ -806,11 +805,14 @@ export class VirtualListComponent<T> {
     return top === this.state().ledger.offsetOf(index) ? VirtualListAlign.Start : VirtualListAlign.End;
   }
 
+  // A revealed row keeps its alignment as its rows are measured. One revealed by Nearest stays where it is unless its measured height leaves part of it
+  // outside the view, when it moves the least that shows it whole again.
   private keepAlign(): void {
-    if (Object.isNull(this.align) || this.align === VirtualListAlign.Nearest || !this.isPlaced)
+    if (Object.isNull(this.align) || !this.isPlaced)
       return;
+    const { ledger } = this.state();
     const { index } = this.anchor;
-    this.anchor = new VirtualListAnchor(index, this.alignedTop(index, this.align) - this.state().ledger.offsetOf(index));
+    this.anchor = new VirtualListAnchor(index, this.alignedTop(index, this.align, ledger.topOf(this.anchor)) - ledger.offsetOf(index));
   }
 
   private showPart(index: number, align: VirtualListAlign, part: number | Element): void {
