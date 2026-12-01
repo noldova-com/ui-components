@@ -8,6 +8,7 @@
 
 import { Component } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 
 import { GalleryFeedComponent } from "../../../../src/app/components/gallery/gallery-feed.component";
 import { GalleryMessageComponent } from "../../../../src/app/components/gallery/gallery-message.component";
@@ -22,6 +23,7 @@ import { AppearanceFixture } from "../../../../src/testing/services/appearance-f
 import { Resources } from "../../../../src/resources";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
+import { PointerRestFixture } from "../../../fixtures/pointer-rest.fixture";
 
 // Stand-ins for the feed's two sections that render many messages, whose own specs check them, so this spec renders only the feed's order and
 // edges: the messages' section as an empty block, and the virtual feed's as its specimen alone.
@@ -70,10 +72,16 @@ describe("GalleryFeedComponent", () => {
 
   afterEach(() => {
     AppearanceFixture.reset();
+    console.log(`PROBE afterEach at ${Math.round(performance.now())}`);
   });
 
+  afterAll(() => console.log(`PROBE afterAll moved=${PointerRestFixture.moved} at ${Math.round(performance.now())}`));
+
   it("shows the messages, the reference chips, the work item states and the virtual feed in turn, each in its own section component, the virtual feed's right under the states and as wide as the chips' specimen, and marks the chips' Focus cell's chip, drawn before any parser loads, keeping the gallery in place when it is clicked", async () => {
+    console.log(`PROBE start moved=${PointerRestFixture.moved} hovered=${document.querySelectorAll(":hover").length} at ${Math.round(performance.now())}`);
+    onTestFinished(() => console.log(`PROBE finished moved=${PointerRestFixture.moved} at ${Math.round(performance.now())}`));
     await renderAsync();
+    console.log(`PROBE rendered at ${Math.round(performance.now())}`);
     const parts = [...element().children].map(t => t.tagName.toLowerCase());
     const chips = DomFixture.one(element(), ":scope > nol-gallery-link-reference-chip > nol-gallery-specimen").getBoundingClientRect();
     const states = DomFixture.one(element(), ":scope > nol-gallery-link-reference-work-item-state > nol-gallery-specimen").getBoundingClientRect();
