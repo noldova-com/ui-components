@@ -143,6 +143,23 @@ describe("ToolCallComponent", () => {
       hasEnded = true;
       ended.fire();
     };
+    const trace: string[] = [];
+    const started = performance.now();
+    const at = (): string => `${Math.round(performance.now() - started)} ms`;
+    const named = (target: EventTarget | null): string => target instanceof Element ? `${target.tagName}.${(target.getAttribute("class") ?? "").trim().split(/\s+/).join(".")}` : String(target);
+    const keyIn = (event: Event): void => {
+      trace.push(`keydown ${(event as KeyboardEvent).key} on ${named(event.target)} at ${at()}`);
+    };
+    const keyOut = (event: Event): void => {
+      trace.push(`keydown left the window ${event.defaultPrevented ? "prevented" : "not prevented"} at ${at()}`);
+    };
+    const elsewhere = (event: Event): void => {
+      if (event.target !== area)
+        trace.push(`scroll on ${event.target === document ? "the document" : named(event.target)} at ${at()}`);
+    };
+    window.addEventListener("keydown", keyIn, true);
+    window.addEventListener("keydown", keyOut);
+    document.addEventListener("scroll", elsewhere, true);
     area.addEventListener("scroll", see);
     area.addEventListener("scrollend", end);
     try {
@@ -150,9 +167,12 @@ describe("ToolCallComponent", () => {
       await ended.untilAsync(() => expect(hasEnded).toBe(true));
     }
     catch (error) {
-      throw new Error(scrollFailure(key, before, area.scrollTop, seen), { cause: error });
+      throw new Error(`${scrollFailure(key, before, area.scrollTop, seen)} PROBE: ${trace.join("; ") || "no keydown"}.`, { cause: error });
     }
     finally {
+      window.removeEventListener("keydown", keyIn, true);
+      window.removeEventListener("keydown", keyOut);
+      document.removeEventListener("scroll", elsewhere, true);
       area.removeEventListener("scroll", see);
       area.removeEventListener("scrollend", end);
     }
