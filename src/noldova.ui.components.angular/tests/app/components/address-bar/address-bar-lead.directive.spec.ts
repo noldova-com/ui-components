@@ -123,8 +123,20 @@ describe("AddressBarLeadDirective", () => {
     expect(DomFixture.at(shown, shown.length - 1)).toBeLessThan(DomFixture.at(shown, 0));
   });
 
+  async function resizedAsync(element: Element): Promise<void> {
+    await new Promise<void>(resolve => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(element);
+    });
+  }
+
   it("folds the segments again when its content grows after the bar has shown", async () => {
     fixture.componentInstance.width.set("30rem");
+    await settleAsync();
+    await resizedAsync(DomFixture.one(led(), ".nol-address-bar-field"));
     await settleAsync();
     await DomChangeFixture.untilAsync(() => expect(lastEnd()).toBeGreaterThanOrEqual(0));
     const before = shownSegments();
