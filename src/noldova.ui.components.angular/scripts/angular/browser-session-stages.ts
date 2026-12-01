@@ -14,9 +14,10 @@ import type { ProcessRunner } from "../processes/process-runner.ts";
 
 // How far each browser session of a part got, from the debug lines Vitest writes with DEBUG naming its namespaces: the Playwright provider's
 // last stage, whose last, "browser page is created, opening", means the page's loading began, and what the session's orchestrator socket did,
-// which Vitest's browser API logs by the session's id. Vitest's own error, when the sessions don't connect, names one session and no stage.
+// which Vitest's browser API logs by the session's id, with Vite's dependency optimizer's lines, which show a rescan or a reload of the pages while
+// the sessions connect. Vitest's own error, when the sessions don't connect, names one session and no stage.
 export class BrowserSessionStages {
-  public static readonly namespaces: readonly string[] = ["vitest:browser:playwright", "vitest:browser:api"];
+  public static readonly namespaces: readonly string[] = ["vitest:browser:playwright", "vitest:browser:api", "vite:deps"];
   private static readonly DEBUG_VARIABLE: string = "DEBUG";
   private static readonly CONNECT_FAILURE: string = "Failed to connect to the browser session";
   private static readonly COLOR: RegExp = /\u001b\[[0-9;]*m/gu;
