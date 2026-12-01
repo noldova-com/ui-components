@@ -68,7 +68,9 @@ export class HeightLedger {
   }
 
   // The rows to render: rangeFor's, reaching further where rows aren't measured yet, as far as rows of the measured rows' mean height would fill,
-  // so rows far below the estimate fill the view and its margins in one render rather than a few rows at a time.
+  // so rows far below the estimate fill the view and its margins in one render rather than a few rows at a time. Rows not yet measured within the
+  // margin of the start are all rendered: a scroll toward the start that brought them in later would find no padding above them to take their
+  // change, and the list would set the scroll position at once, which stops a smooth scroll.
   public renderRangeFor(scrollTop: number, viewport: number, margin: number): VirtualRange {
     const range = this.rangeFor(scrollTop, viewport, margin);
     if (this.measuredCount === 0)
@@ -83,10 +85,12 @@ export class HeightLedger {
     let end = first;
     for (let need = scrollTop + viewport + margin - this.offsetOf(first); need > 0 && end < this.count; end++)
       need -= this.measured[end] ?? typical;
-    if (start >= range.start && end <= range.end)
-      return range;
     start = Math.min(start, range.start);
+    if (this.offsetOf(start) <= margin && !this.isMeasured(0, start))
+      start = 0;
     end = Math.max(end, range.end);
+    if (start === range.start && end === range.end)
+      return range;
     return new VirtualRange(start, end, this.offsetOf(start), Math.max(0, this.total - this.offsetOf(end)));
   }
 
