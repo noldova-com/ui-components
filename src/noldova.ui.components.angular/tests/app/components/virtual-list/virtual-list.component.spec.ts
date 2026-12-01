@@ -273,8 +273,8 @@ describe("VirtualListComponent", () => {
   }
 
   async function renderFeedAsync(source: VirtualListSource<string> = numbered(1000), position: VirtualListPosition | null = null, latest = VirtualListEdge.End, direction: "ltr" | "rtl" = "ltr",
-    hidden: (item: string) => boolean = () => false, isThemed: boolean = true): Promise<void> {
-    if (isThemed && document.documentElement.style.getPropertyValue("--nol-window") === String.empty)
+    hidden: (item: string) => boolean = () => false): Promise<void> {
+    if (document.documentElement.style.getPropertyValue("--nol-window") === String.empty)
       AppearanceFixture.apply();
     const created = TestBed.createComponent(FeedHostComponent);
     fixture = created;
@@ -2383,9 +2383,7 @@ describe("VirtualListComponent", () => {
 
   for (const estimate of [24, 25, 30, 80])
     it(`moves a smooth scroll a wheel started at the end of a following feed its full distance while it measures rows estimated at ${estimate}px, and never moves a row it shows back`, async () => {
-      // Unthemed at 80px until #327: under the theme's row gap, the correction for rows measured shorter than their estimate stops the smooth scroll.
-      await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, estimate), null, VirtualListEdge.End, "ltr", () => false,
-        estimate !== 80);
+      await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, estimate));
 
       const places = await smoothPlacesAsync(995);
 
@@ -2393,17 +2391,14 @@ describe("VirtualListComponent", () => {
     });
 
   it("never moves a row it shows back when a smooth scroll near the start measures rows that grew by more than the space before them, which sets the scroll position at once", async () => {
-    // Unthemed until #327: under the theme's row gap, the smooth scroll toward the start doesn't move.
-    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(300, null, 0), VirtualListEdge.End,
-      "ltr", () => false, false);
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(300, null, 0));
     const start = (): number => Number(viewport().querySelector("[data-nol-row]")?.getAttribute("data-nol-row"));
     for (let step = 0; step < 600 && start() > 3; step++)
       await scrollAsync(viewport().scrollTop - 90);
-    const before = viewport().scrollTop;
 
     const places = await smoothPlacesAsync(30);
 
-    expect([isNeverBack(places), viewport().scrollTop < before]).toEqual([true, true]);
+    expect([isNeverBack(places), (places.at(-1) ?? 0) > (places[0] ?? 0)]).toEqual([true, true]);
   });
 
   for (const mode of AppearanceFixture.modes)

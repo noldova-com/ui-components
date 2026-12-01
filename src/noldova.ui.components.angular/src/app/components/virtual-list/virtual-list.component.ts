@@ -387,6 +387,8 @@ export class VirtualListComponent<T> {
       this.follow(this.distanceOf(at), true);
     if (!this.isPlaced)
       this.anchor = this.anchorAt(at);
+    if (this.isGestureMoving)
+      this.holdRowsHeight();
     this.scrollTop.set(at);
     this.tellScrolled();
   }
@@ -396,6 +398,7 @@ export class VirtualListComponent<T> {
       return;
     this.isGestureMoving = false;
     this.hasPersonInput = false;
+    this.releaseRowsHeight();
     if (Object.isNull(this.heldHeight()) && this.shift() !== 0)
       this.scrollTo(this.scrollTop());
   }
@@ -1142,7 +1145,26 @@ export class VirtualListComponent<T> {
     this.layout.update(t => t + 1);
     this.rebaseClick(top);
     this.isClampToTell ||= isClamped;
+    this.releaseRowsHeight();
     return true;
+  }
+
+  // A row a gesture brings into the range takes its estimate out of the padding above it and renders at its own height in the layout, before its
+  // measure re-pads the rows above it. A shorter row shrinks the rows, and near the end of the view the browser clamps the scroll under the
+  // gesture, which stops a smooth scroll. The rows keep their height, padding included, from the gesture's scroll until the measure has re-padded
+  // them, or the gesture ends.
+  private holdRowsHeight(): void {
+    const list = this.list().nativeElement;
+    if (list.style.minHeight !== String.empty)
+      return;
+    list.style.boxSizing = "border-box";
+    list.style.minHeight = `${list.offsetHeight}px`;
+  }
+
+  private releaseRowsHeight(): void {
+    const list = this.list().nativeElement;
+    list.style.minHeight = String.empty;
+    list.style.boxSizing = String.empty;
   }
 
   private settle(): void {
