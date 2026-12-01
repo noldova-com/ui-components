@@ -2355,11 +2355,10 @@ describe("VirtualListComponent", () => {
     expect([Math.round(fromEnd()), isJumpShown()]).toEqual([0, false]);
   });
 
-  async function smoothPlacesAsync(index: number): Promise<readonly number[]> {
-    const place = (): number => (viewport().querySelector(`[data-nol-row="${index}"]`)?.getBoundingClientRect().top ?? Number.NaN) - viewport().getBoundingClientRect().top;
-    const places: number[] = [];
+  async function paintedAsync<TRead>(read: () => TRead, moveAsync: () => Promise<void>): Promise<readonly TRead[]> {
+    const reads: TRead[] = [];
     const sentinel = document.body.appendChild(document.createElement("div"));
-    const painted = new ResizeObserver(() => places.push(place()));
+    const painted = new ResizeObserver(() => reads.push(read()));
     painted.observe(sentinel);
     let isMoving = true;
     let frames = 0;
@@ -2370,14 +2369,39 @@ describe("VirtualListComponent", () => {
     };
     requestAnimationFrame(resize);
     try {
-      await smoothScrollAsync(-100);
-      await settleAsync();
+      await moveAsync();
     } finally {
       isMoving = false;
       painted.disconnect();
       sentinel.remove();
     }
-    return places;
+    return reads;
+  }
+
+  async function smoothPlacesAsync(index: number): Promise<readonly number[]> {
+    const place = (): number => (viewport().querySelector(`[data-nol-row="${index}"]`)?.getBoundingClientRect().top ?? Number.NaN) - viewport().getBoundingClientRect().top;
+    return await paintedAsync(place, async () => {
+      await smoothScrollAsync(-100);
+      await settleAsync();
+    });
+  }
+
+  // How far the rows shown have moved on each frame painted, added up: each frame's move is that of the first row shown in both it and the frame before.
+  async function smoothMovesAsync(by: number): Promise<readonly number[]> {
+    const shown = (): ReadonlyMap<number, number> => {
+      const box = viewport().getBoundingClientRect();
+      return new Map([...viewport().querySelectorAll("[data-nol-row]")].map(t => [Number(t.getAttribute("data-nol-row")), t.getBoundingClientRect()] as const)
+        .filter(([, t]) => t.height > 0 && t.bottom > box.top && t.top < box.bottom).map(([index, t]) => [index, t.top - box.top] as const));
+    };
+    const frames = await paintedAsync(shown, async () => await smoothScrollAsync(by));
+    const moves = [0];
+    for (const [index, frame] of frames.entries()) {
+      const before = frames[index - 1];
+      const row = [...before?.keys() ?? []].find(t => frame.has(t));
+      if (!Object.isUndefined(before))
+        moves.push((moves.at(-1) ?? 0) + (Object.isUndefined(row) ? Number.NaN : (frame.get(row) ?? Number.NaN) - (before.get(row) ?? Number.NaN)));
+    }
+    return moves;
   }
 
   const isNeverBack = (places: readonly number[]): boolean => places.every((t, index) => index === 0 || t >= (places[index - 1] ?? 0) - 0.5);
@@ -2402,7 +2426,7 @@ describe("VirtualListComponent", () => {
     expect([isNeverBack(places), Math.round((places.at(-1) ?? 0) - (places[0] ?? 0))]).toEqual([true, 100]);
   });
 
-  it("lands every step of a long smooth scroll toward the start of a feed where the scroll put it while rows near the start that aren't measured yet measure taller than their estimate", async () => {
+  it("lands every step of a long smooth scroll toward the start of a feed where the scroll put it, moving the rows shown its full distance and never back, while rows near the start that aren't measured yet measure taller than their estimate", async () => {
     await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(100, null, 0));
     const rest = viewport().scrollTop;
     const tops: number[] = [];
@@ -2411,10 +2435,28 @@ describe("VirtualListComponent", () => {
     };
     viewport().addEventListener("scroll", record);
 
-    await smoothScrollAsync(-1500);
+    const moves = await smoothMovesAsync(-1500);
     viewport().removeEventListener("scroll", record);
 
     expect(tops.slice(0, smoothSteps.length)).toEqual(smoothSteps.map(t => rest + Math.round(-1500 * t)));
+    expect([isNeverBack(moves), Math.round(moves.at(-1) ?? 0)]).toEqual([true, 1500]);
+  });
+
+  it("keeps a row a person focused in the scroll's place while a smooth scroll toward the start takes it out of the range and rows near the start grow above the scroll's top", async () => {
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(100, null, 0));
+    const slot = (): HTMLElement => DomFixture.one(element(), "[data-nol-row='101']");
+    DomFixture.one(slot(), ".nol-virtual-list-row").focus();
+    let during = [Number.NaN, Number.NaN];
+    let isOutside = false;
+
+    await smoothScrollAsync(-2600, undefined, () => {
+      during = [rowTop(101), Number.parseFloat(DomFixture.one(element(), ".nol-virtual-list-rows").style.marginTop) || 0];
+      isOutside = slot().classList.contains("nol-virtual-list-slot-outside");
+    });
+    await settleAsync();
+    const [place = 0, margin = 0] = during;
+
+    expect([isOutside, margin < 0, place - rowTop(101)]).toEqual([true, true, 0]);
   });
 
   it("lets the reader reach the rows before the view the moment a smooth scroll toward the start ends at the top while rows near the start grew during it, with nothing shown moving", async () => {
