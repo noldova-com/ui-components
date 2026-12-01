@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { IsolatedSpecs } from "../tests/fixtures/isolated-specs.ts";
 import { AngularTimingScript } from "./angular/angular-timing-script.ts";
 
 export class TestTiming extends AngularTimingScript {
@@ -14,7 +13,7 @@ export class TestTiming extends AngularTimingScript {
   private static readonly OWNER: string = "the kit's";
 
   public constructor() {
-    super(TestTiming.ANGULAR_PROJECT, TestTiming.OWNER, IsolatedSpecs.files);
+    super(TestTiming.ANGULAR_PROJECT, TestTiming.OWNER);
   }
 
   public override async runAsync(): Promise<void> {

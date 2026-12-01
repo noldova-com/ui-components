@@ -510,6 +510,119 @@ describe("VirtualListComponent", () => {
     expect([before, stops()]).toEqual([["1"], ["1"]]);
   });
 
+  it("focuses a rendered row by its position, without scrolling, and makes it the Tab stop", async () => {
+    await renderAsync();
+
+    host.list().focusRow(3);
+    await settleAsync();
+
+    expect([focused(), viewport().scrollTop, stops()]).toEqual(["item 3", 0, ["4"]]);
+  });
+
+  it("renders a row outside the rendered range, scrolls the least that shows it and focuses it", async () => {
+    await renderAsync();
+    const before = options().some(t => t.textContent === "item 500");
+
+    host.list().focusRow(500);
+    await settleAsync();
+    const row = document.activeElement?.getBoundingClientRect();
+    const view = viewport().getBoundingClientRect();
+
+    expect([before, focused(), stops()]).toEqual([false, "item 500", ["501"]]);
+    expect([row?.top, row?.bottom].map(t => (t ?? 0) - view.top)).toEqual([270, 296]);
+  });
+
+  it("focuses a row asked for while the focus is outside the list, as from a toolbar button", async () => {
+    await renderAsync();
+    DomFixture.one(element(), ".outside").focus();
+
+    host.list().focusRow(500);
+    await settleAsync();
+
+    expect([focused(), stops()]).toEqual(["item 500", ["501"]]);
+  });
+
+  it("focuses the row at the nearer end for a position out of range, and nothing while the list has no rows", async () => {
+    await renderAsync();
+    host.list().focusRow(-5);
+    await settleAsync();
+    const below = [focused(), viewport().scrollTop];
+    host.list().focusRow(5000);
+    await settleAsync();
+    const above = [focused(), viewport().scrollTop];
+    host.source.set(numbered(0));
+    await settleAsync();
+    DomFixture.one(element(), ".outside").focus();
+    host.list().focusRow(2);
+    await settleAsync();
+
+    expect([below, above, document.activeElement?.textContent]).toEqual([["item 0", 0], ["item 999", 29_700], "Outside"]);
+  });
+
+  it("focuses a feed's row by its position, rendering it first", async () => {
+    await renderFeedAsync();
+    const before = articles().some(t => t.querySelector(".label")?.textContent === "item 10");
+
+    feed.list().focusRow(10);
+    await settleAsync();
+
+    expect([before, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([false, "item 10", "11"]);
+  });
+
+  it("focuses the next row a feed draws for a hidden row", async () => {
+    await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 10");
+    await scrollAsync(0);
+
+    feed.list().focusRow(10);
+    await settleAsync();
+
+    expect([focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual(["item 11", "12"]);
+  });
+
+  it("focuses the next row a feed draws for a row it was asked for that turns out hidden once it loads", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    await renderFeedAsync(source, null, VirtualListEdge.End, "ltr", t => t === "item 10");
+    await source.answerAllAsync(settleAsync);
+
+    feed.list().focusRow(10);
+    await settleAsync();
+    const waiting = document.activeElement === document.body;
+    await source.answerAllAsync(settleAsync);
+
+    expect([waiting, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([true, "item 11", "12"]);
+  });
+
+  it("moves no focus for a feed's hidden last row, and none when that row shows later", async () => {
+    await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 999");
+    const outside = DomFixture.one(element(), ".outside");
+    outside.focus();
+
+    feed.list().focusRow(999);
+    await settleAsync();
+    const kept = document.activeElement === outside;
+    feed.hidden.set(() => false);
+    await settleAsync();
+
+    expect([kept, document.activeElement === outside]).toEqual([true, true]);
+  });
+
+  for (const isMoved of [false, true])
+    it(isMoved ? "leaves the focus outside the list when it moved there before the row it was asked for loaded" : "focuses a feed's row it was asked for once the row loads, while the focus stays where it was", async () => {
+      const source = new VirtualListSourceFixture(200, 30);
+      await renderFeedAsync(source);
+      await source.answerAllAsync(settleAsync);
+      const outside = DomFixture.one(element(), ".outside");
+
+      feed.list().focusRow(10);
+      await settleAsync();
+      const waiting = document.activeElement === document.body;
+      if (isMoved)
+        outside.focus();
+      await source.answerAllAsync(settleAsync);
+
+      expect([waiting, document.activeElement === outside, focused() ?? null]).toEqual(isMoved ? [true, true, null] : [true, false, "item 10"]);
+    });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();

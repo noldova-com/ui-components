@@ -392,6 +392,7 @@ export class FixtureTheme {
     ["tab-close", "1.375rem"],
     ["tab-image", "1rem"],
     ["tab-image-radius", "0.25rem"],
+    ["tab-dot", "0.625rem"],
     ["tab-part-gap", "0.5rem"],
     ["tab-spinner", "0.875rem"],
     ["tab-spinner-stroke", "0.125rem"],

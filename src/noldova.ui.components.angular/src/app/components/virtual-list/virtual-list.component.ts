@@ -8,7 +8,7 @@
 
 import { NgTemplateOutlet } from "@angular/common";
 import {
-  Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterEveryRender, afterNextRender, computed, contentChild, effect, inject, input, output,
+  ChangeDetectorRef, Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterEveryRender, afterNextRender, computed, contentChild, effect, inject, input, output,
   signal, untracked, viewChild, viewChildren
 } from "@angular/core";
 
@@ -21,6 +21,7 @@ import { VirtualListAlign } from "../../enums/virtual-list-align.js";
 import { VirtualListEdge } from "../../enums/virtual-list-edge.js";
 import { VirtualListKind } from "../../enums/virtual-list-kind.js";
 import type { IImageLoads } from "../../interfaces/i-image-loads.js";
+import type { IMeasuredBox } from "../../interfaces/i-measured-box.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
@@ -57,6 +58,7 @@ export class VirtualListComponent<T> {
   private readonly id: string = `${VirtualListResources.virtualListIdPrefix}${VirtualListComponent.count++}`;
   private readonly document: Document = inject(DOCUMENT);
   private readonly injector: Injector = inject(Injector);
+  private readonly changeDetector: ChangeDetectorRef = inject(ChangeDetectorRef);
   // Retry was chosen with the focus, which went into the list: Retry takes it back when the read fails again, until the items show.
   private isRetryHeld: boolean = false;
   private readonly announcer: Announcer = inject(Announcer);
@@ -96,6 +98,16 @@ export class VirtualListComponent<T> {
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
+  // Whether a row was measured, with its item, since the list's source was last set: the first measure that does tells its place.
+  private isOpenTold: boolean = false;
+  // Whether the browser moved the scroll, with no input from the person, before that measure, which then tells it.
+  private isOpenMoved: boolean = false;
+  // Whether the current measure measured a row with its item.
+  private isRowMeasured: boolean = false;
+  // Whether a pass of the current measure clamped the scroll, which the measure tells once after its last pass.
+  private isClampToTell: boolean = false;
+  // Whether a render within a measure stopped the clamp checker observing the view, which the next render observes again.
+  private isCheckerReleased: boolean = false;
   private latestDistance: number = 0;
   private pendingTop: number | null = null;
   private part: number | Element | null = null;
@@ -105,6 +117,8 @@ export class VirtualListComponent<T> {
   private toldFollowing: boolean = false;
   private arrived: number = 0;
   private isFocusPending: boolean = false;
+  // What held the focus when a row's focus was asked for, which it may still hold when the row comes.
+  private focusFrom: Element | null = null;
   private isPointing: boolean = false;
   private isJumped: boolean = false;
   private heldJump: VirtualListJump | null = null;
@@ -127,7 +141,7 @@ export class VirtualListComponent<T> {
     const source = this.source();
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
-  protected readonly range: Signal<VirtualRange> = computed(() => this.rangeFor(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
+  protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
   protected readonly heldTop: Signal<number | null> = computed(() => Object.isNull(this.heldHeight()) ? null : this.range().top - this.shift());
   protected readonly stop: Signal<number | null> = computed(() => {
     const count = this.state().source.length();
@@ -213,7 +227,7 @@ export class VirtualListComponent<T> {
       });
     });
     effect(() => {
-      const wanted = this.rangeFor(VirtualListResources.virtualListOverscan + Math.max(0, this.readAhead()));
+      const wanted = this.renderRange(VirtualListResources.virtualListOverscan + Math.max(0, this.readAhead()));
       const focus = this.focusIndex();
       const part = this.partIndex();
       untracked(() => {
@@ -288,6 +302,13 @@ export class VirtualListComponent<T> {
       this.moveTo(stop);
   }
 
+  public focusRow(index: number): void {
+    const count = this.state().source.length();
+    if (count === 0)
+      return;
+    this.moveTo(this.shownNear(Math.min(Math.max(0, index), count - 1), count));
+  }
+
   public reveal(index: number, align: VirtualListAlign, part: number | Element | null = null): void {
     const count = this.state().source.length();
     if (count === 0)
@@ -342,7 +363,7 @@ export class VirtualListComponent<T> {
         const target = this.pendingTop + moved;
         this.follow(this.distanceOf(target));
         this.scrollTo(target);
-        this.tell();
+        this.tellScrolled();
       }
       return;
     }
@@ -354,7 +375,7 @@ export class VirtualListComponent<T> {
     if (!this.isPlaced)
       this.anchor = this.anchorAt(at);
     this.scrollTop.set(at);
-    this.tell();
+    this.tellScrolled();
   }
 
   protected endScroll(): void {
@@ -614,6 +635,8 @@ export class VirtualListComponent<T> {
     this.toldFollowing = this.isFollowing();
     this.release();
     this.isPlaced = !Object.isNull(position) && !this.isFollowing();
+    this.isOpenTold = false;
+    this.isOpenMoved = false;
     this.latestDistance = 0;
     this.arrived = 0;
     this.focusIndex.set(null);
@@ -651,6 +674,14 @@ export class VirtualListComponent<T> {
       this.latestDistance = isOwn ? distance : Math.max(0, distance);
   }
 
+  // Before the list's rows are first measured, a scroll the browser makes tells nothing yet: the open's measure tells the place it settles at.
+  private tellScrolled(): void {
+    if (this.isOpenTold || this.hasPersonInput)
+      this.tell();
+    else
+      this.isOpenMoved = true;
+  }
+
   private tell(): void {
     const { source, cache } = this.state();
     const item = cache.itemAt(this.anchor.index);
@@ -666,7 +697,12 @@ export class VirtualListComponent<T> {
       return;
     }
     this.focusIndex.set(visible.start);
-    this.isFocusPending = true;
+    this.pendFocus();
+  }
+
+  private renderRange(margin: number): VirtualRange {
+    this.layout();
+    return this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), margin);
   }
 
   private rangeFor(margin: number): VirtualRange {
@@ -833,7 +869,12 @@ export class VirtualListComponent<T> {
   private moveTo(index: number): void {
     this.show(index, VirtualListAlign.Nearest);
     this.focusIndex.set(index);
+    this.pendFocus();
+  }
+
+  private pendFocus(): void {
     this.isFocusPending = true;
+    this.focusFrom = this.document.activeElement;
   }
 
   private drag(top: number, moved: number, held: number): void {
@@ -959,11 +1000,46 @@ export class VirtualListComponent<T> {
     this.layout.update(t => t + 1);
   }
 
+  // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
+  // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. When the first measure
+  // of a row with its item finds the scroll moved since the source was set, by it or by the browser, the list tells its place, since a reader may load
+  // more when it opens near an edge; that and a clamp in any pass make one report, after the last pass.
   private measure(entries: readonly ResizeObserverEntry[]): void {
+    const top = this.scrollTop();
+    this.isClampToTell = false;
+    this.isRowMeasured = false;
+    this.renderMeasured(entries);
+    const isOpening = this.isRowMeasured && !this.isOpenTold;
+    this.isOpenTold ||= isOpening;
+    const isOpenToTell = isOpening && (this.isOpenMoved || Math.abs(this.scrollTop() - top) >= 1);
+    if (isOpenToTell && !this.isPlaced)
+      this.anchor = this.anchorAt(this.scrollTop());
+    if (isOpenToTell || this.isClampToTell)
+      this.tell();
+  }
+
+  private renderMeasured(entries: readonly ResizeObserverEntry[]): void {
+    let measured: readonly IMeasuredBox[] = entries;
+    for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
+      if (!this.applyMeasures(measured))
+        return;
+      if (this.isRangeRendered())
+        return;
+      this.changeDetector.detectChanges();
+      this.unobserveRendered();
+      this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
+      measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
+    }
+    if (this.applyMeasures(measured))
+      console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  // Whether the measures moved the rows.
+  private applyMeasures(entries: readonly IMeasuredBox[]): boolean {
     const { ledger, cache } = this.state();
     const viewport = this.viewport().nativeElement;
     if (viewport.getClientRects().length === 0)
-      return;
+      return false;
     this.keepClamp(viewport);
     const { start } = this.range();
     if (this.isGestureMoving && Object.isNull(this.heldHeight()) && Math.abs(viewport.scrollTop - this.domTop) >= 1) {
@@ -987,14 +1063,17 @@ export class VirtualListComponent<T> {
       if (target === this.list().nativeElement)
         continue;
       const index = Number(target.getAttribute(Resources.virtualListRowAttribute));
-      if (!Object.isUndefined(cache.itemAt(index)) && ledger.measure(index, target.getBoundingClientRect().height)) {
+      // A row drawn before its item came holds the estimate's height until the item is rendered into it, which isn't a measure of the row.
+      const isItem = !Object.isUndefined(cache.itemAt(index)) && !(target instanceof HTMLElement && target.style.height !== String.empty);
+      this.isRowMeasured ||= isItem;
+      if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
         isChanged = true;
         if (clicked?.index === index)
           kept = clicked;
       }
     }
     if (!isChanged)
-      return;
+      return false;
     if (this.wholePixelEndTop() - this.latestDistance > Math.round(ledger.total - this.arrivedHeight() - this.viewHeight()))
       this.latestDistance = 0;
     const part = this.keepPart();
@@ -1036,8 +1115,8 @@ export class VirtualListComponent<T> {
     this.scrollTop.set(top);
     this.layout.update(t => t + 1);
     this.rebaseClick(top);
-    if (isClamped)
-      this.tell();
+    this.isClampToTell ||= isClamped;
+    return true;
   }
 
   private settle(): void {
@@ -1050,11 +1129,14 @@ export class VirtualListComponent<T> {
     }
     this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
     this.reserve();
+    const isPending = !Object.isNull(this.pendingTop);
     if (!Object.isNull(this.pendingTop)) {
       viewport.scrollTop = this.pendingTop;
       this.domTop = viewport.scrollTop;
       this.pendingTop = null;
-    } else {
+    }
+    if (!isPending || this.isCheckerReleased) {
+      this.isCheckerReleased = false;
       this.checker.unobserve(viewport);
       this.checker.observe(viewport);
     }
@@ -1066,8 +1148,26 @@ export class VirtualListComponent<T> {
       }
       return;
     }
+    // A row waiting for its item gives up the focus it waits for once the person, or the app, has put the focus anywhere else outside the list.
+    const active = this.document.activeElement;
+    if (this.isFocusPending && !this.isFocusOnPage() && active !== this.focusFrom && !viewport.contains(active))
+      this.isFocusPending = false;
+    // A feed's row found hidden once its item came hands the focus waiting for it to the next row the feed draws.
+    const item = this.state().cache.itemAt(stop);
+    if (this.isFocusPending && !Object.isUndefined(item) && this.hides()(item)) {
+      const shown = this.shownNear(stop, this.state().source.length());
+      // A hidden last row has no row after it to take the focus, which stays where it is.
+      if (shown === stop)
+        this.isFocusPending = false;
+      else {
+        this.show(shown, VirtualListAlign.Nearest);
+        this.focusIndex.set(shown);
+      }
+      return;
+    }
     const row = viewport.querySelector<HTMLElement>(VirtualListResources.formatVirtualListRowSelector(stop));
-    if (Object.isNull(row) || !(this.isFocusPending || this.isFocused() && !row.contains(this.document.activeElement)))
+    // A feed's row takes the focus once its item is bound, a render after the row is drawn.
+    if (Object.isNull(row) || !row.hasAttribute(VirtualListResources.virtualListTabIndexAttribute) || !(this.isFocusPending || this.isFocused() && !row.contains(this.document.activeElement)))
       return;
     this.isFocusPending = false;
     row.focus({ preventScroll: true });
@@ -1101,6 +1201,32 @@ export class VirtualListComponent<T> {
         this.reserved.delete(slot);
       });
     }
+  }
+
+  // Whether the page already shows the rows the range asks for, in their order and none outside it, with the range's space below them, so a render
+  // would move no row. A render checks the rows' contents too, whose pending work, such as a message revealing its text, would then resize them
+  // within the observer's callback, so the list renders there only when the range changed.
+  private isRangeRendered(): boolean {
+    const shown = this.slots().map(t => Number(t.nativeElement.getAttribute(Resources.virtualListRowAttribute)));
+    const wanted = this.rows();
+    return Object.isNull(this.heldHeight()) && shown.length === wanted.length && wanted.every((t, index) => t.index === shown[index] && Object.isNull(t.top))
+      && this.list().nativeElement.style.paddingBottom === `${this.range().bottom}px`;
+  }
+
+  // The browser delivers sizes in a frame's later passes only to boxes deeper than the shallowest it just delivered, and reports a ResizeObserver
+  // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box, rows of the same depth as those it
+  // delivered and, where the host lets the view grow with its rows, the view, and removes rows, which are out of the page, so none of them is
+  // observed until the next render observes them again; their first sizes then come in the next frame, as their changes after the render did before.
+  // The measuring observer keeps the view, whose every size it takes as a change, which would measure again in each frame.
+  private unobserveRendered(): void {
+    const viewport = this.viewport().nativeElement;
+    for (const element of this.observed)
+      if (element !== viewport) {
+        this.observer.unobserve(element);
+        this.observed.delete(element);
+      }
+    this.checker.unobserve(viewport);
+    this.isCheckerReleased = true;
   }
 
   private observe(elements: readonly Element[]): void {
