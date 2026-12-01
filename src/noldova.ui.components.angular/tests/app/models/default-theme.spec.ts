@@ -361,11 +361,11 @@ describe("DefaultTheme contrast", () => {
     ["scrollbar", "Scrollbar thumb, kept as a standard scrollbar by decision; the wheel, the keys and touch scroll without it."],
     ["scrollbar-active", "Scrollbar thumb while dragged, kept as a standard scrollbar by decision; the wheel, the keys and touch scroll without it."]
   ]);
-  const storedLight: readonly string[] = ["yellow", "cyan", "bright-red", "bright-green", "bright-yellow", "bright-blue", "bright-magenta", "bright-cyan", "bright-white"];
-  const storedDark: readonly string[] = ["black", "red", "blue", "magenta", "bright-black"];
+  const storedLight: readonly string[] = ["white"];
+  const storedDark: readonly string[] = ["black"];
   const storedUnder: readonly StoredUnder[] = modes.flatMap(mode => [
-    ...(mode === ThemeMode.Light ? storedLight : storedDark).map(t => new StoredUnder(mode, `terminal-ansi-${t}`, "A stored terminal color; the exception holds as long as the terminal sets minimumContrastRatio to 4.5, which lifts it to 4.5:1 on screen.")),
-    ...storedDark.map(t => new StoredUnder(mode, `terminal-dark-ansi-${t}`, "The dark terminal set is the dark mode's terminal colors in both modes, so its stored colors fall under as the dark mode's do."))
+    ...(mode === ThemeMode.Light ? storedLight : storedDark).map(t => new StoredUnder(mode, `terminal-ansi-${t}`, "The slot nearest the terminal's background, which programs use as a fill or for text meant to recede; the terminal's minimumContrastRatio of 4.5 lifts text in it to 4.5:1 on screen.")),
+    ...storedDark.map(t => new StoredUnder(mode, `terminal-dark-ansi-${t}`, "The dark terminal set is the dark mode's terminal colors in both modes, so its slot nearest the background falls under as the dark mode's does."))
   ]);
   const isStoredUnder = (mode: ThemeMode, foreground: string): boolean => storedUnder.some(t => t.mode === mode && t.color === foreground);
   const fillCues: readonly FillCue[] = [

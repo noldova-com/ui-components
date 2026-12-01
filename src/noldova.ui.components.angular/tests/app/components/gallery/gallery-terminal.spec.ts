@@ -21,10 +21,7 @@ describe("GalleryTerminalColorsComponent", () => {
     AppearanceFixture.reset();
   });
 
-  const under: readonly string[] = [
-    "yellow cyan bright-red bright-green bright-yellow bright-blue bright-magenta bright-cyan bright-white",
-    "black red blue magenta bright-black"
-  ];
+  const under: readonly string[] = ["white", "black"];
 
   for (const [index, mode] of AppearanceFixture.modes.entries())
     it(`shows the terminal's 16 ANSI colors on the window and panel colors, its text, cursor and selection in the colors the theme gives them, in ${mode.toLowerCase()} mode`, async () => {
