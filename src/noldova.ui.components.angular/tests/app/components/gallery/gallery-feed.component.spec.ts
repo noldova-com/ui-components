@@ -40,6 +40,10 @@ class GalleryVirtualFeedStandIn {
   protected readonly size: GallerySize = GallerySize.Wide;
 }
 
+@Component({ selector: "nol-probe-warm", template: "<p>warm</p>" })
+class ProbeWarm {
+}
+
 describe("GalleryFeedComponent", () => {
   let fixture: ComponentFixture<GalleryFeedComponent>;
 
@@ -56,10 +60,24 @@ describe("GalleryFeedComponent", () => {
   }
 
   async function renderAsync(): Promise<void> {
+    const start = performance.now();
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
     fixture = TestBed.createComponent(GalleryFeedComponent);
+    const created = performance.now();
     await settleAsync();
+    console.log(`PROBE render create ${Math.round(created - start)} settle ${Math.round(performance.now() - created)} ms`);
   }
+
+  beforeAll(async () => {
+    const start = performance.now();
+    AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+    const warm = TestBed.createComponent(ProbeWarm);
+    await warm.whenStable();
+    warm.destroy();
+    TestBed.resetTestingModule();
+    AppearanceFixture.reset();
+    console.log(`PROBE generic warm ${Math.round(performance.now() - start)} ms`);
+  });
 
   const element = (): HTMLElement => DomFixture.host(fixture);
 
