@@ -8,6 +8,15 @@ LICENSE file in the root directory of this source tree.
 
 <nol-address-bar label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()" [childrenOf]="childrenOf"
   [canBrowse]="true" [error]="error()" (navigated)="go($event)" (queryChange)="suggest($event)" (historyRemoved)="forget($event)" (browsed)="browsed.set(browsed() + 1)"
-  (editingEnded)="lastEdit.set($event ? 'cancelled' : 'entered')" />
+  (editingEnded)="lastEdit.set($event ? 'cancelled' : 'entered')">
+  <button type="button" nol-icon-button nolAddressBarLead icon="dns" label="Places" [nolMenuTriggerFor]="placesMenu"></button>
+</nol-address-bar>
+<ng-template #placesMenu>
+  <nol-menu>
+    @for (place of places; track place) {
+      <button type="button" nol-menu-item [label]="place" (triggered)="go(place)"></button>
+    }
+  </nol-menu>
+</ng-template>
 <span>Browse pressed: {{ browsed() }}</span>
 <span>Last edit: {{ lastEdit() }}</span>

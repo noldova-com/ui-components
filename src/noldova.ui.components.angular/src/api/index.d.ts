@@ -2614,6 +2614,10 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
  *
  * The kit adds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to
  * {@link AddressBarComponent.edit}.
+ *
+ * Content marked with {@link AddressBarLeadDirective} sits at the field's
+ * start, before the segments and the typed path, such as a button that
+ * opens a menu of drives and places.
  */
 export declare class AddressBarComponent {
   /**
@@ -2747,6 +2751,35 @@ export declare class AddressBarComponent {
    * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager.
    */
   public edit(): void;
+}
+
+/**
+ * Marks content to sit at the start of an {@link AddressBarComponent}'s
+ * field, before its segments and, while editing, its typed path; it stays
+ * in both. It suits a button that opens a menu of drives and places, as a
+ * file manager has.
+ *
+ * ```ts
+ * import { AddressBarComponent, AddressBarLeadDirective, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "app-location",
+ *   imports: [AddressBarComponent, AddressBarLeadDirective, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective],
+ *   template: `
+ *     <nol-address-bar label="Location" [segments]="segments()" [path]="path()" (navigated)="go($event)">
+ *       <button type="button" nol-icon-button nolAddressBarLead icon="hard_drive" label="Drives and places" [nolMenuTriggerFor]="places"></button>
+ *     </nol-address-bar>
+ *     <ng-template #places>
+ *       <nol-menu>
+ *         <button type="button" nol-menu-item label="Home" (triggered)="go(home)"></button>
+ *       </nol-menu>
+ *     </ng-template>`
+ * })
+ * export class LocationComponent {
+ * }
+ * ```
+ */
+export declare class AddressBarLeadDirective {
 }
 
 /**

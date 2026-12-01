@@ -728,6 +728,9 @@ export class GalleryResources {
     addressBar: "Address bar",
     addressLabel: "Location",
     addressFolded: "Folded, with Browse",
+    addressLead: "With a places menu",
+    addressLeadIcon: "hard_drive",
+    addressLeadLabel: "Drives and places",
     addressSegments: [
       { label: "D:", path: "D:\\", icon: "hard_drive" },
       { label: "Projects", path: "D:\\Projects", icon: null },

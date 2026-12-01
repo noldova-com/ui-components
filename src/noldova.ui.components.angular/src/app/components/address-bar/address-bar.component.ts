@@ -57,6 +57,7 @@ export class AddressBarComponent {
   private readonly measureMore: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureMore");
   private readonly measureChevron: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureChevron");
   private readonly measureEnd: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureEnd");
+  private readonly lead: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("lead");
   private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
@@ -287,7 +288,7 @@ export class AddressBarComponent {
   private measureFolds(room: number): number {
     const widths = Array.from(this.measure().nativeElement.querySelectorAll<HTMLElement>(AddressBarResources.measureSegmentSelector), t => t.getBoundingClientRect().width);
     const width = (part: Signal<ElementRef<HTMLElement>>): number => part().nativeElement.getBoundingClientRect().width;
-    return AddressFold.count(widths, width(this.measureChevron), width(this.measureMore), room - width(this.measureEnd));
+    return AddressFold.count(widths, width(this.measureChevron), width(this.measureMore), room - width(this.measureEnd) - width(this.lead));
   }
 
   private startEditing(text: string, isHistoryShown: boolean): void {

@@ -53,6 +53,17 @@
   }
 }
 
+.nol-address-bar-lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-inline-end: var(--nol-space-1);
+}
+
+.nol-address-bar-lead:empty {
+  display: none;
+}
+
 .nol-address-bar-crumbs {
   display: flex;
   flex: 1 1 auto;

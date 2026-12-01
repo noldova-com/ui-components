@@ -7,11 +7,11 @@
  */
 
 import { Component, type Signal, type WritableSignal, computed, signal, viewChild } from "@angular/core";
-import { AddressBarComponent, AddressSegment } from "@noldova/ui.components.angular";
+import { AddressBarComponent, AddressBarLeadDirective, AddressSegment, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective } from "@noldova/ui.components.angular";
 
 @Component({
   selector: "nol-docs-address-bar-folders-example",
-  imports: [AddressBarComponent],
+  imports: [AddressBarComponent, AddressBarLeadDirective, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective],
   templateUrl: "./address-bar-folders-example.component.html",
   styleUrl: "./address-bar-folders-example.component.css",
   host: { "(document:keydown)": "shortcut($event)" }
@@ -22,6 +22,7 @@ export class AddressBarFoldersExampleComponent {
 
   private readonly bar: Signal<AddressBarComponent> = viewChild.required(AddressBarComponent);
 
+  protected readonly places: readonly string[] = ["/srv", "/srv/files", "/srv/logs"];
   protected readonly path: WritableSignal<string> = signal("/srv/files/docs/reports");
   protected readonly history: WritableSignal<readonly string[]> = signal(["/srv/files/docs/reports", "/srv/files/photos", "/srv/logs"]);
   protected readonly suggestions: WritableSignal<readonly string[]> = signal([]);
