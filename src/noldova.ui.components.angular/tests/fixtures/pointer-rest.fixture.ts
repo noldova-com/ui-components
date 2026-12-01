@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
 import { userEvent } from "vitest/browser";
 
 interface PointerRest {
@@ -23,7 +24,7 @@ declare global {
 export class PointerRestFixture {
   // Whether the real pointer has come into the page since it last left it. Every way a spec moves it, a user event, a locator's click or hover
   // and the like, ends in the browser's own pointer events, which a script's dispatched events never pass for, so the page's listeners catch
-  // them all. It starts true, since where the pointer rests when a page loads isn't known.
+  // them all. It starts true, since the browser starts a page's pointer inside it; the shared setup's beforeAll moves it out once per page.
   public static get moved(): boolean {
     return PointerRestFixture.watch().moved;
   }
@@ -50,7 +51,7 @@ export class PointerRestFixture {
   }
 
   private static watch(): PointerRest {
-    if (window.nolPointerRest === undefined) {
+    if (Object.isUndefined(window.nolPointerRest)) {
       const rest: PointerRest = { moved: true };
       for (const type of ["pointerover", "pointermove", "pointerdown"]) {
         window.addEventListener(type, event => {
