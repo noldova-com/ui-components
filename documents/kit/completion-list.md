@@ -13,17 +13,17 @@ Rows as the [menu item](menu-item.md)'s: 1.875rem minimum high, a 1.625rem fill 
 Each row is its label, then any note in a column at the row's end as wide as the widest note, 0.5rem after the label's column: the rows share their columns, so every note starts at the same edge.
 A label too long for the row ends with an ellipsis, and its note stays whole.
 A choice's icon, 1rem, comes first, 0.5rem before its label.
-A removable choice ends with a Remove [icon button](icon-button.md), after any note, its row's end padding the tab's side inset, 0.125rem, so the button's target sits at the row fill's end.
+A removable choice ends with a Remove [icon button](icon-button.md), named by the owner's `removeLabel` from the choice's label or Remove, after any note, its row's end padding the tab's side inset, 0.125rem, so the button's target sits at the row fill's end.
 Choices next to each other in the same group sit under the group's label, with the menu's section-label padding, 0.5rem 0.75rem 0.25rem; a group that follows other rows has the [menu separator](menu.md) above its label.
 
 ## Text role
 
-Panel; a note and a group's label muted; a choice's match in the emphasis weight; the labels in the code font when the owner marks them as code, such as names in a code editor.
+Panel; a note muted; a group's label small, `text-small` (12px) on a 16px line, and muted; a choice's match in the emphasis weight; the labels in the code font when the owner marks them as code, such as names in a code editor.
 
 ## Surface and behavior
 
 Menu surface, border and text with the large shadow, as the [menu](menu.md)'s.
-The active row and a hovered row take the hover fill, as a hovered menu item does; under forced colors a hovered row has a dashed 1px `Highlight` outline and the active row a solid 2px one.
+The active row and a hovered row take the hover fill, as a hovered menu item does; with `isActiveFilled`, the active row instead takes the list's active fill, `list-active`, with `list-active-text` on its label, icon, note and Remove button, while a hovered row keeps the hover fill; under forced colors a hovered row has a dashed 1px `Highlight` outline and the active row a solid 2px one.
 The host is the listbox, named by the owner's label, with the owner's id, so the owner's field is a combobox that controls it; each choice is an option, whose name is its label, then a comma and its note when it has one, and the active one is marked selected; a note has no role of its own.
 The owner keeps the focus in its field, filters the choices, moves the active one with its keys and points the field's `aria-activedescendant` at the active option's id, `<listId>-option-<index>`, which `CompletionListComponent.optionId` gives; the list keeps the active row in view by scrolling itself alone.
 A click on a row reports its choice, the same instance the owner gave; a press anywhere on the list keeps the focus in the field.

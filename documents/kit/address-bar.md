@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-As wide as its owner makes it; the field fills the bar, and with `canBrowse` a Browse [icon button](icon-button.md) follows it, `space-1` (0.25rem) after.
+As wide as its owner makes it; the field fills the bar, and with `canBrowse` a Browse for a folder [icon button](icon-button.md) follows it, `space-1` (0.25rem) after.
 The field is a one-line [text field](text-field.md)'s box: 1.625rem minimum high, a 1px border, a small radius, with the tab's side inset, 0.125rem, inside its border; the history icon button sits at its end, inside it.
 Segments are 1.375rem high, the icon button's height, with the field padding, 0.375rem, at each side and the small radius; a segment's icon, 1rem, is `space-1` before its name.
 A segment is at most `--nol-address-bar-segment-width` (16rem) wide, its name cut with an ellipsis past that.
@@ -19,16 +19,18 @@ The list under the field is the [completion list](completion-list.md), as wide a
 ## Text role
 
 Panel, in the input's text color; chevrons muted; the rest of an active choice's label after the typed text muted.
+The list's active row takes the list's active fill, `list-active`, with `list-active-text` on its label, icon and Remove button; a row under the pointer takes the hover fill.
+A recent location's Remove button is named "Remove", the path, then "from history".
 
 ## Surface and behavior
 
 Input tokens for the field; a segment or chevron under the pointer, or a chevron whose menu is open, takes the toolbar hover fill; one the keyboard focused has a 1px accent outline inside its edge, a solid 2px `Highlight` one under forced colors.
 While editing, the field has the focus border; while the app reports an error, the error border, and under forced colors a dashed `CanvasText` one.
 
-At rest the bar is a toolbar, named by its `label`, of a button per segment, the last marked `aria-current="location"`, with a chevron button between each two, named "Inside" and the earlier segment's name.
+At rest the bar is a toolbar, named by its `label`, of a button per segment, the last marked `aria-current="location"`, with a chevron button between each two, named "Folders in" and the earlier segment's name.
 A segment's tooltip is its full path, and a click on it reports `navigated` with that path.
 One tab stop sits on the current segment, or on the item the focus last left; Left and Right move it across the More button, the segments and the chevrons, swapped in a right-to-left layout, and Home and End move it to the first and the last.
-A chevron opens a [menu](menu.md) of its segment's children, which the app's `childrenOf` gives: a disabled Loading row with a spinner until they come, then a row per child, the one on the path checked; a disabled Empty row when there are none or the promise rejects.
+A chevron opens a [menu](menu.md) of its segment's children, which the app's `childrenOf` gives: a disabled Loading row with a spinner until they come, then a row per child, the one on the path checked; a disabled No folders row when there are none or the promise rejects.
 An answer that comes after another chevron opened is dropped.
 While its menu is open the chevron turns down.
 The More button's menu lists the folded segments nearest first, each with its icon, or a folder's.
@@ -44,10 +46,10 @@ Enter reports `navigated` with the active choice, or with the typed text, and pu
 Delete on an active recent location reports `historyRemoved`; on a suggestion it does nothing.
 A click on a choice goes to it, and a click on a recent location's Remove button reports `historyRemoved`.
 Escape closes the list; with the list closed, it puts the segments back with the focus on the current one, and leaving the field puts them back too.
-The history button, inside the field's end, lists every recent location, newest first and each removable, and points up while that list is open; with no history, a status row of the list's look says No recent locations.
+The history button, inside the field's end, lists every recent location, newest first and each removable, and points up while that list is open; with no history, a status row of the list's look says No recent folders, muted, its text where the rows' labels start, after a blank icon column.
 The button keeps the focus in the field when pressed.
 
 While `error` is set, the bar edits the path it last reported, with the error border, the input marked `aria-invalid`, and the app's message in a [field message](field-message.md) below the field, which describes the input.
 The app clears the error on `queryChange` or once it navigates.
 
-`canBrowse` shows a Browse icon button after the field, which reports `browsed` for the app to open the system's folder picker.
+`canBrowse` shows a Browse for a folder icon button after the field, which reports `browsed` for the app to open the system's folder picker.

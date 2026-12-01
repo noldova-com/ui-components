@@ -102,6 +102,6 @@ LICENSE file in the root directory of this source tree.
     <div class="nol-address-bar-empty" role="status" [style.width.px]="listWidth()"><span class="nol-address-bar-empty-row">{{ partResources.addressNoHistory }}</span></div>
   } @else {
     <nol-completion-list class="nol-address-bar-list" [listId]="listId" [label]="partResources.addressListLabel" [choices]="choices()" [active]="active()"
-      [style.width.px]="listWidth()" (chosen)="choose($event)" (removed)="remove($event)" />
+      [removeLabel]="removeLabel" [isActiveFilled]="true" [style.width.px]="listWidth()" (chosen)="choose($event)" (removed)="remove($event)" />
   }
 </ng-template>

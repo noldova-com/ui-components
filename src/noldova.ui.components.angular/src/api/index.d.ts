@@ -2635,14 +2635,15 @@ export declare class AddressBarComponent {
 
   /**
    * Gives the children of the location at a path, for a chevron's menu,
-   * which shows Loading until they come and Empty when there are none or the
+   * which shows Loading until they come and No folders when there are none or the
    * promise rejects. An answer that comes after another chevron opened is
    * dropped.
    */
   public readonly childrenOf: InputSignal<(path: string) => Promise<readonly AddressSegment[]>>;
 
   /**
-   * Whether a Browse button shows after the field; false when not bound.
+   * Whether a Browse for a folder button shows after the field; false when
+   * not bound.
    */
   public readonly canBrowse: InputSignal<boolean>;
 
@@ -11310,6 +11311,21 @@ export declare class CompletionListComponent {
    * rows. The list is never taller than twelve rows.
    */
   public readonly maxHeight: InputSignal<number | null>;
+
+  /**
+   * The accessible name of a removable choice's Remove button, from the
+   * choice's label, such as `Remove ${label} from history`; Remove when not
+   * bound.
+   */
+  public readonly removeLabel: InputSignal<(label: string) => string>;
+
+  /**
+   * Whether the active row takes the list's active fill, `--nol-list-active`,
+   * with `--nol-list-active-text` on its label, icon, note and Remove button,
+   * as a list of places does, rather than the hover fill; a row under the
+   * pointer keeps the hover fill. False when not bound.
+   */
+  public readonly isActiveFilled: InputSignal<boolean>;
 
   /**
    * Emits the choice the person clicked, the same instance the owner gave in

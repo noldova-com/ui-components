@@ -26,7 +26,7 @@ import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
   template: `
     <input class="field" aria-label="Command" />
     <nol-completion-list [style.width]="width()" [choices]="choices()" [active]="active()" listId="commands" label="Commands" [isCode]="isCode()" [maxHeight]="maxHeight()"
-      (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
+      [isActiveFilled]="isActiveFilled()" (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
   `
 })
 class CompletionHostComponent {
@@ -37,6 +37,7 @@ class CompletionHostComponent {
   ]);
   public readonly active: WritableSignal<number> = signal(0);
   public readonly isCode: WritableSignal<boolean> = signal(false);
+  public readonly isActiveFilled: WritableSignal<boolean> = signal(false);
   public readonly maxHeight: WritableSignal<number | null> = signal(null);
   public readonly width: WritableSignal<string> = signal("20rem");
   public readonly chosen: WritableSignal<CompletionChoice | null> = signal(null);
@@ -157,6 +158,30 @@ describe("CompletionListComponent", () => {
         expect(notes.map(t => getComputedStyle(t).color)).toEqual(notes.map(() => AppearanceFixture.readColor(theme, mode, "text-muted")));
         expect(options().map(t => RowFillFixture.colorOf(t))).toEqual([AppearanceFixture.readColor(theme, mode, "hover"), "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"]);
       });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`fills the active row with the list's active fill, its label, icon, note and Remove button in the list's active text, and a row under the pointer with the hover fill, when the owner asks, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        fixture.componentInstance.isActiveFilled.set(true);
+        fixture.componentInstance.choices.set([new CompletionChoice("D:/Projects/noldova", "folder", "folder"),
+          new CompletionChoice("D:/Projects/noldova/ui-components", "recent", "history", null, true)]);
+        fixture.componentInstance.active.set(1);
+        await settleAsync();
+        await userEvent.hover(option(0));
+        const text = AppearanceFixture.readColor(theme, mode, "list-active-text");
+        const parts = [".nol-completion-label", ".nol-completion-icon", ".nol-completion-note", ".nol-completion-remove"].map(t => getComputedStyle(DomFixture.one(option(1), t)).color);
+
+        expect([RowFillFixture.colorOf(option(1)), RowFillFixture.colorOf(option(0))]).toEqual([AppearanceFixture.readColor(theme, mode, "list-active"), AppearanceFixture.readColor(theme, mode, "hover")]);
+        expect(parts).toEqual(parts.map(() => text));
+        expect(getComputedStyle(DomFixture.one(option(0), ".nol-completion-note")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
+      });
+
+  it("names a removable choice's Remove button Remove when its owner gives no name", async () => {
+    await showRecentAsync();
+
+    expect(DomFixture.all(list(), ".nol-completion-remove").map(t => t.getAttribute("aria-label"))).toEqual(["Remove", "Remove"]);
+  });
 
   it("fills a row under the pointer as it fills the active row", async () => {
     await userEvent.hover(option(2));
@@ -284,6 +309,8 @@ describe("CompletionListComponent", () => {
     expect([look.paddingTop, look.paddingRight, look.paddingBottom, look.paddingLeft].map(t => Number.parseFloat(t)))
       .toEqual([0.5, 0.75, 0.25, 0.75].map(t => expect.closeTo(AppearanceFixture.toPixels(t), 1)));
     expect(look.color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "text-muted"));
+    AppearanceFixture.expectPixels(Number.parseFloat(look.fontSize), Math.max(12, AppearanceFixture.toPixels(0.75)));
+    AppearanceFixture.expectPixels(Number.parseFloat(look.lineHeight), Number.parseFloat(look.fontSize) + AppearanceFixture.toPixels(0.25));
     AppearanceFixture.expectPixels(option(1).getBoundingClientRect().top, label.getBoundingClientRect().bottom);
   });
 

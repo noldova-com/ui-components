@@ -235,4 +235,5 @@
   box-sizing: border-box;
   min-height: calc(var(--nol-menu-item-height) + var(--nol-row-gap));
   padding-inline: calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding));
+  padding-inline-start: calc(var(--nol-menu-item-inset) + 2 * var(--nol-menu-item-padding) + var(--nol-icon));
 }

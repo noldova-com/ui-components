@@ -27,7 +27,7 @@ export class AddressBarPageResources {
   public static readonly roles: readonly string[] = [
     "At rest the bar is a toolbar named by its label, of a button per segment, the current one marked aria-current=\"location\", and a chevron button between each two, named for the folder whose children its menu lists.",
     "While editing, the field is a combobox named by the label, which controls the completion list and follows its active option with aria-activedescendant.",
-    "Recent locations sit in a group named Recent; each is described as one Delete removes, and its Remove button takes no focus and is hidden from screen readers.",
+    "Recent locations sit in a group named Recent; each is described as one Delete removes, and its Remove button, named Remove, the path, then from history, takes no focus and is hidden from screen readers.",
     "An error the app reports marks the field aria-invalid and describes it with the message below it, which is an alert."
   ];
 }

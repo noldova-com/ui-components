@@ -50,6 +50,8 @@
   grid-column: 1 / -1;
   padding: var(--nol-menu-label-padding);
   color: var(--nol-text-muted);
+  font-size: var(--nol-text-small);
+  line-height: calc(var(--nol-text-small) + 0.25rem);
 }
 
 .nol-completion-option {
@@ -80,6 +82,20 @@
 
 .nol-completion-option:is(:hover, [data-nol-state="Hover"], [aria-selected="true"])::before {
   background-color: var(--nol-hover);
+}
+
+:host(.nol-completion-list-active-filled) .nol-completion-option[aria-selected="true"] {
+  --nol-icon-color: var(--nol-list-active-text);
+
+  color: var(--nol-list-active-text);
+}
+
+:host(.nol-completion-list-active-filled) .nol-completion-option[aria-selected="true"]::before {
+  background-color: var(--nol-list-active);
+}
+
+:host(.nol-completion-list-active-filled) .nol-completion-option[aria-selected="true"] .nol-completion-note {
+  color: var(--nol-list-active-text);
 }
 
 @media (forced-colors: active) {

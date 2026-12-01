@@ -46,7 +46,7 @@ describe("GalleryFormsComponent", () => {
     chevron.click();
     await fixture.whenStable();
 
-    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(document, "nol-menu [nol-menu-item]").map(t => t.textContent?.trim())).toEqual(["Empty"]));
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(document, "nol-menu [nol-menu-item]").map(t => t.textContent?.trim())).toEqual(["No folders"]));
   });
 
   it("lets the radios and the choice rows be picked, and shows a radio's keyboard focus and a wrapped choice row", async () => {

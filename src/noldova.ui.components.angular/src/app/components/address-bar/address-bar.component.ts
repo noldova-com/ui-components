@@ -95,6 +95,7 @@ export class AddressBarComponent {
   public readonly browsed = output<void>();
   public readonly queryChange = output<string>();
 
+  protected readonly removeLabel: (path: string) => string = AddressBarResources.formatAddressRemoveLabel;
   protected readonly crumbs: Signal<readonly AddressCrumb[]> = computed(() => AddressCrumb.of(this.segments(), this.folded()));
   protected readonly focusAt: Signal<number> = computed(() => {
     const at = this.roving();

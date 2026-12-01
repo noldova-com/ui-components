@@ -34,7 +34,7 @@ LICENSE file in the root directory of this source tree.
               <span class="nol-completion-note">{{ note }}</span>
             }
             <button type="button" nol-icon-button class="nol-completion-remove" tabindex="-1" aria-hidden="true" [icon]="partResources.completionRemoveGlyph"
-              [label]="partResources.completionRemoveLabel" (click)="remove($event, choice)"></button>
+              [label]="removeLabel()(choice.label)" (click)="remove($event, choice)"></button>
           </span>
         } @else if (choice.note; as note) {
           <span class="nol-completion-note">{{ note }}</span>

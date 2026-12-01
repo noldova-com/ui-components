@@ -20,15 +20,15 @@ export class AddressBarResources {
   public static readonly addressHistoryClosedGlyph: IconName = "keyboard_arrow_down";
   public static readonly addressHistoryOpenGlyph: IconName = "keyboard_arrow_up";
   public static readonly addressBrowseGlyph: IconName = "folder_open";
-  public static readonly addressMoreLabel: string = "Show hidden locations";
-  public static readonly addressMoreMenuLabel: string = "Hidden locations";
-  public static readonly addressHistoryLabel: string = "Recent locations";
-  public static readonly addressBrowseLabel: string = "Browse";
+  public static readonly addressMoreLabel: string = "More folders on the path";
+  public static readonly addressMoreMenuLabel: string = "More folders on the path";
+  public static readonly addressHistoryLabel: string = "Recent folders";
+  public static readonly addressBrowseLabel: string = "Browse for a folder";
   public static readonly addressRecentGroup: string = "Recent";
-  public static readonly addressNoHistory: string = "No recent locations";
+  public static readonly addressNoHistory: string = "No recent folders";
   public static readonly addressLoading: string = "Loading";
-  public static readonly addressNoChildren: string = "Empty";
-  public static readonly addressListLabel: string = "Locations";
+  public static readonly addressNoChildren: string = "No folders";
+  public static readonly addressListLabel: string = "Folders";
   public static readonly addressRightKey: string = "ArrowRight";
   public static readonly addressLeftKey: string = "ArrowLeft";
   public static readonly addressDeleteKey: string = "Delete";
@@ -40,6 +40,10 @@ export class AddressBarResources {
     return `nol-address-bar-${count}`;
   }
   public static formatAddressChildrenLabel(label: string): string {
-    return `Inside ${label}`;
+    return `Folders in ${label}`;
+  }
+
+  public static formatAddressRemoveLabel(path: string): string {
+    return `Remove ${path} from history`;
   }
 }

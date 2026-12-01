@@ -26,6 +26,7 @@ import { CompletionListResources } from "./completion-list.resources.js";
     "[id]": "listId()",
     "[attr.aria-label]": "label()",
     "[class.nol-completion-list-code]": "isCode()",
+    "[class.nol-completion-list-active-filled]": "isActiveFilled()",
     "[style.--nol-completion-list-room]": "room()",
     "(mousedown)": "$event.preventDefault()"
   }
@@ -58,6 +59,8 @@ export class CompletionListComponent {
   public readonly label = input.required<string>();
   public readonly isCode = input<boolean>(false);
   public readonly maxHeight = input<number | null>(null);
+  public readonly removeLabel = input<(label: string) => string>(() => CompletionListResources.completionRemoveLabel);
+  public readonly isActiveFilled = input<boolean>(false);
   public readonly chosen = output<CompletionChoice>();
   public readonly removed = output<CompletionChoice>();
 

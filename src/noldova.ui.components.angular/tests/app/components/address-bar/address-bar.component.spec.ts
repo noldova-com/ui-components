@@ -17,6 +17,7 @@ import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 @Component({
   selector: "test-address-bar-host",
@@ -146,7 +147,7 @@ describe("AddressBarComponent", () => {
     expect(segments().map(t => [t.textContent?.trim(), t.getAttribute("aria-current")])).toEqual([
       ["hard_driveD:", null], ["Projects", null], ["noldova", null], ["ui-components", null], ["src", "location"]
     ]);
-    expect(chevrons().map(t => t.getAttribute("aria-label"))).toEqual(["Inside D:", "Inside Projects", "Inside noldova", "Inside ui-components"]);
+    expect(chevrons().map(t => t.getAttribute("aria-label"))).toEqual(["Folders in D:", "Folders in Projects", "Folders in noldova", "Folders in ui-components"]);
     expect(crumbs().map(t => t.className.includes("chevron") ? ">" : t.textContent?.trim())).toEqual(["hard_driveD:", ">", "Projects", ">", "noldova", ">", "ui-components", ">", "src"]);
   });
 
@@ -206,7 +207,8 @@ describe("AddressBarComponent", () => {
     const firstChevron = DomFixture.at(chevrons(), 0);
 
     expect(shown).toEqual(all.slice(folded.length));
-    expect([crumbs()[0]?.classList.contains("nol-address-bar-more"), firstChevron.getAttribute("aria-label")]).toEqual([true, `Inside ${folded.at(-1)}`]);
+    expect([crumbs()[0]?.classList.contains("nol-address-bar-more"), crumbs()[0]?.getAttribute("aria-label"), firstChevron.getAttribute("aria-label")])
+      .toEqual([true, "More folders on the path", `Folders in ${folded.at(-1)}`]);
     expect(DomFixture.all(bar(), ".nol-address-bar-crumbs .nol-address-bar-segment-label").every(t => t.scrollWidth <= t.clientWidth)).toBe(true);
     expect(last.getBoundingClientRect().right + AppearanceFixture.measureLook("address-bar-gap")).toBeLessThanOrEqual(history.left + 1);
     await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-more"));
@@ -268,14 +270,14 @@ describe("AddressBarComponent", () => {
     await userEvent.click(DomFixture.at(chevrons(), 0));
     fixture.componentInstance.answer([]);
 
-    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => [t.textContent?.trim(), t.matches(":disabled, [aria-disabled=\"true\"]")])).toEqual([["Empty", true]]));
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => [t.textContent?.trim(), t.matches(":disabled, [aria-disabled=\"true\"]")])).toEqual([["No folders", true]]));
   });
 
   it("says a chevron's folder holds nothing when its children fail to load", async () => {
     await userEvent.click(DomFixture.at(chevrons(), 1));
     fixture.componentInstance.fail(new Error("Access is denied."));
 
-    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.trim())).toEqual(["Empty"]));
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.trim())).toEqual(["No folders"]));
   });
 
   it("shows only the children of the chevron opened last when an earlier one's answer comes late", async () => {
@@ -498,7 +500,13 @@ describe("AddressBarComponent", () => {
 
     expect(options().map(t => [DomFixture.one(t, ".nol-completion-label").textContent, DomFixture.one(t, ".nol-completion-icon").textContent, DomFixture.all(t, ".nol-completion-remove").length]))
       .toEqual(fixture.componentInstance.history().map(t => [t, "history", 1]));
-    expect([button.getAttribute("aria-expanded"), button.textContent?.trim(), document.activeElement, input().selectionEnd]).toEqual(["true", "keyboard_arrow_up", input(), input().value.length]);
+    expect([button.getAttribute("aria-expanded"), button.getAttribute("aria-label"), button.textContent?.trim(), document.activeElement, input().selectionEnd])
+      .toEqual(["true", "Recent folders", "keyboard_arrow_up", input(), input().value.length]);
+    expect(options().map(t => DomFixture.one(t, ".nol-completion-remove").getAttribute("aria-label"))).toEqual(fixture.componentInstance.history().map(t => `Remove ${t} from history`));
+    await userEvent.keyboard("{ArrowDown}");
+    await settleAsync();
+    expect([RowFillFixture.colorOf(DomFixture.at(options(), 0)), getComputedStyle(DomFixture.one(DomFixture.at(options(), 0), ".nol-completion-label")).color])
+      .toEqual([color("--nol-list-active"), textColor("--nol-list-active-text")]);
     await userEvent.click(DomFixture.at(options(), 1));
     expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova\\commander"]);
   });
@@ -562,11 +570,16 @@ describe("AddressBarComponent", () => {
     const row = DomFixture.one(empty, ".nol-address-bar-empty-row").getBoundingClientRect();
     const box = empty.getBoundingClientRect();
 
-    expect([empty.textContent, empty.getAttribute("role"), getComputedStyle(empty).backgroundColor]).toEqual(["No recent locations", "status", color("--nol-menu")]);
+    expect([empty.textContent, empty.getAttribute("role"), getComputedStyle(empty).backgroundColor]).toEqual(["No recent folders", "status", color("--nol-menu")]);
     AppearanceFixture.expectPixels(box.width, field().getBoundingClientRect().width);
     AppearanceFixture.expectPixels(box.left, field().getBoundingClientRect().left);
     AppearanceFixture.expectPixels(box.top - field().getBoundingClientRect().bottom, AppearanceFixture.measureLook("tab-inset"));
     AppearanceFixture.expectPixels(row.height, AppearanceFixture.measureLook("menu-item-height") + AppearanceFixture.measureLook("row-gap"));
+    const words = document.createRange();
+    words.selectNodeContents(DomFixture.one(empty, ".nol-address-bar-empty-row"));
+    AppearanceFixture.expectPixels(words.getBoundingClientRect().left - box.left, AppearanceFixture.measureLook("border-width") + AppearanceFixture.measureLook("menu-item-inset")
+      + 2 * AppearanceFixture.measureLook("menu-item-padding") + AppearanceFixture.measureLook("icon"));
+    expect(getComputedStyle(empty).color).toBe(textColor("--nol-text-muted"));
   });
 
   it("keeps the attempted path in the field with the error border and the app's message below when the app reports an error", async () => {
@@ -600,7 +613,7 @@ describe("AddressBarComponent", () => {
     const browse = DomFixture.one(bar(), ".nol-address-bar-browse");
     await userEvent.click(browse);
 
-    expect([none, browse.getAttribute("aria-label"), fixture.componentInstance.browsed]).toEqual([0, "Browse", [true]]);
+    expect([none, browse.getAttribute("aria-label"), fixture.componentInstance.browsed]).toEqual([0, "Browse for a folder", [true]]);
     AppearanceFixture.expectPixels(browse.getBoundingClientRect().left - field().getBoundingClientRect().right, AppearanceFixture.measureLook("space-1"));
     AppearanceFixture.expectPixels(browse.getBoundingClientRect().right, bar().getBoundingClientRect().right);
   });
