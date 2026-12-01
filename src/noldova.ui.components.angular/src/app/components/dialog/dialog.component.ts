@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { InteractivityChecker } from "@angular/cdk/a11y";
 import { DialogRef } from "@angular/cdk/dialog";
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, type Signal, signal, type WritableSignal } from "@angular/core";
 
@@ -30,7 +31,7 @@ import { TooltipDirective } from "../tooltip/tooltip.directive.js";
     "[class.nol-dialog-large]": "isLarge()",
     "[class.nol-dialog-maximized]": "isShownMaximized()",
     "[style.translate]": "translation()",
-    "(keydown)": "escape($event)"
+    "(keydown)": "keydown($event)"
   }
 })
 export class DialogComponent {
@@ -39,6 +40,7 @@ export class DialogComponent {
   protected readonly partResources: typeof DialogComponentResources = DialogComponentResources;
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly bounds: OverlayBoundsService = inject(OverlayBoundsService);
+  private readonly checker: InteractivityChecker = inject(InteractivityChecker);
   private readonly offset: WritableSignal<DOMPoint> = signal(new DOMPoint());
   private drag: PointerDrag | null = null;
   private dragStart: DOMPoint = new DOMPoint();
@@ -87,11 +89,37 @@ export class DialogComponent {
     this.drag.start();
   }
 
-  protected escape(event: KeyboardEvent): void {
+  protected keydown(event: KeyboardEvent): void {
+    this.escape(event);
+    this.moveAmongActions(event);
+  }
+
+  private escape(event: KeyboardEvent): void {
     if (event.key !== DomResources.escapeKey || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented || ComposingKey.isComposing(event))
       return;
     event.preventDefault();
     this.dismissed.emit();
+  }
+
+  private moveAmongActions(event: KeyboardEvent): void {
+    const step = DialogComponentResources.dialogActionSteps.get(event.key);
+    if (Object.isUndefined(step) || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented)
+      return;
+    const actions = [...this.host.querySelectorAll<HTMLElement>(DialogComponentResources.dialogActionSelector)];
+    const path = event.composedPath();
+    const at = actions.findIndex(t => path.includes(t));
+    if (at < 0)
+      return;
+    const isForward = (this.host.matches(DomResources.rightToLeftSelector) ? -step : step) > 0;
+    const order = isForward ? [...actions.slice(at + 1), ...actions.slice(0, at)] : [...actions.slice(0, at).reverse(), ...actions.slice(at + 1).reverse()];
+    for (const action of order) {
+      const stop = [action, ...action.querySelectorAll<HTMLElement>(DialogComponentResources.dialogActionPartSelector)].find(t => this.checker.isFocusable(t));
+      stop?.focus();
+      if (this.host.ownerDocument.activeElement === stop) {
+        event.preventDefault();
+        return;
+      }
+    }
   }
 
   private follow(event: PointerEvent): void {

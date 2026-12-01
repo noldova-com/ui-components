@@ -4488,7 +4488,11 @@ export declare class DefaultTheme {
  * and the primary pointer button moves it by its title bar, away from the
  * bar's buttons, within those bounds, where it stays as the window resizes;
  * Escape during the drag puts it back where the drag began. A maximized
- * dialog doesn't move, and Restore puts it back where it was moved.
+ * dialog doesn't move, and Restore puts it back where it was moved. While
+ * an action, or a control in one, has the focus, Left and Right without a
+ * modifier move it to the next action the arrow points to that can take the
+ * focus, wrapping at the row's ends, and leave a field, list or other
+ * control that has the focus its arrows.
  *
  * @example
  * ```ts
