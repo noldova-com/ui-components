@@ -12,6 +12,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { onTestFinished } from "vitest";
 import { cdp, userEvent } from "vitest/browser";
 
+import { TabComponent } from "../../../../src/app/components/tab/tab.component";
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
@@ -30,6 +31,7 @@ import { Resources } from "../../../../src/resources";
 import { VirtualListResources } from "../../../../src/app/components/virtual-list/virtual-list.resources";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
+import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FrameVirtualListSourceFixture } from "../../../fixtures/frame-virtual-list-source.fixture";
 import { HeldImageLoadsFixture } from "../../../fixtures/held-image-loads.fixture";
@@ -66,7 +68,7 @@ class FocusOnRenderDirective {
 @Component({
   imports: [FocusOnRenderDirective, VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Items" [source]="source()" [selected]="selected()" [readAhead]="readAhead()" (activated)="activations.push($event.index); chosen.push($event.item)" (failed)="errors.push($event)">
+    <nol-virtual-list label="Items" [source]="source()" [selected]="selected()" [readAhead]="readAhead()" [isInset]="isInset()" (activated)="activations.push($event.index); chosen.push($event.item)" (failed)="errors.push($event)">
       <ng-template [nolVirtualRow]="source()" let-item let-height="height"><span class="label" [attr.data-height]="height">{{ item }}</span></ng-template>
     </nol-virtual-list>
     <button type="button" class="outside">Outside</button>
@@ -81,11 +83,18 @@ class VirtualListHostComponent {
   public readonly source = signal<VirtualListSource<string>>(numbered(1000));
   public readonly selected = signal<number | null>(null);
   public readonly readAhead = signal(1600);
+  public readonly isInset = signal(false);
   public readonly isSearching = signal(false);
   public readonly activations: number[] = [];
   public readonly chosen: string[] = [];
   public readonly errors: unknown[] = [];
 }
+
+@Component({
+  imports: [TabComponent],
+  template: `<div role="tablist"><nol-tab label="Files" [selected]="true" /></div>`
+})
+class SelectedTabHostComponent {}
 
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
@@ -719,6 +728,39 @@ describe("VirtualListComponent", () => {
     await settleAsync();
 
     expect([tops, viewport().scrollTop, focusedPlace()]).toEqual([[15_000, 14_865, 14_730, 29_700, 0], 0, null]);
+  });
+
+  it("reveals a row of a new source where its alignment puts it, and focuses one, when the call comes in the task that gives it that source", async () => {
+    await renderAsync();
+    const offsets: number[] = [];
+
+    for (const align of [VirtualListAlign.Start, VirtualListAlign.Center, VirtualListAlign.End]) {
+      host.source.set(numbered(1000));
+      host.list().reveal(40, align);
+      await settleAsync();
+      const height = DomFixture.one(element(), "[data-nol-row='40']").getBoundingClientRect().height;
+      const view = viewport().clientHeight;
+      const wanted = align === VirtualListAlign.Start ? 0 : align === VirtualListAlign.End ? view - height : (view - height) / 2;
+      offsets.push(Math.abs(rowTop(40) - wanted));
+    }
+    host.source.set(numbered(1000));
+    host.list().focusRow(40);
+    await settleAsync();
+    const row = DomFixture.one(element(), "[data-nol-row='40']").getBoundingClientRect();
+    const view = viewport().getBoundingClientRect();
+
+    expect(offsets.map(t => t <= 1)).toEqual([true, true, true]);
+    expect([focused(), row.top >= view.top, row.bottom <= view.bottom]).toEqual(["item 40", true, true]);
+  });
+
+  it("drops a reveal asked for in the task that gives it a new source once a person scrolls before that source applies", async () => {
+    await renderAsync();
+
+    host.source.set(numbered(1000));
+    host.list().reveal(40, VirtualListAlign.Start);
+    await scrollAsync(600);
+
+    expect([viewport().scrollTop, rowTop(0)]).toEqual([0, 0]);
   });
 
   async function renderPartAsync(replyAt: number = 5, lead: number = 1300): Promise<PartFeedHostComponent> {
@@ -3529,6 +3571,53 @@ describe("VirtualListComponent", () => {
         expect(getComputedStyle(option("item 2")).backgroundColor).toBe(AppearanceFixture.readColor(theme, mode, "hover"));
         expect(row.backgroundColor).toBe("rgba(0, 0, 0, 0)");
       });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`insets its selected and hovered options by a tab's side inset when asked, keeping their content in place, and draws them edge to edge when not, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        const strip = TestBed.createComponent(SelectedTabHostComponent);
+        await strip.whenStable();
+        const tabBox = DomFixture.one(DomFixture.host(strip), ".nol-tab").getBoundingClientRect();
+        const pill = DomFixture.one(DomFixture.host(strip), ".nol-tab-pill").getBoundingClientRect();
+        const tab = pill.left - tabBox.left;
+        const tabEnd = tabBox.right - pill.right;
+        await renderAsync(numbered(5), theme, mode);
+        host.selected.set(1);
+        await settleAsync();
+        await userEvent.hover(option("item 2"));
+        const content = AppearanceFixture.measureLook("space-2");
+
+        expect([listbox().getBoundingClientRect().width > 100, tab > 0, content > tab]).toEqual([true, true, true]);
+        AppearanceFixture.expectPixels(tabEnd, tab);
+        VirtualListViewFixture.expectSides(listbox(), option("item 1"), 0, content);
+        VirtualListViewFixture.expectSides(listbox(), option("item 2"), 0, content);
+        host.isInset.set(true);
+        await settleAsync();
+        VirtualListViewFixture.expectSides(listbox(), option("item 1"), tab, content);
+        VirtualListViewFixture.expectSides(listbox(), option("item 2"), tab, content);
+        const selected = getComputedStyle(option("item 1"));
+        expect([selected.backgroundColor, getComputedStyle(option("item 2")).backgroundColor]).toEqual([AppearanceFixture.readColor(theme, mode, "selected"), AppearanceFixture.readColor(theme, mode, "hover")]);
+        AppearanceFixture.expectLook(selected.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(`${option("item 0").getBoundingClientRect().height}px`, theme, "tree-row-height", "height");
+      });
+
+  it("insets its selected option's Highlight fill by a tab's side inset under forced colors, keeping its content in place", async () => {
+    await renderAsync(numbered(5));
+    host.selected.set(1);
+    host.isInset.set(true);
+    await settleAsync();
+    await ForcedColorsFixture.activateAsync();
+    try {
+      await settleAsync();
+
+      VirtualListViewFixture.expectSides(listbox(), option("item 1"), AppearanceFixture.measureLook("tab-inset"), AppearanceFixture.measureLook("space-2"));
+      expect(getComputedStyle(option("item 1")).backgroundColor).toBe(ForcedColorsFixture.resolve("Highlight"));
+    }
+    finally {
+      await ForcedColorsFixture.resetAsync();
+    }
+  });
 
   for (const mode of AppearanceFixture.modes)
     it(`keeps its selected row's text at least 4.5:1 on the selected fill in ${mode} mode`, async () => {

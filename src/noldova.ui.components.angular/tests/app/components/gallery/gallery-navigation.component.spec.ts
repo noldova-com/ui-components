@@ -43,7 +43,7 @@ describe("GalleryNavigationComponent's specimens", () => {
     expect([before.indexOf("Notes"), labels().indexOf("Notes")]).toEqual([3, 0]);
   });
 
-  it("shows a list of 10,000 items that renders only the rows around its view, a list still loading and a list whose reads fail", async () => {
+  it("shows a list of 10,000 items that renders only the rows around its view, the same list with inset options, a list still loading and a list whose reads fail", async () => {
     const time = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
     fixture = await GalleryFixture.showSectionAsync(GalleryVirtualListComponent);
@@ -59,6 +59,7 @@ describe("GalleryNavigationComponent's specimens", () => {
     expect([options[0]?.textContent, options[0]?.getAttribute("aria-setsize"), options.length < 60, options[2]?.getAttribute("aria-selected")]).toEqual(["Item 1", "10000", true, "true"]);
     expect([loading?.querySelector(".nol-virtual-list-status")?.textContent?.trim(), loading?.querySelector("[role=listbox]")?.getAttribute("aria-label")]).toEqual(["Loading…", "Gallery items"]);
     expect(failing?.querySelector(".nol-virtual-list-failure button")?.textContent).toBe("Retry");
+    expect([options[0]?.classList.contains("nol-virtual-list-option-inset"), list("Inset")?.querySelector("[role=option][aria-selected=true]")?.classList.contains("nol-virtual-list-option-inset")]).toEqual([false, true]);
   });
 
   it("keeps the site parts' four specimens apart by the section's gap, as every other specimen of the section", async () => {

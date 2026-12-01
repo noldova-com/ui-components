@@ -80,6 +80,12 @@
   overflow-wrap: anywhere;
 }
 
+/* An inset option sits a tab's side inset inside the list, as a tab's pill does in its strip, and keeps its content where an option's content starts. */
+.nol-virtual-list-option-inset {
+  margin-inline: var(--nol-tab-inset);
+  padding-inline: max(0px, calc(var(--nol-space-2) - var(--nol-tab-inset)));
+}
+
 .nol-virtual-list-option:is(:hover, [data-nol-state="Hover"]) {
   background-color: var(--nol-hover);
 
