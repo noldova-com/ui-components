@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.51
+
+- `@noldova/ui.components.angular`: `VirtualListComponent` takes `isInset`, false by default. An options list bound with it draws each option `--nol-tab-inset` inside both of its sides, so its hover and selected fills sit inside the list as a tab's pill sits in its strip, while the option's content stays `--nol-space-2` from the list's start. A feed ignores it, and a list that doesn't bind it draws as before (#287).
+- `@noldova/ui.components.angular`: a virtual list's `reveal()` or `focusRow()` called in the same task that gives it a new source applies to that source once the list takes it, unless a later reveal or row focus, or the reader's scroll, comes first. Before, the call acted on the old rows and the new source then showed from its top (#307).
+- `@noldova/ui.components.angular`: the default theme's terminal colours are new, in both modes and in the dark terminal set. Every ANSI foreground reaches 4.5:1 on the terminal background as stored, except white in light mode and black in dark mode, the slots nearest the background. The terminal's `minimumContrastRatio` of 4.5 still lifts colour-on-colour text when drawn (#284).
+
 ## 0.0.50
 
 - `@noldova/ui.components.angular`: in `nol-diff-view`, while a file's header has the focus, Down and Up without Shift, Ctrl, Alt or Meta move it to the next or previous file's header, and Home and End to the first or last; none of them wraps or leaves the list. `DiffViewComponent.focusFirstFile()` focuses the first file's header and returns true, or returns false when the view shows no file, so an app can focus something else (#321).
