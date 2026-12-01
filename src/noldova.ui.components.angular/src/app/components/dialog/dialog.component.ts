@@ -30,7 +30,7 @@ import { TooltipDirective } from "../tooltip/tooltip.directive.js";
     "[class.nol-dialog-large]": "isLarge()",
     "[class.nol-dialog-maximized]": "isShownMaximized()",
     "[style.translate]": "translation()",
-    "(keydown)": "escape($event)"
+    "(keydown)": "keydown($event)"
   }
 })
 export class DialogComponent {
@@ -87,11 +87,29 @@ export class DialogComponent {
     this.drag.start();
   }
 
-  protected escape(event: KeyboardEvent): void {
+  protected keydown(event: KeyboardEvent): void {
+    this.escape(event);
+    this.moveAmongActions(event);
+  }
+
+  private escape(event: KeyboardEvent): void {
     if (event.key !== DomResources.escapeKey || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented || ComposingKey.isComposing(event))
       return;
     event.preventDefault();
     this.dismissed.emit();
+  }
+
+  private moveAmongActions(event: KeyboardEvent): void {
+    const step = DialogComponentResources.dialogActionSteps.get(event.key);
+    if (Object.isUndefined(step) || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented)
+      return;
+    const actions = [...this.host.querySelectorAll<HTMLElement>(DialogComponentResources.dialogActionSelector)].filter(t => !t.matches(DialogComponentResources.dialogDisabledSelector));
+    const at = actions.findIndex(t => t === event.target);
+    if (at < 0)
+      return;
+    event.preventDefault();
+    const offset = this.host.matches(DomResources.rightToLeftSelector) ? -step : step;
+    actions[(at + offset + actions.length) % actions.length]?.focus();
   }
 
   private follow(event: PointerEvent): void {

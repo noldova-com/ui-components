@@ -111,6 +111,28 @@ class MenuDialogHostComponent {
   public dismissals: number = 0;
 }
 
+@Component({
+  imports: [DialogComponent, ButtonComponent],
+  template: `
+    <nol-dialog title="Save changes to Notes?" (dismissed)="dismissals = dismissals + 1">
+      <input class="nol-dialog-field" aria-label="File name" value="Notes" />
+      <div class="nol-dialog-list" role="listbox" tabindex="0" aria-label="Folder"></div>
+      <button nol-button nolDialogAction data-save (click)="answers.push('save')">Save</button>
+      <button nol-button nolDialogAction [variant]="secondary" [disabled]="isDiscardOff()" (click)="answers.push('discard')">Don't save</button>
+      <button nol-button nolDialogAction [variant]="secondary" (click)="answers.push('cancel')">Cancel</button>
+    </nol-dialog>
+  `
+})
+class SaveDialogHostComponent {
+  protected readonly secondary: ButtonVariant = ButtonVariant.Secondary;
+
+  public readonly isDiscardOff = signal(false);
+
+  public readonly answers: string[] = [];
+
+  public dismissals: number = 0;
+}
+
 describe("DialogComponent", () => {
   let opener: HTMLButtonElement;
   let reference: { close(): void } | null = null;
@@ -147,6 +169,31 @@ describe("DialogComponent", () => {
     reference = opened;
     await DomChangeFixture.untilAsync(() => expect(document.activeElement?.classList.contains("nol-dialog-close")).toBe(true));
     return opened;
+  }
+
+  async function openSaveAsync(): Promise<DialogRef<unknown, SaveDialogHostComponent>> {
+    const opened = TestBed.inject(DialogService).open(SaveDialogHostComponent, "[data-save]");
+    reference = opened;
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-save")).toBe(true));
+    return opened;
+  }
+
+  function focused(): string | undefined {
+    const active = document.activeElement;
+    return active?.getAttribute("aria-label") ?? active?.textContent?.trim();
+  }
+
+  async function pressAsync(...keys: readonly string[]): Promise<(string | undefined)[]> {
+    const seen: (string | undefined)[] = [];
+    for (const key of keys) {
+      await userEvent.keyboard(`{${key}}`);
+      seen.push(focused());
+    }
+    return seen;
+  }
+
+  function actionLefts(): number[] {
+    return [...document.querySelectorAll<HTMLElement>(".nol-dialog-actions > [nolDialogAction]")].map(t => t.getBoundingClientRect().left);
   }
 
   async function openMediumAsync(): Promise<DialogRef<unknown, MediumDialogHostComponent>> {
@@ -779,6 +826,71 @@ describe("DialogComponent", () => {
     AppearanceFixture.expectPixels(dialog.bottom, overlay.bottom);
     AppearanceFixture.expectPixels(dialog.left, box.left + gap);
   });
+  it("moves the focus along its actions with Left and Right in the order they show, wrapping at both ends", async () => {
+    AppearanceFixture.apply();
+    await openAsync();
+    const [cancel, wait] = actionLefts();
+
+    expect(await pressAsync("ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft")).toEqual(["Cancel", "Wait, then quit", "Cancel", "Wait, then quit"]);
+    expect(cancel).toBeLessThan(wait ?? Number.NaN);
+    expect(document.activeElement?.matches(":focus-visible")).toBe(true);
+  });
+
+  it("leaves Left and Right to a focused field or list in it, while Tab, Shift+Tab, Enter and Escape go as before among its actions", async () => {
+    AppearanceFixture.apply();
+    const opened = await openSaveAsync();
+    const field = DomFixture.oneOf(document, ".nol-dialog-field", HTMLInputElement);
+    field.focus();
+    field.setSelectionRange(5, 5);
+
+    const inField = await pressAsync("ArrowLeft", "ArrowRight", "ArrowLeft");
+    const caret = field.selectionStart;
+    DomFixture.one(document, ".nol-dialog-list").focus();
+    const inList = await pressAsync("ArrowRight", "ArrowLeft", "Tab", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft");
+    await userEvent.tab({ shift: true });
+    const back = focused();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Escape}");
+
+    expect([inField, caret]).toEqual([["File name", "File name", "File name"], 4]);
+    expect([...inList, back]).toEqual(["Folder", "Folder", "Save", "Don't save", "Cancel", "Save", "Cancel", "Don't save"]);
+    expect([opened.componentInstance?.answers, opened.componentInstance?.dismissals]).toEqual([["discard"], 1]);
+  });
+
+  it("passes over a disabled action with Left and Right", async () => {
+    const opened = await openSaveAsync();
+    opened.componentInstance?.isDiscardOff.set(true);
+    await DomChangeFixture.untilAsync(() => expect(page.getByRole("button", { name: "Don't save" }).element().matches(":disabled")).toBe(true));
+
+    expect(await pressAsync("ArrowRight", "ArrowRight", "ArrowLeft")).toEqual(["Cancel", "Save", "Cancel"]);
+  });
+
+  it("moves the focus along its actions as the arrows point right to left, wrapping at both ends", async () => {
+    AppearanceFixture.apply();
+    await openSaveAsync();
+    DomFixture.one(document, "nol-dialog").dir = "rtl";
+    const lefts = actionLefts();
+
+    expect(await pressAsync("ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowRight")).toEqual(["Don't save", "Cancel", "Save", "Cancel"]);
+    expect([...lefts].sort((a, b) => b - a)).toEqual(lefts);
+  });
+
+  it("leaves Left and Right with Shift, Ctrl, Alt or Meta, or handled by the action, to the action", async () => {
+    await openAsync();
+    const wait = DomFixture.one(document, "[data-wait]");
+    const press = (init: KeyboardEventInit): [string | undefined, boolean] => {
+      const event = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true, ...init });
+      wait.dispatchEvent(event);
+      return [focused(), event.defaultPrevented];
+    };
+    const kept = [{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }].map(t => press(t));
+    wait.addEventListener("keydown", t => t.preventDefault(), { once: true });
+    const handled = press({});
+
+    expect([...kept, handled]).toEqual([...Array.from({ length: 4 }, () => ["Wait, then quit", false]), ["Wait, then quit", true]]);
+    expect(press({})).toEqual(["Cancel", true]);
+  });
+
   describe("dragged by its title bar", () => {
     const shown = (): DOMRect => DomFixture.one(document, "nol-dialog").getBoundingClientRect();
     const header = (): HTMLElement => DomFixture.one(document, ".nol-dialog-header");

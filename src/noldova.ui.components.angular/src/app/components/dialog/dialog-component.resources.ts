@@ -16,4 +16,8 @@ export class DialogComponentResources {
   public static readonly dialogRestoreGlyph: IconName = "filter_none";
   public static readonly dialogControlsSelector: string = ".nol-dialog-controls";
   public static readonly dialogPaneSelector: string = ".nol-dialog-pane";
+  public static readonly dialogActionSelector: string = ":scope > .nol-dialog-actions > [nolDialogAction]";
+  public static readonly dialogDisabledSelector: string = ":disabled";
+  // Left and Right move to the action before and after in the row's order, which right to left reverses.
+  public static readonly dialogActionSteps: ReadonlyMap<string, number> = new Map<string, number>([["ArrowLeft", -1], ["ArrowRight", 1]]);
 }
