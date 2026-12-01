@@ -2286,7 +2286,7 @@ describe("VirtualListComponent", () => {
 
   const smoothSteps: readonly number[] = [0.03, 0.2, 0.57, 0.76, 0.86, 0.92, 0.96, 0.98, 1];
 
-  async function smoothScrollAsync(by: number, onFrame?: () => void): Promise<void> {
+  async function smoothScrollAsync(by: number, onFrame?: () => void, beforeEnd?: () => void): Promise<void> {
     const hold = (event: Event): void => {
       if (event.target === viewport())
         event.stopImmediatePropagation();
@@ -2310,6 +2310,7 @@ describe("VirtualListComponent", () => {
       }
       await RenderedFrameFixture.nextAsync();
       await RenderedFrameFixture.nextAsync();
+      beforeEnd?.();
     } finally {
       document.removeEventListener("scrollend", hold, { capture: true });
     }
@@ -2399,6 +2400,39 @@ describe("VirtualListComponent", () => {
     const places = await smoothPlacesAsync(30);
 
     expect([isNeverBack(places), Math.round((places.at(-1) ?? 0) - (places[0] ?? 0))]).toEqual([true, 100]);
+  });
+
+  it("lands every step of a long smooth scroll toward the start of a feed where the scroll put it while rows near the start that aren't measured yet measure taller than their estimate", async () => {
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(100, null, 0));
+    const rest = viewport().scrollTop;
+    const tops: number[] = [];
+    const record = (): void => {
+      tops.push(viewport().scrollTop);
+    };
+    viewport().addEventListener("scroll", record);
+
+    await smoothScrollAsync(-1500);
+    viewport().removeEventListener("scroll", record);
+
+    expect(tops.slice(0, smoothSteps.length)).toEqual(smoothSteps.map(t => rest + Math.round(-1500 * t)));
+  });
+
+  it("lets the reader reach the rows before the view the moment a smooth scroll toward the start ends at the top while rows near the start grew during it, with nothing shown moving", async () => {
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `item ${t}`), t => t, 8), new VirtualListPosition(100, null, 0));
+    const shownRow = (): number => Number([...viewport().querySelectorAll("[data-nol-row]")]
+      .find(t => t.getBoundingClientRect().bottom > viewport().getBoundingClientRect().top + 1)?.getAttribute("data-nol-row"));
+    let ended = [Number.NaN, Number.NaN, Number.NaN];
+
+    await smoothScrollAsync(-2600, undefined, () => {
+      ended = [viewport().scrollTop, shownRow(), rowTop(shownRow())];
+    });
+    await settleAsync();
+    const [top, row = 0, place] = ended;
+    const reachable = viewport().scrollTop;
+    const moved = rowTop(row) - (place ?? 0);
+    await scrollAsync(0);
+
+    expect([top, reachable > 0, moved, rowTop(0)]).toEqual([0, true, 0, 0]);
   });
 
   for (const mode of AppearanceFixture.modes)
