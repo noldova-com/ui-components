@@ -16376,7 +16376,10 @@ export declare class VirtualListComponent<T> {
    * when not bound, which draws them edge to edge. An option's content stays
    * `--nol-space-2` from the list's start side either way, so it keeps lining
    * up with column headers that pad their text by `--nol-space-2`. A feed
-   * ignores it.
+   * ignores it. Bind it for a list whose options should read as the tabs
+   * above or beside it do, such as a side panel's list under a tab strip;
+   * leave it off for a list in a container that insets it already, or whose
+   * fills should run edge to edge like a table's rows.
    *
    * @example
    * ```html
