@@ -31,7 +31,7 @@ describe("GalleryVirtualFeedComponent", () => {
     await LayoutSettleFixture.settledAsync("the feeds' rows and scroll", () => JSON.stringify([...DomFixture.host(fixture).querySelectorAll<HTMLElement>(".nol-virtual-list-viewport")]
       .map(t => [t.querySelectorAll("[data-nol-row]").length, t.scrollHeight, t.scrollTop])), async () => {
       await fixture.whenStable();
-      await new Promise<void>(t => requestAnimationFrame(() => requestAnimationFrame(() => t())));
+      await new Promise<void>(t => requestAnimationFrame(() => setTimeout(t)));
     });
     await fixture.whenStable();
   }

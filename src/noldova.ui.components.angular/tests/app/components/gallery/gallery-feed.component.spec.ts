@@ -43,14 +43,14 @@ class GalleryVirtualFeedStandIn {
 describe("GalleryFeedComponent", () => {
   let fixture: ComponentFixture<GalleryFeedComponent>;
 
+  // A pass is Angular's pending work and a task, without a frame: it can end before the messages' tools are measured after a frame, which changes no edge, state or text this spec reads.
   async function settleAsync(): Promise<void> {
-    await LayoutSettleFixture.settledAsync("the feed's parts, rows and scroll", () => {
+    await LayoutSettleFixture.settledAsync("the feed's parts and height", () => {
       const host = DomFixture.host(fixture);
-      return JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height,
-        [...host.querySelectorAll<HTMLElement>(".nol-virtual-list-viewport")].map(t => [t.querySelectorAll("[data-nol-row]").length, t.scrollHeight, t.scrollTop])]);
+      return JSON.stringify([host.querySelectorAll("*").length, host.getBoundingClientRect().height]);
     }, async () => {
       await fixture.whenStable();
-      await new Promise<void>(t => requestAnimationFrame(() => requestAnimationFrame(() => t())));
+      await new Promise<void>(t => setTimeout(t));
     });
     await fixture.whenStable();
   }
