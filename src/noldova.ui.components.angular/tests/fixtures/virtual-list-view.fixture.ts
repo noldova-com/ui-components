@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomFixture } from "./dom.fixture";
 import { RenderedFrameFixture } from "./rendered-frame.fixture";
 import { VirtualListShown } from "./virtual-list-shown";
@@ -23,6 +24,15 @@ export class VirtualListViewFixture {
   // The label of the list's selected row, or null while none is selected.
   public static selectedLabel(host: HTMLElement): string | null {
     return host.querySelector("[aria-selected=true] .label")?.textContent ?? null;
+  }
+
+  // Expects an option's fill to stand the given distance from both of the list's sides, and its label the given distance from the list's start side.
+  public static expectSides(list: HTMLElement, option: HTMLElement, highlight: number, content: number): void {
+    const box = list.getBoundingClientRect();
+    const row = option.getBoundingClientRect();
+    AppearanceFixture.expectPixels(row.left - box.left, highlight);
+    AppearanceFixture.expectPixels(box.right - row.right, highlight);
+    AppearanceFixture.expectPixels(DomFixture.one(option, ".label").getBoundingClientRect().left - box.left, content);
   }
 
   // What the list's view shows now.

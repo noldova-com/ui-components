@@ -447,6 +447,7 @@ export class GalleryResources {
     virtualList: "Virtual list",
     virtualListLabel: "Gallery items",
     virtualListItem: "Item",
+    virtualListInsetCaption: "Inset",
     virtualListLoadingCaption: "Loading",
     virtualListRefusal: "The Gallery's source refuses every read.",
     virtualFeed: "Virtual feed",
