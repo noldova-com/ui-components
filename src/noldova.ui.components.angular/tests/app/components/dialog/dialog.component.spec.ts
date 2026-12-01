@@ -18,6 +18,7 @@ import { IconButtonComponent } from "../../../../src/app/components/icon-button/
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
 import { MenuTriggerDirective } from "../../../../src/app/components/menu/menu-trigger.directive";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
+import { SplitButtonComponent } from "../../../../src/app/components/split-button/split-button.component";
 import { ButtonVariant } from "../../../../src/app/enums/button-variant";
 import { DialogSize } from "../../../../src/app/enums/dialog-size";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
@@ -131,6 +132,45 @@ class SaveDialogHostComponent {
   public readonly answers: string[] = [];
 
   public dismissals: number = 0;
+}
+
+@Component({
+  imports: [DialogComponent, ButtonComponent, SplitButtonComponent],
+  template: `
+    <nol-dialog title="Share the notes">
+      <button nol-button nolDialogAction data-save>Save</button>
+      <button nol-button nolDialogAction style="display: none">Archive</button>
+      <a nol-button nolDialogAction>Help</a>
+      <nol-split-button nolDialogAction icon="download" label="Export" menuLabel="Export as" [menu]="formats" />
+      <button nol-button nolDialogAction style="visibility: hidden">Later</button>
+      <button nol-button nolDialogAction [variant]="secondary">Cancel</button>
+    </nol-dialog>
+    <ng-template #formats></ng-template>
+  `
+})
+class MixedActionsDialogHostComponent {
+  protected readonly secondary: ButtonVariant = ButtonVariant.Secondary;
+}
+
+@Component({
+  imports: [DialogComponent, ButtonComponent],
+  template: `
+    <nol-dialog title="Share the notes">
+      <button nol-button nolDialogAction data-save>Save</button>
+      <button nol-button nolDialogAction disabled>Later</button>
+    </nol-dialog>
+  `
+})
+class LoneActionDialogHostComponent {}
+
+class ActionKeyOutcome {
+  public readonly focused: string | undefined;
+  public readonly isPrevented: boolean;
+
+  public constructor(focused: string | undefined, isPrevented: boolean) {
+    this.focused = focused;
+    this.isPrevented = isPrevented;
+  }
 }
 
 describe("DialogComponent", () => {
@@ -878,17 +918,41 @@ describe("DialogComponent", () => {
   it("leaves Left and Right with Shift, Ctrl, Alt or Meta, or handled by the action, to the action", async () => {
     await openAsync();
     const wait = DomFixture.one(document, "[data-wait]");
-    const press = (init: KeyboardEventInit): [string | undefined, boolean] => {
+    const press = (init: KeyboardEventInit): ActionKeyOutcome => {
       const event = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true, ...init });
       wait.dispatchEvent(event);
-      return [focused(), event.defaultPrevented];
+      return new ActionKeyOutcome(focused(), event.defaultPrevented);
     };
     const kept = [{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }].map(t => press(t));
     wait.addEventListener("keydown", t => t.preventDefault(), { once: true });
     const handled = press({});
 
-    expect([...kept, handled]).toEqual([...Array.from({ length: 4 }, () => ["Wait, then quit", false]), ["Wait, then quit", true]]);
-    expect(press({})).toEqual(["Cancel", true]);
+    expect([...kept, handled]).toEqual([...Array.from({ length: 4 }, () => new ActionKeyOutcome("Wait, then quit", false)), new ActionKeyOutcome("Wait, then quit", true)]);
+    expect(press({})).toEqual(new ActionKeyOutcome("Cancel", true));
+  });
+
+  it("passes over actions that can't take the focus, and moves out of a split button's either part to the actions beside it", async () => {
+    AppearanceFixture.apply();
+    reference = TestBed.inject(DialogService).open(MixedActionsDialogHostComponent, "[data-save]");
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-save")).toBe(true));
+
+    const fromSave = await pressAsync("ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "ArrowLeft");
+    DomFixture.one(document, ".nol-split-button-arrow").focus();
+    const fromMenu = await pressAsync("ArrowRight", "ArrowLeft", "ArrowLeft");
+
+    expect(fromSave).toEqual(["Export", "Cancel", "Save", "Cancel", "Export", "Save"]);
+    expect(fromMenu).toEqual(["Cancel", "Export", "Save"]);
+  });
+
+  it("keeps the focus and leaves the key unhandled when no other action can take the focus", async () => {
+    reference = TestBed.inject(DialogService).open(LoneActionDialogHostComponent, "[data-save]");
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-save")).toBe(true));
+    const save = DomFixture.one(document, "[data-save]");
+    const event = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+
+    save.dispatchEvent(event);
+
+    expect(new ActionKeyOutcome(focused(), event.defaultPrevented)).toEqual(new ActionKeyOutcome("Save", false));
   });
 
   describe("dragged by its title bar", () => {
