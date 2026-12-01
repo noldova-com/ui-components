@@ -9,6 +9,7 @@
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { ApplicationRef, Component, Directive, ElementRef, afterNextRender, inject, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { cdp, userEvent } from "vitest/browser";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
@@ -39,6 +40,8 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 import type { VirtualListReadFixture } from "../../../fixtures/virtual-list-read.fixture";
 import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.fixture";
+import { VirtualListShown } from "../../../fixtures/virtual-list-shown";
+import { VirtualListViewFixture } from "../../../fixtures/virtual-list-view.fixture";
 
 function numbered(count: number): ArrayVirtualListSource<string> {
   return new ArrayVirtualListSource(Array.from({ length: count }, (_, t) => `item ${t}`), t => t, 30);
@@ -568,6 +571,37 @@ describe("VirtualListComponent", () => {
 
     expect([before, focused(), document.activeElement?.getAttribute("aria-posinset")]).toEqual([false, "item 10", "11"]);
   });
+
+  for (const kind of [VirtualListKind.Options, VirtualListKind.Feed])
+    for (const frames of [0, 2])
+      for (const isAnimated of [true, false])
+        it(`shows the same first row in view at the same offset, with its selection, in the task that puts its page back into the document ${frames === 0 ? "it was taken out of" : `${frames} frames later`}, as a ${kind} list${isAnimated ? "" : " on a page that turns off every animation"}, and scrolls on from there`, async () => {
+          if (!isAnimated) {
+            const still = document.createElement("style");
+            still.textContent = "*, *::before, *::after { animation: none !important; }";
+            document.head.append(still);
+            onTestFinished(() => still.remove());
+          }
+          if (kind === VirtualListKind.Feed)
+            await renderFeedAsync();
+          else {
+            await renderAsync();
+            host.selected.set(43);
+          }
+          await scrollAsync(1234);
+          const before = VirtualListViewFixture.shown(element());
+
+          fixture.componentRef.changeDetectorRef.detach();
+          const back = await VirtualListViewFixture.putBackAsync(element(), frames);
+          fixture.componentRef.changeDetectorRef.reattach();
+          await settleAsync();
+          const after = VirtualListViewFixture.shown(element());
+          await scrollAsync(viewport().scrollTop + 30);
+
+          // A feed scrolled on by 30px from here comes to the next row 8px down, as one never taken out does.
+          expect([before, back, after, VirtualListViewFixture.firstInView(element())])
+            .toEqual([new VirtualListShown("item 41 4", kind === VirtualListKind.Feed ? null : "item 43"), before, before, kind === VirtualListKind.Feed ? "item 42 8" : "item 42 4"]);
+        });
 
   it("focuses the next row a feed draws for a hidden row", async () => {
     await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 10");

@@ -15965,6 +15965,10 @@ export declare class VirtualListJump {
  * ring; a click into it shows none. `--nol-virtual-list-focus-width`, which
  * centered an article's ring at a narrower column's width, has no effect.
  *
+ * A list taken out of the document and put back, as an app moves a page,
+ * shows the same first row in view at the same offset, with its selection
+ * unchanged, from the first frame it paints.
+ *
  * The module sizes the list; it scrolls inside the height it is given.
  *
  * @typeParam T The type of the source's items.
@@ -16142,10 +16146,9 @@ export declare class VirtualListComponent<T> {
    * still loading takes the focus when it loads, provided the focus stays in
    * the list, on nothing, or on what held it at the call while the row
    * loads; once the focus goes anywhere else, the row gives it up. A
-   * position beyond
-   * either end focuses the row at that end, a feed's hidden row focuses the
-   * next row the feed draws, a hidden last row moves no focus, and nothing
-   * happens while the list has no rows.
+   * position beyond either end focuses the row at that end, a feed's hidden
+   * row focuses the next row the feed draws, a hidden last row moves no
+   * focus, and nothing happens while the list has no rows.
    *
    * @param index The row's position, from 0.
    * @example
