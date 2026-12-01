@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import CommandFailedException from "./command-failed.exception.ts";
 import Config from "./config.ts";
 import type PackageInfo from "./package-info.ts";
+import { NpmCi } from "./processes/npm-ci.ts";
 import { ProcessRunner } from "./processes/process-runner.ts";
 import { ProcessException } from "./processes/process.exception.ts";
 
@@ -68,6 +69,12 @@ export default abstract class Script {
 
   protected async executeNPMCommandAsync(arguments_: readonly string[], workingDirectory: string, silent: boolean = false,): Promise<void> {
     await this.executeProcessAsync(process.execPath, [Script.readNPMPath(), ...arguments_], workingDirectory, silent,);
+  }
+
+  protected executeNPMCi(arguments_: readonly string[], workingDirectory: string): void {
+    const exitCode = NpmCi.run(Script.readNPMPath(), arguments_, workingDirectory, t => process.stdout.write(t));
+    if (exitCode !== 0)
+      throw new CommandFailedException(Script.commandFailed(process.execPath, exitCode, ""));
   }
 
   protected async readNPMOutputAsync(arguments_: readonly string[], workingDirectory: string): Promise<string> {
