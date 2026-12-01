@@ -7,6 +7,7 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <div #field class="nol-address-bar-field" [class.nol-address-bar-editing]="isEditing()" [class.nol-address-bar-invalid]="isInvalid()">
+  <span #lead class="nol-address-bar-lead"><ng-content select="[nolAddressBarLead]" /></span>
   @if (isEditing()) {
     <span class="nol-address-bar-edit">
       <input #input class="nol-address-bar-input" type="text" role="combobox" spellcheck="false" autocomplete="off" aria-autocomplete="list" [attr.aria-label]="label()"

@@ -2606,8 +2606,18 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
  * puts the segments back; leaving the field puts them back too. The history
  * button lists every recent location.
  *
+ * Each time the field closes, {@link AddressBarComponent.editingEnded} says
+ * whether the edit went somewhere or was cancelled. On Enter and Escape the
+ * bar then focuses its current segment, unless
+ * {@link AddressBarComponent.keepsFocus} is false, which leaves the focus to
+ * an app that moves it elsewhere, such as to the list of the folder it opens.
+ *
  * The kit adds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to
  * {@link AddressBarComponent.edit}.
+ *
+ * Content marked with {@link AddressBarLeadDirective} sits at the field's
+ * start, before the segments and the typed path, such as a button that
+ * opens a menu of drives and places.
  */
 export declare class AddressBarComponent {
   /**
@@ -2662,6 +2672,13 @@ export declare class AddressBarComponent {
   public readonly error: InputSignal<string | null>;
 
   /**
+   * Whether the bar focuses its current segment when Enter or Escape closes
+   * the field; true, the default. False leaves the focus to the app, which
+   * moves it on {@link AddressBarComponent.editingEnded}.
+   */
+  public readonly keepsFocus: InputSignal<boolean>;
+
+  /**
    * Emits the path to go to: a clicked segment's or menu row's, or the
    * field's on Enter.
    */
@@ -2685,6 +2702,15 @@ export declare class AddressBarComponent {
    * Tab completing a choice.
    */
   public readonly queryChange: OutputEmitterRef<string>;
+
+  /**
+   * Emits once each time the field closes, with whether the edit was
+   * cancelled: false on Enter, just before
+   * {@link AddressBarComponent.navigated}, and true when Escape closes the
+   * field or the focus leaves it. An Escape that only closes the list emits
+   * nothing.
+   */
+  public readonly editingEnded: OutputEmitterRef<boolean>;
 
   /**
    * Creates the component, which Angular does for each `nol-address-bar`
@@ -2725,6 +2751,45 @@ export declare class AddressBarComponent {
    * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager.
    */
   public edit(): void;
+}
+
+/**
+ * Marks content to sit at the start of an {@link AddressBarComponent}'s
+ * field, before its segments and, while editing, its typed path; it stays
+ * in both. It suits a button that opens a menu of drives and places, as a
+ * file manager has.
+ *
+ * ```ts
+ * import { Component, type WritableSignal, signal } from "@angular/core";
+ * import { AddressBarComponent, AddressBarLeadDirective, AddressSegment, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-location",
+ *   imports: [AddressBarComponent, AddressBarLeadDirective, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective],
+ *   template: `
+ *     <nol-address-bar label="Location" [segments]="segments()" [path]="path()" [childrenOf]="childrenOf" (navigated)="go($event)">
+ *       <button type="button" nol-icon-button nolAddressBarLead icon="hard_drive" label="Drives and places" [nolMenuTriggerFor]="places"></button>
+ *     </nol-address-bar>
+ *     <ng-template #places>
+ *       <nol-menu>
+ *         <button type="button" nol-menu-item label="Home" (triggered)="go(home)"></button>
+ *       </nol-menu>
+ *     </ng-template>
+ *   `
+ * })
+ * export class LocationComponent {
+ *   protected readonly home: string = "/home";
+ *   protected readonly path: WritableSignal<string> = signal("/srv/files");
+ *   protected readonly segments: WritableSignal<readonly AddressSegment[]> = signal([new AddressSegment("files", "/srv/files")]);
+ *   protected readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> => Promise.resolve([]);
+ *
+ *   protected go(path: string): void {
+ *     this.path.set(path);
+ *   }
+ * }
+ * ```
+ */
+export declare class AddressBarLeadDirective {
 }
 
 /**

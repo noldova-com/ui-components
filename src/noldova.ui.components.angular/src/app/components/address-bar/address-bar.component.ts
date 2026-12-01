@@ -57,10 +57,12 @@ export class AddressBarComponent {
   private readonly measureMore: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureMore");
   private readonly measureChevron: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureChevron");
   private readonly measureEnd: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureEnd");
+  private readonly lead: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("lead");
   private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
   private readonly room: WritableSignal<number> = signal(0);
+  private readonly leadWidth: WritableSignal<number> = signal(0);
   private readonly roving: WritableSignal<number> = signal(-1);
   private overlay: AnchoredOverlay | null = null;
   private resizer: ResizeObserver | null = null;
@@ -90,10 +92,12 @@ export class AddressBarComponent {
   public readonly childrenOf = input.required<(path: string) => Promise<readonly AddressSegment[]>>();
   public readonly canBrowse = input<boolean>(false);
   public readonly error = input<string | null>(null);
+  public readonly keepsFocus = input<boolean>(true);
   public readonly navigated = output<string>();
   public readonly historyRemoved = output<string>();
   public readonly browsed = output<void>();
   public readonly queryChange = output<string>();
+  public readonly editingEnded = output<boolean>();
 
   protected readonly removeLabel: (path: string) => string = AddressBarResources.formatAddressRemoveLabel;
   protected readonly crumbs: Signal<readonly AddressCrumb[]> = computed(() => AddressCrumb.of(this.segments(), this.folded()));
@@ -136,6 +140,7 @@ export class AddressBarComponent {
     afterRenderEffect(() => {
       this.segments();
       this.room();
+      this.leadWidth();
       this.folded.set(this.measureFolds(this.field().nativeElement.clientWidth));
     });
     effect(() => {
@@ -158,8 +163,13 @@ export class AddressBarComponent {
     });
     afterNextRender(() => {
       const crumbs = this.field().nativeElement;
-      this.resizer = new ResizeObserver(() => this.room.set(crumbs.clientWidth));
+      const lead = this.lead().nativeElement;
+      this.resizer = new ResizeObserver(() => {
+        this.room.set(crumbs.clientWidth);
+        this.leadWidth.set(lead.getBoundingClientRect().width);
+      });
       this.resizer.observe(crumbs);
+      this.resizer.observe(lead);
     });
     inject(DestroyRef).onDestroy(() => {
       this.resizer?.disconnect();
@@ -242,7 +252,7 @@ export class AddressBarComponent {
       if (this.isOpen())
         this.isOpen.set(false);
       else
-        this.stopEditing(true);
+        this.stopEditing(true, true);
     } else if (event.key === AddressBarResources.addressDeleteKey && !Object.isUndefined(choice) && active >= 0 && choice.isRemovable) {
       event.preventDefault();
       this.historyRemoved.emit(choice.label);
@@ -250,9 +260,10 @@ export class AddressBarComponent {
   }
 
   protected leave(event: FocusEvent): void {
-    if (event.relatedTarget instanceof Node && this.field().nativeElement.contains(event.relatedTarget))
+    const next = event.relatedTarget;
+    if (next instanceof Node && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))
       return;
-    this.stopEditing(false);
+    this.stopEditing(false, true);
   }
 
   protected choose(choice: CompletionChoice): void {
@@ -285,7 +296,7 @@ export class AddressBarComponent {
   private measureFolds(room: number): number {
     const widths = Array.from(this.measure().nativeElement.querySelectorAll<HTMLElement>(AddressBarResources.measureSegmentSelector), t => t.getBoundingClientRect().width);
     const width = (part: Signal<ElementRef<HTMLElement>>): number => part().nativeElement.getBoundingClientRect().width;
-    return AddressFold.count(widths, width(this.measureChevron), width(this.measureMore), room - width(this.measureEnd));
+    return AddressFold.count(widths, width(this.measureChevron), width(this.measureMore), room - width(this.measureEnd) - width(this.lead));
   }
 
   private startEditing(text: string, isHistoryShown: boolean): void {
@@ -323,19 +334,20 @@ export class AddressBarComponent {
     if (String.isNullOrWhitespace(path))
       return;
     this.attempt = path;
-    this.stopEditing(true);
+    this.stopEditing(true, false);
     this.navigated.emit(path);
   }
 
-  private stopEditing(isFocusKept: boolean): void {
+  private stopEditing(isFocusKept: boolean, isCancelled: boolean): void {
     if (!this.isEditing())
       return;
     this.isEditing.set(false);
     this.isOpen.set(false);
     this.isHistoryShown.set(false);
     this.roving.set(-1);
-    if (isFocusKept)
+    if (isFocusKept && this.keepsFocus())
       afterNextRender(() => this.crumbList()?.nativeElement.querySelector<HTMLElement>(AddressBarResources.rovingSelector)?.focus(), { injector: this.injector });
+    this.editingEnded.emit(isCancelled);
   }
 
   private focusInput(): void {
