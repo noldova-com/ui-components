@@ -6104,6 +6104,43 @@ export declare class DiffViewComponent {
    * ```
    */
   public previousFile(): void;
+
+  /**
+   * Moves focus to the first file's header and returns true, or returns
+   * false and leaves the focus where it is when the view shows no file, as
+   * when it has no files or hasn't rendered them yet. While a header has
+   * the focus, Down and Up move it to the next or previous file's header,
+   * and Home and End to the first or last; none of them wraps or leaves
+   * the list.
+   *
+   * @returns True when a file's header took the focus, false when the view
+   * shows no file.
+   * @example
+   * ```ts
+   * import { Component, ElementRef, type Signal, afterNextRender, viewChild } from "@angular/core";
+   * import { type DiffFile, DiffViewComponent } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-review-start",
+   *   imports: [DiffViewComponent],
+   *   template: "<nol-diff-view label=\"Changes\" [files]=\"files\" /><button type=\"button\" #close>Close</button>"
+   * })
+   * export class ReviewStartComponent {
+   *   private readonly view: Signal<DiffViewComponent> = viewChild.required(DiffViewComponent);
+   *   private readonly close: Signal<ElementRef<HTMLButtonElement>> = viewChild.required("close", { read: ElementRef });
+   *
+   *   protected readonly files: readonly DiffFile[] = [];
+   *
+   *   public constructor() {
+   *     afterNextRender(() => {
+   *       if (!this.view().focusFirstFile())
+   *         this.close().nativeElement.focus();
+   *     });
+   *   }
+   * }
+   * ```
+   */
+  public focusFirstFile(): boolean;
 }
 
 /**

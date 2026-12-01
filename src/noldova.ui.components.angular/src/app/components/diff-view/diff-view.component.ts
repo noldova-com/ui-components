@@ -210,6 +210,14 @@ export class DiffViewComponent {
     this.step(DiffViewResources.diffFileToggleSelector, false);
   }
 
+  public focusFirstFile(): boolean {
+    const first = this.host.querySelector<HTMLElement>(DiffViewResources.diffFileToggleSelector);
+    if (Object.isNull(first))
+      return false;
+    first.focus();
+    return true;
+  }
+
   protected pairsOf(hunk: DiffHunk): readonly DiffLinePair[] {
     const cached = this.pairCache.get(hunk);
     if (!Object.isUndefined(cached))
@@ -338,6 +346,24 @@ export class DiffViewComponent {
       [Resources.endKey]: cells[cells.length - 1]
     };
     const target = event.shiftKey ? undefined : targets[event.key];
+    if (Object.isUndefined(target))
+      return;
+    event.preventDefault();
+    target.focus();
+  }
+
+  protected moveBetweenFiles(event: KeyboardEvent, toggle: HTMLElement): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    const toggles = Array.from(this.host.querySelectorAll<HTMLElement>(DiffViewResources.diffFileToggleSelector));
+    const index = toggles.indexOf(toggle);
+    const targets: Readonly<Record<string, HTMLElement | undefined>> = {
+      [Resources.arrowDownKey]: toggles[index + 1],
+      [Resources.arrowUpKey]: toggles[index - 1],
+      [Resources.homeKey]: toggles[0],
+      [Resources.endKey]: toggles[toggles.length - 1]
+    };
+    const target = targets[event.key];
     if (Object.isUndefined(target))
       return;
     event.preventDefault();
