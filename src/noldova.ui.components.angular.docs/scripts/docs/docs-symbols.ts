@@ -21,8 +21,8 @@ class DocsSymbolsSite extends MaterialSymbolsSite {
   public override readonly kitGlyphs: string;
   public override readonly wholeFontParts: readonly string[] = ["IconChooserComponent"];
   // The glyphs no reading finds: those the examples give a part's model by position, such as a tree node's, a quick input item's or a site
-  // action's icon, and the gallery's option icons.
-  public override readonly names: readonly string[] = ["arrow_forward", "arrow_outward", "book", "bookmark", "groups", "keyboard_arrow_right", "person"];
+  // action's or an address segment's icon, and the gallery's option and address segment icons.
+  public override readonly names: readonly string[] = ["arrow_forward", "arrow_outward", "book", "bookmark", "dns", "groups", "hard_drive", "keyboard_arrow_right", "person"];
 
   public constructor(root: string, kitGlyphs: string) {
     super(root);

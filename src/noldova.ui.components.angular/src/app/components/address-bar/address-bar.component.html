@@ -12,7 +12,7 @@ LICENSE file in the root directory of this source tree.
       <input #input class="nol-address-bar-input" type="text" role="combobox" spellcheck="false" autocomplete="off" aria-autocomplete="list" [attr.aria-label]="label()"
         [attr.aria-expanded]="isOpen()" [attr.aria-controls]="isOpen() ? listId : null" [attr.aria-activedescendant]="activeId()"
         [attr.aria-invalid]="isInvalid() ? true : null" [attr.aria-describedby]="isInvalid() ? messageId : null"
-        [value]="text()" (input)="type($event)" (keydown)="key($event)" (blur)="leave($event)" (scroll)="trackScroll(input)" />
+        [value]="text()" (input)="type(input)" (keydown)="key($event, input)" (blur)="leave($event)" (scroll)="trackScroll(input)" />
       @if (completionRest(); as rest) {
         @if (!isScrolled()) {
           <span class="nol-address-bar-rest" aria-hidden="true"><span class="nol-address-bar-typed">{{ text() }}</span>{{ rest }}</span>
@@ -60,9 +60,9 @@ LICENSE file in the root directory of this source tree.
   <nol-field-message class="nol-address-bar-message" [id]="messageId">{{ error() }}</nol-field-message>
 }
 <div #measure class="nol-address-bar-measure" aria-hidden="true" inert>
-  <span class="nol-address-bar-measure-more"></span>
-  <span class="nol-address-bar-chevron"></span>
-  <span class="nol-address-bar-measure-end"></span>
+  <span #measureMore class="nol-address-bar-measure-more"></span>
+  <span #measureChevron class="nol-address-bar-chevron"></span>
+  <span #measureEnd class="nol-address-bar-measure-end"></span>
   @for (segment of segments(); track $index) {
     <span class="nol-address-bar-segment">
       @if (segment.icon; as glyph) {
@@ -78,7 +78,7 @@ LICENSE file in the root directory of this source tree.
     <nol-menu [attr.aria-label]="childrenLabel(owner)">
       @if (children(); as rows) {
         @for (row of rows; track row.path) {
-          <button type="button" nol-menu-item [label]="row.label" [checked]="row.path === onPath()" (triggered)="navigated.emit(row.path)"></button>
+          <button type="button" nol-menu-item [label]="row.label" [checked]="onPath().has(row.path)" (triggered)="navigated.emit(row.path)"></button>
         } @empty {
           <button type="button" nol-menu-item [label]="partResources.addressNoChildren" [disabled]="true"></button>
         }

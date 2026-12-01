@@ -9,6 +9,7 @@
 import { GalleryFormsComponent } from "../../../../src/app/components/gallery/gallery-forms.component";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
@@ -36,6 +37,16 @@ describe("GalleryFormsComponent", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(checkbox.checked).toBe(false);
     expect(select.textContent).toContain("Second option");
+  });
+
+  it("opens a chevron's menu in the address bar specimen, which says its folder holds nothing", async () => {
+    const fixture = await GalleryFixture.showSectionAsync(GalleryFormsComponent);
+    const chevron = DomFixture.at(DomFixture.all(DomFixture.host(fixture), ".nol-gallery-specimen[aria-label=\"Address bar\"] .nol-address-bar-chevron"), 0);
+
+    chevron.click();
+    await fixture.whenStable();
+
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(document, "nol-menu [nol-menu-item]").map(t => t.textContent?.trim())).toEqual(["Empty"]));
   });
 
   it("lets the radios and the choice rows be picked, and shows a radio's keyboard focus and a wrapped choice row", async () => {

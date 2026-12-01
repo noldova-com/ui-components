@@ -35,9 +35,6 @@ export class AddressBarResources {
   public static readonly rovingSelector: string = "[data-nol-roving=\"true\"]";
   public static readonly crumbSelector: string = ":scope > button";
   public static readonly measureSegmentSelector: string = ".nol-address-bar-segment";
-  public static readonly measureChevronSelector: string = ".nol-address-bar-chevron";
-  public static readonly measureMoreSelector: string = ".nol-address-bar-measure-more";
-  public static readonly measureEndSelector: string = ".nol-address-bar-measure-end";
 
   public static formatAddressBarIdPrefix(count: number): string {
     return `nol-address-bar-${count}`;

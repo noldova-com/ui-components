@@ -54,6 +54,9 @@ export class AddressBarComponent {
   private readonly field: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("field");
   private readonly crumbList: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("crumbList");
   private readonly measure: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measure");
+  private readonly measureMore: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureMore");
+  private readonly measureChevron: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureChevron");
+  private readonly measureEnd: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureEnd");
   private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
@@ -99,11 +102,7 @@ export class AddressBarComponent {
     return at >= 0 && at < crumbs.length ? at : crumbs.findIndex(t => t.isCurrent);
   });
   protected readonly hidden: Signal<readonly AddressSegment[]> = computed(() => this.segments().slice(0, this.folded()).toReversed());
-  protected readonly onPath: Signal<string | null> = computed(() => {
-    const owner = this.childrenOwner();
-    const segments = this.segments();
-    return Object.isNull(owner) ? null : segments.at(segments.indexOf(owner) + 1)?.path ?? null;
-  });
+  protected readonly onPath: Signal<ReadonlySet<string>> = computed(() => new Set(this.segments().map(t => t.path)));
   protected readonly isInvalid: Signal<boolean> = computed(() => this.isEditing() && !Object.isNull(this.error()));
   protected readonly choices: Signal<readonly CompletionChoice[]> = computed(() => {
     if (this.isHistoryShown())
@@ -150,6 +149,11 @@ export class AddressBarComponent {
         else if (!isShown && !Object.isNull(this.overlay))
           this.closeDropdown();
       });
+    });
+    afterRenderEffect(() => {
+      const input = this.input()?.nativeElement;
+      if (!Object.isUndefined(input))
+        untracked(() => this.enter(input));
     });
     afterNextRender(() => {
       const crumbs = this.field().nativeElement;
@@ -205,18 +209,16 @@ export class AddressBarComponent {
     this.crumbList()?.nativeElement.querySelectorAll<HTMLElement>(AddressBarResources.crumbSelector).item(at)?.focus();
   }
 
-  protected type(event: Event): void {
-    if (!(event.target instanceof HTMLInputElement))
-      return;
-    this.text.set(event.target.value);
+  protected type(input: HTMLInputElement): void {
+    this.text.set(input.value);
     this.isHistoryShown.set(false);
     this.active.set(-1);
     this.isOpen.set(true);
-    this.trackScroll(event.target);
-    this.queryChange.emit(event.target.value);
+    this.trackScroll(input);
+    this.queryChange.emit(input.value);
   }
 
-  protected key(event: KeyboardEvent): void {
+  protected key(event: KeyboardEvent, input: HTMLInputElement): void {
     const count = this.choices().length;
     const active = this.active();
     const choice = this.isOpen() ? this.choices().at(active) : undefined;
@@ -230,7 +232,7 @@ export class AddressBarComponent {
         this.active.set(event.key === Resources.arrowDownKey ? (active + 1) % count : active <= 0 ? count - 1 : active - 1);
     } else if (event.key === Resources.tabKey && !event.shiftKey && !Object.isUndefined(choice) && active >= 0) {
       event.preventDefault();
-      this.complete(choice.label);
+      this.complete(choice.label, input);
     } else if (event.key === Resources.enterKey) {
       event.preventDefault();
       this.go(!Object.isUndefined(choice) && active >= 0 ? choice.label : this.text());
@@ -280,11 +282,9 @@ export class AddressBarComponent {
   }
 
   private measureFolds(room: number): number {
-    const measure = this.measure().nativeElement;
-    const widths = Array.from(measure.querySelectorAll<HTMLElement>(AddressBarResources.measureSegmentSelector), t => t.getBoundingClientRect().width);
-    const width = (selector: string): number => measure.querySelector<HTMLElement>(selector)?.getBoundingClientRect().width ?? 0;
-    return AddressFold.count(widths, width(AddressBarResources.measureChevronSelector), width(AddressBarResources.measureMoreSelector),
-      room - width(AddressBarResources.measureEndSelector));
+    const widths = Array.from(this.measure().nativeElement.querySelectorAll<HTMLElement>(AddressBarResources.measureSegmentSelector), t => t.getBoundingClientRect().width);
+    const width = (part: Signal<ElementRef<HTMLElement>>): number => part().nativeElement.getBoundingClientRect().width;
+    return AddressFold.count(widths, width(this.measureChevron), width(this.measureMore), room - width(this.measureEnd));
   }
 
   private startEditing(text: string, isHistoryShown: boolean): void {
@@ -292,33 +292,29 @@ export class AddressBarComponent {
     this.active.set(-1);
     this.isHistoryShown.set(isHistoryShown);
     this.isOpen.set(isHistoryShown);
-    const wasEditing = this.isEditing();
-    this.isEditing.set(true);
-    afterNextRender(() => {
-      const input = this.input()?.nativeElement;
-      if (Object.isUndefined(input))
-        return;
-      input.focus();
-      if (!wasEditing)
-        input.select();
-      this.trackScroll(input);
-    }, { injector: this.injector });
+    if (this.isEditing())
+      this.focusInput();
+    else
+      this.isEditing.set(true);
+  }
+
+  private enter(input: HTMLInputElement): void {
+    input.focus();
+    input.select();
+    this.trackScroll(input);
   }
 
   private editAgain(): void {
     this.startEditing(this.attempt ?? this.path(), false);
   }
 
-  private complete(label: string): void {
+  private complete(label: string, input: HTMLInputElement): void {
     this.text.set(label);
     this.active.set(-1);
     this.isHistoryShown.set(false);
-    const input = this.input()?.nativeElement;
-    if (!Object.isUndefined(input)) {
-      input.value = label;
-      input.setSelectionRange(label.length, label.length);
-      this.trackScroll(input);
-    }
+    input.value = label;
+    input.setSelectionRange(label.length, label.length);
+    this.trackScroll(input);
     this.queryChange.emit(label);
   }
 
@@ -349,7 +345,7 @@ export class AddressBarComponent {
     const field = this.field().nativeElement;
     const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass);
     overlay.outsidePointerEvents.subscribe(event => {
-      if (!(event.target instanceof Node && field.contains(event.target)))
+      if (!event.composedPath().includes(field))
         this.isOpen.set(false);
     });
     overlay.originLost.subscribe(() => this.isOpen.set(false));

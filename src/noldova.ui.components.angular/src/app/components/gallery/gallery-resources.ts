@@ -735,6 +735,7 @@ export class GalleryResources {
       { label: "src", path: "D:\\Projects\\noldova\\ui-components\\src", icon: null }
     ],
     addressLongName: "a-folder-with-a-very-long-name",
+    addressPath: "D:\\Projects\\noldova\\ui-components\\src",
     addressLongPath: "D:\\a-folder-with-a-very-long-name",
     completionChildPath: "D:\\Projects\\noldova",
     completionOtherChildPath: "D:\\Projects\\notes",

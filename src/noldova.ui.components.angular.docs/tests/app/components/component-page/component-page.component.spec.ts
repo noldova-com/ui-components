@@ -1342,6 +1342,39 @@ describe("ComponentPageComponent", () => {
     });
   });
 
+  describe("the Address bar page", () => {
+    it("goes to a folder from a chevron's menu, suggests the typed folder's children, says a missing path can't be found, and forgets a removed recent location", async () => {
+      const host = await renderAsync(expectPage("AddressBarComponent"));
+      const examples = section(host, "Examples");
+      const current = (): string | undefined => DocsFixture.one(examples, ".nol-address-bar-segment[aria-current=\"location\"]").textContent?.trim();
+      const options = (): (string | undefined)[] => outside(host, ".nol-address-bar-list [role=\"option\"] .nol-completion-label").map(t => t.textContent?.trim());
+
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-chevron[aria-label=\"Inside files\"]"));
+      await DomChangeFixture.untilAsync(() => expect(outside(host, "nol-menu [nol-menu-item]").map(t => t.textContent?.replace(/check/gu, String.empty).trim())).toEqual(["docs", "photos", "music"]));
+      await userEvent.click(DocsFixture.byText(document.body, "[nol-menu-item] .nol-menu-item-label", "photos"));
+      await DomChangeFixture.untilAsync(() => expect(current()).toBe("photos"));
+
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-gap"));
+      const field = DocsFixture.one(examples, "input[role=\"combobox\"]");
+      await userEvent.fill(field, "/srv/files/d");
+      await DomChangeFixture.untilAsync(() => expect(options()).toEqual(["/srv/files/docs", "/srv/files/docs/reports"]));
+      await userEvent.fill(field, "/srv/nowhere");
+      await userEvent.keyboard("{Enter}");
+      await DomChangeFixture.untilAsync(() => expect(DocsFixture.one(examples, "nol-field-message").textContent?.trim()).toBe("Can't find /srv/nowhere. Check the path and try again."));
+      await userEvent.fill(field, "/srv/logs/");
+      await userEvent.keyboard("{Enter}");
+      await DomChangeFixture.untilAsync(() => expect(current()).toBe("logs"));
+
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-history"));
+      await DomChangeFixture.untilAsync(() => expect(options()).toEqual(["/srv/logs", "/srv/files/photos", "/srv/files/docs/reports"]));
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{Delete}");
+      await DomChangeFixture.untilAsync(() => expect(options()).toEqual(["/srv/logs", "/srv/files/docs/reports"]));
+      await userEvent.keyboard("{Escape}{Escape}");
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-browse"));
+      await DomChangeFixture.untilAsync(() => expect(examples.textContent).toContain("Browse pressed: 1"));
+    });
+  });
+
   describe("the Tooltip page", () => {
     it("shows a button's tooltip as the keys focus it, and hides it on Escape, keeping the focus", async () => {
       const host = await renderAsync(expectPage("TooltipComponent"));

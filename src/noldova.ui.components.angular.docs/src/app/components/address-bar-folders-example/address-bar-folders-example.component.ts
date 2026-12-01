@@ -16,12 +16,8 @@ import { AddressBarComponent, AddressSegment } from "@noldova/ui.components.angu
   styleUrl: "./address-bar-folders-example.component.css"
 })
 export class AddressBarFoldersExampleComponent {
-  private static readonly folders: ReadonlyMap<string, readonly string[]> = new Map([
-    ["/srv", ["files", "logs"]],
-    ["/srv/files", ["docs", "photos", "music"]],
-    ["/srv/files/docs", ["reports", "letters"]],
-    ["/srv/files/docs/reports", []]
-  ]);
+  private static readonly folders: readonly string[] = ["/srv", "/srv/files", "/srv/logs", "/srv/files/docs", "/srv/files/photos", "/srv/files/music",
+    "/srv/files/docs/reports", "/srv/files/docs/letters"];
 
   protected readonly path: WritableSignal<string> = signal("/srv/files/docs/reports");
   protected readonly history: WritableSignal<readonly string[]> = signal(["/srv/files/docs/reports", "/srv/files/photos", "/srv/logs"]);
@@ -33,25 +29,22 @@ export class AddressBarFoldersExampleComponent {
     return names.map((name, index) => new AddressSegment(name, `/${names.slice(0, index + 1).join("/")}`, index === 0 ? "dns" : null));
   });
   protected readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> =>
-    Promise.resolve((AddressBarFoldersExampleComponent.folders.get(path) ?? []).map(t => new AddressSegment(t, `${path}/${t}`)));
+    Promise.resolve(AddressBarFoldersExampleComponent.folders.filter(t => t.slice(0, t.lastIndexOf("/")) === path).map(t => new AddressSegment(t.slice(t.lastIndexOf("/") + 1), t)));
 
   protected go(path: string): void {
-    const clean = path.replace(/\/+$/u, "");
-    if (!AddressBarFoldersExampleComponent.folders.has(clean) && ![...AddressBarFoldersExampleComponent.folders.values()].some(t => t.some(name => clean.endsWith(`/${name}`)))) {
+    const folder = path.replace(/\/+$/u, "");
+    if (!AddressBarFoldersExampleComponent.folders.includes(folder)) {
       this.error.set(`Can't find ${path}. Check the path and try again.`);
       return;
     }
     this.error.set(null);
-    this.path.set(clean);
-    this.history.set([clean, ...this.history().filter(t => t !== clean)]);
+    this.path.set(folder);
+    this.history.set([folder, ...this.history().filter(t => t !== folder)]);
   }
 
   protected suggest(text: string): void {
     this.error.set(null);
-    const end = text.lastIndexOf("/");
-    const parent = text.slice(0, end);
-    const start = text.slice(end + 1);
-    this.suggestions.set((AddressBarFoldersExampleComponent.folders.get(parent) ?? []).filter(t => t.startsWith(start)).map(t => `${parent}/${t}`));
+    this.suggestions.set(AddressBarFoldersExampleComponent.folders.filter(t => t.startsWith(text) && t.lastIndexOf("/") === text.lastIndexOf("/")));
   }
 
   protected forget(path: string): void {

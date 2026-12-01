@@ -23,7 +23,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
   imports: [AddressBarComponent],
   template: `
     <button type="button" class="before">Before</button>
-    <nol-address-bar class="bar" [style.width]="width()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
+    <nol-address-bar class="bar" [style.width]="width()" [attr.dir]="dir()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
       [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
       (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" />
   `,
@@ -31,6 +31,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 })
 class AddressBarHostComponent {
   public readonly width: WritableSignal<string> = signal("40rem");
+  public readonly dir: WritableSignal<string | null> = signal(null);
   public readonly segments: WritableSignal<readonly AddressSegment[]> = signal([
     new AddressSegment("D:", "D:\\", "hard_drive"), new AddressSegment("Projects", "D:\\Projects"), new AddressSegment("noldova", "D:\\Projects\\noldova"),
     new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components"), new AddressSegment("src", "D:\\Projects\\noldova\\ui-components\\src")
@@ -289,6 +290,18 @@ describe("AddressBarComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.replace(/check/gu, String.empty).trim())).toEqual(["noldova"]));
   });
 
+  it("checks the child on the path in a chevron's menu, and none once the path no longer reaches past its folder", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 3));
+    fixture.componentInstance.answer([new AddressSegment("app", "D:\\Projects\\noldova\\ui-components\\app"), new AddressSegment("src", "D:\\Projects\\noldova\\ui-components\\src")]);
+    const checked = (): (string | undefined)[] => menuRows().filter(t => t.getAttribute("aria-checked") === "true").map(t => t.textContent?.replace(/check/gu, String.empty).trim());
+    await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(2));
+    const before = checked();
+    fixture.componentInstance.segments.set(fixture.componentInstance.segments().slice(0, 4));
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect([before, checked()]).toEqual([["src"], []]));
+  });
+
   it("keeps one tab stop on the current segment and moves it with Left, Right, Home and End across segments and chevrons", async () => {
     DomFixture.one(DomFixture.host(fixture), ".before").focus();
     await userEvent.tab();
@@ -303,6 +316,18 @@ describe("AddressBarComponent", () => {
     expect(crumbs().filter(t => t.tabIndex === 0)).toEqual([DomFixture.at(chevrons(), 0)]);
     await userEvent.keyboard("{End}");
     expect(document.activeElement).toBe(DomFixture.at(segments(), 4));
+  });
+
+  it("moves the tab stop the other way with Left and Right in a right-to-left bar", async () => {
+    fixture.componentInstance.dir.set("rtl");
+    await settleAsync();
+    DomFixture.one(DomFixture.host(fixture), ".before").focus();
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+    const right = document.activeElement;
+    await userEvent.keyboard("{ArrowLeft}");
+
+    expect([right, document.activeElement]).toEqual([DomFixture.at(chevrons(), 3), DomFixture.at(segments(), 4)]);
   });
 
   it("outlines a segment the keyboard focused in the accent color inside its edge", async () => {
@@ -331,6 +356,14 @@ describe("AddressBarComponent", () => {
 
     await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(DomFixture.at(segments(), 4)));
     expect(fixture.componentInstance.navigated).toEqual([]);
+  });
+
+  it("keeps editing when the focus moves from the field to the history button", async () => {
+    await editAsync();
+    DomFixture.one(bar(), ".nol-address-bar-history").focus();
+    await settleAsync();
+
+    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length]).toEqual([1, 0]);
   });
 
   it("puts the segments back when the field loses the focus", async () => {
@@ -381,6 +414,63 @@ describe("AddressBarComponent", () => {
     expect([fixture.componentInstance.navigated, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([["D:\\Projects\\noldova\\ui-components"], 0]);
   });
 
+  it("opens the list on Down while editing with it closed, and makes no choice active on Down while it lists none", async () => {
+    fixture.componentInstance.suggestions.set(["D:\\Projects\\noldova\\ui-components\\src\\app"]);
+    await editAsync();
+    const closed = input().getAttribute("aria-expanded");
+    await userEvent.keyboard("{ArrowDown}");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    const opened = [input().getAttribute("aria-expanded"), input().getAttribute("aria-activedescendant")];
+    fixture.componentInstance.suggestions.set([]);
+    await userEvent.clear(input());
+    await typeAsync("Z:\\");
+    await userEvent.keyboard("{ArrowDown}");
+    await settleAsync();
+
+    expect([closed, opened, options().length, input().getAttribute("aria-activedescendant"), input().value]).toEqual(["false", ["true", null], 0, null, "Z:\\"]);
+  });
+
+  it("makes the last choice active on Up, then the one before it, and goes to the active choice on Enter", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    fixture.componentInstance.history.set([]);
+    fixture.componentInstance.suggestions.set(["D:\\Projects\\noldova\\ui-components", "D:\\Projects\\noldova\\ui-kit"]);
+    await typeAsync("D:\\Projects\\noldova\\ui");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowUp}");
+    await settleAsync();
+    const last = input().getAttribute("aria-activedescendant");
+    await userEvent.keyboard("{ArrowUp}");
+    await settleAsync();
+    const first = input().getAttribute("aria-activedescendant");
+    const ids = options().map(t => t.id);
+    await userEvent.keyboard("{Enter}");
+
+    expect([last, first, fixture.componentInstance.navigated]).toEqual([ids[1], ids[0], ["D:\\Projects\\noldova\\ui-components"]]);
+  });
+
+  it("emphasizes no part of a suggestion outside the typed folder", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    fixture.componentInstance.history.set([]);
+    fixture.componentInstance.suggestions.set(["C:\\Shared\\Reports"]);
+    await typeAsync("D:\\Projects\\n");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(1));
+
+    expect(DomFixture.all(DomFixture.at(options(), 0), ".nol-completion-match").length).toBe(0);
+  });
+
+  it("goes nowhere on Enter while the field holds only spaces", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("   ");
+    await userEvent.keyboard("{Enter}");
+    await settleAsync();
+
+    expect([fixture.componentInstance.navigated, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([[], 1]);
+  });
+
   it("goes to the typed text on Enter while no choice is active", async () => {
     await editAsync();
     await userEvent.clear(input());
@@ -411,6 +501,47 @@ describe("AddressBarComponent", () => {
     expect([button.getAttribute("aria-expanded"), button.textContent?.trim(), document.activeElement, input().selectionEnd]).toEqual(["true", "keyboard_arrow_up", input(), input().value.length]);
     await userEvent.click(DomFixture.at(options(), 1));
     expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova\\commander"]);
+  });
+
+  it("closes the list from the history button while it's open, keeping the focus in the field", async () => {
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect([options().length, input().getAttribute("aria-expanded"), document.activeElement]).toEqual([0, "false", input()]));
+  });
+
+  it("lists every recent location from the history button while editing, keeping the typed text", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Pro");
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect([options().length, input().value, document.activeElement]).toEqual([3, "D:\\Pro", input()]));
+  });
+
+  it("closes the list on a click outside the bar, but not on one in its field, and keeps editing", async () => {
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    input().dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    await settleAsync();
+    const inside = options().length;
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect([inside, options().length, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([3, 0, 1]));
+  });
+
+  it("closes the list when a scroll around the bar moves the field", async () => {
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    bar().style.marginTop = "6rem";
+    DomFixture.host(fixture).dispatchEvent(new Event("scroll"));
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(0));
   });
 
   it("reports a recent location whose Remove button was clicked", async () => {
@@ -452,6 +583,14 @@ describe("AddressBarComponent", () => {
       .toEqual(["D:\\Projects\\noldova\\ui-componets", "true", message.id, "Can't find D:\\Projects\\noldova\\ui-componets. Check the path and try again."]);
     expect(getComputedStyle(field()).borderTopColor).toBe(color("--nol-error"));
     expect(message.getBoundingClientRect().top).toBeGreaterThanOrEqual(field().getBoundingClientRect().bottom);
+  });
+
+  it("edits the current path when the app reports an error before any typed attempt", async () => {
+    fixture.componentInstance.error.set("The drive isn't ready.");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(input()));
+
+    expect([input().value, input().getAttribute("aria-invalid")]).toEqual(["D:\\Projects\\noldova\\ui-components\\src", "true"]);
   });
 
   it("shows Browse outside the field only when the app can browse, and reports its click", async () => {

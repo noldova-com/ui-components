@@ -30,6 +30,6 @@ export class GalleryAddressBarComponent {
   protected readonly segments: readonly AddressSegment[] = GalleryResources.text.addressSegments.map(t => new AddressSegment(t.label, t.path, t.icon));
   protected readonly longSegments: readonly AddressSegment[] = [...this.segments.slice(0, 1),
     new AddressSegment(GalleryResources.text.addressLongName, GalleryResources.text.addressLongPath)];
-  protected readonly path: string = GalleryResources.text.addressSegments.at(-1)?.path ?? GalleryResources.text.addressLongPath;
+  protected readonly path: string = GalleryResources.text.addressPath;
   protected readonly childrenOf = (): Promise<readonly AddressSegment[]> => Promise.resolve([]);
 }
