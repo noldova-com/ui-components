@@ -8,6 +8,8 @@
 
 import { Component } from "@angular/core";
 
+import { TabMarkerPlacement } from "../../enums/tab-marker-placement.js";
+import { TabMarkerTone } from "../../enums/tab-marker-tone.js";
 import { TabTone } from "../../enums/tab-tone.js";
 import { TabMarker } from "../../models/tab-marker.js";
 import { TabStatus } from "../../models/tab-status.js";
@@ -29,4 +31,5 @@ export class GalleryTabComponent {
   protected readonly tabFailed: TabStatus = new TabStatus(this.text.glyphError, this.text.tabUnreachable, TabTone.Failed);
   protected readonly tabBlocked: TabStatus = new TabStatus(this.text.glyphBlock, this.text.tabBlocked);
   protected readonly tabMarker: TabMarker = new TabMarker(this.text.glyphOpenedFrom, this.text.tabOpenedFrom);
+  protected readonly tabUnsaved: TabMarker = new TabMarker(null, this.text.tabUnsaved, TabMarkerTone.Accent, TabMarkerPlacement.Close);
 }

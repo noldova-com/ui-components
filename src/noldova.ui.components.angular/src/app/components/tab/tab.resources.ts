@@ -22,4 +22,9 @@ export class TabResources {
   public static formatBadged(label: string, badge: string): string {
     return `${label}, ${badge}`;
   }
+
+  // The close button's name and tooltip with a marker in its place: what the marker means, then what the button does.
+  public static formatMarkedClose(marker: string, close: string): string {
+    return `${marker}. ${close}`;
+  }
 }

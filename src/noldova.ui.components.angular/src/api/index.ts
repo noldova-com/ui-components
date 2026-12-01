@@ -144,6 +144,8 @@ export { SectionHeaderCaretPosition } from "../app/enums/section-header-caret-po
 export { ShellRunState } from "../app/enums/shell-run-state.js";
 export { SiteStage } from "../app/enums/site-stage.js";
 export { SiteWordmarkSize } from "../app/enums/site-wordmark-size.js";
+export { TabMarkerPlacement } from "../app/enums/tab-marker-placement.js";
+export { TabMarkerTone } from "../app/enums/tab-marker-tone.js";
 export { TabTone } from "../app/enums/tab-tone.js";
 export { TerminalOutputStyle } from "../app/enums/terminal-output-style.js";
 export { ThemeMode } from "../app/enums/theme-mode.js";

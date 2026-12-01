@@ -393,6 +393,7 @@ export class DefaultTheme {
       ["tab-close", "1.25rem"],
       ["tab-image", "0.875rem"],
       ["tab-image-radius", "0.1875rem"],
+      ["tab-dot", "0.5rem"],
       ["tab-part-gap", "0.375rem"],
       ["tab-spinner", "0.75rem"],
       ["tab-spinner-stroke", "0.09375rem"],

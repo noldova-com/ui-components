@@ -998,6 +998,49 @@ export declare enum ShellRunState {
 }
 
 /**
+ * Where a {@link TabMarker} sits in its tab.
+ */
+export declare enum TabMarkerPlacement {
+  /**
+   * First, before the tab's image.
+   */
+  Start = "Start",
+
+  /**
+   * In the close button's place, at the tab's end: the close button takes its
+   * place while the pointer is over the tab or the tab has keyboard focus, and
+   * the tab keeps its width either way, as for a document's unsaved changes.
+   */
+  Close = "Close"
+}
+
+/**
+ * The color of a {@link TabMarker}'s glyph or dot, from the kit's colors; the tab's
+ * text color in forced colors.
+ */
+export declare enum TabMarkerTone {
+  /**
+   * `--nol-accent`.
+   */
+  Accent = "Accent",
+
+  /**
+   * `--nol-icon-color`, the color of the tab's other glyphs.
+   */
+  Neutral = "Neutral",
+
+  /**
+   * `--nol-warning`.
+   */
+  Warning = "Warning",
+
+  /**
+   * `--nol-error`, such as for a document that failed to save.
+   */
+  Danger = "Danger"
+}
+
+/**
  * The color of a {@link TabStatus}'s glyph, from the kit's status colors.
  */
 export declare enum TabTone {
@@ -13640,15 +13683,18 @@ export declare class TextFieldEndDirective {
 }
 
 /**
- * A glyph a {@link TabComponent} shows first, before its image, in the
- * accent color, such as `subdirectory_arrow_right` for a page opened from
- * another, with its own tooltip.
+ * A glyph or a filled dot a {@link TabComponent} shows, with its own tooltip:
+ * by default first, before its image, in the accent color, such as
+ * `subdirectory_arrow_right` for a page opened from another; or, with
+ * {@link TabMarkerPlacement.Close}, in the close button's place, such as the
+ * filled dot for unsaved changes.
  */
 export declare class TabMarker {
   /**
-   * The glyph's name in the kit's icon font.
+   * The glyph's name in the kit's icon font, or null for a filled dot,
+   * `--nol-tab-dot` (0.5rem) across.
    */
-  public readonly glyph: IconName;
+  public readonly glyph: IconName | null;
 
   /**
    * The tooltip, such as "Opened from Plans and pricing", which the tab's
@@ -13657,18 +13703,33 @@ export declare class TabMarker {
   public readonly label: string;
 
   /**
+   * The glyph's or the dot's color.
+   */
+  public readonly tone: TabMarkerTone;
+
+  /**
+   * Where the marker sits.
+   */
+  public readonly placement: TabMarkerPlacement;
+
+  /**
    * Creates the marker.
    *
-   * @param glyph The glyph's name.
-   * @param label The tooltip and the accessible name's part.
+   * @param glyph The glyph's name, or null for a filled dot.
+   * @param label The tooltip and the accessible name's part; in the close
+   * button's place, the close button's tooltip and name too, before its own.
+   * @param tone Its color; {@link TabMarkerTone.Accent} when left out.
+   * @param placement Where it sits; {@link TabMarkerPlacement.Start} when left
+   * out.
    * @example
    * ```ts
-   * import { TabMarker } from "@noldova/ui.components.angular";
+   * import { TabMarker, TabMarkerPlacement, TabMarkerTone } from "@noldova/ui.components.angular";
    *
    * export const opened: TabMarker = new TabMarker("subdirectory_arrow_right", "Opened from Plans and pricing");
+   * export const unsaved: TabMarker = new TabMarker(null, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close);
    * ```
    */
-  public constructor(glyph: IconName, label: string);
+  public constructor(glyph: IconName | null, label: string, tone?: TabMarkerTone, placement?: TabMarkerPlacement);
 }
 
 /**
