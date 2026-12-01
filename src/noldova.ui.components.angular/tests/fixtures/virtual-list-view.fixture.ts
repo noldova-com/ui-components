@@ -35,6 +35,11 @@ export class VirtualListViewFixture {
     AppearanceFixture.expectPixels(DomFixture.one(option, ".label").getBoundingClientRect().left - box.left, content);
   }
 
+  // The height a row of the given height takes in the list under the theme: the row and the gap below it, `--nol-space-1`.
+  public static slot(row: number): number {
+    return row + AppearanceFixture.measureLook("space-1");
+  }
+
   // What the list's view shows now.
   public static shown(host: HTMLElement): VirtualListShown {
     return new VirtualListShown(VirtualListViewFixture.firstInView(host), VirtualListViewFixture.selectedLabel(host));

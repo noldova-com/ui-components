@@ -363,7 +363,6 @@ describe("VirtualListComponent", () => {
   const focusedPlace = (): string | null | undefined => document.activeElement?.getAttribute("aria-posinset");
   const offsetOf = (label: string): number => option(label).getBoundingClientRect().top - viewport().getBoundingClientRect().top;
   const offsetOfArticle = (label: string): number => article(label).getBoundingClientRect().top - viewport().getBoundingClientRect().top;
-  const slot = (row: number): number => row + AppearanceFixture.measureLook("space-1");
   const status = (): HTMLElement => DomFixture.one(element(), ".nol-virtual-list-status");
   const failure = (): HTMLElement | null => element().querySelector(".nol-virtual-list-failure");
   const stops = (): string[] => options().filter(t => t.tabIndex === 0).map(t => t.getAttribute("aria-posinset") ?? String.empty);
@@ -1183,7 +1182,8 @@ describe("VirtualListComponent", () => {
     images.finish();
     await settleAsync();
 
-    expect([decoding, heightOf("picture 1"), Math.round(offsetOfArticle("item 2"))]).toEqual([[slot(200), slot(26) + slot(200), 1], slot(26), 2 * slot(26)]);
+    expect([decoding, heightOf("picture 1"), Math.round(offsetOfArticle("item 2"))])
+      .toEqual([[VirtualListViewFixture.slot(200), VirtualListViewFixture.slot(26) + VirtualListViewFixture.slot(200), 1], VirtualListViewFixture.slot(26), 2 * VirtualListViewFixture.slot(26)]);
   });
 
   it("lets a row whose images have loaded take its own height at once, and decodes none of them", async () => {
@@ -1196,7 +1196,7 @@ describe("VirtualListComponent", () => {
     await settleAsync();
 
     expect([Math.round(DomFixture.present(article("picture 1").parentElement).getBoundingClientRect().height), Math.round(offsetOfArticle("item 2")),
-      images.decodes]).toEqual([slot(26), 2 * slot(26), 0]);
+      images.decodes]).toEqual([VirtualListViewFixture.slot(26), 2 * VirtualListViewFixture.slot(26), 0]);
   });
 
   for (const [name, input] of [["wheel", (): Event => new WheelEvent("wheel")], ["key", (): Event => new KeyboardEvent("keydown", { key: "Shift" })],
@@ -2893,7 +2893,7 @@ describe("VirtualListComponent", () => {
       await renderFeedAsync(new ArrayVirtualListSource([...Array.from({ length: 999 }, (_, t) => `item ${t}`), "tall 999"], t => t, 30), new VirtualListPosition(999, null, distance));
 
       expect([Math.round(offsetOfArticle("tall 999")), Math.round(fromEnd()), feed.positions.some(t => t.isFollowing), isJumpShown()])
-        .toEqual([-distance, slot(1000) - 300 - distance, isFollowing, !isFollowing]);
+        .toEqual([-distance, VirtualListViewFixture.slot(1000) - 300 - distance, isFollowing, !isFollowing]);
     });
 
   it("keeps a saved place inside a last row far taller than its estimate when a row comes at its end before the rows measure", async () => {
@@ -3324,6 +3324,8 @@ describe("VirtualListComponent", () => {
 
   it("takes a scroll made while a correction waits for the next frame in a newest-first feed: away from the start it keeps reading, and within 120px of the start it follows", async () => {
     const source = numbered(1000);
+    // The source's estimate, which "new 0" to "new 2" keep: they are inserted above the view and never rendered.
+    const estimate = 30;
     await renderFeedAsync(source, null, VirtualListEdge.Start);
     await scrollAsync(600);
 
@@ -3341,7 +3343,7 @@ describe("VirtualListComponent", () => {
     source.insert(0, ["new 4"]);
     await settleAsync();
 
-    expect([away, near, Math.round(viewport().scrollTop), Math.round(offsetOfArticle("new 4"))]).toEqual([[790, 23 * slot(26) - 790, true], [80, false], 0, 0]);
+    expect([away, near, Math.round(viewport().scrollTop), Math.round(offsetOfArticle("new 4"))]).toEqual([[790, 3 * estimate + 20 * VirtualListViewFixture.slot(26) - 790, true], [80, false], 0, 0]);
   });
 
   it("stays at the start of a newest-first feed while it follows and its view changes height, and keeps the row being read in place while it doesn't", async () => {
@@ -3397,7 +3399,7 @@ describe("VirtualListComponent", () => {
 
     const [first, second] = feed.positions;
 
-    expect([feed.positions.length, first?.index, first?.key, Math.round(first?.distance ?? 0), (second?.index ?? 0) > 90, second?.key]).toEqual([2, 1, "item 1", 45 - slot(26), true, null]);
+    expect([feed.positions.length, first?.index, first?.key, Math.round(first?.distance ?? 0), (second?.index ?? 0) > 90, second?.key]).toEqual([2, 1, "item 1", 45 - VirtualListViewFixture.slot(26), true, null]);
   });
 
   it("keeps the first loaded row in view in place while the rows above it in view load, and emits it as where the person reads", async () => {
