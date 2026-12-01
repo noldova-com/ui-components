@@ -6,9 +6,10 @@ Each version's section is written by the pull request that changes the version, 
 
 ## 0.0.51
 
-- `@noldova/ui.components.angular`: `VirtualListComponent` takes `isInset`, false by default. An options list bound with it draws each option `--nol-tab-inset` inside both of its sides, so its hover and selected fills sit inside the list as a tab's pill sits in its strip, while the option's content stays `--nol-space-2` from the list's start. A feed ignores it, and a list that doesn't bind it draws as before (#287).
+- `@noldova/ui.components.angular`: `VirtualListComponent` takes `isInset`, false by default. An options list bound with it draws each option `--nol-tab-inset` inside both of its sides, so its hover and selected fills sit inside the list as a tab's pill sits in its strip, while the option's content stays `--nol-space-2` from the list's start. A feed ignores it, and a list that doesn't bind it draws as before. The gallery's Virtual list specimen shows an inset options list (#287).
 - `@noldova/ui.components.angular`: a virtual list's `reveal()` or `focusRow()` called in the same task that gives it a new source applies to that source once the list takes it, unless a later reveal or row focus, or the reader's scroll, comes first. Before, the call acted on the old rows and the new source then showed from its top (#307).
-- `@noldova/ui.components.angular`: the default theme's terminal colours are new, in both modes and in the dark terminal set. Every ANSI foreground reaches 4.5:1 on the terminal background as stored, except white in light mode and black in dark mode, the slots nearest the background. The terminal's `minimumContrastRatio` of 4.5 still lifts colour-on-colour text when drawn (#284).
+- `@noldova/ui.components.angular`: the default theme's terminal colours are new, in both modes and in the dark terminal set. Every ANSI foreground reaches 4.5:1 on the terminal background as stored, except white in light mode, black in dark mode and the dark terminal set's black in both modes, the slots nearest the background. The terminal's `minimumContrastRatio` of 4.5 still lifts colour-on-colour text when drawn (#284).
+- Internal, with no change to the packages: the virtual list's feed specs render under the theme and take their numbers from the rows' slots (#298).
 
 ## 0.0.50
 
