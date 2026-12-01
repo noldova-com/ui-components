@@ -15,6 +15,7 @@ import { ApiReference } from "./api-reference.js";
 import type { DocsComponentPage } from "./docs-component-page.js";
 import { DocsMenuGroup } from "./docs-menu-group.js";
 import { DocsPage } from "./docs-page.js";
+import { AddressBarPage } from "./pages/address-bar-page.js";
 import { AvatarPage } from "./pages/avatar-page.js";
 import { ButtonPage } from "./pages/button-page.js";
 import { CanvasPage } from "./pages/canvas-page.js";
@@ -98,6 +99,7 @@ export class DocsCatalog {
     DocsCatalog.componentPage(SplitButtonPage.content, "split-button", DocsGroup.Inputs),
     DocsCatalog.componentPage(TextFieldPage.content, "text-field", DocsGroup.Inputs),
     DocsCatalog.componentPage(TextFieldBoxPage.content, "text-field-box", DocsGroup.Inputs),
+    DocsCatalog.componentPage(AddressBarPage.content, "address-bar", DocsGroup.Inputs),
     DocsCatalog.componentPage(MenuPage.content, "menu", DocsGroup.Overlays),
     DocsCatalog.componentPage(MenuItemPage.content, "menu-item", DocsGroup.Overlays),
     DocsCatalog.componentPage(MenuGroupPage.content, "menu-group", DocsGroup.Overlays),

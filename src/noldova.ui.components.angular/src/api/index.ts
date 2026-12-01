@@ -7,6 +7,7 @@
  */
 
 export { ViewBadgeComponent } from "../app/components/view-badge/view-badge.component.js";
+export { AddressBarComponent } from "../app/components/address-bar/address-bar.component.js";
 export { AvatarComponent } from "../app/components/avatar/avatar.component.js";
 export { ButtonComponent } from "../app/components/button/button.component.js";
 export { CardComponent } from "../app/components/card/card.component.js";
@@ -175,9 +176,11 @@ export type { IToolCallOptions } from "../app/interfaces/i-tool-call-options.js"
 export type { IToolCallOutputContext } from "../app/interfaces/i-tool-call-output-context.js";
 export type { IVirtualListObserver } from "../app/interfaces/i-virtual-list-observer.js";
 export type { IVirtualRowContext } from "../app/interfaces/i-virtual-row-context.js";
+export { AddressSegment } from "../app/models/address-segment.js";
 export { ArrayVirtualListSource } from "../app/models/array-virtual-list-source.js";
 export { ColorToken } from "../app/models/color-token.js";
 export { CompletionChoice } from "../app/models/completion-choice.js";
+export { CompletionMatch } from "../app/models/completion-match.js";
 export { DialogTokens } from "../app/models/dialog-tokens.js";
 export { DiffAddedLine } from "../app/models/diff-added-line.js";
 export { DiffBinary } from "../app/models/diff-binary.js";

@@ -8,6 +8,7 @@
 
 import { Component } from "@angular/core";
 
+import { GalleryAddressBarComponent } from "./gallery-address-bar.component.js";
 import { GalleryButtonComponent } from "./gallery-button.component.js";
 import { GalleryCellComponent } from "./gallery-cell.component.js";
 import { GalleryCheckboxComponent } from "./gallery-checkbox.component.js";
@@ -31,7 +32,7 @@ import { GalleryTextFieldComponent } from "./gallery-text-field.component.js";
 
 @Component({
   selector: "nol-gallery-forms",
-  imports: [GalleryButtonComponent, GalleryCellComponent, GalleryCheckboxComponent, GalleryChipComponent, GalleryChoicePillsComponent, GalleryChoiceRowComponent, GalleryColorChooserComponent,
+  imports: [GalleryAddressBarComponent, GalleryButtonComponent, GalleryCellComponent, GalleryCheckboxComponent, GalleryChipComponent, GalleryChoicePillsComponent, GalleryChoiceRowComponent, GalleryColorChooserComponent,
     GalleryConfigurationTableComponent, GalleryIconButtonComponent, GalleryIconChooserComponent, GalleryMeterComponent, GalleryProgressComponent, GalleryRadioComponent, GallerySelectComponent,
     GallerySpecimenComponent, GallerySpinnerComponent, GallerySplitButtonComponent, GallerySwitchComponent, GalleryTextFieldComponent],
   templateUrl: "./gallery-forms.component.html",

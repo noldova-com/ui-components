@@ -537,6 +537,8 @@ export class DefaultTheme {
       ["toast-width", "22.5rem"],
       ["text-field-width", "12.5rem"],
       ["select-width", "20rem"],
+      ["address-bar-segment-width", "16rem"],
+      ["address-bar-gap", "1.5rem"],
       ["number-field-width", "5rem"],
       ["setting-marker", "0.625rem"],
       ["tree-row-height", "1.625rem"],

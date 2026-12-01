@@ -262,8 +262,18 @@ describe("ComponentPageComponent", () => {
         "nol-completion-list[role=\"listbox\"][id=\"nol-docs-completion-commands\"][aria-label=\"Commands\"] [role=\"option\"][aria-selected=\"true\"][aria-label=\"/review, Review the changes\"]",
         "[role=\"listbox\"][aria-label=\"Names\"] [role=\"option\"][aria-label=\"ReadableStream, class\"] .nol-completion-note:not([role])"],
       keys: [],
-      inputs: ["choices", "active", "listId", "label", "isCode", "maxHeight"],
-      outputs: ["chosen"]
+      inputs: ["choices", "active", "listId", "label", "isCode", "maxHeight", "removeLabel", "isActiveFilled"],
+      outputs: ["chosen", "removed"]
+    },
+    AddressBarComponent: {
+      specimen: "Address bar",
+      controls: "nol-address-bar",
+      roles: ["nol-address-bar [role=\"toolbar\"][aria-label=\"Location\"] > button.nol-address-bar-segment[aria-current=\"location\"]",
+        "button.nol-address-bar-chevron[aria-label^=\"Folders in \"] > .nol-address-bar-chevron-glyph[aria-hidden=\"true\"]",
+        "button.nol-address-bar-history[aria-expanded=\"false\"]"],
+      keys: ["Tab", "Arrow Left", "Arrow Right", "Home", "End", "Enter", "Arrow Down", "Arrow Up", "Delete", "Escape"],
+      inputs: ["label", "segments", "path", "history", "suggestions", "childrenOf", "canBrowse", "error"],
+      outputs: ["navigated", "historyRemoved", "browsed", "queryChange"]
     },
     AvatarComponent: {
       specimen: "Avatar",
@@ -1329,6 +1339,61 @@ describe("ComponentPageComponent", () => {
 
       await DomChangeFixture.untilAsync(() => expect(outside(host, "[role=\"dialog\"]")).toEqual([]));
       expect(examples.textContent).toContain("Answer: Deleted");
+    });
+  });
+
+  describe("the Address bar page", () => {
+    it("goes to a folder from a chevron's menu, suggests the typed folder's children, says a missing path can't be found, and forgets a removed recent location", async () => {
+      const host = await renderAsync(expectPage("AddressBarComponent"));
+      const examples = section(host, "Examples");
+      const current = (): string | undefined => DocsFixture.one(examples, ".nol-address-bar-segment[aria-current=\"location\"]").textContent?.trim();
+      const options = (): (string | undefined)[] => outside(host, ".nol-address-bar-list [role=\"option\"] .nol-completion-label").map(t => t.textContent?.trim());
+
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-chevron[aria-label=\"Folders in files\"]"));
+      await DomChangeFixture.untilAsync(() => expect(outside(host, "nol-menu [nol-menu-item]").map(t => t.textContent?.replace(/check/gu, String.empty).trim())).toEqual(["docs", "photos", "music"]));
+      await userEvent.click(DocsFixture.byText(document.body, "[nol-menu-item] .nol-menu-item-label", "photos"));
+      await DomChangeFixture.untilAsync(() => expect(current()).toBe("photos"));
+
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-gap"));
+      const field = DocsFixture.one(examples, "input[role=\"combobox\"]");
+      await userEvent.fill(field, "/srv/files/d");
+      await DomChangeFixture.untilAsync(() => expect(options()).toEqual(["/srv/files/docs", "/srv/files/docs/reports"]));
+      await userEvent.fill(field, "/srv/nowhere");
+      await userEvent.keyboard("{Enter}");
+      await DomChangeFixture.untilAsync(() => expect(DocsFixture.one(examples, "nol-field-message").textContent?.trim()).toBe("Can't find /srv/nowhere. Check the path and try again."));
+      await userEvent.fill(field, "/srv/logs/");
+      await userEvent.keyboard("{Enter}");
+      await DomChangeFixture.untilAsync(() => expect(current()).toBe("logs"));
+
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-history"));
+      await DomChangeFixture.untilAsync(() => expect(options()).toEqual(["/srv/logs", "/srv/files/photos", "/srv/files/docs/reports"]));
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{Delete}");
+      await DomChangeFixture.untilAsync(() => expect(options()).toEqual(["/srv/logs", "/srv/files/docs/reports"]));
+      await userEvent.keyboard("{Escape}{Escape}");
+      await userEvent.click(DocsFixture.one(examples, ".nol-address-bar-browse"));
+      await DomChangeFixture.untilAsync(() => expect(examples.textContent).toContain("Browse pressed: 1"));
+    });
+
+    it("edits the whole path, selected, on Ctrl+L, Alt+D or Cmd+L anywhere on the page, and not on another key", async () => {
+      const host = await renderAsync(expectPage("AddressBarComponent"));
+      const examples = section(host, "Examples");
+      const editing = (): readonly (string | number | boolean | null)[] => {
+        const field = examples.querySelector("input[role=\"combobox\"]");
+        return field instanceof HTMLInputElement ? [field.value, field.selectionStart, field.selectionEnd, document.activeElement === field] : [null];
+      };
+      const shown: (readonly (string | number | boolean | null)[])[] = [];
+
+      for (const keys of ["a", "{Control>}l{/Control}", "{Alt>}d{/Alt}", "{Meta>}l{/Meta}"]) {
+        document.body.focus();
+        await userEvent.keyboard(keys);
+        await DomChangeFixture.untilAsync(() => expect(editing().length).toBe(keys === "a" ? 1 : 4));
+        shown.push(editing());
+        await userEvent.keyboard("{Escape}");
+        await DomChangeFixture.untilAsync(() => expect(editing()).toEqual([null]));
+      }
+
+      const whole = ["/srv/files/docs/reports", 0, "/srv/files/docs/reports".length, true];
+      expect(shown).toEqual([[null], whole, whole, whole]);
     });
   });
 

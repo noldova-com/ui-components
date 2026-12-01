@@ -200,6 +200,8 @@ export class Resources {
     "toast-width",
     "text-field-width",
     "select-width",
+    "address-bar-segment-width",
+    "address-bar-gap",
     "number-field-width",
     "setting-marker",
     "tree-row-height",

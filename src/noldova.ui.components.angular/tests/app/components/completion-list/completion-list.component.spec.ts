@@ -11,7 +11,10 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
 import { CompletionListComponent } from "../../../../src/app/components/completion-list/completion-list.component";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
+import { CompletionMatch } from "../../../../src/app/models/completion-match";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
@@ -23,7 +26,7 @@ import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
   template: `
     <input class="field" aria-label="Command" />
     <nol-completion-list [style.width]="width()" [choices]="choices()" [active]="active()" listId="commands" label="Commands" [isCode]="isCode()" [maxHeight]="maxHeight()"
-      (chosen)="chosen.set($event)" />
+      [isActiveFilled]="isActiveFilled()" (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
   `
 })
 class CompletionHostComponent {
@@ -34,9 +37,11 @@ class CompletionHostComponent {
   ]);
   public readonly active: WritableSignal<number> = signal(0);
   public readonly isCode: WritableSignal<boolean> = signal(false);
+  public readonly isActiveFilled: WritableSignal<boolean> = signal(false);
   public readonly maxHeight: WritableSignal<number | null> = signal(null);
   public readonly width: WritableSignal<string> = signal("20rem");
   public readonly chosen: WritableSignal<CompletionChoice | null> = signal(null);
+  public readonly removed: WritableSignal<CompletionChoice | null> = signal(null);
 }
 
 describe("CompletionListComponent", () => {
@@ -72,6 +77,19 @@ describe("CompletionListComponent", () => {
   async function settleAsync(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
+  }
+
+  function removeButton(index: number): HTMLElement {
+    return DomFixture.one(option(index), ".nol-completion-remove");
+  }
+
+  async function showRecentAsync(): Promise<readonly CompletionChoice[]> {
+    const choices = [new CompletionChoice("D:/Projects/noldova", null, "folder", null, false, new CompletionMatch(12, 7)),
+      new CompletionChoice("D:/Projects/noldova/ui-components", null, "history", "Recent", true, new CompletionMatch(12, 21)),
+      new CompletionChoice("D:/Projects/noldova/commander", null, "history", "Recent", true)];
+    fixture.componentInstance.choices.set(choices);
+    await settleAsync();
+    return choices;
   }
 
   it("is the listbox its owner names, with an option per choice named by its label and note, the active one selected and the note without a role", () => {
@@ -140,6 +158,30 @@ describe("CompletionListComponent", () => {
         expect(notes.map(t => getComputedStyle(t).color)).toEqual(notes.map(() => AppearanceFixture.readColor(theme, mode, "text-muted")));
         expect(options().map(t => RowFillFixture.colorOf(t))).toEqual([AppearanceFixture.readColor(theme, mode, "hover"), "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"]);
       });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`fills the active row with the list's active fill, its label, icon, note and Remove button in the list's active text, and a row under the pointer with the hover fill, when the owner asks, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        fixture.componentInstance.isActiveFilled.set(true);
+        fixture.componentInstance.choices.set([new CompletionChoice("D:/Projects/noldova", "folder", "folder"),
+          new CompletionChoice("D:/Projects/noldova/ui-components", "recent", "history", null, true)]);
+        fixture.componentInstance.active.set(1);
+        await settleAsync();
+        await userEvent.hover(option(0));
+        const text = AppearanceFixture.readColor(theme, mode, "list-active-text");
+        const parts = [".nol-completion-label", ".nol-completion-icon", ".nol-completion-note", ".nol-completion-remove"].map(t => getComputedStyle(DomFixture.one(option(1), t)).color);
+
+        expect([RowFillFixture.colorOf(option(1)), RowFillFixture.colorOf(option(0))]).toEqual([AppearanceFixture.readColor(theme, mode, "list-active"), AppearanceFixture.readColor(theme, mode, "hover")]);
+        expect(parts).toEqual(parts.map(() => text));
+        expect(getComputedStyle(DomFixture.one(option(0), ".nol-completion-note")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
+      });
+
+  it("names a removable choice's Remove button Remove when its owner gives no name", async () => {
+    await showRecentAsync();
+
+    expect(DomFixture.all(list(), ".nol-completion-remove").map(t => t.getAttribute("aria-label"))).toEqual(["Remove", "Remove"]);
+  });
 
   it("fills a row under the pointer as it fills the active row", async () => {
     await userEvent.hover(option(2));
@@ -222,5 +264,110 @@ describe("CompletionListComponent", () => {
     finally {
       await ForcedColorsFixture.resetAsync();
     }
+  });
+
+  it("draws a choice's icon before its label, the menu item's padding apart, and keeps the label of a row with none at the row's start", async () => {
+    fixture.componentInstance.choices.set([new CompletionChoice("D:/Projects", null, "folder"), new CompletionChoice("/clear")]);
+    await settleAsync();
+    const box = list().getBoundingClientRect();
+    const padding = AppearanceFixture.measureLook("menu-item-padding");
+    const start = AppearanceFixture.measureLook("border-width") + AppearanceFixture.measureLook("menu-item-inset") + padding;
+    const icon = DomFixture.one(option(0), ".nol-completion-icon");
+    const glyph = icon.getBoundingClientRect();
+    const labels = DomFixture.all(list(), ".nol-completion-label").map(t => t.getBoundingClientRect().left - box.left);
+    const row = option(0).getBoundingClientRect();
+
+    expect([icon.textContent, icon.getAttribute("aria-hidden"), DomFixture.all(option(1), ".nol-completion-icon").length, option(0).getAttribute("aria-label")])
+      .toEqual(["folder", "true", 0, "D:/Projects"]);
+    AppearanceFixture.expectPixels(glyph.left - box.left, start);
+    AppearanceFixture.expectPixels(glyph.width, AppearanceFixture.measureLook("icon"));
+    AppearanceFixture.expectPixels(glyph.top + glyph.height / 2, row.top + row.height / 2);
+    expect(labels).toEqual([expect.closeTo(start + glyph.width + padding, 1), expect.closeTo(start, 1)]);
+  });
+
+  it("names a run of choices in one group by a muted label after a separator, keeps choices in no group outside any, and numbers the options straight through", async () => {
+    await showRecentAsync();
+    const group = DomFixture.one(list(), "[role=\"group\"]");
+    const label = DomFixture.one(list(), ".nol-completion-group-label");
+    const separator = DomFixture.one(list(), ".nol-completion-separator");
+    const probe = list().appendChild(document.createElement("div"));
+    probe.style.backgroundColor = "var(--nol-menu-separator)";
+    const separatorColor = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const look = getComputedStyle(label);
+    const line = separator.getBoundingClientRect();
+    const box = list().getBoundingClientRect();
+    const border = AppearanceFixture.measureLook("border-width");
+
+    expect([document.getElementById(group.getAttribute("aria-labelledby") ?? String.empty)?.textContent, DomFixture.all(group, "[role=\"option\"]").map(t => t.id)])
+      .toEqual(["Recent", ["commands-option-1", "commands-option-2"]]);
+    expect([option(0).closest("[role=\"group\"]"), options().map(t => t.id), separator.getAttribute("aria-hidden"), getComputedStyle(separator).backgroundColor])
+      .toEqual([null, ["commands-option-0", "commands-option-1", "commands-option-2"], "true", separatorColor]);
+    AppearanceFixture.expectPixels(line.height, border);
+    AppearanceFixture.expectPixels(line.top - option(0).getBoundingClientRect().bottom, AppearanceFixture.measureLook("menu-separator-spacing"));
+    AppearanceFixture.expectPixels(line.width, box.width - 2 * border);
+    expect([look.paddingTop, look.paddingRight, look.paddingBottom, look.paddingLeft].map(t => Number.parseFloat(t)))
+      .toEqual([0.5, 0.75, 0.25, 0.75].map(t => expect.closeTo(AppearanceFixture.toPixels(t), 1)));
+    expect(look.color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "text-muted"));
+    AppearanceFixture.expectPixels(Number.parseFloat(look.fontSize), Math.max(12, AppearanceFixture.toPixels(0.75)));
+    AppearanceFixture.expectPixels(Number.parseFloat(look.lineHeight), Number.parseFloat(look.fontSize) + AppearanceFixture.toPixels(0.25));
+    AppearanceFixture.expectPixels(option(1).getBoundingClientRect().top, label.getBoundingClientRect().bottom);
+  });
+
+  it("draws no separator above a group that starts the list", async () => {
+    fixture.componentInstance.choices.set([new CompletionChoice("/review", null, null, "Commands"), new CompletionChoice("/plan", null, null, "Commands")]);
+    await settleAsync();
+
+    expect([DomFixture.all(list(), ".nol-completion-separator").length, DomFixture.all(list(), ".nol-completion-group-label").map(t => t.textContent)])
+      .toEqual([0, ["Commands"]]);
+  });
+
+  it("shows a removable row's Remove button on the active row and the row under the pointer only, at the row's end, hidden from the keyboard and screen readers", async () => {
+    await showRecentAsync();
+    fixture.componentInstance.active.set(1);
+    await settleAsync();
+    await userEvent.hover(option(0));
+    const away = getComputedStyle(removeButton(2)).visibility;
+    await userEvent.hover(option(2));
+    const row = option(1).getBoundingClientRect();
+    const button = removeButton(1).getBoundingClientRect();
+    const box = list().getBoundingClientRect();
+
+    expect([getComputedStyle(removeButton(1)).visibility, away, getComputedStyle(removeButton(2)).visibility]).toEqual(["visible", "hidden", "visible"]);
+    expect([removeButton(1).tabIndex, removeButton(1).getAttribute("aria-hidden"), DomFixture.all(option(0), ".nol-completion-remove").length]).toEqual([-1, "true", 0]);
+    AppearanceFixture.expectPixels(button.width, AppearanceFixture.measureLook("icon-button-target"));
+    AppearanceFixture.expectPixels(box.right - button.right,
+      AppearanceFixture.measureLook("border-width") + AppearanceFixture.measureLook("menu-item-inset") + AppearanceFixture.measureLook("tab-inset"));
+    AppearanceFixture.expectPixels(button.top + button.height / 2, row.top + row.height / 2);
+    expect(DomFixture.one(option(1), ".nol-completion-label").getBoundingClientRect().right).toBeLessThanOrEqual(button.left);
+  });
+
+  it("describes a removable option as one Delete removes, and no other option", async () => {
+    await showRecentAsync();
+    const hint = document.getElementById(option(1).getAttribute("aria-describedby") ?? String.empty);
+
+    expect([hint?.textContent, hint?.hidden, option(2).getAttribute("aria-describedby") === option(1).getAttribute("aria-describedby"), option(0).hasAttribute("aria-describedby")])
+      .toEqual(["Delete removes it.", true, true, false]);
+  });
+
+  it("reports a clicked Remove button's choice as removed, not chosen, as the instance its owner gave, and keeps the focus in the owner's field", async () => {
+    const given = await showRecentAsync();
+    const field = DomFixture.one(DomFixture.host(fixture), ".field");
+    field.focus();
+    await userEvent.hover(option(2));
+
+    await userEvent.click(removeButton(2));
+
+    expect(fixture.componentInstance.removed()).toBe(given[2]);
+    expect([fixture.componentInstance.chosen(), document.activeElement]).toEqual([null, field]);
+  });
+
+  it("shows a choice's match in the emphasis weight inside its unchanged label", async () => {
+    await showRecentAsync();
+    const label = DomFixture.one(option(1), ".nol-completion-label");
+    const match = DomFixture.one(label, ".nol-completion-match");
+
+    expect([label.textContent, match.textContent, getComputedStyle(match).fontWeight, getComputedStyle(label).fontWeight, DomFixture.all(option(2), ".nol-completion-match").length])
+      .toEqual(["D:/Projects/noldova/ui-components", "noldova/ui-components", "500", "400", 0]);
   });
 });

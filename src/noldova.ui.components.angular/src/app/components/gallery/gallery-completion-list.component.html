@@ -19,6 +19,9 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.completionRoom">
     <nol-completion-list class="nol-gallery-menu" [choices]="code" [active]="2" [listId]="roomListId" [label]="text.completionLabel" [maxHeight]="room" [isCode]="true" />
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.completionGroups">
+    <nol-completion-list class="nol-gallery-menu" [choices]="locations" [active]="2" [listId]="groupsListId" [label]="text.completionLabel" />
+  </nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">
     <nol-completion-list class="nol-gallery-menu nol-gallery-narrow" [choices]="long" [active]="0" [listId]="longListId" [label]="text.completionLabel" />
   </nol-gallery-cell>

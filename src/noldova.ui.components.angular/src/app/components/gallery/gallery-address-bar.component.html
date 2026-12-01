@@ -1,0 +1,25 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-gallery-specimen [name]="text.addressBar" [size]="sizes.Wide">
+  <nol-gallery-cell [caption]="text.defaultState">
+    <nol-address-bar class="nol-gallery-address-bar" [label]="text.addressLabel" [segments]="segments" [path]="path" [childrenOf]="childrenOf" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.hover">
+    <nol-address-bar class="nol-gallery-address-bar" [nolGalleryHover]="hoveredSegment" [label]="text.addressLabel" [segments]="segments" [path]="path" [childrenOf]="childrenOf" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.focus">
+    <nol-address-bar class="nol-gallery-address-bar" [nolGalleryFocus]="focusedSegment" [label]="text.addressLabel" [segments]="segments" [path]="path" [childrenOf]="childrenOf" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.addressFolded">
+    <nol-address-bar class="nol-gallery-address-bar nol-gallery-narrow" [label]="text.addressLabel" [segments]="segments" [path]="path" [childrenOf]="childrenOf" [canBrowse]="true" />
+  </nol-gallery-cell>
+  <nol-gallery-cell long [caption]="text.longCaption">
+    <nol-address-bar class="nol-gallery-address-bar nol-gallery-narrow" [label]="text.addressLabel" [segments]="longSegments" [path]="text.addressLongPath" [childrenOf]="childrenOf" />
+  </nol-gallery-cell>
+</nol-gallery-specimen>

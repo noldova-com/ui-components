@@ -15,6 +15,10 @@
   width: min(36rem, 100%);
 }
 
+.nol-gallery-address-bar {
+  width: min(30rem, 100%);
+}
+
 .nol-gallery-narrow {
   max-width: 12rem;
 }

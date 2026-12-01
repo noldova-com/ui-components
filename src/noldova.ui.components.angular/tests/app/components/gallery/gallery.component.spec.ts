@@ -85,7 +85,7 @@ const kitExports: Readonly<Record<string, unknown>> = {
 };
 
 const kitSectionControls: readonly KitSectionControls[] = [
-  new KitSectionControls(GalleryFormsComponent, ["ButtonComponent", "CheckboxComponent", "ChipComponent", "ChoicePillsComponent", "ChoiceRowComponent", "ColorChooserComponent", "ColorPickerComponent", "ConfigurationTableActionDirective",
+  new KitSectionControls(GalleryFormsComponent, ["AddressBarComponent", "ButtonComponent", "CheckboxComponent", "ChipComponent", "ChoicePillsComponent", "ChoiceRowComponent", "ColorChooserComponent", "ColorPickerComponent", "ConfigurationTableActionDirective",
     "ConfigurationTableComponent", "ConfigurationTableDirective", "ConfigurationTableFillDirective", "ConfigurationTableRowActionsDirective",
     "ConfigurationTableShareDirective", "FieldMessageComponent", "IconButtonComponent", "IconChooserComponent", "MenuTriggerDirective", "MeterComponent", "ProgressComponent",
     "RadioComponent", "RadioGroupComponent", "RevealDelayDirective", "SelectComponent", "SpinnerComponent", "SplitButtonComponent", "SwitchComponent", "TextFieldBoxComponent", "TextFieldComponent",
