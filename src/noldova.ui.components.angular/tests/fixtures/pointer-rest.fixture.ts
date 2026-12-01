@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
 import { userEvent } from "vitest/browser";
 
 interface PointerRest {
@@ -50,7 +51,7 @@ export class PointerRestFixture {
   }
 
   private static watch(): PointerRest {
-    if (window.nolPointerRest === undefined) {
+    if (Object.isUndefined(window.nolPointerRest)) {
       const rest: PointerRest = { moved: true };
       for (const type of ["pointerover", "pointermove", "pointerdown"]) {
         window.addEventListener(type, event => {

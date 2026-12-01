@@ -24,6 +24,28 @@ import { MotionFixture } from "../../../fixtures/motion.fixture";
 import { PressFixture } from "../../../fixtures/press.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
+class FeedStart {
+  public readonly isFirstShown: boolean;
+  public readonly status: string | undefined;
+
+  public constructor(isFirstShown: boolean, status: string | undefined) {
+    this.isFirstShown = isFirstShown;
+    this.status = status;
+  }
+}
+
+class NewestTop {
+  public readonly scrollTop: number;
+  public readonly time: string | undefined;
+  public readonly size: string | null | undefined;
+
+  public constructor(scrollTop: number, time: string | undefined, size: string | null | undefined) {
+    this.scrollTop = scrollTop;
+    this.time = time;
+    this.size = size;
+  }
+}
+
 describe("GalleryVirtualFeedComponent", () => {
   let fixture: ComponentFixture<GalleryVirtualFeedComponent>;
 
@@ -77,7 +99,7 @@ describe("GalleryVirtualFeedComponent", () => {
     const name = document.getElementById(last().getAttribute("aria-labelledby") ?? String.empty);
 
     expect([feed().getAttribute("aria-label"), last().getAttribute("aria-setsize"), name?.textContent?.startsWith("Sample Author 8, ")]).toEqual(["Gallery conversation", "10000", true]);
-    expect([feed().querySelector("nol-code-block") !== null, articles().length < 40, Math.round(viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop)]).toEqual([true, true, 0]);
+    expect([!Object.isNull(feed().querySelector("nol-code-block")), articles().length < 40, Math.round(viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop)]).toEqual([true, true, 0]);
     expect([specimen.top - box.top, box.bottom - specimen.bottom, specimen.left - box.left, box.right - specimen.right]).toEqual([0, 0, 0, 0]);
   });
 
@@ -106,10 +128,11 @@ describe("GalleryVirtualFeedComponent", () => {
   it("reads older messages at a local store's speed, and shows a slow source in a cell of its own, marked with a class of its own, whose loading line shows once a read has taken 250 ms", async () => {
     const source = await renderOnSourceAsync(GalleryResources.text.defaultState, GalleryResources.text.virtualFeedSlow);
     const cell = (caption: string): HTMLElement => DomFixture.one(element(), `.nol-gallery-specimen[aria-label="Virtual feed"] nol-gallery-cell[aria-label="${caption}"]`);
-    const [fast, slow] = [cell("Default"), cell("Slow source")];
-    const shown = (list: HTMLElement): [boolean, string | undefined] => [
-      list.querySelector("[aria-posinset=\"1\"] nol-message") !== null, list.querySelector(".nol-virtual-list-status")?.textContent?.trim()
-    ];
+    const fast = cell("Default");
+    const slow = cell("Slow source");
+    const shown = (list: HTMLElement): FeedStart => new FeedStart(
+      !Object.isNull(list.querySelector("[aria-posinset=\"1\"] nol-message")), list.querySelector(".nol-virtual-list-status")?.textContent?.trim()
+    );
     for (const list of [fast, slow]) {
       const feed = DomFixture.one(list, ".nol-virtual-list-viewport");
       feed.dispatchEvent(new WheelEvent("wheel"));
@@ -126,31 +149,31 @@ describe("GalleryVirtualFeedComponent", () => {
     source.advance(GalleryResources.feedSlowDelay);
     await settleAsync();
 
-    expect([quick, waiting, shown(slow)]).toEqual([[true, String.empty], [[true, String.empty], [false, "Loading…"]], [true, String.empty]]);
+    expect([quick, waiting, shown(slow)]).toEqual([new FeedStart(true, String.empty), [new FeedStart(true, String.empty), new FeedStart(false, "Loading…")], new FeedStart(true, String.empty)]);
     expect([fast.querySelector(".nol-gallery-feed-slow"), slow.querySelector("nol-virtual-list")?.classList.contains("nol-gallery-feed-slow")]).toEqual([null, true]);
   });
 
   it("shows a newest-first feed at its top, where a row added at the top shows", async () => {
     await renderAsync(GalleryResources.text.virtualFeedNewest);
     const cell = DomFixture.one(element(), ".nol-gallery-specimen[aria-label=\"Virtual feed\"] nol-gallery-cell[aria-label=\"Newest first\"]");
-    const shown = (): [number, string | undefined, string | null | undefined] => {
+    const shown = (): NewestTop => {
       const first = cell.querySelector<HTMLElement>("[role=article][aria-posinset=\"1\"]");
-      return [DomFixture.one(cell, ".nol-virtual-list-viewport").scrollTop, textOf(first ?? undefined, "time"), first?.getAttribute("aria-setsize")];
+      return new NewestTop(DomFixture.one(cell, ".nol-virtual-list-viewport").scrollTop, textOf(first ?? undefined, "time"), first?.getAttribute("aria-setsize"));
     };
     const opened = shown();
 
     PressFixture.click(DomFixture.oneOf(cell, ".nol-gallery-feed > button", HTMLButtonElement));
     await settleAsync();
 
-    expect([opened[0], opened[1] === "now", opened[2], cell.querySelector("nol-virtual-list")?.classList.contains("nol-gallery-feed-newest")]).toEqual([0, false, "200", true]);
-    expect(shown()).toEqual([0, "now", "201"]);
+    expect([opened.scrollTop, opened.time === "now", opened.size, cell.querySelector("nol-virtual-list")?.classList.contains("nol-gallery-feed-newest")]).toEqual([0, false, "200", true]);
+    expect(shown()).toEqual(new NewestTop(0, "now", "201"));
   });
 
   it("fits each feed cell's feed, list and button in a cell narrower than the list's 30rem", async () => {
     await renderAsync();
     element().style.width = "20rem";
     await settleAsync();
-    const cells = [...element().querySelectorAll<HTMLElement>("nol-gallery-cell")].filter(t => t.querySelector(".nol-gallery-feed-list") !== null);
+    const cells = [...element().querySelectorAll<HTMLElement>("nol-gallery-cell")].filter(t => !Object.isNull(t.querySelector(".nol-gallery-feed-list")));
     const outside = cells.flatMap(cell => {
       const box = cell.getBoundingClientRect();
       return [...cell.querySelectorAll<HTMLElement>(".nol-gallery-feed, .nol-gallery-feed-list, .nol-gallery-feed > button")]
@@ -160,7 +183,7 @@ describe("GalleryVirtualFeedComponent", () => {
 
     expect(cells.length).toBe(5);
     expect(cells.every(t => t.getBoundingClientRect().width < AppearanceFixture.toPixels(30))).toBe(true);
-    expect(cells.filter(t => t.querySelector(".nol-gallery-feed") !== null).length).toBe(2);
+    expect(cells.filter(t => !Object.isNull(t.querySelector(".nol-gallery-feed"))).length).toBe(2);
     expect(outside).toEqual([]);
   });
 
