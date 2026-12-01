@@ -18,11 +18,11 @@ export class AddressBarPageResources {
     new DocsKey("Arrow Right", "On the segments, moves the focus to the next segment or chevron."),
     new DocsKey("Home", "On the segments, moves the focus to the first one."),
     new DocsKey("End", "On the segments, moves the focus to the current one."),
-    new DocsKey("Enter", "On a segment, goes to it; on a chevron, opens its menu; while editing, goes to the active choice or to the typed path."),
+    new DocsKey("Enter", "On a segment, goes to it; on a chevron, opens its menu; while editing, goes to the active choice or to the typed path, with the focus on the current segment unless keepsFocus is false."),
     new DocsKey("Arrow Down", "On a chevron, opens its menu; while editing, opens the list or makes the next choice active."),
     new DocsKey("Arrow Up", "While editing, makes the previous choice active."),
     new DocsKey("Delete", "While editing, removes the active recent location."),
-    new DocsKey("Escape", "While editing, closes the list, then puts the segments back with the focus on the current one.")
+    new DocsKey("Escape", "While editing, closes the list, then puts the segments back with the focus on the current one unless keepsFocus is false.")
   ];
   public static readonly roles: readonly string[] = [
     "At rest the bar is a toolbar named by its label, of a button per segment, the current one marked aria-current=\"location\", and a chevron button between each two, named for the folder whose children its menu lists.",

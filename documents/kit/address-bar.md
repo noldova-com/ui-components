@@ -46,6 +46,8 @@ Enter reports `navigated` with the active choice, or with the typed text, and pu
 Delete on an active recent location reports `historyRemoved`; on a suggestion it does nothing.
 A click on a choice goes to it, and a click on a recent location's Remove button reports `historyRemoved`.
 Escape closes the list; with the list closed, it puts the segments back with the focus on the current one, and leaving the field puts them back too.
+Each time the field closes, `editingEnded` reports once whether the edit was cancelled: false on Enter, just before `navigated`, and true on the Escape that puts the segments back or when the focus leaves; an Escape that only closes the list reports nothing.
+With `keepsFocus` false, Enter and Escape leave the focus where the app puts it on `editingEnded`, such as on the list of the folder it opens, rather than on the current segment; it is true by default.
 The history button, inside the field's end, lists every recent location, newest first and each removable, and points up while that list is open; with no history, a status row of the list's look says No recent folders, muted, its text where the rows' labels start, after a blank icon column.
 The button keeps the focus in the field when pressed.
 

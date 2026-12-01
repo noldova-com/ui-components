@@ -90,10 +90,12 @@ export class AddressBarComponent {
   public readonly childrenOf = input.required<(path: string) => Promise<readonly AddressSegment[]>>();
   public readonly canBrowse = input<boolean>(false);
   public readonly error = input<string | null>(null);
+  public readonly keepsFocus = input<boolean>(true);
   public readonly navigated = output<string>();
   public readonly historyRemoved = output<string>();
   public readonly browsed = output<void>();
   public readonly queryChange = output<string>();
+  public readonly editingEnded = output<boolean>();
 
   protected readonly removeLabel: (path: string) => string = AddressBarResources.formatAddressRemoveLabel;
   protected readonly crumbs: Signal<readonly AddressCrumb[]> = computed(() => AddressCrumb.of(this.segments(), this.folded()));
@@ -242,7 +244,7 @@ export class AddressBarComponent {
       if (this.isOpen())
         this.isOpen.set(false);
       else
-        this.stopEditing(true);
+        this.stopEditing(true, true);
     } else if (event.key === AddressBarResources.addressDeleteKey && !Object.isUndefined(choice) && active >= 0 && choice.isRemovable) {
       event.preventDefault();
       this.historyRemoved.emit(choice.label);
@@ -252,7 +254,7 @@ export class AddressBarComponent {
   protected leave(event: FocusEvent): void {
     if (event.relatedTarget instanceof Node && this.field().nativeElement.contains(event.relatedTarget))
       return;
-    this.stopEditing(false);
+    this.stopEditing(false, true);
   }
 
   protected choose(choice: CompletionChoice): void {
@@ -323,19 +325,20 @@ export class AddressBarComponent {
     if (String.isNullOrWhitespace(path))
       return;
     this.attempt = path;
-    this.stopEditing(true);
+    this.stopEditing(true, false);
     this.navigated.emit(path);
   }
 
-  private stopEditing(isFocusKept: boolean): void {
+  private stopEditing(isFocusKept: boolean, isCancelled: boolean): void {
     if (!this.isEditing())
       return;
     this.isEditing.set(false);
     this.isOpen.set(false);
     this.isHistoryShown.set(false);
     this.roving.set(-1);
-    if (isFocusKept)
+    if (isFocusKept && this.keepsFocus())
       afterNextRender(() => this.crumbList()?.nativeElement.querySelector<HTMLElement>(AddressBarResources.rovingSelector)?.focus(), { injector: this.injector });
+    this.editingEnded.emit(isCancelled);
   }
 
   private focusInput(): void {

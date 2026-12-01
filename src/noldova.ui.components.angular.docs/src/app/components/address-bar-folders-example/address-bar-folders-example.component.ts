@@ -27,6 +27,7 @@ export class AddressBarFoldersExampleComponent {
   protected readonly suggestions: WritableSignal<readonly string[]> = signal([]);
   protected readonly error: WritableSignal<string | null> = signal(null);
   protected readonly browsed: WritableSignal<number> = signal(0);
+  protected readonly lastEdit: WritableSignal<string> = signal("none yet");
   protected readonly segments: Signal<readonly AddressSegment[]> = computed(() => {
     const names = this.path().split("/").filter(t => t.length > 0);
     return names.map((name, index) => new AddressSegment(name, `/${names.slice(0, index + 1).join("/")}`, index === 0 ? "dns" : null));

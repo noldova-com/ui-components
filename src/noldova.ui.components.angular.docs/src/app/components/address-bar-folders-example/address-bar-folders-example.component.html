@@ -7,5 +7,7 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <nol-address-bar label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()" [childrenOf]="childrenOf"
-  [canBrowse]="true" [error]="error()" (navigated)="go($event)" (queryChange)="suggest($event)" (historyRemoved)="forget($event)" (browsed)="browsed.set(browsed() + 1)" />
+  [canBrowse]="true" [error]="error()" (navigated)="go($event)" (queryChange)="suggest($event)" (historyRemoved)="forget($event)" (browsed)="browsed.set(browsed() + 1)"
+  (editingEnded)="lastEdit.set($event ? 'cancelled' : 'entered')" />
 <span>Browse pressed: {{ browsed() }}</span>
+<span>Last edit: {{ lastEdit() }}</span>

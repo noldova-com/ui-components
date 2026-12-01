@@ -2606,6 +2606,12 @@ export declare class ArrayVirtualListSource<T> extends VirtualListSource<T> {
  * puts the segments back; leaving the field puts them back too. The history
  * button lists every recent location.
  *
+ * Each time the field closes, {@link AddressBarComponent.editingEnded} says
+ * whether the edit went somewhere or was cancelled. On Enter and Escape the
+ * bar then focuses its current segment, unless
+ * {@link AddressBarComponent.keepsFocus} is false, which leaves the focus to
+ * an app that moves it elsewhere, such as to the list of the folder it opens.
+ *
  * The kit adds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to
  * {@link AddressBarComponent.edit}.
  */
@@ -2662,6 +2668,13 @@ export declare class AddressBarComponent {
   public readonly error: InputSignal<string | null>;
 
   /**
+   * Whether the bar focuses its current segment when Enter or Escape closes
+   * the field; true, the default. False leaves the focus to the app, which
+   * moves it on {@link AddressBarComponent.editingEnded}.
+   */
+  public readonly keepsFocus: InputSignal<boolean>;
+
+  /**
    * Emits the path to go to: a clicked segment's or menu row's, or the
    * field's on Enter.
    */
@@ -2685,6 +2698,15 @@ export declare class AddressBarComponent {
    * Tab completing a choice.
    */
   public readonly queryChange: OutputEmitterRef<string>;
+
+  /**
+   * Emits once each time the field closes, with whether the edit was
+   * cancelled: false on Enter, just before
+   * {@link AddressBarComponent.navigated}, and true when Escape closes the
+   * field or the focus leaves it. An Escape that only closes the list emits
+   * nothing.
+   */
+  public readonly editingEnded: OutputEmitterRef<boolean>;
 
   /**
    * Creates the component, which Angular does for each `nol-address-bar`
