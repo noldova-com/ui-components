@@ -36,10 +36,12 @@ describe("GalleryVirtualFeedComponent", () => {
     await fixture.whenStable();
   }
 
-  // Each list 6rem tall rather than 24rem, so a test renders a few rows of each list's messages, with Markdown and code, rather than a screen of them.
-  async function renderAsync(): Promise<void> {
+  // Each list 6rem tall rather than 24rem, so a test renders a few rows of each list's messages, with Markdown and code, rather than a screen of them;
+  // a test that reads only some cells hides the others, whose lists then lay out no rows.
+  async function renderAsync(...cells: readonly string[]): Promise<void> {
     const style = document.createElement("style");
-    style.textContent = ".nol-gallery-feed-list { height: 6rem !important; }";
+    const others = cells.length === 0 ? String.empty : `nol-gallery-cell:not(${cells.map(t => `[aria-label="${t}"]`).join(", ")}) { display: none !important; }`;
+    style.textContent = `.nol-gallery-feed-list { height: 6rem !important; } ${others}`;
     document.head.append(style);
     onTestFinished(() => style.remove());
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
@@ -47,10 +49,10 @@ describe("GalleryVirtualFeedComponent", () => {
     await settleAsync();
   }
 
-  async function renderOnSourceAsync(): Promise<TestTimeSource> {
+  async function renderOnSourceAsync(...cells: readonly string[]): Promise<TestTimeSource> {
     const source = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: source }] });
-    await renderAsync();
+    await renderAsync(...cells);
     return source;
   }
 
@@ -69,7 +71,7 @@ describe("GalleryVirtualFeedComponent", () => {
   });
 
   it("shows a conversation of 10,000 messages at its end, each named by its author and time, with code among them, its specimen filling the component's box", async () => {
-    await renderAsync();
+    await renderAsync(GalleryResources.text.defaultState);
     const box = element().getBoundingClientRect();
     const specimen = DomFixture.one(element(), ":scope > nol-gallery-specimen").getBoundingClientRect();
     const name = document.getElementById(last().getAttribute("aria-labelledby") ?? String.empty);
@@ -81,7 +83,7 @@ describe("GalleryVirtualFeedComponent", () => {
 
   it("streams a reply word by word at its end, which the feed follows and marks busy meanwhile, and the message announces its end politely", async () => {
     await MotionFixture.reduceForTestAsync();
-    const source = await renderOnSourceAsync();
+    const source = await renderOnSourceAsync(GalleryResources.text.defaultState);
     const announceAsync = vi.spyOn(TestBed.inject(LiveAnnouncer), "announce");
     const ticking = source.timerCount;
 
@@ -102,7 +104,7 @@ describe("GalleryVirtualFeedComponent", () => {
   });
 
   it("reads older messages at a local store's speed, and shows a slow source in a cell of its own, marked with a class of its own, whose loading line shows once a read has taken 250 ms", async () => {
-    const source = await renderOnSourceAsync();
+    const source = await renderOnSourceAsync(GalleryResources.text.defaultState, GalleryResources.text.virtualFeedSlow);
     const cell = (caption: string): HTMLElement => DomFixture.one(element(), `.nol-gallery-specimen[aria-label="Virtual feed"] nol-gallery-cell[aria-label="${caption}"]`);
     const [fast, slow] = [cell("Default"), cell("Slow source")];
     const shown = (list: HTMLElement): [boolean, string | undefined] => [
@@ -129,7 +131,7 @@ describe("GalleryVirtualFeedComponent", () => {
   });
 
   it("shows a newest-first feed at its top, where a row added at the top shows", async () => {
-    await renderAsync();
+    await renderAsync(GalleryResources.text.virtualFeedNewest);
     const cell = DomFixture.one(element(), ".nol-gallery-specimen[aria-label=\"Virtual feed\"] nol-gallery-cell[aria-label=\"Newest first\"]");
     const shown = (): [number, string | undefined, string | null | undefined] => {
       const first = cell.querySelector<HTMLElement>("[role=article][aria-posinset=\"1\"]");
@@ -163,7 +165,7 @@ describe("GalleryVirtualFeedComponent", () => {
   });
 
   it("stops a reply that is still streaming once it is destroyed", async () => {
-    const source = await renderOnSourceAsync();
+    const source = await renderOnSourceAsync(GalleryResources.text.defaultState);
     const ticking = source.timerCount;
 
     PressFixture.click(stream());

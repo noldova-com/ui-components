@@ -38,6 +38,17 @@ describe("PointerRestFixture", () => {
     expect([hovered(), PointerRestFixture.moved]).toEqual([[], false]);
   });
 
+  it("tells whether anything in the page is under the pointer, as a page's watch starts from", async () => {
+    const before = PointerRestFixture.isUnderPointer(document);
+    await userEvent.hover(cover);
+    await DomChangeFixture.untilAsync(() => expect(cover.matches(":hover")).toBe(true));
+    const over = PointerRestFixture.isUnderPointer(document);
+
+    await PointerRestFixture.leavePageAsync();
+
+    expect([before, over, PointerRestFixture.isUnderPointer(document)]).toEqual([false, true, false]);
+  });
+
   it("hovers an element that covers the whole page, for the next test to start under", async () => {
     await userEvent.hover(cover);
 
