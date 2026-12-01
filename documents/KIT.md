@@ -121,43 +121,43 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-terminal-cursor` | `terminal-cursor`, fallback `accent` | #005FB8 | #CCCCCC | Terminal cursor; at least 3:1 on the terminal background |
 | `--nol-terminal-selection` | `terminal-selection`, fallback `selected` | #ADD6FF | #264F78 | Selected terminal text's fill; the selection foreground stays at least 4.5:1 on it |
 | `--nol-terminal-selection-foreground` | `terminal-selection-foreground`, fallback `text` | #3B3B3B | #CCCCCC | Selected terminal text; at least 4.5:1 on the terminal selection |
-| `--nol-terminal-ansi-black` | `terminal-ansi-black` | #000000 | #000000 | The terminal's ANSI black; under 4.5:1 on the terminal background in dark mode, an exception stated below the table |
-| `--nol-terminal-ansi-red` | `terminal-ansi-red` | #CD3131 | #CD3131 | The terminal's ANSI red; under 4.5:1 on the terminal background in dark mode, an exception stated below the table |
-| `--nol-terminal-ansi-green` | `terminal-ansi-green` | #107C10 | #0DBC79 | The terminal's ANSI green; at least 4.5:1 on the terminal background |
-| `--nol-terminal-ansi-yellow` | `terminal-ansi-yellow` | #949800 | #E5E510 | The terminal's ANSI yellow; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-blue` | `terminal-ansi-blue` | #0451A5 | #2472C8 | The terminal's ANSI blue; under 4.5:1 on the terminal background in dark mode, an exception stated below the table |
-| `--nol-terminal-ansi-magenta` | `terminal-ansi-magenta` | #BC05BC | #BC3FBC | The terminal's ANSI magenta; under 4.5:1 on the terminal background in dark mode, an exception stated below the table |
-| `--nol-terminal-ansi-cyan` | `terminal-ansi-cyan` | #0598BC | #11A8CD | The terminal's ANSI cyan; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-white` | `terminal-ansi-white` | #555555 | #E5E5E5 | The terminal's ANSI white; at least 4.5:1 on the terminal background |
-| `--nol-terminal-ansi-bright-black` | `terminal-ansi-bright-black` | #666666 | #666666 | The terminal's ANSI bright black; under 4.5:1 on the terminal background in dark mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-red` | `terminal-ansi-bright-red` | #F14C4C | #F14C4C | The terminal's ANSI bright red; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-green` | `terminal-ansi-bright-green` | #14CE14 | #23D18B | The terminal's ANSI bright green; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-yellow` | `terminal-ansi-bright-yellow` | #B5BA00 | #F5F543 | The terminal's ANSI bright yellow; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-blue` | `terminal-ansi-bright-blue` | #3B8EEA | #3B8EEA | The terminal's ANSI bright blue; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-magenta` | `terminal-ansi-bright-magenta` | #D670D6 | #D670D6 | The terminal's ANSI bright magenta; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-cyan` | `terminal-ansi-bright-cyan` | #29B8DB | #29B8DB | The terminal's ANSI bright cyan; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
-| `--nol-terminal-ansi-bright-white` | `terminal-ansi-bright-white` | #A5A5A5 | #E5E5E5 | The terminal's ANSI bright white; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
+| `--nol-terminal-ansi-black` | `terminal-ansi-black` | #1D1D1D | #0D0D0D | The terminal's ANSI black; under 4.5:1 on the terminal background in dark mode, an exception stated below the table |
+| `--nol-terminal-ansi-red` | `terminal-ansi-red` | #9E2225 | #E56660 | The terminal's ANSI red; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-green` | `terminal-ansi-green` | #016016 | #3CA146 | The terminal's ANSI green; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-yellow` | `terminal-ansi-yellow` | #6A4E00 | #B48701 | The terminal's ANSI yellow; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-blue` | `terminal-ansi-blue` | #274BAC | #5F8AF0 | The terminal's ANSI blue; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-magenta` | `terminal-ansi-magenta` | #822E88 | #C46EC9 | The terminal's ANSI magenta; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-cyan` | `terminal-ansi-cyan` | #015C63 | #039DAA | The terminal's ANSI cyan; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-white` | `terminal-ansi-white` | #ADADAD | #CECECE | The terminal's ANSI white; under 4.5:1 on the terminal background in light mode, an exception stated below the table |
+| `--nol-terminal-ansi-bright-black` | `terminal-ansi-bright-black` | #6C6C6C | #8B8B8B | The terminal's ANSI bright black; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-red` | `terminal-ansi-bright-red` | #C84240 | #FF9991 | The terminal's ANSI bright red; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-green` | `terminal-ansi-bright-green` | #028422 | #5FCB67 | The terminal's ANSI bright green; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-yellow` | `terminal-ansi-bright-yellow` | #906B02 | #E4AC05 | The terminal's ANSI bright yellow; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-blue` | `terminal-ansi-bright-blue` | #416BD5 | #92B4FF | The terminal's ANSI bright blue; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-magenta` | `terminal-ansi-bright-magenta` | #A74DAD | #F192F7 | The terminal's ANSI bright magenta; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-cyan` | `terminal-ansi-bright-cyan` | #017D88 | #03C7D7 | The terminal's ANSI bright cyan; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-white` | `terminal-ansi-bright-white` | #747474 | #EFEFEF | The terminal's ANSI bright white; at least 4.5:1 on the terminal background |
 | `--nol-terminal-dark-background` | `terminal-dark-background` | #1F1F1F | #1F1F1F | The dark terminal background, which a `nol-terminal-dark` scope gives its terminal in both modes |
 | `--nol-terminal-dark-foreground` | `terminal-dark-foreground` | #CCCCCC | #CCCCCC | Dark terminal text in its default color; at least 4.5:1 on the dark terminal background |
 | `--nol-terminal-dark-cursor` | `terminal-dark-cursor` | #CCCCCC | #CCCCCC | Dark terminal cursor; at least 3:1 on the dark terminal background |
 | `--nol-terminal-dark-selection` | `terminal-dark-selection` | #264F78 | #264F78 | Selected dark terminal text's fill; the dark selection foreground stays at least 4.5:1 on it |
 | `--nol-terminal-dark-selection-foreground` | `terminal-dark-selection-foreground` | #CCCCCC | #CCCCCC | Selected dark terminal text; at least 4.5:1 on the dark terminal selection |
-| `--nol-terminal-dark-ansi-black` | `terminal-dark-ansi-black` | #000000 | #000000 | The dark terminal's ANSI black; under 4.5:1 on the dark terminal background in both modes, an exception stated below the table |
-| `--nol-terminal-dark-ansi-red` | `terminal-dark-ansi-red` | #CD3131 | #CD3131 | The dark terminal's ANSI red; under 4.5:1 on the dark terminal background in both modes, an exception stated below the table |
-| `--nol-terminal-dark-ansi-green` | `terminal-dark-ansi-green` | #0DBC79 | #0DBC79 | The dark terminal's ANSI green; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-yellow` | `terminal-dark-ansi-yellow` | #E5E510 | #E5E510 | The dark terminal's ANSI yellow; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-blue` | `terminal-dark-ansi-blue` | #2472C8 | #2472C8 | The dark terminal's ANSI blue; under 4.5:1 on the dark terminal background in both modes, an exception stated below the table |
-| `--nol-terminal-dark-ansi-magenta` | `terminal-dark-ansi-magenta` | #BC3FBC | #BC3FBC | The dark terminal's ANSI magenta; under 4.5:1 on the dark terminal background in both modes, an exception stated below the table |
-| `--nol-terminal-dark-ansi-cyan` | `terminal-dark-ansi-cyan` | #11A8CD | #11A8CD | The dark terminal's ANSI cyan; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-white` | `terminal-dark-ansi-white` | #E5E5E5 | #E5E5E5 | The dark terminal's ANSI white; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-black` | `terminal-dark-ansi-bright-black` | #666666 | #666666 | The dark terminal's ANSI bright black; under 4.5:1 on the dark terminal background in both modes, an exception stated below the table |
-| `--nol-terminal-dark-ansi-bright-red` | `terminal-dark-ansi-bright-red` | #F14C4C | #F14C4C | The dark terminal's ANSI bright red; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-green` | `terminal-dark-ansi-bright-green` | #23D18B | #23D18B | The dark terminal's ANSI bright green; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-yellow` | `terminal-dark-ansi-bright-yellow` | #F5F543 | #F5F543 | The dark terminal's ANSI bright yellow; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-blue` | `terminal-dark-ansi-bright-blue` | #3B8EEA | #3B8EEA | The dark terminal's ANSI bright blue; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-magenta` | `terminal-dark-ansi-bright-magenta` | #D670D6 | #D670D6 | The dark terminal's ANSI bright magenta; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-cyan` | `terminal-dark-ansi-bright-cyan` | #29B8DB | #29B8DB | The dark terminal's ANSI bright cyan; at least 4.5:1 on the dark terminal background |
-| `--nol-terminal-dark-ansi-bright-white` | `terminal-dark-ansi-bright-white` | #E5E5E5 | #E5E5E5 | The dark terminal's ANSI bright white; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-black` | `terminal-dark-ansi-black` | #0D0D0D | #0D0D0D | The dark terminal's ANSI black; under 4.5:1 on the dark terminal background in both modes, an exception stated below the table |
+| `--nol-terminal-dark-ansi-red` | `terminal-dark-ansi-red` | #E56660 | #E56660 | The dark terminal's ANSI red; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-green` | `terminal-dark-ansi-green` | #3CA146 | #3CA146 | The dark terminal's ANSI green; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-yellow` | `terminal-dark-ansi-yellow` | #B48701 | #B48701 | The dark terminal's ANSI yellow; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-blue` | `terminal-dark-ansi-blue` | #5F8AF0 | #5F8AF0 | The dark terminal's ANSI blue; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-magenta` | `terminal-dark-ansi-magenta` | #C46EC9 | #C46EC9 | The dark terminal's ANSI magenta; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-cyan` | `terminal-dark-ansi-cyan` | #039DAA | #039DAA | The dark terminal's ANSI cyan; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-white` | `terminal-dark-ansi-white` | #CECECE | #CECECE | The dark terminal's ANSI white; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-black` | `terminal-dark-ansi-bright-black` | #8B8B8B | #8B8B8B | The dark terminal's ANSI bright black; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-red` | `terminal-dark-ansi-bright-red` | #FF9991 | #FF9991 | The dark terminal's ANSI bright red; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-green` | `terminal-dark-ansi-bright-green` | #5FCB67 | #5FCB67 | The dark terminal's ANSI bright green; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-yellow` | `terminal-dark-ansi-bright-yellow` | #E4AC05 | #E4AC05 | The dark terminal's ANSI bright yellow; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-blue` | `terminal-dark-ansi-bright-blue` | #92B4FF | #92B4FF | The dark terminal's ANSI bright blue; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-magenta` | `terminal-dark-ansi-bright-magenta` | #F192F7 | #F192F7 | The dark terminal's ANSI bright magenta; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-cyan` | `terminal-dark-ansi-bright-cyan` | #03C7D7 | #03C7D7 | The dark terminal's ANSI bright cyan; at least 4.5:1 on the dark terminal background |
+| `--nol-terminal-dark-ansi-bright-white` | `terminal-dark-ansi-bright-white` | #EFEFEF | #EFEFEF | The dark terminal's ANSI bright white; at least 4.5:1 on the dark terminal background |
 | `--nol-author-1` | `author-1`, fallback `accent` | #2F78CA | #76A7DF | Blue, an author's color, which picks the hue of its message's avatar, as the [avatar](kit/avatar.md) says, and never paints its start bar, which only selection paints |
 | `--nol-author-2` | `author-2`, fallback `accent` | #1F8582 | #2AB5B0 | Teal, an author's color, which picks the hue of its message's avatar, as the [avatar](kit/avatar.md) says, and never paints its start bar, which only selection paints |
 | `--nol-author-3` | `author-3`, fallback `accent` | #20882E | #2CBB3F | Green, an author's color, which picks the hue of its message's avatar, as the [avatar](kit/avatar.md) says, and never paints its start bar, which only selection paints |
@@ -215,7 +215,7 @@ These tokens derive from the theme's colors rather than having keys of their own
 
 The table gives normal-state colors.
 The terminal's colors are the maintainer's decision, and its background is its host's background, the window or the panel color.
-The stored ANSI colors listed above as under 4.5:1 on the terminal background, 9 in light mode and 5 in dark, and the dark terminal set's 5 in both modes, the same on the window color as on the panel color, which the Gallery's terminal colors check, are an exception to the contrast the organization's UI standard sets, the maintainer's, as long as the app's terminal sets xterm's `minimumContrastRatio` to 4.5, so that every ANSI color it draws meets 4.5:1 on screen; the foreground, the selection's text and the cursor keep their ratios.
+The ANSI white in light mode and the ANSI black in dark mode, and the dark terminal set's black in both modes, listed above as under 4.5:1 on the terminal background, are the slots nearest that background, which programs use as a fill or for text meant to recede. They are an exception to the contrast the organization's UI standard sets, the maintainer's, as long as the app's terminal sets xterm's `minimumContrastRatio` to 4.5, so that every ANSI color it draws meets 4.5:1 on screen. Every other ANSI color meets 4.5:1 as stored, on the window color as on the panel color, which the Gallery's terminal colors check; the foreground, the selection's text and the cursor keep their ratios.
 A terminal can show the dark look inside the light theme: an app puts the `nol-terminal-dark` class on the terminal's container, and inside it every `--nol-terminal-*` token takes its `--nol-terminal-dark-*` twin, so the terminal draws the dark set in both modes.
 The theme carries the dark set as colors of its own, the dark mode's terminal colors in both of the default theme's modes, so a custom theme can give its own; a theme without them gets the default theme's from `styles/theme.css`.
 The class is in `styles/terminal.css`; it goes on the terminal's container or another element inside a painted theme scope, not on the scope's own element, whose painted `--nol-terminal-*` values win over it. A terminal follows the class when it is added or removed, as `nol-terminal-output` does.
