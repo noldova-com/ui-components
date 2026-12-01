@@ -2386,18 +2386,19 @@ describe("VirtualListComponent", () => {
     });
   }
 
-  // How far the rows shown have moved on each frame painted, added up: each frame's move is that of the first row shown in both it and the frame before.
+  // How far the rows have moved on each frame painted, added up: as a step can move further than the view is tall, each frame's move is that of the row
+  // nearest the view's top among those drawn in both it and the frame before.
   async function smoothMovesAsync(by: number): Promise<readonly number[]> {
-    const shown = (): ReadonlyMap<number, number> => {
-      const box = viewport().getBoundingClientRect();
+    const drawn = (): ReadonlyMap<number, number> => {
+      const top = viewport().getBoundingClientRect().top;
       return new Map([...viewport().querySelectorAll("[data-nol-row]")].map(t => [Number(t.getAttribute("data-nol-row")), t.getBoundingClientRect()] as const)
-        .filter(([, t]) => t.height > 0 && t.bottom > box.top && t.top < box.bottom).map(([index, t]) => [index, t.top - box.top] as const));
+        .filter(([, t]) => t.height > 0).map(([index, t]) => [index, t.top - top] as const));
     };
-    const frames = await paintedAsync(shown, async () => await smoothScrollAsync(by));
+    const frames = await paintedAsync(drawn, async () => await smoothScrollAsync(by));
     const moves = [0];
     for (const [index, frame] of frames.entries()) {
       const before = frames[index - 1];
-      const row = [...before?.keys() ?? []].find(t => frame.has(t));
+      const row = [...before?.keys() ?? []].filter(t => frame.has(t)).sort((a, b) => Math.abs(frame.get(a) ?? 0) - Math.abs(frame.get(b) ?? 0))[0];
       if (!Object.isUndefined(before))
         moves.push((moves.at(-1) ?? 0) + (Object.isUndefined(row) ? Number.NaN : (frame.get(row) ?? Number.NaN) - (before.get(row) ?? Number.NaN)));
     }
