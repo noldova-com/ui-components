@@ -126,6 +126,8 @@ export class VirtualListComponent<T> {
   private pressing: AbortController = new AbortController();
   private readonly inputs: AbortController = new AbortController();
   private hasPersonInput: boolean = false;
+  // The last reveal or row focus asked for, until the next render: a source set in the same task is applied only then, and its reset asks again.
+  private asked: (() => void) | null = null;
   private isGestureMoving: boolean = false;
 
   protected readonly partResources: typeof VirtualListResources = VirtualListResources;
@@ -310,6 +312,7 @@ export class VirtualListComponent<T> {
   }
 
   public focusRow(index: number): void {
+    this.ask(() => this.focusRow(index));
     const count = this.state().source.length();
     if (count === 0)
       return;
@@ -317,6 +320,7 @@ export class VirtualListComponent<T> {
   }
 
   public reveal(index: number, align: VirtualListAlign, part: number | Element | null = null): void {
+    this.ask(() => this.reveal(index, align, part));
     const count = this.state().source.length();
     if (count === 0)
       return;
@@ -357,6 +361,8 @@ export class VirtualListComponent<T> {
     }
     if (moved !== 0) {
       this.isGestureMoving = this.hasPersonInput;
+      if (this.hasPersonInput)
+        this.asked = null;
       this.release();
     }
     const held = this.heldHeight();
@@ -652,6 +658,17 @@ export class VirtualListComponent<T> {
     this.layout.update(t => t + 1);
     if (isJumped)
       this.tell();
+    const asked = this.asked;
+    this.asked = null;
+    asked?.();
+  }
+
+  private ask(call: () => void): void {
+    this.asked = call;
+    afterNextRender(() => {
+      if (this.asked === call)
+        this.asked = null;
+    }, { injector: this.injector });
   }
 
   private resolve(): void {
