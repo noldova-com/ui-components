@@ -719,6 +719,39 @@ describe("VirtualListComponent", () => {
     expect([tops, viewport().scrollTop, focusedPlace()]).toEqual([[15_000, 14_865, 14_730, 29_700, 0], 0, null]);
   });
 
+  it("reveals a row of a new source where its alignment puts it, and focuses one, when the call comes in the task that gives it that source", async () => {
+    await renderAsync();
+    const offsets: number[] = [];
+
+    for (const align of [VirtualListAlign.Start, VirtualListAlign.Center, VirtualListAlign.End]) {
+      host.source.set(numbered(1000));
+      host.list().reveal(40, align);
+      await settleAsync();
+      const height = DomFixture.one(element(), "[data-nol-row='40']").getBoundingClientRect().height;
+      const view = viewport().clientHeight;
+      const wanted = align === VirtualListAlign.Start ? 0 : align === VirtualListAlign.End ? view - height : (view - height) / 2;
+      offsets.push(Math.abs(rowTop(40) - wanted));
+    }
+    host.source.set(numbered(1000));
+    host.list().focusRow(40);
+    await settleAsync();
+    const row = DomFixture.one(element(), "[data-nol-row='40']").getBoundingClientRect();
+    const view = viewport().getBoundingClientRect();
+
+    expect(offsets.map(t => t <= 1)).toEqual([true, true, true]);
+    expect([focused(), row.top >= view.top, row.bottom <= view.bottom]).toEqual(["item 40", true, true]);
+  });
+
+  it("drops a reveal asked for in the task that gives it a new source once a person scrolls before that source applies", async () => {
+    await renderAsync();
+
+    host.source.set(numbered(1000));
+    host.list().reveal(40, VirtualListAlign.Start);
+    await scrollAsync(600);
+
+    expect([viewport().scrollTop, rowTop(0)]).toEqual([0, 0]);
+  });
+
   async function renderPartAsync(replyAt: number = 5, lead: number = 1300): Promise<PartFeedHostComponent> {
     AppearanceFixture.apply();
     const created = TestBed.createComponent(PartFeedHostComponent);
