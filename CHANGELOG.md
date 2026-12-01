@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.49
+
+- `@noldova/ui.components.angular`: in `nol-dialog`, while an action or a control in one, such as a split button's part, has the focus, Left and Right without Shift, Ctrl, Alt or Meta move the focus to the next action the arrow points to that can take it, in the row's order, wrapping at its ends; right to left, each arrow still moves the way it points. Hidden and disabled actions and links without an address are passed over. A field, list or other control that has the focus keeps its arrows, and Tab, Shift+Tab, Enter and Escape work as before (#311).
+- `@noldova/ui.components.angular`: a virtual list taken out of the document and put back, as an app does when it moves a page, comes back at its place from the first frame it paints. Before, a list put back within the same task came back scrolled to the top with its old rows below, and one kept out for a frame or more came back a frame late (#293).
+- `@noldova/ui.components.angular`: a virtual list's row revealed by Nearest is fully in view once the rows measure, also when they measure taller than their estimate. Before, a row near the view's end could stay partly below it (#302).
+
 ## 0.0.48
 
 - `@noldova/ui.components.angular`: `TabMarker` takes an optional `TabMarkerTone` (Accent by default, Neutral, Warning or Danger, from `--nol-accent`, `--nol-icon-color`, `--nol-warning` and `--nol-error`) and an optional `TabMarkerPlacement` (Start by default, or Close), as `new TabMarker(glyph, label, tone?, placement?)`. Its glyph may be null, which draws a filled dot 0.5rem across, from the new size token `--nol-tab-dot`. A Close marker stands where the close glyph is: on hover or keyboard focus the close button takes its place and closes as before, the tab keeps its width, and the close button's name and tooltip say the marker's text first, such as "Unsaved changes. Close notes.md" (#299).
