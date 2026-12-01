@@ -62,6 +62,7 @@ export class AddressBarComponent {
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
   private readonly room: WritableSignal<number> = signal(0);
+  private readonly leadWidth: WritableSignal<number> = signal(0);
   private readonly roving: WritableSignal<number> = signal(-1);
   private overlay: AnchoredOverlay | null = null;
   private resizer: ResizeObserver | null = null;
@@ -139,6 +140,7 @@ export class AddressBarComponent {
     afterRenderEffect(() => {
       this.segments();
       this.room();
+      this.leadWidth();
       this.folded.set(this.measureFolds(this.field().nativeElement.clientWidth));
     });
     effect(() => {
@@ -161,8 +163,13 @@ export class AddressBarComponent {
     });
     afterNextRender(() => {
       const crumbs = this.field().nativeElement;
-      this.resizer = new ResizeObserver(() => this.room.set(crumbs.clientWidth));
+      const lead = this.lead().nativeElement;
+      this.resizer = new ResizeObserver(() => {
+        this.room.set(crumbs.clientWidth);
+        this.leadWidth.set(lead.getBoundingClientRect().width);
+      });
       this.resizer.observe(crumbs);
+      this.resizer.observe(lead);
     });
     inject(DestroyRef).onDestroy(() => {
       this.resizer?.disconnect();
@@ -253,7 +260,8 @@ export class AddressBarComponent {
   }
 
   protected leave(event: FocusEvent): void {
-    if (event.relatedTarget instanceof Node && this.field().nativeElement.contains(event.relatedTarget))
+    const next = event.relatedTarget;
+    if (next instanceof Node && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))
       return;
     this.stopEditing(false, true);
   }

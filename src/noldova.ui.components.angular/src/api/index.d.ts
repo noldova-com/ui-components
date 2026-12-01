@@ -2760,22 +2760,32 @@ export declare class AddressBarComponent {
  * file manager has.
  *
  * ```ts
- * import { AddressBarComponent, AddressBarLeadDirective, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective } from "@noldova/ui.components.angular";
+ * import { Component, type WritableSignal, signal } from "@angular/core";
+ * import { AddressBarComponent, AddressBarLeadDirective, AddressSegment, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective } from "@noldova/ui.components.angular";
  *
  * @Component({
- *   selector: "app-location",
+ *   selector: "nol-location",
  *   imports: [AddressBarComponent, AddressBarLeadDirective, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective],
  *   template: `
- *     <nol-address-bar label="Location" [segments]="segments()" [path]="path()" (navigated)="go($event)">
+ *     <nol-address-bar label="Location" [segments]="segments()" [path]="path()" [childrenOf]="childrenOf" (navigated)="go($event)">
  *       <button type="button" nol-icon-button nolAddressBarLead icon="hard_drive" label="Drives and places" [nolMenuTriggerFor]="places"></button>
  *     </nol-address-bar>
  *     <ng-template #places>
  *       <nol-menu>
  *         <button type="button" nol-menu-item label="Home" (triggered)="go(home)"></button>
  *       </nol-menu>
- *     </ng-template>`
+ *     </ng-template>
+ *   `
  * })
  * export class LocationComponent {
+ *   protected readonly home: string = "/home";
+ *   protected readonly path: WritableSignal<string> = signal("/srv/files");
+ *   protected readonly segments: WritableSignal<readonly AddressSegment[]> = signal([new AddressSegment("files", "/srv/files")]);
+ *   protected readonly childrenOf = (path: string): Promise<readonly AddressSegment[]> => Promise.resolve([]);
+ *
+ *   protected go(path: string): void {
+ *     this.path.set(path);
+ *   }
  * }
  * ```
  */
