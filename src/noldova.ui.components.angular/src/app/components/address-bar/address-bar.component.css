@@ -197,10 +197,15 @@
 .nol-address-bar-measure {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 0;
+  inset-inline: 0;
   display: flex;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
+}
+
+.nol-address-bar-measure > * {
+  flex: none;
 }
 
 .nol-address-bar-measure-more {

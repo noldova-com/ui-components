@@ -237,6 +237,16 @@ describe("AddressBarComponent", () => {
     expect(DomFixture.at(segments(), 0).getBoundingClientRect().right).toBeLessThanOrEqual(DomFixture.one(bar(), ".nol-address-bar-history").getBoundingClientRect().left + 1);
   });
 
+  it("keeps the whole row of segments it measures inside its own edges, so a narrow bar widens nothing around it", async () => {
+    fixture.componentInstance.segments.set([new AddressSegment("D:", "D:\\"), new AddressSegment("Projects", "D:\\Projects"), new AddressSegment("noldova", "D:\\Projects\\noldova"),
+      new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components")]);
+    fixture.componentInstance.width.set("12rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(1));
+
+    expect(bar().scrollWidth).toBeLessThanOrEqual(bar().clientWidth);
+  });
+
   it("lists a chevron's folder children in a menu, Loading until they come, the one on the path checked, and turns the chevron down while open", async () => {
     await userEvent.click(DomFixture.at(chevrons(), 2));
     await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.trim())).toEqual(["Loading"]));
