@@ -847,6 +847,68 @@ describe("DiffViewComponent", () => {
     expect(document.activeElement).toBe(toggles[0]);
   });
 
+  it("moves between the files' headers with Up, Down, Home and End, without wrapping or leaving the list", async () => {
+    await renderAsync();
+    const toggles = all(".nol-diff-file-toggle");
+    const [first, middle, last] = [item(toggles, 0), item(toggles, 1), item(toggles, 2)];
+    const moves: readonly (readonly [HTMLElement, string, HTMLElement, boolean])[] = [
+      [first, "ArrowDown", middle, true],
+      [middle, "ArrowDown", last, true],
+      [last, "ArrowDown", last, false],
+      [last, "ArrowUp", middle, true],
+      [middle, "ArrowUp", first, true],
+      [first, "ArrowUp", first, false],
+      [first, "End", last, true],
+      [middle, "End", last, true],
+      [last, "End", last, true],
+      [last, "Home", first, true],
+      [middle, "Home", first, true],
+      [first, "Home", first, true]
+    ];
+
+    for (const [from, key, to, isHandled] of moves) {
+      from.focus();
+      const event = press(from, key);
+      expect(document.activeElement, `${key} from ${toggles.indexOf(from)}`).toBe(to);
+      expect(event.defaultPrevented, `${key} from ${toggles.indexOf(from)}`).toBe(isHandled);
+    }
+  });
+
+  it("keeps a single file's header focused on Up, Down, Home and End", async () => {
+    await renderAsync(t => t.files.set([modified]));
+    const toggle = find(".nol-diff-file-toggle");
+
+    for (const key of ["ArrowDown", "ArrowUp", "Home", "End"]) {
+      toggle.focus();
+      press(toggle, key);
+      expect(document.activeElement, key).toBe(toggle);
+    }
+  });
+
+  it("leaves a file header's other keys and the modified arrows alone", async () => {
+    await renderAsync(t => t.hasShortcuts.set(false));
+    const first = item(all(".nol-diff-file-toggle"), 0);
+
+    for (const [key, init] of [["ArrowDown", { altKey: true }], ["ArrowDown", { ctrlKey: true }], ["End", { metaKey: true }], ["Home", { shiftKey: true }], ["PageDown", {}]] as const) {
+      first.focus();
+      const event = press(first, key, init);
+      expect(document.activeElement, key).toBe(first);
+      expect(event.defaultPrevented, key).toBe(false);
+    }
+  });
+
+  it("focuses the first file's header and reports whether there was one", async () => {
+    await renderAsync();
+    item(all(".nol-diff-file-toggle"), 1).focus();
+
+    expect(view().focusFirstFile()).toBe(true);
+    expect(document.activeElement).toBe(item(all(".nol-diff-file-toggle"), 0));
+
+    await changeAsync(() => host.files.set([]));
+    expect(view().focusFirstFile()).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("moves to a change with Alt and the arrow keys and to a file with Alt+Shift, unless its shortcuts are off or another modifier is held", async () => {
     await renderAsync();
     const toggles = all(".nol-diff-file-toggle");
@@ -866,8 +928,10 @@ describe("DiffViewComponent", () => {
     press(cells(first)[1] as HTMLElement, "ArrowDown", { altKey: true, shiftKey: true });
     expect(document.activeElement).toBe(toggles[1]);
 
-    for (const init of [{ altKey: true, shiftKey: true, ctrlKey: true }, { altKey: true, shiftKey: true, metaKey: true }, { shiftKey: true }, {}])
+    for (const init of [{ altKey: true, shiftKey: true, ctrlKey: true }, { altKey: true, shiftKey: true, metaKey: true }, { shiftKey: true }])
       expect(press(toggles[0] as HTMLElement, "ArrowDown", init).defaultPrevented).toBe(false);
+    expect([press(toggles[0] as HTMLElement, "ArrowDown").defaultPrevented, document.activeElement]).toEqual([true, toggles[1]]);
+    toggles[0]?.focus();
     for (const key of ["Home", "PageDown"])
       expect(press(toggles[0] as HTMLElement, key, { altKey: true }).defaultPrevented).toBe(false);
     await changeAsync(() => host.hasShortcuts.set(false));
