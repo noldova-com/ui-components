@@ -454,7 +454,7 @@ describe("ComponentPageComponent", () => {
         "[role=\"listbox\"][aria-label=\"Notes\"] [role=\"option\"][aria-posinset=\"1\"][aria-setsize=\"1000\"][aria-selected=\"false\"][tabindex=\"0\"]",
         "[role=\"listbox\"][aria-label=\"Tasks\"] [role=\"option\"][aria-posinset=\"3\"][aria-setsize=\"500\"][aria-selected=\"true\"][tabindex=\"0\"]"],
       keys: ["Tab", "Arrow Down", "Arrow Up", "Page Down", "Page Up", "Home", "End", "Enter", "Space"],
-      inputs: ["source", "label", "kind", "selected", "position", "busy", "readAhead", "latest", "inset"],
+      inputs: ["source", "label", "kind", "selected", "position", "busy", "readAhead", "latest", "isInset"],
       outputs: ["activated", "positionChange", "jumped", "failed"]
     },
     TerminalOutputComponent: {

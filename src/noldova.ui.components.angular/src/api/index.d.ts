@@ -16383,12 +16383,12 @@ export declare class VirtualListComponent<T> {
    *
    * @example
    * ```html
-   * <nol-virtual-list label="Files" [inset]="true" [source]="files" [selected]="current()" (activated)="current.set($event.index)">
+   * <nol-virtual-list label="Files" [isInset]="true" [source]="files" [selected]="current()" (activated)="current.set($event.index)">
    *   <ng-template [nolVirtualRow]="files" let-file>{{ file.name }}</ng-template>
    * </nol-virtual-list>
    * ```
    */
-  public readonly inset: InputSignal<boolean>;
+  public readonly isInset: InputSignal<boolean>;
 
   /**
    * Emits the loaded row the person chose in an options list by a click,
