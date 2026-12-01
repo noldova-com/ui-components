@@ -136,7 +136,7 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-terminal-ansi-bright-blue` | `terminal-ansi-bright-blue` | #416BD5 | #92B4FF | The terminal's ANSI bright blue; at least 4.5:1 on the terminal background |
 | `--nol-terminal-ansi-bright-magenta` | `terminal-ansi-bright-magenta` | #A74DAD | #F192F7 | The terminal's ANSI bright magenta; at least 4.5:1 on the terminal background |
 | `--nol-terminal-ansi-bright-cyan` | `terminal-ansi-bright-cyan` | #017D88 | #03C7D7 | The terminal's ANSI bright cyan; at least 4.5:1 on the terminal background |
-| `--nol-terminal-ansi-bright-white` | `terminal-ansi-bright-white` | #747474 | #EFEFEF | The terminal's ANSI bright white; at least 4.5:1 on the terminal background |
+| `--nol-terminal-ansi-bright-white` | `terminal-ansi-bright-white` | #727272 | #EFEFEF | The terminal's ANSI bright white; at least 4.5:1 on the terminal background |
 | `--nol-terminal-dark-background` | `terminal-dark-background` | #1F1F1F | #1F1F1F | The dark terminal background, which a `nol-terminal-dark` scope gives its terminal in both modes |
 | `--nol-terminal-dark-foreground` | `terminal-dark-foreground` | #CCCCCC | #CCCCCC | Dark terminal text in its default color; at least 4.5:1 on the dark terminal background |
 | `--nol-terminal-dark-cursor` | `terminal-dark-cursor` | #CCCCCC | #CCCCCC | Dark terminal cursor; at least 3:1 on the dark terminal background |

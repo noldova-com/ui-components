@@ -160,7 +160,7 @@ export class DefaultTheme {
       ["terminal-ansi-bright-blue", "#416BD5"],
       ["terminal-ansi-bright-magenta", "#A74DAD"],
       ["terminal-ansi-bright-cyan", "#017D88"],
-      ["terminal-ansi-bright-white", "#747474"],
+      ["terminal-ansi-bright-white", "#727272"],
       ["terminal-dark-background", "#1F1F1F"],
       ["terminal-dark-foreground", "#CCCCCC"],
       ["terminal-dark-cursor", "#CCCCCC"],
