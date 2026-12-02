@@ -339,7 +339,7 @@ describe("SliderComponent", () => {
       });
 
   for (const mode of AppearanceFixture.modes)
-    it(`draws the rail's outline, the fill and the thumb in CanvasText, the focus outline in Highlight, and a hovered thumb in Highlight, and a disabled fill and thumb in GrayText, under forced colors in ${mode} mode`, async () => {
+    it(`draws the rail's outline, the fill and the thumb in CanvasText, the focus outline in Highlight, and a hovered thumb's dashed outline in Highlight, as every hovered control's, and a disabled fill and thumb in GrayText, under forced colors in ${mode} mode`, async () => {
       render(DefaultTheme.theme, mode);
       await ForcedColorsFixture.activateAsync();
       try {
@@ -349,12 +349,13 @@ describe("SliderComponent", () => {
         const focused = getComputedStyle(thumb());
         const looks = [railStyle.outlineColor, getComputedStyle(fill()).backgroundColor, focused.backgroundColor, focused.outlineColor, Number.parseFloat(focused.outlineWidth)];
         thumb().setAttribute("data-nol-state", "Hover");
-        const hovered = getComputedStyle(thumb()).backgroundColor;
+        const hoveredStyle = getComputedStyle(thumb());
+        const hovered = [hoveredStyle.backgroundColor, hoveredStyle.outlineStyle, hoveredStyle.outlineColor, Number.parseFloat(hoveredStyle.outlineWidth)];
         update(() => host.disabled.set(true));
 
         expect(looks).toEqual([ForcedColorsFixture.resolve("CanvasText"), ForcedColorsFixture.resolve("CanvasText"), ForcedColorsFixture.resolve("CanvasText"),
           ForcedColorsFixture.resolve("Highlight"), width]);
-        expect(hovered).toBe(ForcedColorsFixture.resolve("Highlight"));
+        expect(hovered).toEqual([ForcedColorsFixture.resolve("CanvasText"), "dashed", ForcedColorsFixture.resolve("Highlight"), width / 2]);
         expect([getComputedStyle(fill()).backgroundColor, getComputedStyle(thumb()).backgroundColor]).toEqual([ForcedColorsFixture.resolve("GrayText"), ForcedColorsFixture.resolve("GrayText")]);
       } finally {
         await ForcedColorsFixture.resetAsync();

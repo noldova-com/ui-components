@@ -83,7 +83,14 @@
   background: var(--nol-button-hover);
 
   @media (forced-colors: active) {
-    background: Highlight;
+    background: CanvasText;
+  }
+}
+
+@media (forced-colors: active) {
+  :host(:not(.nol-slider-disabled)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]) {
+    outline: var(--nol-border-width) dashed Highlight;
+    outline-offset: var(--nol-border-width);
   }
 }
 
