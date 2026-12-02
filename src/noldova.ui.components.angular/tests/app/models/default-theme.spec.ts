@@ -89,6 +89,7 @@ describe("DefaultTheme", () => {
       new ExpectedColor("mention", "#005FB8", "#4DAAFC"),
       new ExpectedColor("hover", "#F2F2F2", "#2C2C2C"),
       new ExpectedColor("selected", "#E6E6E6", "#383838"),
+      new ExpectedColor("selected-inactive", "#ECECEC", "#323232"),
       new ExpectedColor("toolbar-hover", "#B8B8B850", "#5A5D5E50"),
       new ExpectedColor("button-secondary", "#E5E5E5", "#00000000"),
       new ExpectedColor("button-danger-text", "#FFFFFF", "#1F1F1F"),
@@ -271,6 +272,7 @@ describe("DefaultTheme contrast", () => {
     ...on("setting-title", [["panel"], ["panel", "hover"]], textRatio),
     ...on("link", [["window"], ["panel"], ["dialog"]], textRatio),
     ...on("mention", [["window"], ["panel"], ["dialog"], ["raised"]], textRatio),
+    ...on("text", [["window", "selected-inactive"], ["panel", "selected-inactive"]], textRatio),
     ...on("text", [["raised", "selected"], ["dialog", "selected"], ["window", "selected", "toolbar-hover"], ["panel", "selected", "toolbar-hover"], ["raised", "selected", "toolbar-hover"], ["dialog", "selected", "toolbar-hover"]], textRatio),
     ...on("list-highlight", [["panel"], ["panel", "hover"], ["quick-input"], ["quick-input", "selected"]], textRatio),
     ...on("input-text", [["input"], ["dropdown"], ["dropdown-list"]], textRatio),
@@ -371,6 +373,8 @@ describe("DefaultTheme contrast", () => {
   const fillCues: readonly FillCue[] = [
     new FillCue("selected", "window", "Selection shows by its fill alone, by decision; its semantics and forced colors' Highlight fill convey it."),
     new FillCue("selected", "panel", "Selection shows by its fill alone, by decision; its semantics and forced colors' Highlight fill convey it."),
+    new FillCue("selected-inactive", "window", "An unfocused list's selection shows by its fill alone, dimmer than the focused one's, by the same decision as selection."),
+    new FillCue("selected-inactive", "panel", "An unfocused list's selection shows by its fill alone, dimmer than the focused one's, by the same decision as selection."),
     new FillCue("list-active", "dropdown-list", "The keyboard-active option shows by its fill alone, by the same decision as selection.")
   ];
 
