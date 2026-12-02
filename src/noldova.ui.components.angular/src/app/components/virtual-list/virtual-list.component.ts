@@ -136,6 +136,7 @@ export class VirtualListComponent<T> {
   protected readonly isJumpHeld: WritableSignal<boolean> = signal(false);
   protected readonly heldHeight: WritableSignal<number | null> = signal(null);
   protected readonly shift: WritableSignal<number> = signal(0);
+  protected readonly overhang: WritableSignal<number> = signal(0);
   protected readonly isPointerFocused: WritableSignal<boolean> = signal(false);
   protected readonly rowTemplate: Signal<VirtualRowDirective<T>> = contentChild.required<VirtualRowDirective<T>>(VirtualRowDirective);
   protected readonly isFeed: Signal<boolean> = computed(() => this.kind() === VirtualListKind.Feed);
@@ -1019,11 +1020,6 @@ export class VirtualListComponent<T> {
     return anchor;
   }
 
-  private isCarried(top: number, start: number): boolean {
-    const { ledger } = this.state();
-    return this.isGestureMoving && Math.round(top - this.domTop) <= Math.min(ledger.offsetOf(start), ledger.rangeFor(top, this.viewHeight(), VirtualListResources.virtualListOverscan).top);
-  }
-
   private correct(): void {
     this.scrollTo(this.targetTop());
     this.layout.update(t => t + 1);
@@ -1124,7 +1120,7 @@ export class VirtualListComponent<T> {
     } else if (!this.isFollowing() && this.isDistanceKnown(top))
       this.follow(this.distanceOf(top));
     let isClamped = false;
-    if (Object.isNull(this.heldHeight()) && !this.isCarried(top, start)) {
+    if (Object.isNull(this.heldHeight()) && !this.isGestureMoving) {
       this.shift.set(0);
       this.padRowsWithoutBinding(ledger.offsetOf(start));
       viewport.scrollTop = top;
@@ -1226,8 +1222,15 @@ export class VirtualListComponent<T> {
     return Object.isNull(active) || active === this.document.body;
   }
 
+  // While a gesture scrolls, the shift takes on every measure, as setting the scroll position would stop a smooth scroll. Rows near the start that grow
+  // can need more room above them than their padding gives: the rows then begin above the scroll's top, out of sight, until the gesture ends and the
+  // list sets the scroll position, which moves nothing shown. The rows drawn outside the range are placed from the rows' top, so they take that
+  // overhang back to stay in the scroll's place.
   private padRowsWithoutBinding(top: number): void {
-    this.list().nativeElement.style.paddingTop = `${top}px`;
+    const list = this.list().nativeElement;
+    list.style.paddingTop = `${Math.max(0, top)}px`;
+    list.style.marginTop = top < 0 ? `${top}px` : String.empty;
+    this.overhang.set(Math.max(0, -top));
   }
 
   // A view taken out of the document and put back, as an app moves a page, comes back scrolled to 0, and within one task no size change or scroll
