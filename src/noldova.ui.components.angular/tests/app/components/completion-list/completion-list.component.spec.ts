@@ -139,6 +139,35 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
+      it(`puts each note on its label's line and leaves the menu's trail gap before the notes once a choice has a description, the menu item's padding otherwise, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await settleAsync();
+        const baseline = (element: HTMLElement): number => {
+          const probe = document.createElement("span");
+          probe.style.display = "inline-block";
+          element.prepend(probe);
+          const bottom = probe.getBoundingClientRect().bottom;
+          probe.remove();
+          return bottom;
+        };
+        const gaps = (): number[] => options().filter(t => t.querySelector(".nol-completion-note") !== null)
+          .map(t => DomFixture.one(t, ".nol-completion-note").getBoundingClientRect().left - DomFixture.one(t, ".nol-completion-lead").getBoundingClientRect().right);
+        const plain = gaps();
+        fixture.componentInstance.choices.set([
+          new CompletionChoice("git status", "Command", "terminal", null, false, null, "Show the working tree status"),
+          new CompletionChoice("git stash", "Command", null, null, false, null, "Stash the changes in a dirty working directory away"),
+          new CompletionChoice("git show", "Command", "terminal")
+        ]);
+        await settleAsync();
+        const drift = options().map(t => baseline(DomFixture.one(t, ".nol-completion-note")) - baseline(DomFixture.one(t, ".nol-completion-label")));
+
+        expect(plain).toEqual(plain.map(() => expect.closeTo(AppearanceFixture.measureLook("menu-item-padding"), 1)));
+        expect(drift).toEqual([expect.closeTo(0, 0), expect.closeTo(0, 0), expect.closeTo(0, 0)]);
+        expect(gaps()).toEqual([0, 1, 2].map(() => expect.closeTo(AppearanceFixture.measureLook("menu-trail-gap"), 1)));
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
       it(`rounds its frame with the radius it is given and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         const looks: readonly (readonly [DropdownRadius, string, string])[] = [[DropdownRadius.Medium, "radius-medium", "radius-small"], [DropdownRadius.Small, "radius-small", "radius-hover"],
