@@ -1252,8 +1252,8 @@ describe("VirtualListComponent", () => {
       .toEqual([true, true, 0, false, true]);
   });
 
-  for (const [ratio, view, tail] of [[1, 300, 46.1875], [2, 300, 46.1875], [1.5, 300, 46.1875], [1.5, 300, 46.171875], [1.5, 300, 46.25], [1, 300.4, 46.0625]] as const)
-    it(`rests a following feed whose end falls between two pixels at the browser's end, the nearer whole pixel, so no more than half a pixel of its last row is out of the view and the row never moves after it came there, at a device pixel ratio of ${ratio} in a ${view}px view whose last rows grow to ${tail}px`, async () => {
+  for (const [ratio, view, tail] of [[1, 300, 46.1875], [2, 300, 46.1875], [1.5, 300, 46.1875], [1.5, 300, 46.171875], [1.5, 300, 46.25], [1, 300.4, 46.0625], [1, 300.4, 46.1875]] as const)
+    it(`rests a following feed whose end falls between two pixels at the browser's end, so its last row ends less than a pixel from the view's bottom and never moves after it came there, at a device pixel ratio of ${ratio} in a ${view}px view whose last rows grow to ${tail}px`, async () => {
       await cdp().send("Emulation.setDeviceMetricsOverride", { width: 0, height: 0, deviceScaleFactor: ratio, mobile: false });
       try {
         AppearanceFixture.apply();
@@ -1277,7 +1277,8 @@ describe("VirtualListComponent", () => {
         }
         sizes.disconnect();
 
-        expect([devicePixelRatio, samples.length > 6, samples.filter(t => t[0] !== samples.at(-1)?.[0] || Math.abs(t[1]) > 0.5)]).toEqual([ratio, true, []]);
+        expect([devicePixelRatio, samples.length > 6, samples.filter(t => t[0] !== samples.at(-1)?.[0] || Math.abs(t[1]) >= 1),
+          viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop]).toEqual([ratio, true, [], 0]);
       }
       finally {
         await cdp().send("Emulation.clearDeviceMetricsOverride");

@@ -768,14 +768,15 @@ export class VirtualListComponent<T> {
     return this.isLatestAtStart() ? top - this.arrivedHeight() : this.latestEndTop() - top;
   }
 
-  // The browser rounds the rows' end to the nearer whole pixel and keeps a scroll there through later layouts, at any device pixel ratio, so the list
-  // takes that end: rounded down, it would leave up to a pixel of the last row out of the view.
+  // The browser's end is the rows' height and the view's, each rounded to the nearer whole pixel, apart, and it keeps a scroll there through later
+  // layouts, at any device pixel ratio, so the list takes that end: one rounded down, or from the view's own height, can leave up to a pixel of the
+  // last row out of the view.
   private endTop(): number {
-    return Math.max(0, Math.round(this.state().ledger.total - this.viewHeight()));
+    return Math.max(0, Math.round(this.state().ledger.total) - Math.round(this.viewHeight()));
   }
 
   private latestEndTop(): number {
-    return Math.round(this.state().ledger.total - this.arrivedHeight() - this.viewHeight());
+    return Math.round(this.state().ledger.total - this.arrivedHeight()) - Math.round(this.viewHeight());
   }
 
   private isDistanceKnown(top: number): boolean {
