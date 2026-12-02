@@ -7,6 +7,12 @@
  */
 
 export class RenderedFrameFixture {
+  // Resolves in the animation callbacks of the frame the count names, before that frame renders, where a source's late answer or a host's change comes.
+  public static async animationFramesAsync(count: number): Promise<void> {
+    for (let frame = 0; frame < count; frame++)
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  }
+
   public static async nextAsync(): Promise<void> {
     await new Promise<void>(resolve => requestAnimationFrame(() => {
       const channel = new MessageChannel();

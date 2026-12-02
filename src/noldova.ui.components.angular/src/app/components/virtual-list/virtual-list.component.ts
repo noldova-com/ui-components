@@ -136,6 +136,7 @@ export class VirtualListComponent<T> {
   protected readonly isJumpHeld: WritableSignal<boolean> = signal(false);
   protected readonly heldHeight: WritableSignal<number | null> = signal(null);
   protected readonly shift: WritableSignal<number> = signal(0);
+  protected readonly overhang: WritableSignal<number> = signal(0);
   protected readonly isPointerFocused: WritableSignal<boolean> = signal(false);
   protected readonly rowTemplate: Signal<VirtualRowDirective<T>> = contentChild.required<VirtualRowDirective<T>>(VirtualRowDirective);
   protected readonly isFeed: Signal<boolean> = computed(() => this.kind() === VirtualListKind.Feed);
@@ -526,8 +527,7 @@ export class VirtualListComponent<T> {
     if (Object.isNull(top))
       return;
     event.preventDefault();
-    const end = Math.max(0, Math.floor(this.state().ledger.total - this.viewHeight()));
-    const clamped = Math.min(Math.max(0, top), end);
+    const clamped = Math.min(Math.max(0, top), this.endTop());
     if (Math.abs(clamped - this.scrollTop()) < 1)
       return;
     this.release();
@@ -761,15 +761,22 @@ export class VirtualListComponent<T> {
     const { ledger } = this.state();
     if (!this.isFeed() || !this.isFollowing())
       return Math.max(0, ledger.topOf(this.anchor));
-    return Math.max(0, this.isLatestAtStart() ? this.arrivedHeight() + this.latestDistance : this.wholePixelEndTop() - this.latestDistance);
+    return Math.max(0, this.isLatestAtStart() ? this.arrivedHeight() + this.latestDistance : this.latestEndTop() - this.latestDistance);
   }
 
   private distanceOf(top: number): number {
-    return this.isLatestAtStart() ? top - this.arrivedHeight() : this.wholePixelEndTop() - top;
+    return this.isLatestAtStart() ? top - this.arrivedHeight() : this.latestEndTop() - top;
   }
 
-  private wholePixelEndTop(): number {
-    return Math.floor(this.state().ledger.total - this.arrivedHeight() - this.viewHeight());
+  // The browser's end is the rows' height and the view's, each rounded to the nearer whole pixel, apart, and it keeps a scroll there through later
+  // layouts, at any device pixel ratio, so the list takes that end: one rounded down, or from the view's own height, can leave up to a pixel of the
+  // last row out of the view.
+  private endTop(): number {
+    return Math.max(0, Math.round(this.state().ledger.total) - Math.round(this.viewHeight()));
+  }
+
+  private latestEndTop(): number {
+    return Math.round(this.state().ledger.total - this.arrivedHeight()) - Math.round(this.viewHeight());
   }
 
   private isDistanceKnown(top: number): boolean {
@@ -781,8 +788,7 @@ export class VirtualListComponent<T> {
   }
 
   private alignedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
-    const { ledger } = this.state();
-    return Math.min(Math.max(0, this.wantedTop(index, align, scrollTop)), Math.max(0, Math.floor(ledger.total - this.viewHeight())));
+    return Math.min(Math.max(0, this.wantedTop(index, align, scrollTop)), this.endTop());
   }
 
   private wantedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
@@ -855,7 +861,7 @@ export class VirtualListComponent<T> {
       this.partIndex.set(index);
     }
     this.anchor = new VirtualListAnchor(index, top - rowTop);
-    this.scrollTo(Math.min(top, Math.max(0, Math.floor(ledger.total - this.viewHeight()))));
+    this.scrollTo(Math.min(top, this.endTop()));
   }
 
   private measureSlot(index: number): void {
@@ -1019,11 +1025,6 @@ export class VirtualListComponent<T> {
     return anchor;
   }
 
-  private isCarried(top: number, start: number): boolean {
-    const { ledger } = this.state();
-    return this.isGestureMoving && Math.round(top - this.domTop) <= Math.min(ledger.offsetOf(start), ledger.rangeFor(top, this.viewHeight(), VirtualListResources.virtualListOverscan).top);
-  }
-
   private correct(): void {
     this.scrollTo(this.targetTop());
     this.layout.update(t => t + 1);
@@ -1055,9 +1056,9 @@ export class VirtualListComponent<T> {
       if (this.isRangeRendered())
         return;
       this.changeDetector.detectChanges();
-      this.unobserveRendered();
       this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
+      this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
@@ -1103,7 +1104,7 @@ export class VirtualListComponent<T> {
     }
     if (!isChanged)
       return false;
-    if (this.wholePixelEndTop() - this.latestDistance > Math.round(ledger.total - this.arrivedHeight() - this.viewHeight()))
+    if (this.latestDistance < 0)
       this.latestDistance = 0;
     const part = this.keepPart();
     this.keepAlign();
@@ -1124,7 +1125,7 @@ export class VirtualListComponent<T> {
     } else if (!this.isFollowing() && this.isDistanceKnown(top))
       this.follow(this.distanceOf(top));
     let isClamped = false;
-    if (Object.isNull(this.heldHeight()) && !this.isCarried(top, start)) {
+    if (Object.isNull(this.heldHeight()) && !this.isGestureMoving) {
       this.shift.set(0);
       this.padRowsWithoutBinding(ledger.offsetOf(start));
       viewport.scrollTop = top;
@@ -1226,8 +1227,15 @@ export class VirtualListComponent<T> {
     return Object.isNull(active) || active === this.document.body;
   }
 
+  // While a gesture scrolls, the shift takes on every measure, as setting the scroll position would stop a smooth scroll. Rows near the start that grow
+  // can need more room above them than their padding gives: the rows then begin above the scroll's top, out of sight, until the gesture ends and the
+  // list sets the scroll position, which moves nothing shown. The rows drawn outside the range are placed from the rows' top, so they take that
+  // overhang back to stay in the scroll's place.
   private padRowsWithoutBinding(top: number): void {
-    this.list().nativeElement.style.paddingTop = `${top}px`;
+    const list = this.list().nativeElement;
+    list.style.paddingTop = `${Math.max(0, top)}px`;
+    list.style.marginTop = top < 0 ? `${top}px` : String.empty;
+    this.overhang.set(Math.max(0, -top));
   }
 
   // A view taken out of the document and put back, as an app moves a page, comes back scrolled to 0, and within one task no size change or scroll
@@ -1277,11 +1285,12 @@ export class VirtualListComponent<T> {
   // loop error for each it leaves undelivered. A render within the observer's callback resizes the rows' box, rows of the same depth as those it
   // delivered and, where the host lets the view grow with its rows, the view, and removes rows, which are out of the page, so none of them is
   // observed until the next render observes them again; their first sizes then come in the next frame, as their changes after the render did before.
-  // The measuring observer keeps the view, whose every size it takes as a change, which would measure again in each frame.
-  private unobserveRendered(): void {
+  // The measuring observer keeps the view, whose every size it takes as a change, which would measure again in each frame, unless the render resized
+  // it: its new size then comes in the next frame and measures once more.
+  private unobserveRendered(isViewResized: boolean): void {
     const viewport = this.viewport().nativeElement;
     for (const element of this.observed)
-      if (element !== viewport) {
+      if (element !== viewport || isViewResized) {
         this.observer.unobserve(element);
         this.observed.delete(element);
       }

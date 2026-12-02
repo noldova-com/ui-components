@@ -148,6 +148,45 @@ describe("NpmCi", () => {
     assert.deepEqual([afterStall.status, afterStall.calls.length, afterStall.waits], [1, 2, [5000]]);
   });
 
+  it("runs npm ci again 5 seconds after it passed but left out an optional package whose download broke once its response began, with npm's lines for it", async () => {
+    const result = await NpmCiOutcome.runAsync([new NpmFakeRun(0, NpmLogsFixture.LEFT_OUT_CUT), new NpmFakeRun(0, NpmLogsFixture.REQUESTS)]);
+
+    assert.deepEqual([result.status, result.calls.length, result.waits], [0, 2, [5000]]);
+    assert.deepEqual(result.reports, [NpmCi.leftOutAgain(NpmLogsFixture.CUT, 5000)]);
+  });
+
+  it("runs npm ci again after it left out an optional package whose tarball got a server error, named by a Windows path", async () => {
+    const result = await NpmCiOutcome.runAsync([new NpmFakeRun(0, NpmLogsFixture.LEFT_OUT_SERVER_ERROR), new NpmFakeRun(0, NpmLogsFixture.REQUESTS)], "\r\n");
+
+    assert.deepEqual([result.status, result.calls.length], [0, 2]);
+    assert.deepEqual(result.reports, [NpmCi.leftOutAgain(NpmLogsFixture.SERVER_ERROR, 5000)]);
+  });
+
+  for (const [name, log, lines] of [["no tarball fetched", NpmLogsFixture.LEFT_OUT_UNFETCHED, NpmLogsFixture.UNFETCHED],
+    ["its tarball from the cache", NpmLogsFixture.LEFT_OUT_CACHED, NpmLogsFixture.CACHED],
+    ["one broken download beside one with no tarball fetched", NpmLogsFixture.LEFT_OUT_BOTH, NpmLogsFixture.LEFT_OUT_BOTH.slice(-3)]] as const)
+    it(`fails at once, with npm's lines, an install that passed but left out an optional package with ${name}`, async () => {
+      const result = await NpmCiOutcome.runAsync([new NpmFakeRun(0, log), new NpmFakeRun(0, NpmLogsFixture.REQUESTS)]);
+
+      assert.deepEqual([result.status, result.calls.length, result.waits], [1, 1, []]);
+      assert.deepEqual(result.reports, [NpmCi.leftOut(lines)]);
+    });
+
+  it("fails with npm's lines when every run leaves out a package whose download broke", async () => {
+    const result = await NpmCiOutcome.runAsync(Array.from({ length: 5 }, () => new NpmFakeRun(0, NpmLogsFixture.LEFT_OUT_CUT)));
+
+    assert.deepEqual([result.status, result.calls.length, result.waits], [1, 4, [5000, 30000, 60000]]);
+    assert.deepEqual(result.reports, [...[5000, 30000, 60000].map(t => NpmCi.leftOutAgain(NpmLogsFixture.CUT, t)), NpmCi.leftOut(NpmLogsFixture.CUT)]);
+  });
+
+  it("fails, saying packages were left out again, then with npm's lines, when a run that left out a package would start more than 10 minutes after the first", async () => {
+    const result = await NpmCiOutcome.runAsync([...Array.from({ length: 3 }, () => new NpmFakeRun(0, NpmLogsFixture.LEFT_OUT_CUT)),
+      new NpmFakeRun(0, NpmLogsFixture.REQUESTS)], "\n", 300000);
+
+    assert.deepEqual([result.status, result.calls.length], [1, 3]);
+    assert.deepEqual(result.reports.slice(-2), [NpmCi.leftOutOfTime(), NpmCi.leftOut(NpmLogsFixture.CUT)]);
+  });
+
   it("runs npm ci once when it succeeds", async () => {
     const result = await NpmCiOutcome.runAsync([new NpmFakeRun(0, NpmLogsFixture.REQUESTS)]);
 
