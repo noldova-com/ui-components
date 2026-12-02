@@ -3750,6 +3750,7 @@ describe("VirtualListComponent", () => {
         const focused = [fill(), document.activeElement === option("item 1")];
         await userEvent.tab();
         const blurred = [fill(), document.activeElement === outside];
+        await userEvent.hover(outside);
         const inactive = AppearanceFixture.readColor(theme, mode, "selected-inactive");
         const selected = AppearanceFixture.readColor(theme, mode, "selected");
 
