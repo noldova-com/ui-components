@@ -360,6 +360,7 @@ A list that fills a row while it is hovered, active, chosen or current keeps two
 - [Site questions](kit/site-questions.md)
 - [Site repository](kit/site-repository.md)
 - [Site strip](kit/site-strip.md)
+- [Slider](kit/slider.md)
 - [Split button](kit/split-button.md)
 - [Switch](kit/switch.md)
 - [Tab](kit/tab.md)

@@ -88,7 +88,7 @@ const kitSectionControls: readonly KitSectionControls[] = [
   new KitSectionControls(GalleryFormsComponent, ["AddressBarComponent", "AddressBarLeadDirective", "ButtonComponent", "CheckboxComponent", "ChipComponent", "ChoicePillsComponent", "ChoiceRowComponent", "ColorChooserComponent", "ColorPickerComponent", "ConfigurationTableActionDirective",
     "ConfigurationTableComponent", "ConfigurationTableDirective", "ConfigurationTableFillDirective", "ConfigurationTableRowActionsDirective",
     "ConfigurationTableShareDirective", "FieldMessageComponent", "IconButtonComponent", "IconChooserComponent", "MenuTriggerDirective", "MeterComponent", "ProgressComponent",
-    "RadioComponent", "RadioGroupComponent", "RevealDelayDirective", "SelectComponent", "SpinnerComponent", "SplitButtonComponent", "SwitchComponent", "TextFieldBoxComponent", "TextFieldComponent",
+    "RadioComponent", "RadioGroupComponent", "RevealDelayDirective", "SelectComponent", "SliderComponent", "SpinnerComponent", "SplitButtonComponent", "SwitchComponent", "TextFieldBoxComponent", "TextFieldComponent",
     "TextFieldEndDirective", "TooltipDirective"]),
   new KitSectionControls(GalleryNavigationComponent, ["AvatarComponent", "CanvasComponent", "CanvasItemDirective", "CanvasMapComponent", "CodeBlockComponent", "FileBadgeComponent", "GroupHeaderComponent", "InlineCodeComponent", "LinkReferenceChipComponent",
     "LinkReferenceWorkItemStateComponent", "MessageActionDirective",

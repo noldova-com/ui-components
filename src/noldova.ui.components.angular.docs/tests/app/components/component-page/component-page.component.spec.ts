@@ -168,6 +168,14 @@ describe("ComponentPageComponent", () => {
       inputs: ["label", "names", "allowNone", "disabled", "value"],
       outputs: ["touch"]
     },
+    SliderComponent: {
+      specimen: "Slider",
+      controls: "nol-slider",
+      roles: ["nol-slider [role=\"slider\"][aria-label=\"Background opacity\"][aria-valuenow=\"80\"][aria-valuetext=\"80%\"]"],
+      keys: ["Arrow keys", "Page Up, Page Down", "Home, End"],
+      inputs: ["value", "label", "min", "max", "step", "disabled", "format"],
+      outputs: ["touch"]
+    },
     MenuComponent: {
       specimen: "Menu",
       controls: "nol-menu, button[aria-haspopup=\"menu\"]",
