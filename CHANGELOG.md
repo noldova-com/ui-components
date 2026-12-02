@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.53
+
+- `@noldova/ui.components.angular`: a long smooth scroll toward a virtual list's start keeps moving to where it was going when rows near the start, not yet measured, grow as it brings them in. While the scroll runs, the rows begin above the view's top, out of sight; when it ends, the list's scroll position takes their place, so nothing shown moves and the rows before the view are there at once. A row the person focused keeps its place through it. Before, the rows' growth stopped such a scroll short (#341).
+- `@noldova/ui.components.angular`: a feed whose host lets the list's view grow with its rows, and whose source answers a read a frame late, as a reply history's store does, takes rows added at its end, and their growth a frame later, with no "ResizeObserver loop completed with undelivered notifications" error, and keeps its end. The error came with 0.0.48's render inside the list's measure (#351).
+- Internal, with no change to the packages: the build's `npm ci` fails an install that passed without an optional package the machine needs, and runs it again when that package's download broke (#348).
+
 ## 0.0.52
 
 - `@noldova/ui.components.angular`: its Angular peers, `@angular/common`, `@angular/core`, `@angular/forms` and `@angular/platform-browser`, move from 22.3.0 to 22.3.2, Angular's newest. Since the kit names them exactly, an app moves its own Angular packages to 22.3.2 with it. Angular's build tools, `@angular/build` and `@angular/cli`, and `@angular/cdk` stay at 22.3.0, their newest (#350).
