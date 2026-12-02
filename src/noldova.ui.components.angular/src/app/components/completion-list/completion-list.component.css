@@ -94,7 +94,7 @@
   background-color: var(--nol-list-active);
 }
 
-:host(.nol-completion-list-active-filled) .nol-completion-option[aria-selected="true"] .nol-completion-note {
+:host(.nol-completion-list-active-filled) .nol-completion-option[aria-selected="true"] :is(.nol-completion-note, .nol-completion-description) {
   color: var(--nol-list-active-text);
 }
 
@@ -113,6 +113,10 @@
   padding-inline-end: calc(var(--nol-menu-item-inset) + var(--nol-tab-inset));
 }
 
+.nol-completion-option:has(.nol-completion-description) {
+  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
+}
+
 .nol-completion-lead {
   display: flex;
   align-items: center;
@@ -126,9 +130,24 @@
   font-size: var(--nol-icon);
 }
 
+.nol-completion-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .nol-completion-label {
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nol-completion-description {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-small);
+  line-height: calc(var(--nol-text-small) + 0.25rem);
   text-overflow: ellipsis;
 }
 

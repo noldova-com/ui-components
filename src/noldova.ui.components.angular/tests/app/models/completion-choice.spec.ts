@@ -17,16 +17,16 @@ describe("CompletionChoice", () => {
       .toEqual([["/review", "Review the changes"], ["/clear", null]]);
   });
 
-  it("has no icon, group, Remove button or match unless given, and keeps those it is given", () => {
+  it("has no icon, group, Remove button, match or description unless given, and keeps those it is given", () => {
     const match = new CompletionMatch(3, 4);
-    const given = new CompletionChoice("recent notes", null, "history", "Recent", true, match);
+    const given = new CompletionChoice("recent notes", null, "history", "Recent", true, match, "The notes opened last");
     const plain = new CompletionChoice("/clear");
 
-    expect([[plain.icon, plain.group, plain.isRemovable, plain.match], [given.icon, given.group, given.isRemovable, given.match]])
-      .toEqual([[null, null, false, null], ["history", "Recent", true, match]]);
+    expect([[plain.icon, plain.group, plain.isRemovable, plain.match, plain.description], [given.icon, given.group, given.isRemovable, given.match, given.description]])
+      .toEqual([[null, null, false, null, null], ["history", "Recent", true, match, "The notes opened last"]]);
   });
 
-  it("takes a label and a given note only when they are not blank, naming the one that is", () => {
+  it("takes a label and a given note, group or description only when they are not blank, naming the one that is", () => {
     const named = (create: () => CompletionChoice): string | null | undefined => {
       try {
         create();
@@ -39,6 +39,7 @@ describe("CompletionChoice", () => {
     expect(["", " ", "\t\n"].flatMap(t => [named(() => new CompletionChoice(t)), named(() => new CompletionChoice("/plan", t))]))
       .toEqual(["label", "note", "label", "note", "label", "note"]);
     expect(["", " "].map(t => named(() => new CompletionChoice("/plan", null, null, t)))).toEqual(["group", "group"]);
+    expect(["", " ", "\t\n"].map(t => named(() => new CompletionChoice("/plan", null, null, null, false, null, t)))).toEqual(["description", "description", "description"]);
   });
 
   it("takes a match that ends inside its label, and names the match when it ends past it", () => {

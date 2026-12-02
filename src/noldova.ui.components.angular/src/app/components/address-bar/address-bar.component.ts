@@ -247,7 +247,7 @@ export class AddressBarComponent {
     } else if (event.key === Resources.enterKey) {
       event.preventDefault();
       this.go(!Object.isUndefined(choice) && active >= 0 ? choice.label : this.text());
-    } else if (event.key === DomResources.escapeKey) {
+    } else if (event.key === DomResources.escapeKey && !event.defaultPrevented) {
       event.preventDefault();
       if (this.isOpen())
         this.isOpen.set(false);

@@ -45,7 +45,7 @@ Tab completes the active choice into the field and reports `queryChange`; with n
 Enter reports `navigated` with the active choice, or with the typed text, and puts the segments back with the focus on the current one; a blank text goes nowhere.
 Delete on an active recent location reports `historyRemoved`; on a suggestion it does nothing.
 A click on a choice goes to it, and a click on a recent location's Remove button reports `historyRemoved`.
-Escape closes the list; with the list closed, it puts the segments back with the focus on the current one, and leaving the field puts them back too.
+Escape closes the list, though an Escape that hides the active row's tooltip does only that; with the list closed, it puts the segments back with the focus on the current one, and leaving the field puts them back too.
 Each time the field closes, `editingEnded` reports once whether the edit was cancelled: false on Enter, just before `navigated`, and true on the Escape that puts the segments back or when the focus leaves; an Escape that only closes the list reports nothing.
 Content marked `nolAddressBarLead` sits at the field's start, before the segments and the typed path, such as a button for a menu of drives and places.
 With `keepsFocus` false, Enter and Escape leave the focus where the app puts it on `editingEnded`, such as on the list of the folder it opens, rather than on the current segment; it is true by default.

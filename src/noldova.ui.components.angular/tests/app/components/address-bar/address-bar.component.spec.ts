@@ -18,6 +18,7 @@ import { AppearanceFixture } from "../../../../src/testing/services/appearance-f
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
+import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
 @Component({
   selector: "test-address-bar-host",
@@ -468,6 +469,28 @@ describe("AddressBarComponent", () => {
     await userEvent.keyboard("{Enter}");
     await settleAsync();
     expect([fixture.componentInstance.navigated, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([["D:\\Projects\\noldova\\ui-components"], 0]);
+  });
+
+  it("hides a cut active choice's tooltip on the first Escape and keeps the list open, and closes the list on the next", async () => {
+    const path = "D:\\Projects\\noldova\\ui-components\\src\\noldova.ui.components.angular\\src\\app\\components\\completion-list";
+    fixture.componentInstance.width.set("20rem");
+    await editAsync();
+    await userEvent.clear(input());
+    fixture.componentInstance.history.set([]);
+    fixture.componentInstance.suggestions.set([path]);
+    await typeAsync("D:\\Projects\\noldova\\ui");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(1));
+    await userEvent.keyboard("{ArrowDown}");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(path));
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
+    const kept = [options().length, input().getAttribute("aria-expanded")];
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+
+    expect([kept, options().length, input().getAttribute("aria-expanded"), fixture.componentInstance.ended]).toEqual([[1, "true"], 0, "false", []]);
   });
 
   it("opens the list on Down while editing with it closed, and makes no choice active on Down while it lists none", async () => {

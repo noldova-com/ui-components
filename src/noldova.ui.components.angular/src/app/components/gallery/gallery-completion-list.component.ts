@@ -36,6 +36,7 @@ export class GalleryCompletionListComponent {
   protected readonly roomListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly longListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly groupsListId: string = GalleryCompletionListComponent.nextListId();
+  protected readonly describedListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly commands: readonly CompletionChoice[] = [
     new CompletionChoice(GalleryResources.text.completionReview, GalleryResources.text.completionReviewNote),
     new CompletionChoice(GalleryResources.text.completionPlan, GalleryResources.text.completionPlanNote),
@@ -50,6 +51,11 @@ export class GalleryCompletionListComponent {
     GalleryCompletionListComponent.location(GalleryResources.text.completionChildPath, false),
     GalleryCompletionListComponent.location(GalleryResources.text.completionOtherChildPath, false),
     GalleryCompletionListComponent.location(GalleryResources.text.completionRecentPath, true)
+  ];
+  protected readonly described: readonly CompletionChoice[] = [
+    new CompletionChoice(GalleryResources.text.completionGrep, GalleryResources.text.completionCommand, null, null, false, null, GalleryResources.text.completionGrepDescription),
+    new CompletionChoice(GalleryResources.text.completionGit, GalleryResources.text.completionCommand, null, null, false, null, GalleryResources.text.completionGitDescription),
+    new CompletionChoice(GalleryResources.text.completionGzip, GalleryResources.text.completionCommand)
   ];
   protected readonly long: readonly CompletionChoice[] = [
     new CompletionChoice(GalleryResources.text.completionLong, GalleryResources.text.completionReviewNote),
