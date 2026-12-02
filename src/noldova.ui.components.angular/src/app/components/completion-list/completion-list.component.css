@@ -136,6 +136,14 @@
   column-gap: var(--nol-menu-trail-gap);
 }
 
+.nol-completion-option:has(.nol-completion-description) .nol-completion-lead {
+  align-items: start;
+}
+
+.nol-completion-option:has(.nol-completion-description) .nol-completion-icon {
+  margin-block-start: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
+}
+
 .nol-completion-option:has(.nol-completion-description) .nol-completion-text {
   align-self: first baseline;
 }

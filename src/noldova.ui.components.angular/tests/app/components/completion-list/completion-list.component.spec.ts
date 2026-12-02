@@ -139,7 +139,7 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`puts each note on its label's line and leaves the menu's trail gap before the notes once a choice has a description, the menu item's padding otherwise, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`puts each icon and note on its label's line and leaves the menu's trail gap before the notes once a choice has a description, the menu item's padding otherwise, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await settleAsync();
         const baseline = (element: HTMLElement): number => {
@@ -150,7 +150,7 @@ describe("CompletionListComponent", () => {
           probe.remove();
           return bottom;
         };
-        const gaps = (): number[] => options().filter(t => t.querySelector(".nol-completion-note") !== null)
+        const gaps = (): number[] => options().filter(t => !Object.isNull(t.querySelector(".nol-completion-note")))
           .map(t => DomFixture.one(t, ".nol-completion-note").getBoundingClientRect().left - DomFixture.one(t, ".nol-completion-lead").getBoundingClientRect().right);
         const plain = gaps();
         fixture.componentInstance.choices.set([
@@ -160,9 +160,12 @@ describe("CompletionListComponent", () => {
         ]);
         await settleAsync();
         const drift = options().map(t => baseline(DomFixture.one(t, ".nol-completion-note")) - baseline(DomFixture.one(t, ".nol-completion-label")));
+        const middle = (box: DOMRect): number => box.top + box.height / 2;
+        const lifts = [0, 2].map(t => middle(DomFixture.one(option(t), ".nol-completion-icon").getBoundingClientRect()) - middle(DomFixture.one(option(t), ".nol-completion-label").getBoundingClientRect()));
 
         expect(plain).toEqual(plain.map(() => expect.closeTo(AppearanceFixture.measureLook("menu-item-padding"), 1)));
         expect(drift).toEqual([expect.closeTo(0, 0), expect.closeTo(0, 0), expect.closeTo(0, 0)]);
+        expect(lifts).toEqual([expect.closeTo(0, 0), expect.closeTo(0, 0)]);
         expect(gaps()).toEqual([0, 1, 2].map(() => expect.closeTo(AppearanceFixture.measureLook("menu-trail-gap"), 1)));
       });
 
