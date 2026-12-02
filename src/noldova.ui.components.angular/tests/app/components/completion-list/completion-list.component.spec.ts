@@ -11,6 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
 import { CompletionListComponent } from "../../../../src/app/components/completion-list/completion-list.component";
+import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
 import { CompletionMatch } from "../../../../src/app/models/completion-match";
@@ -21,6 +22,7 @@ import { CompletionChoicesFixture } from "../../../fixtures/completion-choices.f
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
@@ -30,7 +32,7 @@ import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
   template: `
     <input class="field" aria-label="Command" />
     <nol-completion-list [style.width]="width()" [choices]="choices()" [active]="active()" listId="commands" label="Commands" [isCode]="isCode()" [maxHeight]="maxHeight()"
-      [isActiveFilled]="isActiveFilled()" (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
+      [isActiveFilled]="isActiveFilled()" [radius]="radius()" (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
   `
 })
 class CompletionHostComponent {
@@ -42,6 +44,7 @@ class CompletionHostComponent {
   public readonly active: WritableSignal<number> = signal(0);
   public readonly isCode: WritableSignal<boolean> = signal(false);
   public readonly isActiveFilled: WritableSignal<boolean> = signal(false);
+  public readonly radius: WritableSignal<DropdownRadius> = signal(DropdownRadius.Large);
   public readonly maxHeight: WritableSignal<number | null> = signal(null);
   public readonly width: WritableSignal<string> = signal("20rem");
   public readonly chosen: WritableSignal<CompletionChoice | null> = signal(null);
@@ -134,6 +137,19 @@ describe("CompletionListComponent", () => {
     expect(fixture.componentInstance.chosen()).toBe(given);
     expect(document.activeElement).toBe(field);
   });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`rounds its frame with the radius it is given and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+
+        for (const look of RadiusLook.stepBelow) {
+          fixture.componentInstance.radius.set(look.radius);
+          await settleAsync();
+          RadiusLook.expectRadius(list(), null, theme, look.frame);
+          RadiusLook.expectRadius(option(0), "::before", theme, look.row);
+        }
+      });
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)

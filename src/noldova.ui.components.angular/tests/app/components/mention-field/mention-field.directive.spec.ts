@@ -12,6 +12,7 @@ import { userEvent } from "vitest/browser";
 
 import { MentionFieldDirective } from "../../../../src/app/components/mention-field/mention-field.directive";
 import { AnnouncementPoliteness } from "../../../../src/app/enums/announcement-politeness";
+import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import type { Theme } from "../../../../src/app/models/theme";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
@@ -23,6 +24,7 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FailingEditCommandsFixture } from "../../../fixtures/failing-edit-commands.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 const alice = new MentionCandidate("person-1", "Alice", { section: "People" });
@@ -37,13 +39,14 @@ const held = new MentionCandidate("person-2", "Albert", { section: "People", not
   template: `
     <div class="frame" style="position: fixed; top: 320px; left: 40px;" (keydown)="keys.push($event.key)">
       <textarea #field style="box-sizing: border-box; width: 20rem; height: 3rem;" [nolMentionField]="candidates()" [nolMentionFieldLabel]="label()"
-        (nolMentioned)="mentioned.push($event)" (input)="values.push(field.value)" (keydown)="own.push($event.key)"></textarea>
+        [nolMentionFieldRadius]="radius()" (nolMentioned)="mentioned.push($event)" (input)="values.push(field.value)" (keydown)="own.push($event.key)"></textarea>
     </div>
   `
 })
 class MentionFieldHostComponent {
   public readonly candidates = signal<readonly MentionCandidate[]>([alice, albert, alma, bob]);
   public readonly label = signal("Mentions");
+  public readonly radius = signal<DropdownRadius>(DropdownRadius.Large);
   public readonly keys: string[] = [];
   public readonly own: string[] = [];
   public readonly mentioned: MentionCandidate[] = [];
@@ -543,6 +546,20 @@ describe("MentionFieldDirective", () => {
     AppearanceFixture.expectPixels(start, AppearanceFixture.measureLook("space-1"));
     expect(shown.scrollTop).toBe(start);
   });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`rounds its list's frame with the radius it is given and its rows' fills two steps below, never under the hover radius, in the ${theme.id} theme in ${mode} mode`, async () => {
+        await renderAsync(theme, mode);
+        await writeAsync("@al");
+
+        for (const look of RadiusLook.twoStepsBelow) {
+          host.radius.set(look.radius);
+          await fixture.whenStable();
+          RadiusLook.expectRadius(DomFixture.one(document, ".cdk-overlay-container nol-mention-list"), null, theme, look.frame);
+          RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, look.row);
+        }
+      });
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)

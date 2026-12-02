@@ -23,6 +23,7 @@ export class MentionFieldResources {
   public static readonly mentionActiveInput: string = "active";
   public static readonly mentionListIdInput: string = "listId";
   public static readonly mentionLabelInput: string = "label";
+  public static readonly mentionRadiusInput: string = "radius";
   public static readonly mentionInputEvent: string = "input";
   public static readonly mentionInsertCommand: string = "insertText";
   public static readonly mentionSelectionEnd: SelectionMode = "end";

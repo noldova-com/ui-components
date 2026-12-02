@@ -13,8 +13,10 @@ import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item
 import { MenuSeparatorComponent } from "../../../../src/app/components/menu/menu-separator.component";
 import { MenuTriggerDirective } from "../../../../src/app/components/menu/menu-trigger.directive";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
+import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 
 @Component({
   imports: [MenuComponent, MenuItemComponent, MenuSeparatorComponent],
@@ -66,6 +68,21 @@ class ColumnHostComponent {}
 })
 class WidthHostComponent {}
 
+@Component({
+  imports: [MenuComponent, MenuItemComponent],
+  template: `
+    <div style="display: flex; align-items: start; gap: 1rem;">
+      <nol-menu class="unset"><button nol-menu-item label="Low"></button></nol-menu>
+      @for (radius of radii; track radius) {
+        <nol-menu [class]="radius" [radius]="radius"><button nol-menu-item label="Low"></button></nol-menu>
+      }
+    </div>
+  `
+})
+class RadiusHostComponent {
+  public readonly radii: readonly DropdownRadius[] = [DropdownRadius.Large, DropdownRadius.Medium, DropdownRadius.Small];
+}
+
 describe("MenuComponent", () => {
   afterEach(() => {
     AppearanceFixture.reset();
@@ -88,6 +105,24 @@ describe("MenuComponent", () => {
     expect(menu.scrollWidth).toBe(menu.clientWidth);
     await AppearanceFixture.expectThumbRevealsOnHoverAsync(menu);
   });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`rounds its frame with the radius it is given, large when unset, and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        const fixture = TestBed.createComponent(RadiusHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const unset = DomFixture.one(DomFixture.host(fixture), "nol-menu.unset");
+
+        RadiusLook.expectRadius(unset, null, theme, "radius-large");
+        RadiusLook.expectRadius(DomFixture.one(unset, "[nol-menu-item]"), "::before", theme, "radius-medium");
+        for (const look of RadiusLook.stepBelow) {
+          const menu = DomFixture.one(DomFixture.host(fixture), `nol-menu.${look.radius}`);
+          RadiusLook.expectRadius(menu, null, theme, look.frame);
+          RadiusLook.expectRadius(DomFixture.one(menu, "[nol-menu-item]"), "::before", theme, look.row);
+        }
+      });
 });
 
 describe("MenuComponent's held hover", () => {

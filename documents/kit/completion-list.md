@@ -7,7 +7,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 ## Default geometry
 
 The owner places and sizes the list: the kit sets no position, z-index or width on it, so an owner shows it in an overlay above or below its field, as wide as it chooses.
-The menu's box: `menu-padding`, 0.25rem, above and below the rows, a 1px `--nol-menu-border` border and a large radius.
+The menu's box: `menu-padding`, 0.25rem, above and below the rows, a 1px `--nol-menu-border` border and a large radius unless `radius` names another, as in Radius below.
 At most twelve rows high with that padding and border, or the owner's `maxHeight` in CSS pixels when that is less, such as the room between its field and the window's edge; more rows scroll inside the list.
 Rows as the [menu item](menu-item.md)'s: 1.875rem minimum high, a 1.625rem fill inset 0.25rem from the list's sides and by the tab's side inset, 0.125rem, above and below, so two filled rows stand `--nol-row-gap`, 0.25rem, apart while the rows themselves meet; 0.5rem text padding; medium radius.
 Each row is its label, then any note in a column at the row's end as wide as the widest note, 0.5rem after the label's column: the rows share their columns, so every note starts at the same edge.
@@ -17,6 +17,12 @@ Its row is the label's line and the description's taller, with 0.25rem inside it
 A choice's icon, 1rem, comes first, 0.5rem before its label.
 A removable choice ends with a Remove [icon button](icon-button.md), named by the owner's `removeLabel` from the choice's label or Remove, after any note, its row's end padding the tab's side inset, 0.125rem, so the button's target sits at the row fill's end.
 Choices next to each other in the same group sit under the group's label, with the menu's section-label padding, 0.5rem 0.75rem 0.25rem; a group that follows other rows has the [menu separator](menu.md) above its label.
+
+## Radius
+
+The `radius` input names the corner radius of the list's frame, a `DropdownRadius` look from the theme's radius tokens; more looks can come without changing these.
+`DropdownRadius.Large`, the default, is `--nol-radius-large`, as above; `Medium` is `--nol-radius-medium` and `Small` is `--nol-radius-small`, such as for a list right under a field with the small radius.
+The rows' fills keep their radius in step with the frame's: a step below it, so `--nol-radius-small` with `Medium` and `--nol-radius-hover` with `Small`, never below `--nol-radius-hover`.
 
 ## Text role
 

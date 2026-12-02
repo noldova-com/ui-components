@@ -6,7 +6,13 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-As wide as its widest row: every row shares one lead column, for icons and avatars, so every label starts at one edge, and then has its own label and trailing part, so a long label in one row and a long value in another never add up; or at least the minimum width its owner gives it in rem (`minWidth`, such as 18 for a settings menu), up to the overlay bounds' width less 1rem; large radius; 1px border; 0.25rem vertical padding; section-label padding 0.5rem 0.75rem 0.25rem.
+As wide as its widest row: every row shares one lead column, for icons and avatars, so every label starts at one edge, and then has its own label and trailing part, so a long label in one row and a long value in another never add up; or at least the minimum width its owner gives it in rem (`minWidth`, such as 18 for a settings menu), up to the overlay bounds' width less 1rem; large radius unless `radius` names another, as in Radius below; 1px border; 0.25rem vertical padding; section-label padding 0.5rem 0.75rem 0.25rem.
+
+## Radius
+
+The `radius` input of `MenuComponent` names the corner radius of the menu's frame, a `DropdownRadius` look from the theme's radius tokens; more looks can come without changing these.
+`DropdownRadius.Large`, the default, is `--nol-radius-large`, as above; `Medium` is `--nol-radius-medium` and `Small` is `--nol-radius-small`, such as for a list right under a field with the small radius.
+The rows' fills keep their radius in step with the frame's: a step below it, so `--nol-radius-small` with `Medium` and `--nol-radius-hover` with `Small`, never below `--nol-radius-hover`.
 
 ## Text role
 
