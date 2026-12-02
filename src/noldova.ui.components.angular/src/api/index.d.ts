@@ -2674,8 +2674,8 @@ export declare class AddressBarComponent {
   public readonly childrenOf: InputSignal<(path: string) => Promise<readonly AddressSegment[]>>;
 
   /**
-   * Whether a Browse for a folder button shows after the field; false when
-   * not bound.
+   * Whether a Browse for a folder button shows at the field's end, after the
+   * history button; false when not bound.
    */
   public readonly canBrowse: InputSignal<boolean>;
 

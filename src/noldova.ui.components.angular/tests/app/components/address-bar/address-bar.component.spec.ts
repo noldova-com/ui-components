@@ -733,15 +733,79 @@ describe("AddressBarComponent", () => {
     expect([input().value, input().getAttribute("aria-invalid")]).toEqual(["D:\\Projects\\noldova\\ui-components\\src", "true"]);
   });
 
-  it("shows Browse outside the field only when the app can browse, and reports its click", async () => {
+  function button(name: string): HTMLElement {
+    return DomFixture.one(bar(), `.nol-address-bar-${name}`);
+  }
+
+  it("shows Browse only when the app can browse, after the history button in the keyboard order, and reports its click", async () => {
     const none = DomFixture.all(bar(), ".nol-address-bar-browse").length;
     fixture.componentInstance.canBrowse.set(true);
     await settleAsync();
-    const browse = DomFixture.one(bar(), ".nol-address-bar-browse");
-    await userEvent.click(browse);
+    button("history").focus();
+    await userEvent.tab();
+    const next = document.activeElement;
+    await userEvent.click(button("browse"));
 
-    expect([none, browse.getAttribute("aria-label"), fixture.componentInstance.browsed]).toEqual([0, "Browse for a folder", [true]]);
-    AppearanceFixture.expectPixels(browse.getBoundingClientRect().left - field().getBoundingClientRect().right, AppearanceFixture.measureLook("space-1"));
-    AppearanceFixture.expectPixels(browse.getBoundingClientRect().right, bar().getBoundingClientRect().right);
+    expect([none, next, button("browse").getAttribute("aria-label"), fixture.componentInstance.browsed]).toEqual([0, button("browse"), "Browse for a folder", [true]]);
+  });
+
+  it("ends an edit as cancelled and closes its list when Browse is clicked, as a move to the lead slot does, and reports the click", async () => {
+    const host = fixture.componentInstance;
+    host.canBrowse.set(true);
+    await settleAsync();
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\n");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBeGreaterThan(0));
+
+    await userEvent.click(button("browse"));
+    await settleAsync();
+
+    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length, options().length, host.ended, host.browsed])
+      .toEqual([0, 5, 0, ["cancelled after 0"], [true]]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      for (const look of [AddressBarBorder.Default, AddressBarBorder.None])
+        it(`puts Browse inside the field at its end, right after the history button and as large, with its hover fill, and ends the segments and the typed text before both, with the ${look} border in the ${theme.id} theme in ${mode} mode`, async () => {
+          AppearanceFixture.apply(theme, mode);
+          fixture.componentInstance.border.set(look);
+          fixture.componentInstance.canBrowse.set(true);
+          await settleAsync();
+          const box = field().getBoundingClientRect();
+          const history = button("history").getBoundingClientRect();
+          const browse = button("browse").getBoundingClientRect();
+          await userEvent.hover(button("history"));
+          const historyHover = getComputedStyle(button("history")).backgroundColor;
+          await userEvent.hover(button("browse"));
+          const browseHover = getComputedStyle(button("browse")).backgroundColor;
+          const lastSegment = DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right;
+          await editAsync();
+          const typed = input().getBoundingClientRect().right;
+
+          AppearanceFixture.expectPixels(box.right, bar().getBoundingClientRect().right);
+          AppearanceFixture.expectPixels(box.right - browse.right, AppearanceFixture.measureLook("border-width") + AppearanceFixture.measureLook("tab-inset"));
+          AppearanceFixture.expectPixels(browse.left, history.right);
+          AppearanceFixture.expectPixels(browse.top, history.top);
+          AppearanceFixture.expectPixels(browse.width, history.width);
+          AppearanceFixture.expectPixels(browse.height, history.height);
+          expect([browseHover, browseHover === getComputedStyle(field()).backgroundColor]).toEqual([historyHover, false]);
+          expect([lastSegment, typed].every(t => t <= history.left + 1)).toBe(true);
+        });
+
+  it("folds the segments to leave the room after the last one before both the history and Browse buttons", async () => {
+    fixture.componentInstance.canBrowse.set(true);
+    fixture.componentInstance.width.set("40rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
+    const gap = AppearanceFixture.measureLook("address-bar-gap");
+    const left = bar().getBoundingClientRect().left;
+    const needed = DomFixture.at(segments(), 4).getBoundingClientRect().right - left + gap + bar().getBoundingClientRect().right - button("history").getBoundingClientRect().left;
+    fixture.componentInstance.width.set(`${(needed - button("browse").getBoundingClientRect().width / 2).toString()}px`);
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right + gap).toBeLessThanOrEqual(button("history").getBoundingClientRect().left + 1);
   });
 });

@@ -19,10 +19,6 @@
   line-height: var(--nol-line-panel);
 }
 
-:host(.nol-address-bar-browsable) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
 .nol-address-bar-field {
   display: flex;
   align-items: center;
@@ -232,6 +228,10 @@
 
 .nol-address-bar-measure-end {
   width: calc(var(--nol-icon-button-target) + var(--nol-address-bar-gap) + 2 * var(--nol-tab-inset));
+}
+
+:host(.nol-address-bar-browsable) .nol-address-bar-measure-end {
+  width: calc(2 * var(--nol-icon-button-target) + var(--nol-address-bar-gap) + 2 * var(--nol-tab-inset));
 }
 
 .nol-address-bar-empty {
