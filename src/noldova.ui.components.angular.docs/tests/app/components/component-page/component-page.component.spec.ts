@@ -174,7 +174,7 @@ describe("ComponentPageComponent", () => {
       roles: ["button[nol-button][aria-haspopup=\"menu\"][aria-expanded=\"false\"]", "nol-menu[role=\"menu\"][aria-label=\"Panel\"]", "nol-menu-separator[role=\"separator\"]",
         "button[nol-menu-item][role=\"menuitemcheckbox\"][aria-checked=\"false\"]"],
       keys: ["Enter", "Space", "Arrow Down", "Arrow Up", "Home", "End", "A letter", "Escape", "Tab"],
-      inputs: ["minWidth"],
+      inputs: ["minWidth", "radius"],
       outputs: []
     },
     MenuItemComponent: {
@@ -262,7 +262,7 @@ describe("ComponentPageComponent", () => {
         "nol-completion-list[role=\"listbox\"][id=\"nol-docs-completion-commands\"][aria-label=\"Commands\"] [role=\"option\"][aria-selected=\"true\"][aria-label=\"/review, Review the changes\"]",
         "[role=\"listbox\"][aria-label=\"Names\"] [role=\"option\"][aria-label=\"ReadableStream, class\"] .nol-completion-note:not([role])"],
       keys: [],
-      inputs: ["choices", "active", "listId", "label", "isCode", "maxHeight", "removeLabel", "isActiveFilled"],
+      inputs: ["choices", "active", "listId", "label", "isCode", "maxHeight", "removeLabel", "isActiveFilled", "radius"],
       outputs: ["chosen", "removed"]
     },
     AddressBarComponent: {
@@ -272,7 +272,7 @@ describe("ComponentPageComponent", () => {
         "button.nol-address-bar-chevron[aria-label^=\"Folders in \"] > .nol-address-bar-chevron-glyph[aria-hidden=\"true\"]",
         "button.nol-address-bar-history[aria-expanded=\"false\"]"],
       keys: ["Tab", "Arrow Left", "Arrow Right", "Home", "End", "Enter", "Arrow Down", "Arrow Up", "Delete", "Escape"],
-      inputs: ["label", "segments", "path", "history", "suggestions", "childrenOf", "canBrowse", "error", "keepsFocus", "border"],
+      inputs: ["label", "segments", "path", "history", "suggestions", "childrenOf", "canBrowse", "error", "keepsFocus", "border", "dropdownRadius"],
       outputs: ["navigated", "historyRemoved", "browsed", "queryChange", "editingEnded"]
     },
     AvatarComponent: {
