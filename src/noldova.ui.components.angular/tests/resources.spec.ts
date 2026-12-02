@@ -70,6 +70,7 @@ describe("Resources", () => {
       "sash-active": "accent",
       "mention": "accent",
       "selected": "list-active",
+      "selected-inactive": "selected",
       "scrollbar-active": "scrollbar",
       "button-danger-text": "panel",
       "dropdown": "input",
