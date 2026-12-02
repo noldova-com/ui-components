@@ -16,6 +16,7 @@ import { MenuComponent } from "../../../../src/app/components/menu/menu.componen
 import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 
 @Component({
   imports: [MenuComponent, MenuItemComponent, MenuSeparatorComponent],
@@ -112,13 +113,14 @@ describe("MenuComponent", () => {
         const fixture = TestBed.createComponent(RadiusHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
-        const looks: readonly (readonly [string, string, string])[] = [["unset", "radius-large", "radius-medium"], [DropdownRadius.Large, "radius-large", "radius-medium"],
-          [DropdownRadius.Medium, "radius-medium", "radius-small"], [DropdownRadius.Small, "radius-small", "radius-hover"]];
+        const unset = DomFixture.one(DomFixture.host(fixture), "nol-menu.unset");
 
-        for (const [name, frame, row] of looks) {
-          const menu = DomFixture.one(DomFixture.host(fixture), `nol-menu.${name}`);
-          AppearanceFixture.expectLook(getComputedStyle(menu).borderTopLeftRadius, theme, frame, "border-top-left-radius", "border-radius");
-          AppearanceFixture.expectLook(getComputedStyle(DomFixture.one(menu, "[nol-menu-item]"), "::before").borderTopLeftRadius, theme, row, "border-top-left-radius", "border-radius");
+        RadiusLook.expectRadius(unset, null, theme, "radius-large");
+        RadiusLook.expectRadius(DomFixture.one(unset, "[nol-menu-item]"), "::before", theme, "radius-medium");
+        for (const look of RadiusLook.stepBelow) {
+          const menu = DomFixture.one(DomFixture.host(fixture), `nol-menu.${look.radius}`);
+          RadiusLook.expectRadius(menu, null, theme, look.frame);
+          RadiusLook.expectRadius(DomFixture.one(menu, "[nol-menu-item]"), "::before", theme, look.row);
         }
       });
 });

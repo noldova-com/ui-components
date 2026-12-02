@@ -8,7 +8,7 @@
 
 import { TemplatePortal } from "@angular/cdk/portal";
 import {
-  Component, DestroyRef, type ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, afterRenderEffect, computed,
+  Component, DestroyRef, ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, afterRenderEffect, computed,
   effect, inject, input, output, signal, untracked, viewChild
 } from "@angular/core";
 
@@ -61,6 +61,7 @@ export class AddressBarComponent {
   private readonly measureChevron: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureChevron");
   private readonly measureEnd: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureEnd");
   private readonly lead: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("lead");
+  private readonly historyButton: Signal<ElementRef<HTMLElement>> = viewChild.required("historyButton", { read: ElementRef });
   private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
@@ -268,7 +269,7 @@ export class AddressBarComponent {
 
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))
+    if (next instanceof Node && this.historyButton().nativeElement.contains(next))
       return;
     this.stopEditing(false, true);
   }

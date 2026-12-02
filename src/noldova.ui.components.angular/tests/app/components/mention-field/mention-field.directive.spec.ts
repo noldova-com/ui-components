@@ -24,6 +24,7 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FailingEditCommandsFixture } from "../../../fixtures/failing-edit-commands.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 const alice = new MentionCandidate("person-1", "Alice", { section: "People" });
@@ -551,14 +552,12 @@ describe("MentionFieldDirective", () => {
       it(`rounds its list's frame with the radius it is given and its rows' fills two steps below, never under the hover radius, in the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
         await writeAsync("@al");
-        const looks: readonly (readonly [DropdownRadius, string, string])[] = [[DropdownRadius.Medium, "radius-medium", "radius-hover"], [DropdownRadius.Small, "radius-small", "radius-hover"],
-          [DropdownRadius.Large, "radius-large", "radius-small"]];
 
-        for (const [radius, frame, row] of looks) {
-          host.radius.set(radius);
+        for (const look of RadiusLook.twoStepsBelow) {
+          host.radius.set(look.radius);
           await fixture.whenStable();
-          AppearanceFixture.expectLook(getComputedStyle(DomFixture.one(document, ".cdk-overlay-container nol-mention-list")).borderTopLeftRadius, theme, frame, "border-top-left-radius", "border-radius");
-          AppearanceFixture.expectLook(getComputedStyle(DomFixture.at(options(), 0), "::before").borderTopLeftRadius, theme, row, "border-top-left-radius", "border-radius");
+          RadiusLook.expectRadius(DomFixture.one(document, ".cdk-overlay-container nol-mention-list"), null, theme, look.frame);
+          RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, look.row);
         }
       });
 
