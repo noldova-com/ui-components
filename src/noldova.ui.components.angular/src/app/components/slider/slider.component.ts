@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, DestroyRef, ElementRef, LOCALE_ID, type Signal, type WritableSignal, computed, inject, input, model, output, signal } from "@angular/core";
+import { Component, DestroyRef, LOCALE_ID, type Signal, type WritableSignal, computed, inject, input, model, output, signal } from "@angular/core";
 import type { FormValueControl } from "@angular/forms/signals";
 
 import "@noldova/context.core";
@@ -25,11 +25,10 @@ import { SliderResources } from "./slider.resources.js";
     "[class.nol-slider-disabled]": "disabled()",
     "[class.nol-slider-pressed]": "isPressed()",
     "[style.--nol-slider-fraction]": "fraction()",
-    "(focusout)": "leave($event)"
+    "(focusout)": "leave()"
   }
 })
 export class SliderComponent implements FormValueControl<number> {
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly locale: string = inject(LOCALE_ID);
   private drag: PointerDrag | null = null;
 
@@ -88,15 +87,15 @@ export class SliderComponent implements FormValueControl<number> {
     this.endDrag();
     const follow = (moved: PointerEvent): void => this.follow(moved, track);
     follow(event);
-    this.drag = new PointerDrag(track, event, follow, () => this.endDrag(), () => this.endDrag());
+    const end = (): void => this.endDrag();
+    this.drag = new PointerDrag(track, event, follow, end, end);
     this.drag.start();
     this.isPressed.set(true);
   }
 
-  protected leave(event: FocusEvent): void {
-    const next = event.relatedTarget;
-    if (!(next instanceof Node) || !this.host.nativeElement.contains(next))
-      this.touch.emit();
+  // The thumb is the slider's only focusable element, so any focus leaving it leaves the slider.
+  protected leave(): void {
+    this.touch.emit();
   }
 
   private follow(event: PointerEvent, track: HTMLElement): void {

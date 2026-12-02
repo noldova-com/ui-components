@@ -197,6 +197,20 @@ describe("SliderComponent", () => {
     expect(state()).toEqual(["0.7", "0.7", "0.7"]);
   });
 
+  it("puts the thumb at the track's start and moves nowhere when the range is empty", async () => {
+    render();
+    update(() => {
+      host.min.set(40);
+      host.max.set(40);
+      host.value.set(40);
+    });
+    thumb().focus();
+    const values = await pressAsync(["ArrowRight", "End"]);
+
+    expect([values, thumb().getAttribute("aria-valuemin"), thumb().getAttribute("aria-valuemax")]).toEqual([[40, 40], "40", "40"]);
+    AppearanceFixture.expectPixels(center(thumb().getBoundingClientRect()), track().getBoundingClientRect().left);
+  });
+
   it("counts a step that is not a positive number as 1", async () => {
     render();
     update(() => host.step.set(0));
