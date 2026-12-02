@@ -22,6 +22,7 @@ import { CompletionChoicesFixture } from "../../../fixtures/completion-choices.f
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
@@ -141,14 +142,12 @@ describe("CompletionListComponent", () => {
     for (const theme of AppearanceFixture.themes)
       it(`rounds its frame with the radius it is given and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
-        const looks: readonly (readonly [DropdownRadius, string, string])[] = [[DropdownRadius.Medium, "radius-medium", "radius-small"], [DropdownRadius.Small, "radius-small", "radius-hover"],
-          [DropdownRadius.Large, "radius-large", "radius-medium"]];
 
-        for (const [radius, frame, row] of looks) {
-          fixture.componentInstance.radius.set(radius);
+        for (const look of RadiusLook.stepBelow) {
+          fixture.componentInstance.radius.set(look.radius);
           await settleAsync();
-          AppearanceFixture.expectLook(getComputedStyle(list()).borderTopLeftRadius, theme, frame, "border-top-left-radius", "border-radius");
-          AppearanceFixture.expectLook(getComputedStyle(option(0), "::before").borderTopLeftRadius, theme, row, "border-top-left-radius", "border-radius");
+          RadiusLook.expectRadius(list(), null, theme, look.frame);
+          RadiusLook.expectRadius(option(0), "::before", theme, look.row);
         }
       });
 
