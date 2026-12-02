@@ -267,7 +267,7 @@ export class AddressBarComponent {
   // input and those buttons keeps it, and the lead slot's content counts as outside. A segment losing the focus as the edit starts and
   // takes the segments away ends nothing.
   protected leave(event: FocusEvent): void {
-    if (event.target instanceof Element && event.target.closest(AddressBarResources.crumbListSelector) !== null)
+    if (event.target instanceof Element && !Object.isNull(event.target.closest(AddressBarResources.crumbListSelector)))
       return;
     const next = event.relatedTarget;
     if (next instanceof Node && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))

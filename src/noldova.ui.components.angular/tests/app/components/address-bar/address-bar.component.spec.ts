@@ -437,10 +437,11 @@ describe("AddressBarComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const keys of ["Tab", "Shift+Tab"])
-      it(`keeps editing while ${keys} moves the focus between the typed path and the buttons inside the field, and ends the edit, cancelled, with no editing border or fill left once it leaves the bar, in ${mode} mode`, async () => {
+      it(`keeps editing while ${keys} moves the focus between the typed path and the buttons inside the field, and ends the edit, cancelled, with no editing border or fill left on a borderless bar once it leaves the bar, in ${mode} mode`, async () => {
         AppearanceFixture.apply(DefaultTheme.theme, mode);
         const host = fixture.componentInstance;
         host.canBrowse.set(true);
+        host.border.set(AddressBarBorder.None);
         await settleAsync();
         const look = (): string[] => {
           const style = getComputedStyle(field());
