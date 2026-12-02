@@ -11,6 +11,7 @@ import { Component, ElementRef, type Signal, afterRenderEffect, computed, inject
 import "@noldova/context.core";
 
 import { Resources } from "../../../resources.js";
+import { CompletionActive } from "../../models/completion-active.js";
 import type { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionRun } from "../../models/completion-run.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -40,11 +41,10 @@ export class CompletionListComponent {
 
   protected readonly partResources: typeof CompletionListResources = CompletionListResources;
   protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
-  protected readonly keyed: Signal<number | null> = linkedSignal<readonly [number, readonly CompletionChoice[]], number | null>({
-    source: () => [this.active(), this.choices()],
-    computation: (source, previous) => Object.isUndefined(previous) || previous.source[0] === source[0] ? null : source[0]
+  protected readonly keyed: Signal<number | null> = linkedSignal<CompletionActive, number | null>({
+    source: () => new CompletionActive(this.active(), this.choices()),
+    computation: (source, previous) => Object.isUndefined(previous) || previous.source.index === source.index ? null : source.index
   });
-  protected readonly keyTooltipTexts: Signal<readonly string[]> = computed(() => this.choices().map(t => Resources.formatJoinedTooltip(t.label, t.description)));
 
   protected readonly ids: Signal<readonly string[]> = computed(() => {
     const listId = this.listId();
@@ -96,6 +96,10 @@ export class CompletionListComponent {
           tooltip.hide();
       });
     });
+  }
+
+  protected keyTooltipOf(choice: CompletionChoice): string {
+    return Resources.formatJoinedTooltip(choice.label, choice.description);
   }
 
   protected remove(event: Event, choice: CompletionChoice): void {

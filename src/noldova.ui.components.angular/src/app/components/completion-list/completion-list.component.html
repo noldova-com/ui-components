@@ -17,7 +17,7 @@ LICENSE file in the root directory of this source tree.
     @for (choice of run.choices; track $index; let at = $index) {
       @let index = run.first + at;
       <div #option class="nol-completion-option" role="option" [id]="ids()[index]" [attr.aria-selected]="index === active()" [attr.aria-label]="names()[index]"
-        [attr.aria-describedby]="describedBy()[index]" [nolTooltip]="keyTooltipTexts()[index] ?? choice.label" [nolTooltipSide]="keyTooltipSide"
+        [attr.aria-describedby]="describedBy()[index]" [nolTooltip]="keyTooltipOf(choice)" [nolTooltipSide]="keyTooltipSide"
         [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true" [nolTooltipDisabled]="index !== keyed()" (click)="chosen.emit(choice)">
         <span class="nol-completion-lead">
           @if (choice.icon; as glyph) {

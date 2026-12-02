@@ -18,6 +18,7 @@ import { AppearanceFixture } from "../../../../src/testing/services/appearance-f
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
+import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
 @Component({
   selector: "test-address-bar-host",
@@ -472,7 +473,6 @@ describe("AddressBarComponent", () => {
 
   it("hides a cut active choice's tooltip on the first Escape and keeps the list open, and closes the list on the next", async () => {
     const path = "D:\\Projects\\noldova\\ui-components\\src\\noldova.ui.components.angular\\src\\app\\components\\completion-list";
-    const tooltip = (): string | undefined => document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim();
     fixture.componentInstance.width.set("20rem");
     await editAsync();
     await userEvent.clear(input());
@@ -482,10 +482,10 @@ describe("AddressBarComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(options().length).toBe(1));
     await userEvent.keyboard("{ArrowDown}");
     await settleAsync();
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(path));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(path));
     await userEvent.keyboard("{Escape}");
     await settleAsync();
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
     const kept = [options().length, input().getAttribute("aria-expanded")];
     await userEvent.keyboard("{Escape}");
     await settleAsync();

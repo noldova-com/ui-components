@@ -22,6 +22,7 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
+import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
 @Component({
   selector: "test-completion-host",
@@ -45,6 +46,11 @@ class CompletionHostComponent {
   public readonly width: WritableSignal<string> = signal("20rem");
   public readonly chosen: WritableSignal<CompletionChoice | null> = signal(null);
   public readonly removed: WritableSignal<CompletionChoice | null> = signal(null);
+
+  public showCut(): void {
+    this.choices.set(CompletionChoicesFixture.cut());
+    this.width.set("12rem");
+  }
 }
 
 describe("CompletionListComponent", () => {
@@ -474,79 +480,70 @@ describe("CompletionListComponent", () => {
       AppearanceFixture.expectPixels(gap, 0);
   });
 
-  function tooltip(): string | undefined {
-    return document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim();
-  }
-
-  const longLabel = "git-describe-the-most-recent-reachable-tag";
-  const longDescription = "Tracks the changes to a folder's files and shares them with other copies of the folder";
-
-  async function showCutAsync(): Promise<void> {
-    fixture.componentInstance.choices.set([new CompletionChoice(longLabel, "Command", null, null, false, null, longDescription),
-      new CompletionChoice("/clear", "Command", null, null, false, null, "Clears"), new CompletionChoice("/plan", null, null, null, false, null, longDescription)]);
-    fixture.componentInstance.width.set("12rem");
-    await settleAsync();
-  }
-
   it("shows a cut label's or description's full text in a tooltip under the pointer, and none for a label or description that fits", async () => {
-    await showCutAsync();
-    const first = tooltip();
+    fixture.componentInstance.showCut();
+    await settleAsync();
+    const first = ShownTooltipFixture.text();
     await userEvent.hover(DomFixture.one(option(1), ".nol-completion-label"));
     await settleAsync();
-    const fittingLabel = tooltip();
+    const fittingLabel = ShownTooltipFixture.text();
     await userEvent.hover(DomFixture.one(option(1), ".nol-completion-description"));
     await settleAsync();
-    const fittingDescription = tooltip();
+    const fittingDescription = ShownTooltipFixture.text();
     await userEvent.hover(DomFixture.one(option(0), ".nol-completion-description"));
-    const description = await DomChangeFixture.untilAsync(() => DomFixture.present(tooltip()));
+    const description = await DomChangeFixture.untilAsync(() => DomFixture.present(ShownTooltipFixture.text()));
     await userEvent.hover(DomFixture.one(DomFixture.host(fixture), ".field"));
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
     await userEvent.hover(DomFixture.one(option(0), ".nol-completion-label"));
 
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(longLabel));
-    expect([first, fittingLabel, fittingDescription, description]).toEqual([undefined, undefined, undefined, longDescription]);
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(CompletionChoicesFixture.longLabel));
+    expect([first, fittingLabel, fittingDescription, description]).toEqual([undefined, undefined, undefined, CompletionChoicesFixture.longDescription]);
+    await userEvent.hover(DomFixture.one(DomFixture.host(fixture), ".field"));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
   });
 
   it("shows the active row's label and description, joined, beside the list and level with the row each time its owner moves it to a cut row, and none on a row that fits or before a move", async () => {
-    await showCutAsync();
-    const first = tooltip();
+    fixture.componentInstance.showCut();
+    await settleAsync();
+    const first = ShownTooltipFixture.text();
     fixture.componentInstance.active.set(2);
     await settleAsync();
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`/plan, ${longDescription}`));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(`/plan, ${CompletionChoicesFixture.longDescription}`));
     const box = list().getBoundingClientRect();
     const row = option(2).getBoundingClientRect();
-    const shown = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
+    const shown = ShownTooltipFixture.box();
     const isBeside = shown.left >= box.right - 0.5 || shown.right <= box.left + 0.5;
     fixture.componentInstance.active.set(1);
     await settleAsync();
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
     fixture.componentInstance.active.set(0);
     await settleAsync();
 
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`${longLabel}, ${longDescription}`));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(`${CompletionChoicesFixture.longLabel}, ${CompletionChoicesFixture.longDescription}`));
     expect([first, isBeside]).toEqual([undefined, true]);
     AppearanceFixture.expectPixels(shown.top + shown.height / 2, row.top + row.height / 2);
   });
 
   it("hides the active row's tooltip on the first Escape, marking it handled, and once its owner changes the choices", async () => {
-    await showCutAsync();
+    fixture.componentInstance.showCut();
+    await settleAsync();
     const field = DomFixture.one(DomFixture.host(fixture), ".field");
     const escapes: boolean[] = [];
     field.addEventListener("keydown", event => escapes.push(event.defaultPrevented));
     field.focus();
     fixture.componentInstance.active.set(2);
     await settleAsync();
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`/plan, ${longDescription}`));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(`/plan, ${CompletionChoicesFixture.longDescription}`));
     await userEvent.keyboard("{Escape}");
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
     await userEvent.keyboard("{Escape}");
     fixture.componentInstance.active.set(0);
     await settleAsync();
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`${longLabel}, ${longDescription}`));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(`${CompletionChoicesFixture.longLabel}, ${CompletionChoicesFixture.longDescription}`));
     fixture.componentInstance.choices.set([...fixture.componentInstance.choices()]);
     await settleAsync();
 
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
     expect(escapes).toEqual([true, false]);
   });
 });
