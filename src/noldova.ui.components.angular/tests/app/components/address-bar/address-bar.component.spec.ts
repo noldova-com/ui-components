@@ -784,6 +784,22 @@ describe("AddressBarComponent", () => {
     expect([none, next, button("browse").getAttribute("aria-label"), fixture.componentInstance.browsed]).toEqual([0, button("browse"), "Browse for a folder", [true]]);
   });
 
+  it("ends an edit as cancelled and closes its list when Browse is clicked, as a move to the lead slot does, and reports the click", async () => {
+    const host = fixture.componentInstance;
+    host.canBrowse.set(true);
+    await settleAsync();
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\n");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBeGreaterThan(0));
+
+    await userEvent.click(button("browse"));
+    await settleAsync();
+
+    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length, options().length, host.ended, host.browsed])
+      .toEqual([0, 5, 0, ["cancelled after 0"], [true]]);
+  });
+
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
       for (const look of [AddressBarBorder.Default, AddressBarBorder.None])
