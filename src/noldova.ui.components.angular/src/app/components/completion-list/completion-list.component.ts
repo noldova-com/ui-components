@@ -11,6 +11,7 @@ import { Component, ElementRef, type Signal, afterRenderEffect, computed, inject
 import "@noldova/context.core";
 
 import { Resources } from "../../../resources.js";
+import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { CompletionActive } from "../../models/completion-active.js";
 import type { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionRun } from "../../models/completion-run.js";
@@ -31,6 +32,8 @@ import { CompletionListResources } from "./completion-list.resources.js";
     "[attr.aria-label]": "label()",
     "[class.nol-completion-list-code]": "isCode()",
     "[class.nol-completion-list-active-filled]": "isActiveFilled()",
+    "[class.nol-dropdown-radius-small]": "radius() === radii.Small",
+    "[class.nol-dropdown-radius-medium]": "radius() === radii.Medium",
     "[style.--nol-completion-list-room]": "room()",
     "(mousedown)": "$event.preventDefault()"
   }
@@ -40,6 +43,7 @@ export class CompletionListComponent {
   private readonly keyTooltips: Signal<readonly TooltipDirective[]> = viewChildren("option", { read: TooltipDirective });
 
   protected readonly partResources: typeof CompletionListResources = CompletionListResources;
+  protected readonly radii: typeof DropdownRadius = DropdownRadius;
   protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
   protected readonly keyed: Signal<number | null> = linkedSignal<CompletionActive, number | null>({
     source: () => new CompletionActive(this.active(), this.choices()),
@@ -78,6 +82,7 @@ export class CompletionListComponent {
   public readonly maxHeight = input<number | null>(null);
   public readonly removeLabel = input<(label: string) => string>(() => CompletionListResources.completionRemoveLabel);
   public readonly isActiveFilled = input<boolean>(false);
+  public readonly radius = input<DropdownRadius>(DropdownRadius.Large);
   public readonly chosen = output<CompletionChoice>();
   public readonly removed = output<CompletionChoice>();
 

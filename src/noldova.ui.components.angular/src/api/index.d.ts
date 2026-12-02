@@ -510,6 +510,29 @@ export declare enum DockingDirection {
 }
 
 /**
+ * The corner radius of a dropdown or menu's frame, from the theme's radius
+ * tokens; the rows inside keep their own radius a step below it, down to
+ * `--nol-radius-hover` at least.
+ */
+export declare enum DropdownRadius {
+  /**
+   * `--nol-radius-small`, such as for a list right under a field with the
+   * small radius.
+   */
+  Small = "Small",
+
+  /**
+   * `--nol-radius-medium`.
+   */
+  Medium = "Medium",
+
+  /**
+   * `--nol-radius-large`; the default.
+   */
+  Large = "Large"
+}
+
+/**
  * What a {@link FieldMessageComponent} says, which sets its color and whether
  * a screen reader announces it.
  */
@@ -2701,6 +2724,13 @@ export declare class AddressBarComponent {
    * the field has its own box whatever the border.
    */
   public readonly border: InputSignal<AddressBarBorder>;
+
+  /**
+   * The corner radius of the list the field opens under itself:
+   * {@link DropdownRadius.Large} unless set, or
+   * {@link DropdownRadius.Small} to match the field's own corners.
+   */
+  public readonly dropdownRadius: InputSignal<DropdownRadius>;
 
   /**
    * Emits the path to go to: a clicked segment's or menu row's, or the
@@ -8118,6 +8148,13 @@ export declare class MentionFieldDirective {
   public readonly label: InputSignal<string>;
 
   /**
+   * The corner radius of the list's frame, `nolMentionFieldRadius`:
+   * {@link DropdownRadius.Large} unless bound. Its rows' radius follows a step
+   * below it.
+   */
+  public readonly radius: InputSignal<DropdownRadius>;
+
+  /**
    * Reports each candidate chosen, `nolMentioned`, after its mention is
    * written into the field.
    */
@@ -8337,6 +8374,12 @@ export declare class MenuComponent {
    * the default, for a menu sized to its rows.
    */
   public readonly minWidth: InputSignal<number | null>;
+
+  /**
+   * The corner radius of the menu's frame: {@link DropdownRadius.Large} unless
+   * set. Its rows' radius follows a step below it.
+   */
+  public readonly radius: InputSignal<DropdownRadius>;
 
   /**
    * Creates the menu, which Angular does for each `nol-menu` element.
@@ -11461,6 +11504,12 @@ export declare class CompletionListComponent {
    * pointer keeps the hover fill. False when not bound.
    */
   public readonly isActiveFilled: InputSignal<boolean>;
+
+  /**
+   * The corner radius of the list's frame: {@link DropdownRadius.Large} unless
+   * set. Its rows' radius follows a step below it.
+   */
+  public readonly radius: InputSignal<DropdownRadius>;
 
   /**
    * Emits the choice the person clicked, the same instance the owner gave in

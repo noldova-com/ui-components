@@ -26,6 +26,12 @@ A segment or chevron under the pointer still takes the toolbar hover fill, and o
 Editing, the field takes its box back whatever its border: the input fill, the focus border and the error border.
 Under forced colors every border is the default one.
 
+## Dropdown radius
+
+The `dropdownRadius` input names the corner radius of the list the field opens under itself, and of its "No recent folders" box, a `DropdownRadius` look as the [completion list](completion-list.md#radius)'s `radius` takes; the bar passes it on to the list.
+`DropdownRadius.Large`, the default, keeps the list's large radius; `DropdownRadius.Small` matches the field's own small radius, for a list that sits right under it.
+The segments' menus keep the menu's own radius.
+
 ## Text role
 
 Panel, in the input's text color; chevrons muted; the rest of an active choice's label after the typed text muted.

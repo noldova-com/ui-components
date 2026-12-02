@@ -7,6 +7,8 @@
  */
 
 :host {
+  --nol-completion-row-radius: var(--nol-radius-medium);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-auto-rows: min-content;
@@ -26,6 +28,18 @@
   font-family: var(--nol-font-sans);
   font-size: var(--nol-text-panel);
   line-height: var(--nol-line-panel);
+}
+
+:host(.nol-dropdown-radius-medium) {
+  --nol-completion-row-radius: var(--nol-radius-small);
+
+  border-radius: var(--nol-radius-medium);
+}
+
+:host(.nol-dropdown-radius-small) {
+  --nol-completion-row-radius: var(--nol-radius-hover);
+
+  border-radius: var(--nol-radius-small);
 }
 
 .nol-completion-run {
@@ -76,7 +90,7 @@
   z-index: -1;
   inset-block: var(--nol-tab-inset);
   inset-inline: var(--nol-menu-item-inset);
-  border-radius: var(--nol-radius-medium);
+  border-radius: var(--nol-completion-row-radius);
   content: "";
 }
 

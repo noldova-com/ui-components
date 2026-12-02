@@ -247,6 +247,14 @@
   line-height: var(--nol-line-panel);
 }
 
+.nol-address-bar-empty.nol-dropdown-radius-medium {
+  border-radius: var(--nol-radius-medium);
+}
+
+.nol-address-bar-empty.nol-dropdown-radius-small {
+  border-radius: var(--nol-radius-small);
+}
+
 .nol-address-bar-empty-row {
   display: flex;
   align-items: center;

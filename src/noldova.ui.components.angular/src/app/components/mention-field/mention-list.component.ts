@@ -11,6 +11,7 @@ import { Component, ElementRef, type Signal, afterRenderEffect, computed, inject
 import "@noldova/context.core";
 
 import { AvatarSize } from "../../enums/avatar-size.js";
+import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
 import { MentionRow } from "../../models/mention-row.js";
 import { Resources } from "../../../resources.js";
@@ -27,6 +28,8 @@ import { MentionListResources } from "./mention-list.resources.js";
     "role": "listbox",
     "[id]": "listId()",
     "[attr.aria-label]": "label()",
+    "[class.nol-dropdown-radius-small]": "radius() === radii.Small",
+    "[class.nol-dropdown-radius-medium]": "radius() === radii.Medium",
     "(mousedown)": "$event.preventDefault()"
   }
 })
@@ -34,6 +37,7 @@ export class MentionListComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly small: AvatarSize = AvatarSize.Small;
+  protected readonly radii: typeof DropdownRadius = DropdownRadius;
   protected readonly rows: Signal<readonly MentionRow[]> = computed(() => {
     const choices = this.choices();
     const previous = [undefined, ...choices.map(t => t.section)];
@@ -48,6 +52,7 @@ export class MentionListComponent {
   public readonly active = input.required<number>();
   public readonly listId = input.required<string>();
   public readonly label = input.required<string>();
+  public readonly radius = input<DropdownRadius>(DropdownRadius.Large);
   public readonly chosen = output<MentionCandidate>();
 
   public constructor() {

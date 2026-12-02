@@ -100,9 +100,10 @@ LICENSE file in the root directory of this source tree.
 
 <ng-template #dropdown>
   @if (isEmptyShown()) {
-    <div class="nol-address-bar-empty" role="status" [style.width.px]="listWidth()"><span class="nol-address-bar-empty-row">{{ partResources.addressNoHistory }}</span></div>
+    <div class="nol-address-bar-empty" role="status" [class.nol-dropdown-radius-small]="dropdownRadius() === radii.Small"
+      [class.nol-dropdown-radius-medium]="dropdownRadius() === radii.Medium" [style.width.px]="listWidth()"><span class="nol-address-bar-empty-row">{{ partResources.addressNoHistory }}</span></div>
   } @else {
     <nol-completion-list class="nol-address-bar-list" [listId]="listId" [label]="partResources.addressListLabel" [choices]="choices()" [active]="active()"
-      [removeLabel]="removeLabel" [isActiveFilled]="true" [style.width.px]="listWidth()" (chosen)="choose($event)" (removed)="remove($event)" />
+      [removeLabel]="removeLabel" [isActiveFilled]="true" [radius]="dropdownRadius()" [style.width.px]="listWidth()" (chosen)="choose($event)" (removed)="remove($event)" />
   }
 </ng-template>

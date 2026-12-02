@@ -12,6 +12,7 @@ import { DestroyRef, Directive, ElementRef, Injector, type Signal, type Writable
 import "@noldova/context.core";
 
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
+import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import type { IEditCommands } from "../../interfaces/i-edit-commands.js";
 import { ComposingKey } from "../../models/composing-key.js";
@@ -84,11 +85,12 @@ export class MentionFieldDirective {
 
   public readonly candidates = input.required<readonly MentionCandidate[]>({ alias: "nolMentionField" });
   public readonly label = input<string>(MentionFieldResources.mentionListLabel, { alias: "nolMentionFieldLabel" });
+  public readonly radius = input<DropdownRadius>(DropdownRadius.Large, { alias: "nolMentionFieldRadius" });
   public readonly mentioned = output<MentionCandidate>({ alias: "nolMentioned" });
   public readonly value = model<string>(String.empty, { alias: "nolMentionValue" });
 
   public constructor() {
-    effect(() => this.show(this.completion(), this.active(), this.label()));
+    effect(() => this.show(this.completion(), this.active(), this.label(), this.radius()));
     effect(() => this.announce(this.completion()));
     effect(() => this.apply(this.value()));
     const handleKey = (event: KeyboardEvent): void => this.handleKey(event);
@@ -290,7 +292,7 @@ export class MentionFieldDirective {
     this.heard = heard;
   }
 
-  private show(completion: MentionCompletion | null, active: number, label: string): void {
+  private show(completion: MentionCompletion | null, active: number, label: string, radius: DropdownRadius): void {
     if (Object.isNull(completion)) {
       this.hide();
       return;
@@ -302,6 +304,7 @@ export class MentionFieldDirective {
     list.setInput(MentionFieldResources.mentionActiveInput, active);
     list.setInput(MentionFieldResources.mentionListIdInput, this.listId);
     list.setInput(MentionFieldResources.mentionLabelInput, label);
+    list.setInput(MentionFieldResources.mentionRadiusInput, radius);
     list.location.nativeElement.style.width = `${this.field.offsetWidth}px`;
     list.changeDetectorRef.detectChanges();
     opened.overlay.reposition();

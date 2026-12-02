@@ -14,6 +14,7 @@ import { Component, DestroyRef, ElementRef, type Signal, type WritableSignal, co
 import "@noldova/context.core";
 
 import { DomResources } from "../../../dom-resources.js";
+import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { MenuItemComponent } from "./menu-item.component.js";
 import { MenuOpensOnDirective } from "./menu-opens-on.directive.js";
 import { MenuRow } from "./menu-row.js";
@@ -26,6 +27,8 @@ import { MenuResources } from "./menu.resources.js";
   hostDirectives: [CdkMenu, CdkTargetMenuAim],
   host: {
     "[class.nol-menu-pointer-still]": "isPointerStill()",
+    "[class.nol-dropdown-radius-small]": "radius() === radii.Small",
+    "[class.nol-dropdown-radius-medium]": "radius() === radii.Medium",
     "[style.min-width]": "minWidthStyle()"
   }
 })
@@ -34,6 +37,7 @@ export class MenuComponent {
   private readonly menuItems: Signal<readonly CdkMenuItem[]> = contentChildren(MenuItemComponent, { descendants: true, read: CdkMenuItem });
   private readonly marks: Signal<readonly MenuOpensOnDirective[]> = contentChildren(MenuOpensOnDirective, { descendants: true });
 
+  protected readonly radii: typeof DropdownRadius = DropdownRadius;
   protected readonly isPointerStill: WritableSignal<boolean> = signal(true);
   protected readonly minWidthStyle: Signal<string | null> = computed(() => {
     const minWidth = this.minWidth();
@@ -41,6 +45,7 @@ export class MenuComponent {
   });
 
   public readonly minWidth = input<number | null>(null);
+  public readonly radius = input<DropdownRadius>(DropdownRadius.Large);
 
   public constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

@@ -11,6 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
 import { CompletionListComponent } from "../../../../src/app/components/completion-list/completion-list.component";
+import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
 import { CompletionMatch } from "../../../../src/app/models/completion-match";
@@ -30,7 +31,7 @@ import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
   template: `
     <input class="field" aria-label="Command" />
     <nol-completion-list [style.width]="width()" [choices]="choices()" [active]="active()" listId="commands" label="Commands" [isCode]="isCode()" [maxHeight]="maxHeight()"
-      [isActiveFilled]="isActiveFilled()" (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
+      [isActiveFilled]="isActiveFilled()" [radius]="radius()" (chosen)="chosen.set($event)" (removed)="removed.set($event)" />
   `
 })
 class CompletionHostComponent {
@@ -42,6 +43,7 @@ class CompletionHostComponent {
   public readonly active: WritableSignal<number> = signal(0);
   public readonly isCode: WritableSignal<boolean> = signal(false);
   public readonly isActiveFilled: WritableSignal<boolean> = signal(false);
+  public readonly radius: WritableSignal<DropdownRadius> = signal(DropdownRadius.Large);
   public readonly maxHeight: WritableSignal<number | null> = signal(null);
   public readonly width: WritableSignal<string> = signal("20rem");
   public readonly chosen: WritableSignal<CompletionChoice | null> = signal(null);
@@ -134,6 +136,21 @@ describe("CompletionListComponent", () => {
     expect(fixture.componentInstance.chosen()).toBe(given);
     expect(document.activeElement).toBe(field);
   });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`rounds its frame with the radius it is given and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        const looks: readonly (readonly [DropdownRadius, string, string])[] = [[DropdownRadius.Medium, "radius-medium", "radius-small"], [DropdownRadius.Small, "radius-small", "radius-hover"],
+          [DropdownRadius.Large, "radius-large", "radius-medium"]];
+
+        for (const [radius, frame, row] of looks) {
+          fixture.componentInstance.radius.set(radius);
+          await settleAsync();
+          AppearanceFixture.expectLook(getComputedStyle(list()).borderTopLeftRadius, theme, frame, "border-top-left-radius", "border-radius");
+          AppearanceFixture.expectLook(getComputedStyle(option(0), "::before").borderTopLeftRadius, theme, row, "border-top-left-radius", "border-radius");
+        }
+      });
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)

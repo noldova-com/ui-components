@@ -123,6 +123,7 @@ export { DiffLineKind } from "../app/enums/diff-line-kind.js";
 export { DiffReviewState } from "../app/enums/diff-review-state.js";
 export { DiffSide } from "../app/enums/diff-side.js";
 export { DockingDirection } from "../app/enums/docking-direction.js";
+export { DropdownRadius } from "../app/enums/dropdown-radius.js";
 export { FieldMessageKind } from "../app/enums/field-message-kind.js";
 export { FontChoice } from "../app/enums/font-choice.js";
 export { LinkGesture } from "../app/enums/link-gesture.js";

@@ -40,7 +40,7 @@
   z-index: -1;
   inset-block: var(--nol-tab-inset);
   inset-inline: var(--nol-menu-item-inset);
-  border-radius: var(--nol-radius-medium);
+  border-radius: var(--nol-menu-row-radius, var(--nol-radius-medium));
   content: "";
 }
 

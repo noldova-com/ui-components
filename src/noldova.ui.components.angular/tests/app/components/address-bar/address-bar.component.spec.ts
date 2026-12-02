@@ -13,6 +13,7 @@ import { userEvent } from "vitest/browser";
 
 import { AddressBarComponent } from "../../../../src/app/components/address-bar/address-bar.component";
 import { AddressBarBorder } from "../../../../src/app/enums/address-bar-border";
+import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { AddressSegment } from "../../../../src/app/models/address-segment";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -29,7 +30,8 @@ import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
     <button type="button" class="before">Before</button>
     <nol-address-bar class="bar" [style.width]="width()" [attr.dir]="dir()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
       [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
-      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" [keepsFocus]="keepsFocus()" [border]="border()" (editingEnded)="end($event)" />
+      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" [keepsFocus]="keepsFocus()" [border]="border()"
+      [dropdownRadius]="dropdownRadius()" (editingEnded)="end($event)" />
   `,
   styles: ".bar { margin: 2rem; }"
 })
@@ -47,6 +49,7 @@ class AddressBarHostComponent {
   public readonly error: WritableSignal<string | null> = signal(null);
   public readonly keepsFocus: WritableSignal<boolean> = signal(true);
   public readonly border: WritableSignal<AddressBarBorder> = signal(AddressBarBorder.Default);
+  public readonly dropdownRadius: WritableSignal<DropdownRadius> = signal(DropdownRadius.Large);
   public readonly navigated: string[] = [];
   public readonly ended: string[] = [];
   public focusesBefore: boolean = false;
@@ -378,6 +381,38 @@ describe("AddressBarComponent", () => {
           color("--nol-toolbar-hover"), ["solid", textColor("--nol-accent")], [color("--nol-accent"), color("--nol-input")]]);
         AppearanceFixture.expectPixels(flatHeight, plainHeight);
         AppearanceFixture.expectPixels(flatLeft, plainLeft);
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`rounds the list it opens and its "No recent folders" box with its dropdown radius, large when unset, the list's rows a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await settleAsync();
+        const looks: readonly (readonly [DropdownRadius, string, string])[] = [[DropdownRadius.Small, "radius-small", "radius-hover"], [DropdownRadius.Medium, "radius-medium", "radius-small"],
+          [DropdownRadius.Large, "radius-large", "radius-medium"]];
+        const expectRadius = (element: HTMLElement, pseudo: string | null, name: string): void =>
+          AppearanceFixture.expectLook(getComputedStyle(element, pseudo).borderTopLeftRadius, theme, name, "border-top-left-radius", "border-radius");
+        await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+        await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+        expectRadius(DomFixture.one(document, ".nol-address-bar-list"), null, "radius-large");
+        expectRadius(DomFixture.at(options(), 0), "::before", "radius-medium");
+
+        for (const [radius, frame, row] of looks) {
+          fixture.componentInstance.dropdownRadius.set(radius);
+          await settleAsync();
+          expectRadius(DomFixture.one(document, ".nol-address-bar-list"), null, frame);
+          expectRadius(DomFixture.at(options(), 0), "::before", row);
+        }
+        await userEvent.keyboard("{Escape}");
+        fixture.componentInstance.history.set([]);
+        await settleAsync();
+        await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+        await DomChangeFixture.untilAsync(() => expect(document.querySelector(".nol-address-bar-empty")).not.toBeNull());
+        for (const [radius, frame] of looks) {
+          fixture.componentInstance.dropdownRadius.set(radius);
+          await settleAsync();
+          expectRadius(DomFixture.one(document, ".nol-address-bar-empty"), null, frame);
+        }
       });
 
   it("keeps the default border and fill at rest with no border under forced colors", async () => {

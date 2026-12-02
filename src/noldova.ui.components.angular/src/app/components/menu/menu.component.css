@@ -7,6 +7,8 @@
  */
 
 :host {
+  --nol-menu-row-radius: var(--nol-radius-medium);
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-auto-rows: min-content;
@@ -25,4 +27,16 @@
   font-size: var(--nol-text-panel);
   line-height: var(--nol-line-panel);
   outline: none;
+}
+
+:host(.nol-dropdown-radius-medium) {
+  --nol-menu-row-radius: var(--nol-radius-small);
+
+  border-radius: var(--nol-radius-medium);
+}
+
+:host(.nol-dropdown-radius-small) {
+  --nol-menu-row-radius: var(--nol-radius-hover);
+
+  border-radius: var(--nol-radius-small);
 }
