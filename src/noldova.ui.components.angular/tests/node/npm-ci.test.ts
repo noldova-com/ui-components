@@ -179,12 +179,12 @@ describe("NpmCi", () => {
     assert.deepEqual(result.reports, [...[5000, 30000, 60000].map(t => NpmCi.leftOutAgain(NpmLogsFixture.CUT, t)), NpmCi.leftOut(NpmLogsFixture.CUT)]);
   });
 
-  it("fails with npm's lines when a run that left out a package would start more than 10 minutes after the first", async () => {
+  it("fails, saying packages were left out again, then with npm's lines, when a run that left out a package would start more than 10 minutes after the first", async () => {
     const result = await NpmCiOutcome.runAsync([...Array.from({ length: 3 }, () => new NpmFakeRun(0, NpmLogsFixture.LEFT_OUT_CUT)),
       new NpmFakeRun(0, NpmLogsFixture.REQUESTS)], "\n", 300000);
 
     assert.deepEqual([result.status, result.calls.length], [1, 3]);
-    assert.deepEqual(result.reports.slice(-2), [NpmCi.outOfTime(), NpmCi.leftOut(NpmLogsFixture.CUT)]);
+    assert.deepEqual(result.reports.slice(-2), [NpmCi.leftOutOfTime(), NpmCi.leftOut(NpmLogsFixture.CUT)]);
   });
 
   it("runs npm ci once when it succeeds", async () => {

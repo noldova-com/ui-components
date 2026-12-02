@@ -47,7 +47,7 @@ export class NpmCi {
       if (!NpmCi.isCutDownload(last))
         return NpmCi.settle(last, report);
       if (now() - start + pause > NpmCi.RETRY_LIMIT) {
-        report(NpmCi.outOfTime());
+        report(last.status === NpmCi.SUCCESS_EXIT_CODE ? NpmCi.leftOutOfTime() : NpmCi.outOfTime());
         return NpmCi.settle(last, report);
       }
       report(last.status === NpmCi.SUCCESS_EXIT_CODE
@@ -100,6 +100,10 @@ export class NpmCi {
 
   public static dropped(requests: readonly string[], pause: number): string {
     return `npm ci stopped on a read that stalled or a connection that was reset, which npm doesn't retry, so it runs again in ${pause / 1000} seconds. Its last requests:${NpmCi.LINE_END}${requests.join(NpmCi.LINE_END)}${NpmCi.LINE_END}`;
+  }
+
+  public static leftOutOfTime(): string {
+    return `npm ci left out optional packages this machine needs again, and another run would start more than ${NpmCi.RETRY_LIMIT / 60000} minutes after the first, so the install fails.${NpmCi.LINE_END}`;
   }
 
   public static outOfTime(): string {
