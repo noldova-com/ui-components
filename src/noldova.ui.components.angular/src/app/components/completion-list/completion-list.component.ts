@@ -47,6 +47,13 @@ export class CompletionListComponent {
     return this.runs().map(t => CompletionListResources.formatCompletionGroupId(listId, t.first));
   });
   protected readonly removeHintId: Signal<string> = computed(() => CompletionListResources.formatCompletionRemoveHintId(this.listId()));
+  protected readonly descriptionIds: Signal<readonly string[]> = computed(() => this.ids().map(t => CompletionListResources.formatCompletionDescriptionId(t)));
+  protected readonly describedBy: Signal<readonly (string | null)[]> = computed(() => {
+    const listId = this.listId();
+    const removeHintId = this.removeHintId();
+    return this.choices().map((t, index) => CompletionListResources.formatCompletionDescribedBy(
+      Object.isNull(t.description) ? null : CompletionListResources.formatCompletionDescriptionId(CompletionListComponent.optionId(listId, index)), t.isRemovable ? removeHintId : null));
+  });
   protected readonly hasRemovable: Signal<boolean> = computed(() => this.choices().some(t => t.isRemovable));
   protected readonly room: Signal<string | null> = computed(() => {
     const maxHeight = this.maxHeight();

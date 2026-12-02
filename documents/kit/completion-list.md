@@ -12,21 +12,23 @@ At most twelve rows high with that padding and border, or the owner's `maxHeight
 Rows as the [menu item](menu-item.md)'s: 1.875rem minimum high, a 1.625rem fill inset 0.25rem from the list's sides and by the tab's side inset, 0.125rem, above and below, so two filled rows stand `--nol-row-gap`, 0.25rem, apart while the rows themselves meet; 0.5rem text padding; medium radius.
 Each row is its label, then any note in a column at the row's end as wide as the widest note, 0.5rem after the label's column: the rows share their columns, so every note starts at the same edge.
 A label too long for the row ends with an ellipsis, and its note stays whole.
+A choice's description, when it has one, is a line under its label, from the label's start, in the label's column; a description too long for that column is cut to one line with an ellipsis, and its whole text is the line's title.
+Its row is the label's line and the description's taller, still the tab's side inset, 0.125rem, inside its fill above and below, with any icon centered on both lines; rows without one keep the menu item's height, and the twelve-row limit counts rows without one, so fewer described rows show before the list scrolls.
 A choice's icon, 1rem, comes first, 0.5rem before its label.
 A removable choice ends with a Remove [icon button](icon-button.md), named by the owner's `removeLabel` from the choice's label or Remove, after any note, its row's end padding the tab's side inset, 0.125rem, so the button's target sits at the row fill's end.
 Choices next to each other in the same group sit under the group's label, with the menu's section-label padding, 0.5rem 0.75rem 0.25rem; a group that follows other rows has the [menu separator](menu.md) above its label.
 
 ## Text role
 
-Panel; a note muted; a group's label small, `text-small` (12px) on a 16px line, and muted; a choice's match in the emphasis weight; the labels in the code font when the owner marks them as code, such as names in a code editor.
+Panel; a note muted; a description small, `text-small` (12px) on a 16px line, and muted, in the panel font even when the labels are code; a group's label small, `text-small` (12px) on a 16px line, and muted; a choice's match in the emphasis weight; the labels in the code font when the owner marks them as code, such as names in a code editor.
 
 ## Surface and behavior
 
 Menu surface, border and text with the large shadow, as the [menu](menu.md)'s.
-The active row and a hovered row take the hover fill, as a hovered menu item does; with `isActiveFilled`, the active row instead takes the list's active fill, `list-active`, with `list-active-text` on its label, icon, note and Remove button, while a hovered row keeps the hover fill; under forced colors a hovered row has a dashed 1px `Highlight` outline and the active row a solid 2px one.
-The host is the listbox, named by the owner's label, with the owner's id, so the owner's field is a combobox that controls it; each choice is an option, whose name is its label, then a comma and its note when it has one, and the active one is marked selected; a note has no role of its own.
+The active row and a hovered row take the hover fill, as a hovered menu item does; with `isActiveFilled`, the active row instead takes the list's active fill, `list-active`, with `list-active-text` on its label, icon, note, description and Remove button, while a hovered row keeps the hover fill; under forced colors a hovered row has a dashed 1px `Highlight` outline and the active row a solid 2px one.
+The host is the listbox, named by the owner's label, with the owner's id, so the owner's field is a combobox that controls it; each choice is an option, whose name is its label, then a comma and its note when it has one, and the active one is marked selected; a note has no role of its own; an option with a description is described by it, through `aria-describedby`, so a screen reader reads the active option's description after its name.
 The owner keeps the focus in its field, filters the choices, moves the active one with its keys and points the field's `aria-activedescendant` at the active option's id, `<listId>-option-<index>`, which `CompletionListComponent.optionId` gives; the list keeps the active row in view by scrolling itself alone.
 A click on a row reports its choice, the same instance the owner gave; a press anywhere on the list keeps the focus in the field.
 A group is a `group` named by its label, which holds its options; the options' ids still count through the whole list, and choices with no group sit in no group.
 A removable choice's Remove button shows on the active row and on a row under the pointer; a click on it reports the choice as removed, not chosen.
-Only the pointer reaches the button: it takes no focus and is hidden from screen readers. Each removable option is described as one Delete removes, and the owner's field removes the active removable choice on Delete.
+Only the pointer reaches the button: it takes no focus and is hidden from screen readers. Each removable option is described as one Delete removes, after any description, and the owner's field removes the active removable choice on Delete.

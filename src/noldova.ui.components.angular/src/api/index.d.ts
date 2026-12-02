@@ -11536,6 +11536,13 @@ export declare class CompletionChoice {
   public readonly match: CompletionMatch | null;
 
   /**
+   * What the choice is, shown under the label in a smaller muted line cut to
+   * one line with an ellipsis, its whole text in the line's title, or null
+   * when it has none.
+   */
+  public readonly description: string | null;
+
+  /**
    * Creates a choice.
    *
    * @param label The label, not blank.
@@ -11547,12 +11554,15 @@ export declare class CompletionChoice {
    * default.
    * @param match The part of the label to emphasize, inside the label; null,
    * the default, for none.
+   * @param description What the choice is, not blank when given; null, the
+   * default, for none.
    * @throws ArgumentException synchronously when the label is blank, or the
-   * note or the group is given and blank.
+   * note, the group or the description is given and blank.
    * @throws ArgumentOutOfRangeException synchronously when the match ends
    * past the label's end.
    */
-  public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null);
+  public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null,
+    description?: string | null);
 }
 
 /**

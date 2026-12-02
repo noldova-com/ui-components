@@ -161,20 +161,22 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`fills the active row with the list's active fill, its label, icon, note and Remove button in the list's active text, and a row under the pointer with the hover fill, when the owner asks, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`fills the active row with the list's active fill, its label, icon, note, description and Remove button in the list's active text, and a row under the pointer with the hover fill, when the owner asks, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         fixture.componentInstance.isActiveFilled.set(true);
-        fixture.componentInstance.choices.set([new CompletionChoice("D:/Projects/noldova", "folder", "folder"),
-          new CompletionChoice("D:/Projects/noldova/ui-components", "recent", "history", null, true)]);
+        fixture.componentInstance.choices.set([new CompletionChoice("D:/Projects/noldova", "folder", "folder", null, false, null, "The projects folder"),
+          new CompletionChoice("D:/Projects/noldova/ui-components", "recent", "history", null, true, null, "The kit")]);
         fixture.componentInstance.active.set(1);
         await settleAsync();
         await userEvent.hover(option(0));
         const text = AppearanceFixture.readColor(theme, mode, "list-active-text");
-        const parts = [".nol-completion-label", ".nol-completion-icon", ".nol-completion-note", ".nol-completion-remove"].map(t => getComputedStyle(DomFixture.one(option(1), t)).color);
+        const parts = [".nol-completion-label", ".nol-completion-icon", ".nol-completion-note", ".nol-completion-description", ".nol-completion-remove"]
+          .map(t => getComputedStyle(DomFixture.one(option(1), t)).color);
+        const muted = [".nol-completion-note", ".nol-completion-description"].map(t => getComputedStyle(DomFixture.one(option(0), t)).color);
 
         expect([RowFillFixture.colorOf(option(1)), RowFillFixture.colorOf(option(0))]).toEqual([AppearanceFixture.readColor(theme, mode, "list-active"), AppearanceFixture.readColor(theme, mode, "hover")]);
         expect(parts).toEqual(parts.map(() => text));
-        expect(getComputedStyle(DomFixture.one(option(0), ".nol-completion-note")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
+        expect(muted).toEqual(muted.map(() => AppearanceFixture.readColor(theme, mode, "text-muted")));
       });
 
   it("names a removable choice's Remove button Remove when its owner gives no name", async () => {
@@ -369,5 +371,82 @@ describe("CompletionListComponent", () => {
 
     expect([label.textContent, match.textContent, getComputedStyle(match).fontWeight, getComputedStyle(label).fontWeight, DomFixture.all(option(2), ".nol-completion-match").length])
       .toEqual(["D:/Projects/noldova/ui-components", "noldova/ui-components", "500", "400", 0]);
+  });
+
+  function described(count: number): readonly CompletionChoice[] {
+    return Array.from({ length: count }, (_, index) => new CompletionChoice(`/command-${index}`, "Command", null, null, false, null, `What command ${index} does`));
+  }
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`shows a choice's description under its label, from the label's start, in a small muted line inside the row, which grows by that line, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        fixture.componentInstance.choices.set([new CompletionChoice("lsass", "Command", "terminal", null, false, null, "Local Security Authority process"),
+          new CompletionChoice("/clear", "Command")]);
+        await settleAsync();
+        const row = option(0).getBoundingClientRect();
+        const label = DomFixture.one(option(0), ".nol-completion-label").getBoundingClientRect();
+        const line = DomFixture.one(option(0), ".nol-completion-description");
+        const description = line.getBoundingClientRect();
+        const icon = DomFixture.one(option(0), ".nol-completion-icon").getBoundingClientRect();
+        const inset = AppearanceFixture.measureLook("tab-inset");
+        const small = AppearanceFixture.measureLook("text-small");
+
+        expect(line.textContent).toBe("Local Security Authority process");
+        AppearanceFixture.expectPixels(description.left, label.left);
+        AppearanceFixture.expectPixels(description.top, label.bottom);
+        AppearanceFixture.expectPixels(label.top - row.top, inset);
+        AppearanceFixture.expectPixels(row.bottom - description.bottom, inset);
+        AppearanceFixture.expectPixels(description.height, small + AppearanceFixture.toPixels(0.25));
+        AppearanceFixture.expectPixels(icon.top + icon.height / 2, row.top + row.height / 2);
+        expect([getComputedStyle(line).fontSize, getComputedStyle(line).color]).toEqual([`${small}px`, AppearanceFixture.readColor(theme, mode, "text-muted")]);
+        AppearanceFixture.expectPixels(option(1).getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
+      });
+
+  it("cuts a description too long for its row to one line with an ellipsis, before the note's column, with its whole text in its title", async () => {
+    const text = "Tracks the changes to a folder's files and shares them with other copies of the folder";
+    fixture.componentInstance.choices.set([new CompletionChoice("git", "Command", null, null, false, null, text), new CompletionChoice("/clear")]);
+    fixture.componentInstance.width.set("12rem");
+    await settleAsync();
+    const line = DomFixture.one(option(0), ".nol-completion-description");
+    const label = DomFixture.one(option(0), ".nol-completion-label").getBoundingClientRect();
+    const note = DomFixture.one(option(0), ".nol-completion-note").getBoundingClientRect();
+
+    AppearanceFixture.expectTruncates(line);
+    AppearanceFixture.expectPixels(line.getBoundingClientRect().height, AppearanceFixture.measureLook("text-small") + AppearanceFixture.toPixels(0.25));
+    expect([line.title, line.getBoundingClientRect().right <= note.left, label.bottom <= line.getBoundingClientRect().top + 1 / 32]).toEqual([text, true, true]);
+  });
+
+  it("keeps its height of twelve rows without descriptions, so fewer described rows show, and scrolls its active described row whole into view as it moves both ways", async () => {
+    fixture.componentInstance.choices.set(described(20));
+    await settleAsync();
+    const frame = 2 * (AppearanceFixture.measureLook("menu-padding") + AppearanceFixture.measureLook("border-width"));
+    const height = option(0).getBoundingClientRect().height;
+    const twelve = list().getBoundingClientRect().height;
+    const inView = (index: number): boolean => {
+      const box = list().getBoundingClientRect();
+      const row = option(index).getBoundingClientRect();
+      return row.top >= box.top - 1 / 32 && row.bottom <= box.bottom + 1 / 32;
+    };
+    fixture.componentInstance.active.set(19);
+    await settleAsync();
+    const last = inView(19);
+    fixture.componentInstance.active.set(2);
+    await settleAsync();
+
+    expect(height).toBeGreaterThan(RowFillFixture.heightOf("menu-item-height"));
+    AppearanceFixture.expectPixels(twelve, 12 * RowFillFixture.heightOf("menu-item-height") + frame);
+    expect([last, inView(2), list().scrollTop > 0]).toEqual([true, true, true]);
+  });
+
+  it("describes an option by its description, and a removable one by its description and then the Delete hint, and an option with neither by nothing", async () => {
+    fixture.componentInstance.choices.set([new CompletionChoice("lsass", null, null, null, false, null, "Local Security Authority process"),
+      new CompletionChoice("notes", null, "history", "Recent", true, null, "The notes opened last"), new CompletionChoice("/clear")]);
+    await settleAsync();
+    const descriptions = (index: number): (string | null | undefined)[] =>
+      (option(index).getAttribute("aria-describedby") ?? String.empty).split(" ").map(t => document.getElementById(t)?.textContent);
+
+    expect([descriptions(0), descriptions(1), option(2).hasAttribute("aria-describedby"), option(0).getAttribute("aria-label")])
+      .toEqual([["Local Security Authority process"], ["The notes opened last", "Delete removes it."], false, "lsass"]);
   });
 });

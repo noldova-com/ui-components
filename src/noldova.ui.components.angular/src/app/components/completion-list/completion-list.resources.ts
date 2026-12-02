@@ -27,6 +27,13 @@ export class CompletionListResources {
   public static formatCompletionRemoveHintId(listId: string): string {
     return `${listId}-remove-hint`;
   }
+  public static formatCompletionDescriptionId(optionId: string): string {
+    return `${optionId}-description`;
+  }
+  public static formatCompletionDescribedBy(descriptionId: string | null, removeHintId: string | null): string | null {
+    const ids = [descriptionId, removeHintId].filter(t => !Object.isNull(t));
+    return ids.length === 0 ? null : ids.join(" ");
+  }
   public static formatCompletionListRoom(maxHeight: number): string {
     return `${maxHeight}px`;
   }

@@ -17,16 +17,21 @@ LICENSE file in the root directory of this source tree.
     @for (choice of run.choices; track $index; let at = $index) {
       @let index = run.first + at;
       <div class="nol-completion-option" role="option" [id]="ids()[index]" [attr.aria-selected]="index === active()" [attr.aria-label]="names()[index]"
-        [attr.aria-describedby]="choice.isRemovable ? removeHintId() : null" (click)="chosen.emit(choice)">
+        [attr.aria-describedby]="describedBy()[index]" (click)="chosen.emit(choice)">
         <span class="nol-completion-lead">
           @if (choice.icon; as glyph) {
             <span class="nol-completion-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
           }
-          @if (choice.match; as match) {
-            <span class="nol-completion-label" data-truncates>{{ choice.label.slice(0, match.start) }}<span class="nol-completion-match">{{ choice.label.slice(match.start, match.end) }}</span>{{ choice.label.slice(match.end) }}</span>
-          } @else {
-            <span class="nol-completion-label" data-truncates>{{ choice.label }}</span>
-          }
+          <span class="nol-completion-text">
+            @if (choice.match; as match) {
+              <span class="nol-completion-label" data-truncates>{{ choice.label.slice(0, match.start) }}<span class="nol-completion-match">{{ choice.label.slice(match.start, match.end) }}</span>{{ choice.label.slice(match.end) }}</span>
+            } @else {
+              <span class="nol-completion-label" data-truncates>{{ choice.label }}</span>
+            }
+            @if (choice.description; as description) {
+              <span class="nol-completion-description" data-truncates [id]="descriptionIds()[index]" [title]="description">{{ description }}</span>
+            }
+          </span>
         </span>
         @if (choice.isRemovable) {
           <span class="nol-completion-end">

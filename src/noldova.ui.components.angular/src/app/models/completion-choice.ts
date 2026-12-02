@@ -20,14 +20,17 @@ export class CompletionChoice {
   public readonly group: string | null;
   public readonly isRemovable: boolean;
   public readonly match: CompletionMatch | null;
+  public readonly description: string | null;
 
   public constructor(label: string, note: string | null = null, icon: IconName | null = null, group: string | null = null, isRemovable: boolean = false,
-    match: CompletionMatch | null = null) {
+    match: CompletionMatch | null = null, description: string | null = null) {
     ArgumentException.throwIfNullOrWhitespace(label, CompletionChoiceResources.completionLabelParameter);
     if (!Object.isNull(note))
       ArgumentException.throwIfNullOrWhitespace(note, CompletionChoiceResources.completionNoteParameter);
     if (!Object.isNull(group))
       ArgumentException.throwIfNullOrWhitespace(group, CompletionChoiceResources.completionGroupParameter);
+    if (!Object.isNull(description))
+      ArgumentException.throwIfNullOrWhitespace(description, CompletionChoiceResources.completionDescriptionParameter);
     if (!Object.isNull(match) && match.end > label.length)
       throw new ArgumentOutOfRangeException(CompletionChoiceResources.completionMatchParameter, match.end, CompletionChoiceResources.formatCompletionMatchOutOfRange(match.end, label));
 
@@ -37,5 +40,6 @@ export class CompletionChoice {
     this.group = group;
     this.isRemovable = isRemovable;
     this.match = match;
+    this.description = description;
   }
 }
