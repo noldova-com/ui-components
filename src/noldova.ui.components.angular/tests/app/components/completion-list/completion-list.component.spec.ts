@@ -433,12 +433,11 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`shows a choice's description under its label, from the label's start, in a small muted line 0.25rem inside the row's fill above and below, the row growing by that line, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`shows a choice's description under its label, from the label's start, in a small muted line 0.25rem inside the row's fill above and below, the row growing by that line and the icon staying centred on the label's line, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         fixture.componentInstance.choices.set([new CompletionChoice("lsass", "Command", "terminal", null, false, null, "Local Security Authority process"),
           new CompletionChoice("/clear", "Command")]);
         await settleAsync();
-        const row = option(0).getBoundingClientRect();
         const label = DomFixture.one(option(0), ".nol-completion-label").getBoundingClientRect();
         const line = DomFixture.one(option(0), ".nol-completion-description");
         const description = line.getBoundingClientRect();
@@ -453,7 +452,7 @@ describe("CompletionListComponent", () => {
         AppearanceFixture.expectPixels(label.top - fill[0], padding);
         AppearanceFixture.expectPixels(fill[1] - description.bottom, padding);
         AppearanceFixture.expectPixels(description.height, small + AppearanceFixture.toPixels(0.25));
-        AppearanceFixture.expectPixels(icon.top + icon.height / 2, row.top + row.height / 2);
+        AppearanceFixture.expectPixels(icon.top + icon.height / 2, label.top + label.height / 2);
         expect([getComputedStyle(line).fontSize, getComputedStyle(line).color]).toEqual([`${small}px`, AppearanceFixture.readColor(theme, mode, "text-muted")]);
         AppearanceFixture.expectPixels(option(1).getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
       });
