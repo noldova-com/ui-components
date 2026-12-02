@@ -18,6 +18,7 @@ import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
@@ -378,6 +379,24 @@ describe("AddressBarComponent", () => {
         AppearanceFixture.expectPixels(flatHeight, plainHeight);
         AppearanceFixture.expectPixels(flatLeft, plainLeft);
       });
+
+  it("keeps the default border and fill at rest with no border under forced colors", async () => {
+    await ForcedColorsFixture.activateAsync();
+    try {
+      const rest = (): string[] => {
+        const look = getComputedStyle(field());
+        return [look.borderTopColor, look.borderTopStyle, look.borderTopWidth, look.backgroundColor];
+      };
+      const plain = rest();
+      fixture.componentInstance.border.set(AddressBarBorder.None);
+      await settleAsync();
+
+      expect(rest()).toEqual(plain);
+    }
+    finally {
+      await ForcedColorsFixture.resetAsync();
+    }
+  });
 
   it("outlines a segment the keyboard focused in the accent color inside its edge", async () => {
     DomFixture.one(DomFixture.host(fixture), ".before").focus();
