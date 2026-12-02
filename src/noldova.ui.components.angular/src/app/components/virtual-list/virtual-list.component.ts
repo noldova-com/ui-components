@@ -527,8 +527,7 @@ export class VirtualListComponent<T> {
     if (Object.isNull(top))
       return;
     event.preventDefault();
-    const end = Math.max(0, Math.floor(this.state().ledger.total - this.viewHeight()));
-    const clamped = Math.min(Math.max(0, top), end);
+    const clamped = Math.min(Math.max(0, top), this.endTop());
     if (Math.abs(clamped - this.scrollTop()) < 1)
       return;
     this.release();
@@ -762,15 +761,21 @@ export class VirtualListComponent<T> {
     const { ledger } = this.state();
     if (!this.isFeed() || !this.isFollowing())
       return Math.max(0, ledger.topOf(this.anchor));
-    return Math.max(0, this.isLatestAtStart() ? this.arrivedHeight() + this.latestDistance : this.wholePixelEndTop() - this.latestDistance);
+    return Math.max(0, this.isLatestAtStart() ? this.arrivedHeight() + this.latestDistance : this.latestEndTop() - this.latestDistance);
   }
 
   private distanceOf(top: number): number {
-    return this.isLatestAtStart() ? top - this.arrivedHeight() : this.wholePixelEndTop() - top;
+    return this.isLatestAtStart() ? top - this.arrivedHeight() : this.latestEndTop() - top;
   }
 
-  private wholePixelEndTop(): number {
-    return Math.floor(this.state().ledger.total - this.arrivedHeight() - this.viewHeight());
+  // The browser rounds the rows' end to the nearer whole pixel and keeps a scroll there through later layouts, at any device pixel ratio, so the list
+  // takes that end: rounded down, it would leave up to a pixel of the last row out of the view.
+  private endTop(): number {
+    return Math.max(0, Math.round(this.state().ledger.total - this.viewHeight()));
+  }
+
+  private latestEndTop(): number {
+    return Math.round(this.state().ledger.total - this.arrivedHeight() - this.viewHeight());
   }
 
   private isDistanceKnown(top: number): boolean {
@@ -782,8 +787,7 @@ export class VirtualListComponent<T> {
   }
 
   private alignedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
-    const { ledger } = this.state();
-    return Math.min(Math.max(0, this.wantedTop(index, align, scrollTop)), Math.max(0, Math.floor(ledger.total - this.viewHeight())));
+    return Math.min(Math.max(0, this.wantedTop(index, align, scrollTop)), this.endTop());
   }
 
   private wantedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
@@ -856,7 +860,7 @@ export class VirtualListComponent<T> {
       this.partIndex.set(index);
     }
     this.anchor = new VirtualListAnchor(index, top - rowTop);
-    this.scrollTo(Math.min(top, Math.max(0, Math.floor(ledger.total - this.viewHeight()))));
+    this.scrollTo(Math.min(top, this.endTop()));
   }
 
   private measureSlot(index: number): void {
@@ -1099,7 +1103,7 @@ export class VirtualListComponent<T> {
     }
     if (!isChanged)
       return false;
-    if (this.wholePixelEndTop() - this.latestDistance > Math.round(ledger.total - this.arrivedHeight() - this.viewHeight()))
+    if (this.latestDistance < 0)
       this.latestDistance = 0;
     const part = this.keepPart();
     this.keepAlign();
