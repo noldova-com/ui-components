@@ -128,7 +128,32 @@
 }
 
 .nol-completion-option:has(.nol-completion-description) {
+  align-items: first baseline;
   padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
+}
+
+:host(:has(.nol-completion-description)) .nol-completion-option {
+  column-gap: var(--nol-menu-trail-gap);
+}
+
+.nol-completion-option:has(.nol-completion-description) .nol-completion-lead {
+  align-items: start;
+}
+
+.nol-completion-option:has(.nol-completion-description) .nol-completion-icon {
+  margin-block-start: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
+}
+
+.nol-completion-option:has(.nol-completion-description) .nol-completion-text {
+  align-self: first baseline;
+}
+
+.nol-completion-option:has(.nol-completion-description) .nol-completion-end {
+  align-items: first baseline;
+}
+
+.nol-completion-option:has(.nol-completion-description) .nol-completion-remove {
+  align-self: center;
 }
 
 .nol-completion-lead {

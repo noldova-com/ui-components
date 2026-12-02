@@ -140,6 +140,38 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
+      it(`puts each icon and note on its label's line and leaves the menu's trail gap before the notes once a choice has a description, the menu item's padding otherwise, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await settleAsync();
+        const baseline = (element: HTMLElement): number => {
+          const probe = document.createElement("span");
+          probe.style.display = "inline-block";
+          element.prepend(probe);
+          const bottom = probe.getBoundingClientRect().bottom;
+          probe.remove();
+          return bottom;
+        };
+        const gaps = (): number[] => options().filter(t => !Object.isNull(t.querySelector(".nol-completion-note")))
+          .map(t => DomFixture.one(t, ".nol-completion-note").getBoundingClientRect().left - DomFixture.one(t, ".nol-completion-lead").getBoundingClientRect().right);
+        const plain = gaps();
+        fixture.componentInstance.choices.set([
+          new CompletionChoice("git status", "Command", "terminal", null, false, null, "Show the working tree status"),
+          new CompletionChoice("git stash", "Command", null, null, false, null, "Stash the changes in a dirty working directory away"),
+          new CompletionChoice("git show", "Command", "terminal")
+        ]);
+        await settleAsync();
+        const drift = options().map(t => baseline(DomFixture.one(t, ".nol-completion-note")) - baseline(DomFixture.one(t, ".nol-completion-label")));
+        const middle = (box: DOMRect): number => box.top + box.height / 2;
+        const lifts = [0, 2].map(t => middle(DomFixture.one(option(t), ".nol-completion-icon").getBoundingClientRect()) - middle(DomFixture.one(option(t), ".nol-completion-label").getBoundingClientRect()));
+
+        expect(plain).toEqual(plain.map(() => expect.closeTo(AppearanceFixture.measureLook("menu-item-padding"), 1)));
+        expect(drift).toEqual([expect.closeTo(0, 0), expect.closeTo(0, 0), expect.closeTo(0, 0)]);
+        expect(lifts).toEqual([expect.closeTo(0, 0), expect.closeTo(0, 0)]);
+        expect(gaps()).toEqual([0, 1, 2].map(() => expect.closeTo(AppearanceFixture.measureLook("menu-trail-gap"), 1)));
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
       it(`rounds its frame with the radius it is given and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
 
@@ -401,12 +433,11 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`shows a choice's description under its label, from the label's start, in a small muted line 0.25rem inside the row's fill above and below, the row growing by that line, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`shows a choice's description under its label, from the label's start, in a small muted line 0.25rem inside the row's fill above and below, the row growing by that line and the icon staying centred on the label's line, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         fixture.componentInstance.choices.set([new CompletionChoice("lsass", "Command", "terminal", null, false, null, "Local Security Authority process"),
           new CompletionChoice("/clear", "Command")]);
         await settleAsync();
-        const row = option(0).getBoundingClientRect();
         const label = DomFixture.one(option(0), ".nol-completion-label").getBoundingClientRect();
         const line = DomFixture.one(option(0), ".nol-completion-description");
         const description = line.getBoundingClientRect();
@@ -421,7 +452,7 @@ describe("CompletionListComponent", () => {
         AppearanceFixture.expectPixels(label.top - fill[0], padding);
         AppearanceFixture.expectPixels(fill[1] - description.bottom, padding);
         AppearanceFixture.expectPixels(description.height, small + AppearanceFixture.toPixels(0.25));
-        AppearanceFixture.expectPixels(icon.top + icon.height / 2, row.top + row.height / 2);
+        AppearanceFixture.expectPixels(icon.top + icon.height / 2, label.top + label.height / 2);
         expect([getComputedStyle(line).fontSize, getComputedStyle(line).color]).toEqual([`${small}px`, AppearanceFixture.readColor(theme, mode, "text-muted")]);
         AppearanceFixture.expectPixels(option(1).getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
       });
