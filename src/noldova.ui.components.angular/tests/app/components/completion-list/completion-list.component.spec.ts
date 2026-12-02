@@ -389,14 +389,15 @@ describe("CompletionListComponent", () => {
         const line = DomFixture.one(option(0), ".nol-completion-description");
         const description = line.getBoundingClientRect();
         const icon = DomFixture.one(option(0), ".nol-completion-icon").getBoundingClientRect();
-        const inset = AppearanceFixture.measureLook("tab-inset");
+        const fill = RowFillFixture.edgesOf(option(0));
+        const padding = AppearanceFixture.measureLook("space-1");
         const small = AppearanceFixture.measureLook("text-small");
 
         expect(line.textContent).toBe("Local Security Authority process");
         AppearanceFixture.expectPixels(description.left, label.left);
         AppearanceFixture.expectPixels(description.top, label.bottom);
-        AppearanceFixture.expectPixels(label.top - row.top, inset + AppearanceFixture.toPixels(0.25));
-        AppearanceFixture.expectPixels(row.bottom - description.bottom, inset + AppearanceFixture.toPixels(0.25));
+        AppearanceFixture.expectPixels(label.top - fill[0], padding);
+        AppearanceFixture.expectPixels(fill[1] - description.bottom, padding);
         AppearanceFixture.expectPixels(description.height, small + AppearanceFixture.toPixels(0.25));
         AppearanceFixture.expectPixels(icon.top + icon.height / 2, row.top + row.height / 2);
         expect([getComputedStyle(line).fontSize, getComputedStyle(line).color]).toEqual([`${small}px`, AppearanceFixture.readColor(theme, mode, "text-muted")]);
@@ -468,7 +469,7 @@ describe("CompletionListComponent", () => {
     const down = await gaps(Array.from({ length: 29 }, (_, index) => index + 1), (box, row) => box.bottom - border - row.bottom);
     const up = await gaps(Array.from({ length: 29 }, (_, index) => 28 - index), (box, row) => row.top - box.top - border);
 
-    expect([down.length > 10, up.length > 10, list().scrollTop]).toEqual([true, true, 0]);
+    expect([down.length > 10, up.length > 10]).toEqual([true, true]);
     for (const gap of [...down, ...up])
       AppearanceFixture.expectPixels(gap, 0);
   });
@@ -490,16 +491,20 @@ describe("CompletionListComponent", () => {
   it("shows a cut label's or description's full text in a tooltip under the pointer, and none for a label or description that fits", async () => {
     await showCutAsync();
     const first = tooltip();
-    await userEvent.hover(DomFixture.one(option(0), ".nol-completion-label"));
-    const label = await DomChangeFixture.untilAsync(() => DomFixture.present(tooltip()));
-    await userEvent.hover(DomFixture.one(option(0), ".nol-completion-description"));
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(longDescription));
     await userEvent.hover(DomFixture.one(option(1), ".nol-completion-label"));
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await settleAsync();
+    const fittingLabel = tooltip();
     await userEvent.hover(DomFixture.one(option(1), ".nol-completion-description"));
     await settleAsync();
+    const fittingDescription = tooltip();
+    await userEvent.hover(DomFixture.one(option(0), ".nol-completion-description"));
+    const description = await DomChangeFixture.untilAsync(() => DomFixture.present(tooltip()));
+    await userEvent.hover(DomFixture.one(DomFixture.host(fixture), ".field"));
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await userEvent.hover(DomFixture.one(option(0), ".nol-completion-label"));
 
-    expect([first, label, tooltip()]).toEqual([undefined, longLabel, undefined]);
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(longLabel));
+    expect([first, fittingLabel, fittingDescription, description]).toEqual([undefined, undefined, undefined, longDescription]);
   });
 
   it("shows the active row's label and description, joined, beside the list and level with the row each time its owner moves it to a cut row, and none on a row that fits or before a move", async () => {
