@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.54
+
+- `@noldova/ui.components.angular`: a virtual list whose end falls between two pixels, as rows a part of a pixel tall make it, now takes the browser's full end: the rows' height less the view's, each rounded to the nearer whole pixel. A following feed rests there and stays there as rows load, and keys, reveals and parts stop there, so the last row's bottom is less than a pixel from the view's bottom rather than cut by up to a pixel. Before, the list rested at the end rounded down (#357).
+- `@noldova/ui.components.angular`: a `CompletionChoice` can carry a `description`, its seventh argument. The completion list shows it as a small muted line under the label, cut to one line with an ellipsis, and an option is described by it for screen readers. A cut label or description shows its full text in a tooltip under the pointer; each time the owner moves the active choice to a cut row, a tooltip beside the list shows the label and the description. The first Escape hides that tooltip, and the address bar then closes its list on the next Escape (#353).
+
 ## 0.0.53
 
 - `@noldova/ui.components.angular`: a long smooth scroll toward a virtual list's start keeps moving to where it was going when rows near the start, not yet measured, grow as it brings them in. While the scroll runs, the rows begin above the view's top, out of sight; when it ends, the list's scroll position takes their place, so nothing shown moves and the rows before the view are there at once. A row the person focused keeps its place through it. Before, the rows' growth stopped such a scroll short (#341).
