@@ -58,6 +58,7 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-mention` | `mention`, fallback `accent` | #005FB8 | #4DAAFC | A mention in the markdown view, at the emphasis weight; at least 4.5:1 on the window, panel, dialog and raised surfaces |
 | `--nol-hover` | `hover` | #F2F2F2 | #2C2C2C | Row, tab and menu-item hover |
 | `--nol-selected` | `selected`, fallback `list-active` | #E6E6E6 | #383838 | Selected rows, tabs and choice pills, and the active row of the quick input and the mention list |
+| `--nol-selected-inactive` | `selected-inactive`, fallback `selected` | #ECECEC | #323232 | An options list's selected row while the list doesn't have the focus, dimmer than `selected`, so of two lists side by side the focused one shows |
 | `--nol-toolbar-hover` | `toolbar-hover` | #B8B8B850 | #5A5D5E50 | Icon-button, toolbar-button and text-button hover |
 | `--nol-overlay-control` | `overlay-control` | #FFFFFF1A | #FFFFFF1A | An overlay icon button's or text button's fill on the overlay backdrop |
 | `--nol-overlay-control-hover` | `overlay-control-hover` | #FFFFFF14 | #FFFFFF14 | Hover laid over that fill |

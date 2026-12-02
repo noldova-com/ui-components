@@ -127,6 +127,7 @@ export class DomResources {
     DomResources.color("mention", "accent"),
     DomResources.color("hover"),
     DomResources.color("selected", "list-active"),
+    DomResources.color("selected-inactive", "selected"),
     DomResources.color("toolbar-hover"),
     DomResources.color("scrollbar"),
     DomResources.color("scrollbar-active", "scrollbar"),
