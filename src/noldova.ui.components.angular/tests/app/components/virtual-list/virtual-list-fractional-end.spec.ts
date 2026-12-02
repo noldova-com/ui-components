@@ -14,6 +14,7 @@ import { VirtualRowDirective } from "../../../../src/app/components/virtual-list
 import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import type { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
@@ -22,7 +23,7 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Replies" [kind]="kind" [latest]="latest" [source]="source">
+    <nol-virtual-list label="Replies" [kind]="kind" [latest]="latest" [source]="source" (positionChange)="positions.push($event)">
       <ng-template [nolVirtualRow]="source" let-item>
         <div class="reply">{{ item }}</div>
       </ng-template>
@@ -34,6 +35,7 @@ class FractionalRowsHostComponent {
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
   public readonly latest: VirtualListEdge = VirtualListEdge.End;
   public readonly source: ArrayVirtualListSource<string> = new ArrayVirtualListSource(Array.from({ length: 22 }, (_, t) => `r${t + 8}`), t => t, 60);
+  public readonly positions: VirtualListPosition[] = [];
 }
 
 describe("VirtualListComponent with rows a part of a pixel tall", () => {
@@ -54,5 +56,28 @@ describe("VirtualListComponent with rows a part of a pixel tall", () => {
     }
 
     expect(gaps).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it("keeps a following feed at its end, telling each place once, when a scroll reaches its last row's new end before the list has measured that row grow", async () => {
+    const created = TestBed.createComponent(FractionalRowsHostComponent);
+    created.autoDetectChanges();
+    await created.whenStable();
+    const viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+    const settledAsync = (what: string): Promise<void> => LayoutSettleFixture.settledAsync(what,
+      () => `${viewport.scrollTop} ${viewport.scrollHeight}`, () => RenderedFrameFixture.nextAsync());
+    await settledAsync("The opened feed");
+    const told = created.componentInstance.positions.length;
+    const last = DomFixture.one(viewport, "[data-nol-row=\"21\"] .reply");
+    last.style.height = "60px";
+    viewport.scrollTop = viewport.scrollHeight;
+    const reached = viewport.scrollTop;
+    await settledAsync("The feed whose last row grew");
+    const grown = [viewport.scrollTop - reached, viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop];
+    created.componentInstance.source.insert(22, ["r30"]);
+    await settledAsync("The feed with a reply added");
+    const places = created.componentInstance.positions.slice(told).map(t => `${t.index} ${t.distance} ${t.isFollowing}`);
+
+    expect([grown, viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop, places.length > 0, places.filter((t, index) => t === places[index - 1])])
+      .toEqual([[0, 0], 0, true, []]);
   });
 });
