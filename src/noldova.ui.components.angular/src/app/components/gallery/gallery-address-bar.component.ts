@@ -8,6 +8,7 @@
 
 import { Component } from "@angular/core";
 
+import { AddressBarBorder } from "../../enums/address-bar-border.js";
 import { GallerySize } from "../../enums/gallery-size.js";
 import { AddressSegment } from "../../models/address-segment.js";
 import { AddressBarLeadDirective } from "../address-bar/address-bar-lead.directive.js";
@@ -31,6 +32,7 @@ import { GalleryStateDirective } from "./gallery-state.directive.js";
 export class GalleryAddressBarComponent {
   protected readonly text: typeof GalleryResources.text = GalleryResources.text;
   protected readonly sizes: typeof GallerySize = GallerySize;
+  protected readonly borderless: AddressBarBorder = AddressBarBorder.None;
   protected readonly hoveredSegment: string = GalleryResources.hoveredAddressSegment;
   protected readonly focusedSegment: string = GalleryResources.focusedAddressSegment;
   protected readonly segments: readonly AddressSegment[] = GalleryResources.text.addressSegments.map(t => new AddressSegment(t.label, t.path, t.icon));

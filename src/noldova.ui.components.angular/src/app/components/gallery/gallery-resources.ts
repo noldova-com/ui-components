@@ -735,6 +735,7 @@ export class GalleryResources {
     addressBar: "Address bar",
     addressLabel: "Location",
     addressFolded: "Folded, with Browse",
+    addressBorderless: "No border",
     addressLead: "With a places menu",
     addressLeadIcon: "hard_drive",
     addressLeadLabel: "Drives and places",
