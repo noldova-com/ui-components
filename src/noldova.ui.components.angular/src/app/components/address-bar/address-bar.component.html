@@ -6,14 +6,14 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<div #field class="nol-address-bar-field" [class.nol-address-bar-editing]="isEditing()" [class.nol-address-bar-invalid]="isInvalid()">
+<div #field class="nol-address-bar-field" [class.nol-address-bar-editing]="isEditing()" [class.nol-address-bar-invalid]="isInvalid()" (focusout)="leave($event)">
   <span #lead class="nol-address-bar-lead"><ng-content select="[nolAddressBarLead]" /></span>
   @if (isEditing()) {
     <span class="nol-address-bar-edit">
       <input #input class="nol-address-bar-input" type="text" role="combobox" spellcheck="false" autocomplete="off" aria-autocomplete="list" [attr.aria-label]="label()"
         [attr.aria-expanded]="isOpen()" [attr.aria-controls]="isOpen() ? listId : null" [attr.aria-activedescendant]="activeId()"
         [attr.aria-invalid]="isInvalid() ? true : null" [attr.aria-describedby]="isInvalid() ? messageId : null"
-        [value]="text()" (input)="type(input)" (keydown)="key($event, input)" (blur)="leave($event)" (scroll)="trackScroll(input)" />
+        [value]="text()" (input)="type(input)" (keydown)="key($event, input)" (scroll)="trackScroll(input)" />
       @if (completionRest(); as rest) {
         @if (!isScrolled()) {
           <span class="nol-address-bar-rest" aria-hidden="true"><span class="nol-address-bar-typed">{{ text() }}</span>{{ rest }}</span>
@@ -51,10 +51,10 @@ LICENSE file in the root directory of this source tree.
       <span class="nol-address-bar-gap" aria-hidden="true" (click)="edit()"></span>
     </div>
   }
-  <button #historyButton type="button" nol-icon-button class="nol-address-bar-history" [icon]="isHistoryShown() && isOpen() ? partResources.addressHistoryOpenGlyph : partResources.addressHistoryClosedGlyph"
+  <button type="button" nol-icon-button class="nol-address-bar-history" [icon]="isHistoryShown() && isOpen() ? partResources.addressHistoryOpenGlyph : partResources.addressHistoryClosedGlyph"
     [label]="partResources.addressHistoryLabel" [attr.aria-expanded]="isHistoryShown() && isOpen()" (mousedown)="$event.preventDefault()" (click)="toggleHistory()"></button>
   @if (canBrowse()) {
-    <button type="button" nol-icon-button class="nol-address-bar-browse" [icon]="partResources.addressBrowseGlyph" [label]="partResources.addressBrowseLabel" (click)="browsed.emit()"></button>
+    <button type="button" nol-icon-button class="nol-address-bar-browse" [icon]="partResources.addressBrowseGlyph" [label]="partResources.addressBrowseLabel" (click)="browse()"></button>
   }
 </div>
 @if (isInvalid()) {

@@ -60,7 +60,6 @@ export class AddressBarComponent {
   private readonly measureChevron: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureChevron");
   private readonly measureEnd: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureEnd");
   private readonly lead: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("lead");
-  private readonly historyButton: Signal<ElementRef<HTMLElement>> = viewChild.required("historyButton", { read: ElementRef });
   private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
@@ -264,11 +263,23 @@ export class AddressBarComponent {
     }
   }
 
+  // Ends the edit, cancelled, once the focus leaves the field by any path, from the input or from a button inside the field; moving between the
+  // input and those buttons keeps it, and the lead slot's content counts as outside. A segment losing the focus as the edit starts and
+  // takes the segments away ends nothing.
   protected leave(event: FocusEvent): void {
+    if (event.target instanceof Element && event.target.closest(AddressBarResources.crumbListSelector) !== null)
+      return;
     const next = event.relatedTarget;
-    if (next instanceof Node && this.historyButton().nativeElement.contains(next))
+    if (next instanceof Node && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))
       return;
     this.stopEditing(false, true);
+  }
+
+  // A click on Browse ends any edit, cancelled, before it reports the click, as the app opens its own folder chooser; the focus only passing
+  // through Browse keeps the edit.
+  protected browse(): void {
+    this.stopEditing(false, true);
+    this.browsed.emit();
   }
 
   protected choose(choice: CompletionChoice): void {

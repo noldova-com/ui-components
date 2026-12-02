@@ -34,6 +34,7 @@ export class AddressBarResources {
   public static readonly addressDeleteKey: string = "Delete";
   public static readonly rovingSelector: string = "[data-nol-roving=\"true\"]";
   public static readonly crumbSelector: string = ":scope > button";
+  public static readonly crumbListSelector: string = ".nol-address-bar-crumbs";
   public static readonly measureSegmentSelector: string = ".nol-address-bar-segment";
 
   public static formatAddressBarIdPrefix(count: number): string {
