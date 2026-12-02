@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.56
+
+- `@noldova/ui.components.angular`: an app can choose the corner radius of the kit's dropdowns and menus with a `DropdownRadius`: `Small`, `Medium` or `Large`, the default and the look so far. `MenuComponent` and `CompletionListComponent` take it as `radius`, the mention field as `nolMentionFieldRadius`, and `AddressBarComponent` as `dropdownRadius`, for the list it opens under the field and its "No recent folders" box; a segment's folder menu keeps the menu's own radius. A row's fill takes the radius a step below its frame's, and a mention list's two steps below, never under `--nol-radius-hover`. More looks can come later without breaking anyone (#372).
+- `@noldova/ui.components.angular`: in a completion list whose choices have descriptions, a choice's note, such as its kind, sits on its label's first line, sharing its baseline, and its icon centres on that line; before, both centred on the label and description lines together. Such a list also leaves `--nol-menu-trail-gap`, 2rem, before its notes, so the longest description stays clear of them. A list without descriptions is unchanged (#373).
+- `@noldova/ui.components.angular`: the address bar's edit ends, cancelled, whenever the focus leaves the field, from the typed path or from the history or Browse button inside it, by Tab, Shift+Tab or a click, and `editingEnded` reports it once. Before, only leaving the typed path ended it, so tabbing on past the buttons left the field editing, with its border and fill. Moving between the typed path and those buttons keeps the edit, and a click on Browse ends any edit before it reports `browsed` (#380).
+
 ## 0.0.55
 
 - `@noldova/ui.components.angular`: `AddressBarComponent` takes a `border` input, an `AddressBarBorder`: `Default`, the default and the look so far, or `None`, for a bar in a panel's header that frames it already. With `None`, while the bar shows its segments the field's border is transparent at the same width and it has no fill, so nothing moves; a segment under the pointer still takes the toolbar hover fill and one the keyboard focused its accent outline, and while editing the field takes its box back. Under forced colors every border is the default one. More looks can come later without breaking anyone (#360).
