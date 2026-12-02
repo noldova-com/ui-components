@@ -506,6 +506,52 @@ describe("AddressBarComponent", () => {
     expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length]).toEqual([1, 0]);
   });
 
+  for (const mode of AppearanceFixture.modes)
+    for (const keys of ["Tab", "Shift+Tab"])
+      it(`keeps editing while ${keys} moves the focus between the typed path and the buttons inside the field, and ends the edit, cancelled, with no editing border or fill left on a borderless bar once it leaves the bar, in ${mode} mode`, async () => {
+        AppearanceFixture.apply(DefaultTheme.theme, mode);
+        const host = fixture.componentInstance;
+        host.canBrowse.set(true);
+        host.border.set(AddressBarBorder.None);
+        await settleAsync();
+        const look = (): string[] => {
+          const style = getComputedStyle(field());
+          return [style.borderTopColor, style.backgroundColor];
+        };
+        const rest = look();
+        await editAsync();
+        const editing = look();
+        const stops: string[] = [];
+        const kept: boolean[] = [];
+        for (let step = 0; step < 6 && bar().contains(document.activeElement); step++) {
+          await userEvent.tab({ shift: keys === "Shift+Tab" });
+          await settleAsync();
+          if (bar().contains(document.activeElement)) {
+            stops.push(document.activeElement?.classList.contains("nol-address-bar-browse") === true ? "browse" : "history");
+            kept.push(DomFixture.all(bar(), ".nol-address-bar-input").length === 1);
+          }
+        }
+
+        expect(editing).not.toEqual(rest);
+        expect([stops, kept]).toEqual(keys === "Tab" ? [["history", "browse"], [true, true]] : [[], []]);
+        expect([bar().contains(document.activeElement), field().classList.contains("nol-address-bar-editing"), look(), host.ended]).toEqual([false, false, rest, ["cancelled after 0"]]);
+      });
+
+  it("ends the edit, cancelled, when a click takes the focus out of the field from a button inside it", async () => {
+    const host = fixture.componentInstance;
+    host.canBrowse.set(true);
+    await settleAsync();
+    await editAsync();
+    await userEvent.tab();
+    await userEvent.tab();
+    await settleAsync();
+    const onBrowse = [document.activeElement === button("browse"), DomFixture.all(bar(), ".nol-address-bar-input").length];
+    await userEvent.click(DomFixture.one(DomFixture.host(fixture), ".before"));
+    await settleAsync();
+
+    expect([onBrowse, DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length, host.ended, host.browsed]).toEqual([[true, 1], 0, 5, ["cancelled after 0"], []]);
+  });
+
   it("puts the segments back when the field loses the focus", async () => {
     await editAsync();
     DomFixture.one(DomFixture.host(fixture), ".before").focus();
