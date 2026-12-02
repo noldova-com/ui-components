@@ -8,6 +8,7 @@ Each version's section is written by the pull request that changes the version, 
 
 - `@noldova/ui.components.angular`: `AddressBarComponent` takes a `border` input, an `AddressBarBorder`: `Default`, the default and the look so far, or `None`, for a bar in a panel's header that frames it already. With `None`, while the bar shows its segments the field's border is transparent at the same width and it has no fill, so nothing moves; a segment under the pointer still takes the toolbar hover fill and one the keyboard focused its accent outline, and while editing the field takes its box back. Under forced colors every border is the default one. More looks can come later without breaking anyone (#360).
 - `@noldova/ui.components.angular`: a list's selected row takes a new, dimmer color token, `selected-inactive`, while the focus is outside the list, hovered or not, and the selected fill again once a row has the focus, so two lists side by side show which one has it. The token falls back to `selected`: #ECECEC in light and #323232 in dark, with text at 4.5:1 on it. Under forced colors the selected row stays `Highlight` (#361).
+- `@noldova/ui.components.angular`: its `@angular/cdk` dependency moves from 22.3.0 to 22.3.2, Angular's newest; an app that names `@angular/cdk` itself moves it with the kit.
 
 ## 0.0.54
 
