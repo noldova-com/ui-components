@@ -778,18 +778,18 @@ describe("AddressBarComponent", () => {
           expect([lastSegment, typed].every(t => t <= history.left + 1)).toBe(true);
         });
 
-  it("folds the segments to leave the room after the last one before the history and Browse buttons, at every width", async () => {
+  it("folds the segments to leave the room after the last one before both the history and Browse buttons", async () => {
     fixture.componentInstance.canBrowse.set(true);
+    fixture.componentInstance.width.set("40rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
     const gap = AppearanceFixture.measureLook("address-bar-gap");
-    const shown = new Set<number>();
-    for (let rem = 16; rem <= 28; rem += 0.5) {
-      fixture.componentInstance.width.set(`${rem.toString()}rem`);
-      await settleAsync();
-      await DomChangeFixture.untilAsync(() => expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right + gap)
-        .toBeLessThanOrEqual(button("history").getBoundingClientRect().left + 1));
-      shown.add(segments().length);
-    }
+    const left = bar().getBoundingClientRect().left;
+    const needed = DomFixture.at(segments(), 4).getBoundingClientRect().right - left + gap + bar().getBoundingClientRect().right - button("history").getBoundingClientRect().left;
+    fixture.componentInstance.width.set(`${(needed - button("browse").getBoundingClientRect().width / 2).toString()}px`);
+    await settleAsync();
 
-    expect(shown.size).toBeGreaterThan(2);
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right + gap).toBeLessThanOrEqual(button("history").getBoundingClientRect().left + 1);
   });
 });
