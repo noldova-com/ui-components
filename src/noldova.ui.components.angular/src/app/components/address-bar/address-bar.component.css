@@ -36,6 +36,13 @@
   background-color: var(--nol-input);
 }
 
+:host(.nol-address-bar-borderless) .nol-address-bar-field:not(.nol-address-bar-editing) {
+  @media not (forced-colors: active) {
+    border-color: transparent;
+    background-color: transparent;
+  }
+}
+
 .nol-address-bar-editing:focus-within {
   border-color: var(--nol-accent);
 

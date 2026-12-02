@@ -14,6 +14,7 @@ import {
 
 import "@noldova/context.core";
 
+import { AddressBarBorder } from "../../enums/address-bar-border.js";
 import { AddressCrumbKind } from "../../enums/address-crumb-kind.js";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import { AddressCrumb } from "../../models/address-crumb.js";
@@ -43,7 +44,8 @@ import { Resources } from "../../../resources.js";
   styleUrl: "./address-bar.component.css",
   host: {
     "class": "nol-address-bar",
-    "[class.nol-address-bar-browsable]": "canBrowse()"
+    "[class.nol-address-bar-browsable]": "canBrowse()",
+    "[class.nol-address-bar-borderless]": "isBorderless()"
   }
 })
 export class AddressBarComponent {
@@ -70,6 +72,7 @@ export class AddressBarComponent {
   private childrenRequest: number = 0;
 
   protected readonly partResources: typeof AddressBarResources = AddressBarResources;
+  protected readonly isBorderless: Signal<boolean> = computed(() => this.border() === AddressBarBorder.None);
   protected readonly crumbKinds: typeof AddressCrumbKind = AddressCrumbKind;
   protected readonly listId: string = `${this.idPrefix}${AddressBarResources.addressBarListIdSuffix}`;
   protected readonly messageId: string = `${this.idPrefix}${AddressBarResources.addressBarMessageIdSuffix}`;
@@ -93,6 +96,7 @@ export class AddressBarComponent {
   public readonly canBrowse = input<boolean>(false);
   public readonly error = input<string | null>(null);
   public readonly keepsFocus = input<boolean>(true);
+  public readonly border = input<AddressBarBorder>(AddressBarBorder.Default);
   public readonly navigated = output<string>();
   public readonly historyRemoved = output<string>();
   public readonly browsed = output<void>();

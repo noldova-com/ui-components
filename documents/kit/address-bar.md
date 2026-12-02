@@ -16,6 +16,16 @@ When the segments don't fit, the leading ones fold, fewest first, into a More ic
 Editing, the field holds an input whose text starts the field padding inside the border, as a text field's.
 The list under the field is the [completion list](completion-list.md), as wide as the field, its start on the field's start and its top the tab's side inset below the field.
 
+## Borders
+
+The `border` input names the field's border while the bar shows its segments, each a look from the theme's tokens; more looks can come without changing these.
+`AddressBarBorder.Default`, the default, is the input's border, as above.
+`AddressBarBorder.None` suits a bar in a panel's header, which frames it already: the field has no visible border, as the [text field](text-field.md)'s quiet look has none, and no fill, so the segments sit flat in the header.
+The border keeps its width, transparent, so the segments, the chevrons and the field's height stay where they are with the default border.
+A segment or chevron under the pointer still takes the toolbar hover fill, and one the keyboard focused its accent outline.
+Editing, the field takes its box back whatever its border: the input fill, the focus border and the error border.
+Under forced colors every border is the default one.
+
 ## Text role
 
 Panel, in the input's text color; chevrons muted; the rest of an active choice's label after the typed text muted.

@@ -12,11 +12,13 @@ import { By } from "@angular/platform-browser";
 import { userEvent } from "vitest/browser";
 
 import { AddressBarComponent } from "../../../../src/app/components/address-bar/address-bar.component";
+import { AddressBarBorder } from "../../../../src/app/enums/address-bar-border";
 import { AddressSegment } from "../../../../src/app/models/address-segment";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
 
@@ -27,7 +29,7 @@ import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
     <button type="button" class="before">Before</button>
     <nol-address-bar class="bar" [style.width]="width()" [attr.dir]="dir()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
       [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
-      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" [keepsFocus]="keepsFocus()" (editingEnded)="end($event)" />
+      (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" [keepsFocus]="keepsFocus()" [border]="border()" (editingEnded)="end($event)" />
   `,
   styles: ".bar { margin: 2rem; }"
 })
@@ -44,6 +46,7 @@ class AddressBarHostComponent {
   public readonly canBrowse: WritableSignal<boolean> = signal(false);
   public readonly error: WritableSignal<string | null> = signal(null);
   public readonly keepsFocus: WritableSignal<boolean> = signal(true);
+  public readonly border: WritableSignal<AddressBarBorder> = signal(AddressBarBorder.Default);
   public readonly navigated: string[] = [];
   public readonly ended: string[] = [];
   public focusesBefore: boolean = false;
@@ -346,6 +349,53 @@ describe("AddressBarComponent", () => {
     await userEvent.keyboard("{ArrowLeft}");
 
     expect([right, document.activeElement]).toEqual([DomFixture.at(chevrons(), 3), DomFixture.at(segments(), 4)]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`sits flat with no border, its border transparent of the plain width and no fill, keeps its segments where a plain bar has them, fills a segment under the pointer and rings one the keyboard focused, and takes the field's box back while editing, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await settleAsync();
+        const plainHeight = field().getBoundingClientRect().height;
+        const plainLeft = DomFixture.at(segments(), 1).getBoundingClientRect().left;
+        fixture.componentInstance.border.set(AddressBarBorder.None);
+        await settleAsync();
+        const look = getComputedStyle(field());
+        const rest = [look.borderTopColor, look.borderTopStyle, look.borderTopWidth, look.backgroundColor];
+        const flatHeight = field().getBoundingClientRect().height;
+        const flatLeft = DomFixture.at(segments(), 1).getBoundingClientRect().left;
+        await userEvent.hover(DomFixture.at(segments(), 2));
+        const hovered = getComputedStyle(DomFixture.at(segments(), 2)).backgroundColor;
+        DomFixture.one(DomFixture.host(fixture), ".before").focus();
+        await userEvent.tab();
+        const ring = getComputedStyle(DomFixture.at(segments(), 4));
+        const focused = [ring.outlineStyle, ring.outlineColor];
+        await editAsync();
+        const editing = getComputedStyle(field());
+        const border = AppearanceFixture.measureLook("border-width");
+
+        expect([rest, hovered, focused, [editing.borderTopColor, editing.backgroundColor]]).toEqual([["rgba(0, 0, 0, 0)", "solid", `${border}px`, "rgba(0, 0, 0, 0)"],
+          color("--nol-toolbar-hover"), ["solid", textColor("--nol-accent")], [color("--nol-accent"), color("--nol-input")]]);
+        AppearanceFixture.expectPixels(flatHeight, plainHeight);
+        AppearanceFixture.expectPixels(flatLeft, plainLeft);
+      });
+
+  it("keeps the default border and fill at rest with no border under forced colors", async () => {
+    await ForcedColorsFixture.activateAsync();
+    try {
+      const rest = (): string[] => {
+        const look = getComputedStyle(field());
+        return [look.borderTopColor, look.borderTopStyle, look.borderTopWidth, look.backgroundColor];
+      };
+      const plain = rest();
+      fixture.componentInstance.border.set(AddressBarBorder.None);
+      await settleAsync();
+
+      expect(rest()).toEqual(plain);
+    }
+    finally {
+      await ForcedColorsFixture.resetAsync();
+    }
   });
 
   it("outlines a segment the keyboard focused in the accent color inside its edge", async () => {

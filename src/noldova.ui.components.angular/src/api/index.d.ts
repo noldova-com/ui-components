@@ -16,6 +16,23 @@ import { Exception, type ExceptionOptions } from "@noldova/context.exceptions";
 import type { Observable } from "rxjs";
 
 /**
+ * The border of an {@link AddressBarComponent}'s field while it shows its
+ * segments; each look comes from the theme's tokens.
+ */
+export declare enum AddressBarBorder {
+  /**
+   * The input's border, as a text field's; the default.
+   */
+  Default = "Default",
+
+  /**
+   * No visible border and no fill, for a bar that sits flat in a panel's
+   * header; the border keeps its width, transparent, so nothing shifts.
+   */
+  None = "None"
+}
+
+/**
  * How urgently the {@link Announcer} asks assistive technology to speak a
  * message.
  */
@@ -2677,6 +2694,13 @@ export declare class AddressBarComponent {
    * moves it on {@link AddressBarComponent.editingEnded}.
    */
   public readonly keepsFocus: InputSignal<boolean>;
+
+  /**
+   * The field's border while the bar shows its segments:
+   * {@link AddressBarBorder.Default}, the input's, unless set. While it edits,
+   * the field has its own box whatever the border.
+   */
+  public readonly border: InputSignal<AddressBarBorder>;
 
   /**
    * Emits the path to go to: a clicked segment's or menu row's, or the
