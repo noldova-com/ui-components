@@ -6,12 +6,12 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-As wide as its owner makes it; the field fills the bar, and with `canBrowse` a Browse for a folder [icon button](icon-button.md) follows it, `space-1` (0.25rem) after.
-The field is a one-line [text field](text-field.md)'s box: 1.625rem minimum high, a 1px border, a small radius, with the tab's side inset, 0.125rem, inside its border; the history icon button sits at its end, inside it.
+As wide as its owner makes it; the field fills the bar.
+The field is a one-line [text field](text-field.md)'s box: 1.625rem minimum high, a 1px border, a small radius, with the tab's side inset, 0.125rem, inside its border; the history icon button sits at its end, inside it, and with `canBrowse` a Browse for a folder [icon button](icon-button.md) follows it there, as large and at once after it, so the field ends with both.
 Segments are 1.375rem high, the icon button's height, with the field padding, 0.375rem, at each side and the small radius; a segment's icon, 1rem, is `space-1` before its name.
 A segment is at most `--nol-address-bar-segment-width` (16rem) wide, its name cut with an ellipsis past that.
 A chevron is 1rem wide and as high as a segment, between each two segments.
-After the last segment the rest of the field is a click target that starts editing; the bar keeps at least `--nol-address-bar-gap` (1.5rem) of it while segments fold.
+After the last segment the rest of the field is a click target that starts editing; the bar keeps at least `--nol-address-bar-gap` (1.5rem) of it before the history button while segments fold.
 When the segments don't fit, the leading ones fold, fewest first, into a More icon button at the field's start, followed by the last folded segment's chevron; the current segment is never folded, and when it alone doesn't fit it is cut with an ellipsis.
 Editing, the field holds an input whose text starts the field padding inside the border, as a text field's.
 The list under the field is the [completion list](completion-list.md), as wide as the field, its start on the field's start and its top the tab's side inset below the field.
@@ -65,4 +65,4 @@ The button keeps the focus in the field when pressed.
 While `error` is set, the bar edits the path it last reported, with the error border, the input marked `aria-invalid`, and the app's message in a [field message](field-message.md) below the field, which describes the input.
 The app clears the error on `queryChange` or once it navigates.
 
-`canBrowse` shows a Browse for a folder icon button after the field, which reports `browsed` for the app to open the system's folder picker.
+`canBrowse` shows a Browse for a folder icon button after the history button, next in the keyboard order, which reports `browsed` for the app to open the system's folder picker.

@@ -53,10 +53,10 @@ LICENSE file in the root directory of this source tree.
   }
   <button type="button" nol-icon-button class="nol-address-bar-history" [icon]="isHistoryShown() && isOpen() ? partResources.addressHistoryOpenGlyph : partResources.addressHistoryClosedGlyph"
     [label]="partResources.addressHistoryLabel" [attr.aria-expanded]="isHistoryShown() && isOpen()" (mousedown)="$event.preventDefault()" (click)="toggleHistory()"></button>
+  @if (canBrowse()) {
+    <button type="button" nol-icon-button class="nol-address-bar-browse" [icon]="partResources.addressBrowseGlyph" [label]="partResources.addressBrowseLabel" (click)="browsed.emit()"></button>
+  }
 </div>
-@if (canBrowse()) {
-  <button type="button" nol-icon-button class="nol-address-bar-browse" [icon]="partResources.addressBrowseGlyph" [label]="partResources.addressBrowseLabel" (click)="browsed.emit()"></button>
-}
 @if (isInvalid()) {
   <nol-field-message class="nol-address-bar-message" [id]="messageId">{{ error() }}</nol-field-message>
 }
