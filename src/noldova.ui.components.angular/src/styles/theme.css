@@ -83,6 +83,7 @@
   --nol-mention: #005FB8;
   --nol-hover: #F2F2F2;
   --nol-selected: #E6E6E6;
+  --nol-selected-inactive: #ECECEC;
   --nol-toolbar-hover: #B8B8B850;
   --nol-scrollbar: #64646466;
   --nol-scrollbar-active: #646464B3;
@@ -490,6 +491,7 @@
     --nol-mention: #4DAAFC;
     --nol-hover: #2C2C2C;
     --nol-selected: #383838;
+    --nol-selected-inactive: #323232;
     --nol-toolbar-hover: #5A5D5E50;
     --nol-scrollbar: #79797966;
     --nol-scrollbar-active: #646464B3;
@@ -665,6 +667,7 @@
   --nol-mention: #4DAAFC;
   --nol-hover: #2C2C2C;
   --nol-selected: #383838;
+  --nol-selected-inactive: #323232;
   --nol-toolbar-hover: #5A5D5E50;
   --nol-scrollbar: #79797966;
   --nol-scrollbar-active: #646464B3;

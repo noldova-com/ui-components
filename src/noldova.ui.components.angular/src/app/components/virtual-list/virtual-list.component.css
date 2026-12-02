@@ -101,6 +101,12 @@
   background-color: var(--nol-selected);
 }
 
+:host(:not(:focus-within)) .nol-virtual-list-option-selected {
+  @media not (forced-colors: active) {
+    background-color: var(--nol-selected-inactive);
+  }
+}
+
 @media (forced-colors: active) {
   .nol-virtual-list-option-selected,
   .nol-virtual-list-option-selected:is(:hover, [data-nol-state="Hover"]) {

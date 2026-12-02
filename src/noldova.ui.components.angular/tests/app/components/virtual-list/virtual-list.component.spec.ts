@@ -3650,10 +3650,11 @@ describe("VirtualListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`takes the tree row's geometry and colors from the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`takes the tree row's geometry and colors from the ${theme.id} theme in ${mode} mode, its selected row in the selected fill while the list has the focus`, async () => {
         await renderAsync(numbered(5), theme, mode);
         host.selected.set(1);
         await settleAsync();
+        option("item 0").focus();
         await userEvent.hover(option("item 2"));
         const row = getComputedStyle(option("item 0"));
 
@@ -3692,6 +3693,7 @@ describe("VirtualListComponent", () => {
         VirtualListViewFixture.expectSides(listbox(), option("item 2"), 0, content);
         host.isInset.set(true);
         await settleAsync();
+        option("item 0").focus();
         VirtualListViewFixture.expectSides(listbox(), option("item 1"), tab, content);
         VirtualListViewFixture.expectSides(listbox(), option("item 2"), tab, content);
         const selected = getComputedStyle(option("item 1"));
@@ -3718,15 +3720,42 @@ describe("VirtualListComponent", () => {
   });
 
   for (const mode of AppearanceFixture.modes)
-    it(`keeps its selected row's text at least 4.5:1 on the selected fill in ${mode} mode`, async () => {
+    it(`keeps its selected row's text at least 4.5:1 on the selected fill and on the dimmer one in ${mode} mode`, async () => {
       await renderAsync(numbered(5), DefaultTheme.theme, mode);
       host.selected.set(1);
       await settleAsync();
+      const away = getComputedStyle(option("item 1"));
+      const unfocused = [away.backgroundColor, AppearanceFixture.contrast(away.color, away.backgroundColor) >= 4.5];
+      option("item 1").focus();
       const selected = getComputedStyle(option("item 1"));
 
+      expect(unfocused).toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "selected-inactive"), true]);
       expect(selected.backgroundColor).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, "selected"));
       expect(AppearanceFixture.contrast(selected.color, selected.backgroundColor)).toBeGreaterThanOrEqual(4.5);
     });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`fills its selected row, hovered or not, with the dimmer selected-inactive fill while the focus is outside it, and the selected fill while a row has it, switching on focus and blur, in the ${theme.id} theme in ${mode} mode`, async () => {
+        await renderAsync(numbered(5), theme, mode);
+        host.selected.set(1);
+        await settleAsync();
+        const fill = (): string => getComputedStyle(option("item 1")).backgroundColor;
+        const outside = DomFixture.one(element(), ".outside");
+        const resting = fill();
+        await userEvent.hover(option("item 1"));
+        const hovered = fill();
+        outside.focus();
+        await userEvent.tab({ shift: true });
+        const focused = [fill(), document.activeElement === option("item 1")];
+        await userEvent.tab();
+        const blurred = [fill(), document.activeElement === outside];
+        const inactive = AppearanceFixture.readColor(theme, mode, "selected-inactive");
+        const selected = AppearanceFixture.readColor(theme, mode, "selected");
+
+        expect([resting, hovered, focused, blurred]).toEqual([inactive, inactive, [selected, true], [inactive, true]]);
+        expect(inactive).not.toBe(selected);
+      });
 
   it("is busy for assistive technology while its owner says so, such as while a reply streams", async () => {
     await renderFeedAsync();
