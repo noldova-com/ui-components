@@ -15,7 +15,10 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
 import { CompletionMatch } from "../../../../src/app/models/completion-match";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { CompletionChoicesFixture } from "../../../fixtures/completion-choices.fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
@@ -48,6 +51,7 @@ describe("CompletionListComponent", () => {
   let fixture: ComponentFixture<CompletionHostComponent>;
 
   beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
     AppearanceFixture.apply();
     fixture = TestBed.createComponent(CompletionHostComponent);
     await fixture.whenStable();
@@ -373,13 +377,9 @@ describe("CompletionListComponent", () => {
       .toEqual(["D:/Projects/noldova/ui-components", "noldova/ui-components", "500", "400", 0]);
   });
 
-  function described(count: number): readonly CompletionChoice[] {
-    return Array.from({ length: count }, (_, index) => new CompletionChoice(`/command-${index}`, "Command", null, null, false, null, `What command ${index} does`));
-  }
-
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`shows a choice's description under its label, from the label's start, in a small muted line inside the row, which grows by that line, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`shows a choice's description under its label, from the label's start, in a small muted line 0.25rem inside the row's fill above and below, the row growing by that line, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         fixture.componentInstance.choices.set([new CompletionChoice("lsass", "Command", "terminal", null, false, null, "Local Security Authority process"),
           new CompletionChoice("/clear", "Command")]);
@@ -395,15 +395,15 @@ describe("CompletionListComponent", () => {
         expect(line.textContent).toBe("Local Security Authority process");
         AppearanceFixture.expectPixels(description.left, label.left);
         AppearanceFixture.expectPixels(description.top, label.bottom);
-        AppearanceFixture.expectPixels(label.top - row.top, inset);
-        AppearanceFixture.expectPixels(row.bottom - description.bottom, inset);
+        AppearanceFixture.expectPixels(label.top - row.top, inset + AppearanceFixture.toPixels(0.25));
+        AppearanceFixture.expectPixels(row.bottom - description.bottom, inset + AppearanceFixture.toPixels(0.25));
         AppearanceFixture.expectPixels(description.height, small + AppearanceFixture.toPixels(0.25));
         AppearanceFixture.expectPixels(icon.top + icon.height / 2, row.top + row.height / 2);
         expect([getComputedStyle(line).fontSize, getComputedStyle(line).color]).toEqual([`${small}px`, AppearanceFixture.readColor(theme, mode, "text-muted")]);
         AppearanceFixture.expectPixels(option(1).getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
       });
 
-  it("cuts a description too long for its row to one line with an ellipsis, before the note's column, with its whole text in its title", async () => {
+  it("cuts a description too long for its row to one line with an ellipsis, before the note's column, with no native title", async () => {
     const text = "Tracks the changes to a folder's files and shares them with other copies of the folder";
     fixture.componentInstance.choices.set([new CompletionChoice("git", "Command", null, null, false, null, text), new CompletionChoice("/clear")]);
     fixture.componentInstance.width.set("12rem");
@@ -414,11 +414,11 @@ describe("CompletionListComponent", () => {
 
     AppearanceFixture.expectTruncates(line);
     AppearanceFixture.expectPixels(line.getBoundingClientRect().height, AppearanceFixture.measureLook("text-small") + AppearanceFixture.toPixels(0.25));
-    expect([line.title, line.getBoundingClientRect().right <= note.left, label.bottom <= line.getBoundingClientRect().top + 1 / 32]).toEqual([text, true, true]);
+    expect([line.hasAttribute("title"), line.getBoundingClientRect().right <= note.left, label.bottom <= line.getBoundingClientRect().top + 1 / 32]).toEqual([false, true, true]);
   });
 
   it("keeps its height of twelve rows without descriptions, so fewer described rows show, and scrolls its active described row whole into view as it moves both ways", async () => {
-    fixture.componentInstance.choices.set(described(20));
+    fixture.componentInstance.choices.set(CompletionChoicesFixture.described(20));
     await settleAsync();
     const frame = 2 * (AppearanceFixture.measureLook("menu-padding") + AppearanceFixture.measureLook("border-width"));
     const height = option(0).getBoundingClientRect().height;
@@ -448,5 +448,100 @@ describe("CompletionListComponent", () => {
 
     expect([descriptions(0), descriptions(1), option(2).hasAttribute("aria-describedby"), option(0).getAttribute("aria-label")])
       .toEqual([["Local Security Authority process"], ["The notes opened last", "Delete removes it."], false, "lsass"]);
+  });
+
+  it("scrolls a list mixing rows with and without descriptions so each row the keys reach below its view rests whole on its bottom edge, and each above on its top edge", async () => {
+    fixture.componentInstance.choices.set(CompletionChoicesFixture.mixed(30));
+    await settleAsync();
+    const border = AppearanceFixture.measureLook("border-width");
+    const gaps = async (indexes: readonly number[], gap: (box: DOMRect, row: DOMRect) => number): Promise<number[]> => {
+      const found: number[] = [];
+      for (const index of indexes) {
+        const before = list().scrollTop;
+        fixture.componentInstance.active.set(index);
+        await settleAsync();
+        if (list().scrollTop !== before)
+          found.push(gap(list().getBoundingClientRect(), option(index).getBoundingClientRect()));
+      }
+      return found;
+    };
+    const down = await gaps(Array.from({ length: 29 }, (_, index) => index + 1), (box, row) => box.bottom - border - row.bottom);
+    const up = await gaps(Array.from({ length: 29 }, (_, index) => 28 - index), (box, row) => row.top - box.top - border);
+
+    expect([down.length > 10, up.length > 10, list().scrollTop]).toEqual([true, true, 0]);
+    for (const gap of [...down, ...up])
+      AppearanceFixture.expectPixels(gap, 0);
+  });
+
+  function tooltip(): string | undefined {
+    return document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim();
+  }
+
+  const longLabel = "git-describe-the-most-recent-reachable-tag";
+  const longDescription = "Tracks the changes to a folder's files and shares them with other copies of the folder";
+
+  async function showCutAsync(): Promise<void> {
+    fixture.componentInstance.choices.set([new CompletionChoice(longLabel, "Command", null, null, false, null, longDescription),
+      new CompletionChoice("/clear", "Command", null, null, false, null, "Clears"), new CompletionChoice("/plan", null, null, null, false, null, longDescription)]);
+    fixture.componentInstance.width.set("12rem");
+    await settleAsync();
+  }
+
+  it("shows a cut label's or description's full text in a tooltip under the pointer, and none for a label or description that fits", async () => {
+    await showCutAsync();
+    const first = tooltip();
+    await userEvent.hover(DomFixture.one(option(0), ".nol-completion-label"));
+    const label = await DomChangeFixture.untilAsync(() => DomFixture.present(tooltip()));
+    await userEvent.hover(DomFixture.one(option(0), ".nol-completion-description"));
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(longDescription));
+    await userEvent.hover(DomFixture.one(option(1), ".nol-completion-label"));
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await userEvent.hover(DomFixture.one(option(1), ".nol-completion-description"));
+    await settleAsync();
+
+    expect([first, label, tooltip()]).toEqual([undefined, longLabel, undefined]);
+  });
+
+  it("shows the active row's label and description, joined, beside the list and level with the row each time its owner moves it to a cut row, and none on a row that fits or before a move", async () => {
+    await showCutAsync();
+    const first = tooltip();
+    fixture.componentInstance.active.set(2);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`/plan, ${longDescription}`));
+    const box = list().getBoundingClientRect();
+    const row = option(2).getBoundingClientRect();
+    const shown = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
+    const isBeside = shown.left >= box.right - 0.5 || shown.right <= box.left + 0.5;
+    fixture.componentInstance.active.set(1);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    fixture.componentInstance.active.set(0);
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`${longLabel}, ${longDescription}`));
+    expect([first, isBeside]).toEqual([undefined, true]);
+    AppearanceFixture.expectPixels(shown.top + shown.height / 2, row.top + row.height / 2);
+  });
+
+  it("hides the active row's tooltip on the first Escape, marking it handled, and once its owner changes the choices", async () => {
+    await showCutAsync();
+    const field = DomFixture.one(DomFixture.host(fixture), ".field");
+    const escapes: boolean[] = [];
+    field.addEventListener("keydown", event => escapes.push(event.defaultPrevented));
+    field.focus();
+    fixture.componentInstance.active.set(2);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`/plan, ${longDescription}`));
+    await userEvent.keyboard("{Escape}");
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    await userEvent.keyboard("{Escape}");
+    fixture.componentInstance.active.set(0);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(`${longLabel}, ${longDescription}`));
+    fixture.componentInstance.choices.set([...fixture.componentInstance.choices()]);
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+    expect(escapes).toEqual([true, false]);
   });
 });

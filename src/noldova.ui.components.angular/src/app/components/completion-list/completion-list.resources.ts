@@ -11,6 +11,7 @@ import "@noldova/context.core";
 import type { IconName } from "../../models/icon-name.js";
 
 export class CompletionListResources {
+  public static readonly completionListSelector: string = ".nol-completion-list";
   public static readonly completionRemoveGlyph: IconName = "close";
   public static readonly completionRemoveLabel: string = "Remove";
   public static readonly completionRemoveHint: string = "Delete removes it.";

@@ -113,6 +113,10 @@
   padding-inline-end: calc(var(--nol-menu-item-inset) + var(--nol-tab-inset));
 }
 
+.nol-completion-option:has(.nol-completion-description) {
+  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
+}
+
 .nol-completion-lead {
   display: flex;
   align-items: center;

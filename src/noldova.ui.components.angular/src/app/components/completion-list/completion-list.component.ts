@@ -6,18 +6,21 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ElementRef, type Signal, afterRenderEffect, computed, inject, input, output } from "@angular/core";
+import { Component, ElementRef, type Signal, afterRenderEffect, computed, inject, input, linkedSignal, output, viewChildren } from "@angular/core";
 
 import "@noldova/context.core";
 
+import { Resources } from "../../../resources.js";
 import type { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionRun } from "../../models/completion-run.js";
+import { OverlaySide } from "../../models/overlay-side.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
+import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { CompletionListResources } from "./completion-list.resources.js";
 
 @Component({
   selector: "nol-completion-list",
-  imports: [IconButtonComponent],
+  imports: [IconButtonComponent, TooltipDirective],
   templateUrl: "./completion-list.component.html",
   styleUrl: "./completion-list.component.css",
   host: {
@@ -33,8 +36,15 @@ import { CompletionListResources } from "./completion-list.resources.js";
 })
 export class CompletionListComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly keyTooltips: Signal<readonly TooltipDirective[]> = viewChildren("option", { read: TooltipDirective });
 
   protected readonly partResources: typeof CompletionListResources = CompletionListResources;
+  protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
+  protected readonly keyed: Signal<number | null> = linkedSignal<readonly [number, readonly CompletionChoice[]], number | null>({
+    source: () => [this.active(), this.choices()],
+    computation: (source, previous) => Object.isUndefined(previous) || previous.source[0] === source[0] ? null : source[0]
+  });
+  protected readonly keyTooltipTexts: Signal<readonly string[]> = computed(() => this.choices().map(t => Resources.formatJoinedTooltip(t.label, t.description)));
 
   protected readonly ids: Signal<readonly string[]> = computed(() => {
     const listId = this.listId();
@@ -76,6 +86,15 @@ export class CompletionListComponent {
       const row = this.host.querySelector<HTMLElement>(`#${CSS.escape(CompletionListComponent.optionId(this.listId(), this.active()))}`);
       if (!Object.isNull(row))
         CompletionListComponent.reveal(this.host, row);
+    });
+    afterRenderEffect(() => {
+      const keyed = this.keyed();
+      this.keyTooltips().forEach((tooltip, index) => {
+        if (index === keyed)
+          tooltip.show();
+        else
+          tooltip.hide();
+      });
     });
   }
 
