@@ -48,6 +48,14 @@ describe("SliderComponent", () => {
     expect(view.valueText().getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("describes its thumb by the elements it is given, and by nothing when given none", () => {
+    view = new SliderFixture();
+    const unbound = view.thumb().getAttribute("aria-describedby");
+    view.update(() => view.host.describedBy.set("hint error"));
+
+    expect([unbound, view.thumb().getAttribute("aria-describedby")]).toEqual([null, "hint error"]);
+  });
+
   it("writes its value with the format it is given, beside the track and as the thumb's value text", () => {
     view = new SliderFixture();
     view.update(() => view.host.format.set(t => `${t}%`));

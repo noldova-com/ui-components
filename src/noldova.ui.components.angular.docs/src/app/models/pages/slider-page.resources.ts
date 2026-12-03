@@ -18,7 +18,7 @@ export class SliderPageResources {
     new DocsKey("Home, End", "Move the value to the minimum or the maximum.")
   ];
   public static readonly roles: readonly string[] = [
-    "The thumb is a slider named by label, with aria-valuemin, aria-valuemax, aria-valuenow and aria-valuetext, the value as shown.",
+    "The thumb is a slider named by label and described by the elements describedBy names, with aria-valuemin, aria-valuemax, aria-valuenow and aria-valuetext, the value as shown.",
     "The value's text beside the track is hidden from screen readers, which hear the value text."
   ];
 }

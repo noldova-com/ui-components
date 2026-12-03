@@ -13587,6 +13587,13 @@ export declare class SliderComponent {
   public readonly label: InputSignal<string>;
 
   /**
+   * The id, or space-separated ids, of the elements that describe the thumb,
+   * such as a setting's description and its {@link FieldMessageComponent};
+   * nothing describes it when null, the default.
+   */
+  public readonly describedBy: InputSignal<string | null>;
+
+  /**
    * The value at the track's start; undefined by default, which starts it at
    * 0. A signal forms field with a `min` rule sets it.
    */

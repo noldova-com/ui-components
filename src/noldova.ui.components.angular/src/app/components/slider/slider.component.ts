@@ -35,6 +35,7 @@ export class SliderComponent implements FormValueControl<number> {
 
   public readonly value = model<number>(0);
   public readonly label = input.required<string>();
+  public readonly describedBy = input<string | null>(null);
   public readonly min = input<number | undefined>(undefined);
   public readonly max = input<number | undefined>(undefined);
   public readonly step = input<number>(1);

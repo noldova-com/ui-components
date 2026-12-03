@@ -173,7 +173,7 @@ describe("ComponentPageComponent", () => {
       controls: "nol-slider",
       roles: ["nol-slider [role=\"slider\"][aria-label=\"Background opacity\"][aria-valuenow=\"80\"][aria-valuetext=\"80%\"]"],
       keys: ["Arrow keys", "Page Up, Page Down", "Home, End"],
-      inputs: ["value", "label", "min", "max", "step", "disabled", "format"],
+      inputs: ["value", "label", "describedBy", "min", "max", "step", "disabled", "format"],
       outputs: ["touch"]
     },
     MenuComponent: {
