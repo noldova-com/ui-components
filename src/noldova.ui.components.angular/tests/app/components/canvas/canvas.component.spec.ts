@@ -31,16 +31,19 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
-// A canvas size a spec sets in pixels, and whether the canvas has room for its map, which then stands inside it; without room, the map hides.
+// A canvas size a spec sets in pixels, whether the canvas has room for its map, without which the map hides, and whether the map's top stays
+// inside the canvas.
 class CanvasSize {
   public readonly width: number;
   public readonly height: number;
   public readonly hasMapRoom: boolean;
+  public readonly isTopInside: boolean;
 
-  public constructor(width: number, height: number, hasMapRoom: boolean) {
+  public constructor(width: number, height: number, hasMapRoom: boolean, isTopInside: boolean) {
     this.width = width;
     this.height = height;
     this.hasMapRoom = hasMapRoom;
+    this.isTopInside = isTopInside;
   }
 }
 
@@ -366,7 +369,7 @@ describe("CanvasComponent", () => {
   for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
     for (const mode of AppearanceFixture.modes)
       for (const theme of AppearanceFixture.themes)
-        it(`narrows its ${placement} map in the content's proportions to keep it inside the canvas at 13.75rem wide and down to its widest control, at its 12rem minimum height and on a taller one, hiding it where it has no room, from the ${theme.id} theme in ${mode} mode`, async () => {
+        it(`narrows its ${placement} map in the content's proportions to keep it inside the canvas at 13.75rem wide and down to its widest control, at its 12rem minimum height, where it hides for want of room, and on a 40rem one, from the ${theme.id} theme in ${mode} mode`, async () => {
           AppearanceFixture.apply(theme, mode);
           host.placement.set(placement);
           host.cards.set([1, 2, 3]);
@@ -379,23 +382,46 @@ describe("CanvasComponent", () => {
           const full = map().getBoundingClientRect();
           const drawing = DomFixture.oneOf(map(), "svg", SVGSVGElement).viewBox.baseVal;
           const sizes: readonly CanvasSize[] = [
-            new CanvasSize(AppearanceFixture.toPixels(13.75), AppearanceFixture.toPixels(12), true),
-            new CanvasSize(narrowest, AppearanceFixture.toPixels(12), placement === CanvasControlsPlacement.Edges),
-            new CanvasSize(narrowest, AppearanceFixture.toPixels(18), true)
+            new CanvasSize(AppearanceFixture.toPixels(13.75), AppearanceFixture.toPixels(12), false, true),
+            new CanvasSize(narrowest, AppearanceFixture.toPixels(12), false, placement === CanvasControlsPlacement.Edges),
+            new CanvasSize(narrowest, AppearanceFixture.toPixels(40), true, true)
           ];
 
-          for (const { width, height, hasMapRoom } of sizes) {
+          for (const { width, height, hasMapRoom, isTopInside } of sizes) {
             await resizedAsync(width, height);
             const frame = canvas().getBoundingClientRect();
             const overview = map().getBoundingClientRect();
 
             expect(getComputedStyle(map()).visibility).toBe(hasMapRoom ? "visible" : "hidden");
             expect([full.width > width - 2 * inset, overview.top >= frame.top + inset - 0.5, overview.bottom <= frame.bottom - inset + 0.5])
-              .toEqual([true, hasMapRoom, true]);
+              .toEqual([true, isTopInside, true]);
             AppearanceFixture.expectPixels(overview.left - frame.left, inset);
             AppearanceFixture.expectPixels(frame.right - overview.right, inset);
             AppearanceFixture.expectPixels(overview.height - 2 * border, (overview.width - 2 * border) * drawing.height / drawing.width);
           }
+        });
+
+  for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
+    for (const mode of AppearanceFixture.modes)
+      for (const theme of AppearanceFixture.themes)
+        it(`hides its ${placement} map at its 12rem minimum height, where the map would leave Fit no room for its items, and fits them clear of its toolbar and inside its insets, from the ${theme.id} theme in ${mode} mode`, async () => {
+          AppearanceFixture.apply(theme, mode);
+          host.placement.set(placement);
+          host.cards.set([1, 2, 3]);
+          fixture.detectChanges();
+          await measuredAsync(3);
+          await resizedAsync(800, AppearanceFixture.toPixels(12));
+          instance().fit();
+          await RenderedFrameFixture.nextAsync();
+          const frame = canvas().getBoundingClientRect();
+          // A floating band holds the hidden map too, so there the toolbar alone; at the edges the band holds the toolbar and its hint.
+          const toolbar = (placement === CanvasControlsPlacement.Floating ? tools() : band()).getBoundingClientRect();
+          const inset = AppearanceFixture.measureLook(placement === CanvasControlsPlacement.Floating ? "space-3" : "space-2") + AppearanceFixture.measureLook("border-width");
+          const placed = cards().map(t => t.getBoundingClientRect());
+
+          expect(getComputedStyle(map()).visibility).toBe("hidden");
+          expect(placed.filter(t => t.left < frame.left + inset - 1 || t.top < frame.top + inset - 1 || t.right > frame.right - inset + 1 || t.bottom > frame.bottom - inset + 1
+            || overlaps(t, toolbar))).toEqual([]);
         });
 
   describe("with its floating map on a canvas too short for it", () => {
