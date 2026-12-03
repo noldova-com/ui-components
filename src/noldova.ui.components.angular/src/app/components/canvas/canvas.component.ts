@@ -310,10 +310,13 @@ export class CanvasComponent {
   }
 
   private freeArea(): CanvasBox {
+    const shown = this.map()?.nativeElement;
+    return this.freeAreaWith(Object.isUndefined(shown) || !this.hasRoomFor(shown) ? undefined : shown);
+  }
+
+  private freeAreaWith(map: HTMLElement | undefined): CanvasBox {
     const size = this.size();
     const tools = this.tools().nativeElement;
-    const shown = this.map()?.nativeElement;
-    const map = Object.isUndefined(shown) || !this.hasRoomFor(shown) ? undefined : shown;
     const mapRoom = CanvasMapResources.canvasMapHeightRem * this.rootSize();
     if (this.isFloating()) {
       const inset = size.height - tools.offsetTop - tools.offsetHeight;
@@ -326,14 +329,15 @@ export class CanvasComponent {
     return new CanvasBox(inset, top, size.width - inset * 2, bottom - top);
   }
 
-  // A floating map stands above the toolbar's rows; on a canvas too short for both, its top would pass the canvas's top inset, so it hides,
-  // and Fit treats it as absent.
+  // The map gives way, hiding, and Fit treats it as absent, where it leaves Fit no room to keep the content clear of the controls even at the
+  // smallest zoom: on a canvas too short for both, as at its minimum height. A floating map also hides where its top would pass the canvas's
+  // top inset.
   private hasRoomFor(map: HTMLElement): boolean {
-    if (!this.isFloating())
-      return true;
     const tools = this.tools().nativeElement;
-    const inset = this.host.clientHeight - tools.offsetTop - tools.offsetHeight;
-    return tools.offsetTop + map.offsetTop >= inset;
+    if (this.isFloating() && tools.offsetTop + map.offsetTop < this.host.clientHeight - tools.offsetTop - tools.offsetHeight)
+      return false;
+    const area = this.freeAreaWith(map);
+    return area.height > 0 && this.contentBox().height * CanvasView.minimumZoom <= area.height;
   }
 
   private freeAreaOnScreen(): DOMRectReadOnly {
