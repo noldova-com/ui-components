@@ -15,7 +15,7 @@ import { SliderComponent } from "../../src/app/components/slider/slider.componen
   template: `
     <button type="button" class="before">Before</button>
     <div style="width: 20rem" [attr.dir]="direction()">
-      <nol-slider label="Background opacity" [min]="min()" [max]="max()" [step]="step()" [disabled]="disabled()" [format]="format()" [(value)]="value"
+      <nol-slider label="Background opacity" [describedBy]="describedBy()" [min]="min()" [max]="max()" [step]="step()" [disabled]="disabled()" [format]="format()" [(value)]="value"
         (touch)="touches = touches + 1" />
     </div>
     <button type="button" class="after">After</button>
@@ -29,5 +29,6 @@ export class SliderHostComponent {
   public readonly disabled = signal(false);
   public readonly format = signal<((value: number) => string) | null>(null);
   public readonly direction = signal<string | null>(null);
+  public readonly describedBy = signal<string | null>(null);
   public touches: number = 0;
 }
