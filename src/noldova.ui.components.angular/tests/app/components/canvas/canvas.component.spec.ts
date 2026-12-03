@@ -424,56 +424,58 @@ describe("CanvasComponent", () => {
             || overlaps(t, toolbar))).toEqual([]);
         });
 
-  describe("with its floating map on a canvas too short for it", () => {
-    const shrinkAsync = async (): Promise<void> => {
-      const border = AppearanceFixture.measureLook("border-width");
-      const widest = Math.max(...DomFixture.all(tools(), "button, .nol-canvas-zoom").map(t => t.getBoundingClientRect().width));
-      await resizedAsync(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (AppearanceFixture.measureLook("space-3") + border), AppearanceFixture.toPixels(12));
-      expect(getComputedStyle(map()).visibility).toBe("hidden");
-    };
-
-    beforeEach(async () => {
-      host.placement.set(CanvasControlsPlacement.Floating);
-      host.cards.set([1, 2, 3]);
-      fixture.detectChanges();
-      await measuredAsync(3);
-    });
-
-    it("moves the focus from the map to the map's button as the map hides, and leaves a focus elsewhere alone", async () => {
-      map().focus();
-      const before = document.activeElement === map();
-      await shrinkAsync();
-      const moved = document.activeElement === button("map-toggle");
-      await resizedAsync(800, 500);
-      expect(getComputedStyle(map()).visibility).toBe("visible");
-      canvas().focus();
-      await shrinkAsync();
-
-      expect([before, moved, document.activeElement === canvas()]).toEqual([true, true, true]);
-    });
-
-    it("leaves the map out of the free area it reports and fits in, as though hidden by its button", async () => {
-      const areas: DOMRectReadOnly[] = [];
-      canvas().addEventListener("nol-content-moved", t => {
-        if (t instanceof ContentMovedEvent)
-          areas.push(t.area);
-      });
-      const last = (): readonly number[] => {
-        const area = areas.at(-1);
-        return Object.isUndefined(area) ? [] : [area.left, area.top, area.width, area.height];
+  for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
+    describe(`with its ${placement} map on a canvas too short for it`, () => {
+      const shrinkAsync = async (): Promise<void> => {
+        const border = AppearanceFixture.measureLook("border-width");
+        const widest = Math.max(...DomFixture.all(tools(), "button, .nol-canvas-zoom").map(t => t.getBoundingClientRect().width));
+        const inset = AppearanceFixture.measureLook(placement === CanvasControlsPlacement.Floating ? "space-3" : "space-2") + border;
+        await resizedAsync(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * inset, AppearanceFixture.toPixels(12));
+        expect(getComputedStyle(map()).visibility).toBe("hidden");
       };
-      await shrinkAsync();
-      instance().fit();
-      await RenderedFrameFixture.nextAsync();
-      const roomless = [last(), view()];
-      button("map-toggle").click();
-      await DomChangeFixture.untilAsync(() => expect(DomFixture.maybe(canvas(), "nol-canvas-map")).toBeNull());
-      instance().fit();
-      await RenderedFrameFixture.nextAsync();
 
-      expect(roomless).toEqual([last(), view()]);
+      beforeEach(async () => {
+        host.placement.set(placement);
+        host.cards.set([1, 2, 3]);
+        fixture.detectChanges();
+        await measuredAsync(3);
+      });
+
+      it("moves the focus from the map to the map's button as the map hides, and leaves a focus elsewhere alone", async () => {
+        map().focus();
+        const before = document.activeElement === map();
+        await shrinkAsync();
+        const moved = document.activeElement === button("map-toggle");
+        await resizedAsync(800, 500);
+        expect(getComputedStyle(map()).visibility).toBe("visible");
+        canvas().focus();
+        await shrinkAsync();
+
+        expect([before, moved, document.activeElement === canvas()]).toEqual([true, true, true]);
+      });
+
+      it("leaves the map out of the free area it reports and fits in, as though hidden by its button", async () => {
+        const areas: DOMRectReadOnly[] = [];
+        canvas().addEventListener("nol-content-moved", t => {
+          if (t instanceof ContentMovedEvent)
+            areas.push(t.area);
+        });
+        const last = (): readonly number[] => {
+          const area = areas.at(-1);
+          return Object.isUndefined(area) ? [] : [area.left, area.top, area.width, area.height];
+        };
+        await shrinkAsync();
+        instance().fit();
+        await RenderedFrameFixture.nextAsync();
+        const roomless = [last(), view()];
+        button("map-toggle").click();
+        await DomChangeFixture.untilAsync(() => expect(DomFixture.maybe(canvas(), "nol-canvas-map")).toBeNull());
+        instance().fit();
+        await RenderedFrameFixture.nextAsync();
+
+        expect(roomless).toEqual([last(), view()]);
+      });
     });
-  });
 
   it("fits its items above its floating toolbar once its map is hidden, from space-3 below its top", async () => {
     host.placement.set(CanvasControlsPlacement.Floating);
