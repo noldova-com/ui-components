@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.57
+
+- `@noldova/ui.components.angular`: `SliderComponent`, `nol-slider`, picks a number from `min` to `max`, 0 to 100 unless set, in steps of `step`, with its value shown beside the track, written by `format` or in the app's locale. The thumb has the slider role, named by `label`; the arrow keys move it by a step, Arrow Left and Arrow Right following the writing direction, Page Up and Page Down by ten, Home and End to the ends, and a press on the track moves it there and a drag follows the pointer. `value` binds two-way and the slider works as a signal forms control, whose `min`, `max` and `disabled` rules it takes; `touch` reports the focus leaving it. Under the pointer the thumb's ring turns the strong text color and while pressed the accent, each at least 3:1 against its rest look. The gallery's `GalleryState` gains `Pressed`, with the `nolGalleryPressed` mark, for a cell that shows a pressed look (#384).
+
 ## 0.0.56
 
 - `@noldova/ui.components.angular`: an app can choose the corner radius of the kit's dropdowns and menus with a `DropdownRadius`: `Small`, `Medium` or `Large`, the default and the look so far. `MenuComponent` and `CompletionListComponent` take it as `radius`, the mention field as `nolMentionFieldRadius`, and `AddressBarComponent` as `dropdownRadius`, for the list it opens under the field and its "No recent folders" box; a segment's folder menu keeps the menu's own radius. A row's fill takes the radius a step below its frame's, and a mention list's two steps below, never under `--nol-radius-hover`. More looks can come later without breaking anyone (#372).
