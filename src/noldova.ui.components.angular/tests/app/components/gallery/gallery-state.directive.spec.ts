@@ -6,11 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type Type, type WritableSignal, signal } from "@angular/core";
+import { Component, type WritableSignal, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
 import { GalleryStateDirective } from "../../../../src/app/components/gallery/gallery-state.directive";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { GalleryFixture } from "../../../fixtures/gallery.fixture";
 
 @Component({
   imports: [GalleryStateDirective],
@@ -43,20 +44,12 @@ class MissingPartHostComponent {
 }
 
 describe("GalleryStateDirective", () => {
-  const renderAsync = async (host: Type<unknown>): Promise<HTMLElement> => {
-    const fixture = TestBed.createComponent(host);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    return DomFixture.host(fixture);
-  };
-
   it("marks its host as hovered, focused or pressed, or the part its selector finds", async () => {
-    const element = await renderAsync(StateHostComponent);
-    const state = (selector: string): string | null => DomFixture.one(element, selector).getAttribute("data-nol-state");
+    const element = await GalleryFixture.renderAsync(StateHostComponent);
 
-    expect([state(".hovered"), state(".hovered-part"), state(".hovered-part .part")]).toEqual(["Hover", null, "Hover"]);
-    expect([state(".focused"), state(".focused-part"), state(".focused-part .part"), state(".plain")]).toEqual(["Focus", null, "Focus", null]);
-    expect([state(".pressed"), state(".pressed-part"), state(".pressed-part .part")]).toEqual(["Pressed", null, "Pressed"]);
+    expect([".hovered", ".hovered-part", ".hovered-part .part"].map(t => GalleryFixture.stateOf(DomFixture.one(element, t)))).toEqual(["Hover", null, "Hover"]);
+    expect([".focused", ".focused-part", ".focused-part .part", ".plain"].map(t => GalleryFixture.stateOf(DomFixture.one(element, t)))).toEqual(["Focus", null, "Focus", null]);
+    expect([".pressed", ".pressed-part", ".pressed-part .part"].map(t => GalleryFixture.stateOf(DomFixture.one(element, t)))).toEqual(["Pressed", null, "Pressed"]);
   });
 
   it("moves its mark to the part its selector matches after a render, clearing the part it marked before, and leaves a part it marked alone", async () => {
@@ -66,21 +59,20 @@ describe("GalleryStateDirective", () => {
     const element = DomFixture.host(fixture);
     const first = DomFixture.one(element, ".first");
     const second = DomFixture.one(element, ".second");
-    const marks = (): (string | null)[] => [first.getAttribute("data-nol-state"), second.getAttribute("data-nol-state")];
-    const before = marks();
+    const before = [first, second].map(t => GalleryFixture.stateOf(t));
 
     fixture.componentInstance.isFirst.set(false);
     fixture.detectChanges();
     await fixture.whenStable();
-    const moved = marks();
+    const moved = [first, second].map(t => GalleryFixture.stateOf(t));
     second.removeAttribute("data-nol-state");
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect([before, moved, marks()]).toEqual([["Focus", null], [null, "Focus"], [null, null]]);
+    expect([before, moved, [first, second].map(t => GalleryFixture.stateOf(t))]).toEqual([["Focus", null], [null, "Focus"], [null, null]]);
   });
 
   it("fails when the part its selector names is missing, instead of showing the default look", async () => {
-    await expect(renderAsync(MissingPartHostComponent)).rejects.toThrow("The Gallery cell has no part that matches .missing.");
+    await expect(GalleryFixture.renderAsync(MissingPartHostComponent)).rejects.toThrow("The Gallery cell has no part that matches .missing.");
   });
 });

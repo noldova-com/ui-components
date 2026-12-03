@@ -62,6 +62,27 @@ export class SliderFixture {
     return [thumb.getAttribute("aria-valuenow"), thumb.getAttribute("aria-valuetext"), this.shownText().textContent.trim()];
   }
 
+  // The thumb's fill, its ring and its outer line.
+  public thumbLook(): readonly string[] {
+    const style = getComputedStyle(this.thumb());
+    return [style.backgroundColor, style.borderTopColor, style.boxShadow];
+  }
+
+  public thumbRing(): string {
+    return getComputedStyle(this.thumb()).borderTopColor;
+  }
+
+  public thumbOutline(): readonly (string | number)[] {
+    const style = getComputedStyle(this.thumb());
+    return [style.outlineStyle, style.outlineColor, Number.parseFloat(style.outlineWidth), Number.parseFloat(style.outlineOffset)];
+  }
+
+  // The thumb's outline, then its ring and its outer line, as forced colors draw the focus, the hover and a press.
+  public thumbForcedLook(): readonly (string | number)[] {
+    const style = getComputedStyle(this.thumb());
+    return [style.outlineStyle, style.outlineColor, Number.parseFloat(style.outlineWidth), style.borderTopColor, style.boxShadow];
+  }
+
   public update(change: () => void): void {
     change();
     this.fixture.detectChanges();
@@ -92,6 +113,10 @@ export class SliderFixture {
       values.push(this.host.value());
     }
     return values;
+  }
+
+  public static valueTexts(thumbs: readonly HTMLElement[]): string[] {
+    return thumbs.map(t => t.getAttribute("aria-valuetext") ?? "");
   }
 
   public static center(box: DOMRect): number {

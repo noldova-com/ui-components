@@ -242,24 +242,20 @@ describe("SliderComponent", () => {
         view = new SliderFixture(theme, mode);
         view.holdCapture();
         const box = view.track().getBoundingClientRect();
-        const look = (): readonly string[] => {
-          const style = getComputedStyle(view.thumb());
-          return [style.backgroundColor, style.borderTopColor, style.boxShadow];
-        };
-        const rest = look();
+        const rest = view.thumbLook();
         view.thumb().setAttribute("data-nol-state", "Hover");
-        const hovered = look();
+        const hovered = view.thumbLook();
         view.thumb().removeAttribute("data-nol-state");
         view.pointer("pointerdown", box.left + box.width / 2);
-        const pressed = look();
+        const pressed = view.thumbLook();
         view.thumb().setAttribute("data-nol-state", "Hover");
-        const pressedHovered = look();
+        const pressedHovered = view.thumbLook();
         view.thumb().removeAttribute("data-nol-state");
         view.pointer("pointerup", box.left + box.width / 2);
-        const released = look();
+        const released = view.thumbLook();
         view.update(() => view.host.disabled.set(true));
         view.thumb().setAttribute("data-nol-state", "Hover");
-        const disabledHover = look();
+        const disabledHover = view.thumbLook();
         const panel = AppearanceFixture.readColor(theme, mode, "panel");
         const accent = AppearanceFixture.readColor(theme, mode, "accent");
         const strong = AppearanceFixture.readColor(theme, mode, "text-strong");
@@ -276,13 +272,12 @@ describe("SliderComponent", () => {
       view = new SliderFixture(DefaultTheme.theme, mode);
       view.holdCapture();
       const box = view.track().getBoundingClientRect();
-      const ring = (): string => getComputedStyle(view.thumb()).borderTopColor;
-      const rest = ring();
+      const rest = view.thumbRing();
       view.thumb().setAttribute("data-nol-state", "Hover");
-      const hovered = ring();
+      const hovered = view.thumbRing();
       view.thumb().removeAttribute("data-nol-state");
       view.pointer("pointerdown", box.left + box.width / 2);
-      const pressed = ring();
+      const pressed = view.thumbRing();
       view.pointer("pointerup", box.left + box.width / 2);
 
       expect([AppearanceFixture.contrast(hovered, rest) >= 3, AppearanceFixture.contrast(pressed, rest) >= 3]).toEqual([true, true]);
@@ -292,16 +287,12 @@ describe("SliderComponent", () => {
     for (const theme of AppearanceFixture.themes)
       it(`outlines the keyboard focus in the accent, two border widths wide, just outside the thumb's outer line, in the ${theme.id} theme in ${mode} mode`, () => {
         view = new SliderFixture(theme, mode);
-        const outline = (): readonly (string | number)[] => {
-          const style = getComputedStyle(view.thumb());
-          return [style.outlineStyle, style.outlineColor, Number.parseFloat(style.outlineWidth), Number.parseFloat(style.outlineOffset)];
-        };
-        const rest = outline();
+        const rest = view.thumbOutline();
         view.thumb().setAttribute("data-nol-state", "Focus");
         const width = AppearanceFixture.measureLook("border-width");
 
         expect(rest[0]).toBe("none");
-        expect(outline()).toEqual(["solid", AppearanceFixture.readColor(theme, mode, "accent"), width * 2, width]);
+        expect(view.thumbOutline()).toEqual(["solid", AppearanceFixture.readColor(theme, mode, "accent"), width * 2, width]);
       });
 
   for (const mode of AppearanceFixture.modes)
@@ -335,18 +326,14 @@ describe("SliderComponent", () => {
       await ForcedColorsFixture.activateAsync();
       try {
         const width = AppearanceFixture.measureLook("border-width");
-        const look = (): readonly (string | number)[] => {
-          const style = getComputedStyle(view.thumb());
-          return [style.outlineStyle, style.outlineColor, Number.parseFloat(style.outlineWidth), style.borderTopColor, style.boxShadow];
-        };
         DomFixture.one(DomFixture.host(view.fixture), ".before").focus();
         await userEvent.tab();
         view.thumb().setAttribute("data-nol-state", "Hover");
-        const focusedHovered = [document.activeElement === view.thumb(), ...look()];
+        const focusedHovered = [document.activeElement === view.thumb(), ...view.thumbForcedLook()];
         view.thumb().removeAttribute("data-nol-state");
         const box = view.track().getBoundingClientRect();
         view.pointer("pointerdown", box.left + box.width / 2);
-        const pressed = look();
+        const pressed = view.thumbForcedLook();
         view.pointer("pointerup", box.left + box.width / 2);
         const canvas = ForcedColorsFixture.resolve("Canvas");
         const highlight = ForcedColorsFixture.resolve("Highlight");

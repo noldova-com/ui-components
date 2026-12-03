@@ -152,13 +152,12 @@ describe("GalleryComponent", () => {
   });
 
   it("draws each scope's title and its sections' names in the scope's strong text color, and its other text in its text color", async () => {
-    fixture = await showSectionsAsync();
+    fixture = await GalleryFixture.showSectionsAsync([FirstSectionComponent, SecondSectionComponent]);
 
-    const colors = (frame: HTMLElement): string[] => [frame, ...frame.querySelectorAll(".nol-gallery-scope-title, .nol-gallery-specimen-name")].map(t => getComputedStyle(t).color);
-    expect(GalleryFixture.frames(fixture).map(colors)).toEqual(GalleryFixture.frames(fixture).map(frame => {
+    expect(GalleryFixture.frames(fixture).map(t => GalleryFixture.textColors(t))).toEqual(GalleryFixture.frames(fixture).map(frame => {
       const theme = DomFixture.present(AppearanceFixture.themes.find(t => t.id === frame.dataset["theme"]));
       const mode = DomFixture.present(Object.values(ThemeMode).find(t => t === frame.dataset["mode"]));
-      return colors(frame).map((_, index) => AppearanceFixture.readColor(theme, mode, index === 0 ? "text" : "text-strong"));
+      return GalleryFixture.textColors(frame).map((_, index) => AppearanceFixture.readColor(theme, mode, index === 0 ? "text" : "text-strong"));
     }));
     expect(GalleryFixture.frames(fixture).map(frame => frame.querySelectorAll(".nol-gallery-scope-title").length === 1 && frame.querySelectorAll(".nol-gallery-specimen-name").length === 1))
       .toEqual(GalleryFixture.frames(fixture).map(() => true));
@@ -189,25 +188,15 @@ describe("GalleryComponent", () => {
       expect(GalleryFixture.frames(fixture).map(t => t.getAttribute("aria-label"))).toEqual(scope.labels);
     });
 
-  const showSectionsAsync = async (themes: readonly kit.Theme[] = AppearanceFixture.themes): Promise<ComponentFixture<GalleryComponent>> => {
-    GalleryFixture.standInForTheKitSections();
-    const shown = TestBed.createComponent(GalleryComponent);
-    shown.componentRef.setInput("themes", themes);
-    shown.componentRef.setInput("sections", [FirstSectionComponent, SecondSectionComponent]);
-    shown.detectChanges();
-    await shown.whenStable();
-    return shown;
-  };
-
   it("shows a consumer's sections once in every scope, after the kit's own and in the order given", async () => {
-    fixture = await showSectionsAsync();
+    fixture = await GalleryFixture.showSectionsAsync([FirstSectionComponent, SecondSectionComponent]);
 
     expect(GalleryFixture.frames(fixture).map(t => [...t.querySelectorAll(":scope > :not(.cdk-overlay-container)")].slice(-3).map(child => child.localName))).toEqual(Array.from({ length: 4 }, () =>
       ["nol-gallery-content", "test-first-section", "test-second-section"]));
   });
 
   it("gives a consumer's section the theme and mode of each scope", async () => {
-    fixture = await showSectionsAsync();
+    fixture = await GalleryFixture.showSectionsAsync([FirstSectionComponent, SecondSectionComponent]);
     const frames = GalleryFixture.frames(fixture);
     const probes = frames.map(t => DomFixture.one(t, ".test-probe"));
 
@@ -216,7 +205,7 @@ describe("GalleryComponent", () => {
   });
 
   it("opens a consumer section's overlays inside each scope", async () => {
-    fixture = await showSectionsAsync([kit.DefaultTheme.theme]);
+    fixture = await GalleryFixture.showSectionsAsync([FirstSectionComponent, SecondSectionComponent], [kit.DefaultTheme.theme]);
 
     for (const frame of GalleryFixture.frames(fixture)) {
       DomFixture.oneOf(frame, "test-first-section .nol-select-button", HTMLButtonElement).click();
@@ -241,11 +230,10 @@ describe("GalleryComponent", () => {
       DomFixture.at(tooltips, index).show();
       DomFixture.one(frame, ".nol-select-button").click();
       await fixture.whenStable();
-      const textOf = (element: HTMLElement): string => getComputedStyle(element).getPropertyValue("--nol-text");
       const tooltip = DomFixture.one(frame, ".cdk-overlay-container nol-tooltip");
       const option = DomFixture.one(frame, ".cdk-overlay-container .nol-select-option");
-      opened.push([frame.dataset["mode"], textOf(tooltip) === textOf(frame), textOf(option) === textOf(frame), option.textContent?.trim()]);
-      texts.push(textOf(frame));
+      opened.push([frame.dataset["mode"], GalleryFixture.textToken(tooltip) === GalleryFixture.textToken(frame), GalleryFixture.textToken(option) === GalleryFixture.textToken(frame), option.textContent?.trim()]);
+      texts.push(GalleryFixture.textToken(frame));
       DomFixture.at(tooltips, index).hide();
       await userEvent.keyboard("{Escape}");
       await fixture.whenStable();
@@ -282,9 +270,8 @@ describe("GalleryComponent", () => {
     const owners = new Set<object>(nodes.filter(t => t instanceof DebugElement).flatMap(t => Object.isObject(t.componentInstance) ? [t.componentInstance] : []));
     const held = [...owners].flatMap(t => Object.values(t)).filter(isSignal).map(t => t());
     const exported = new Map<string, unknown>(Object.entries(kitExports));
-    const isShown = (type: unknown): boolean => placed.has(type) || (Object.isFunction(type) && held.some(t => t instanceof type));
 
-    const missing = controls.filter(t => !isShown(exported.get(t)));
+    const missing = controls.filter(t => !GalleryFixture.isShown(exported.get(t), placed, held));
 
     expect(controls.length).toBeGreaterThan(0);
     expect(missing).toEqual([]);
@@ -294,11 +281,9 @@ describe("GalleryComponent", () => {
     GalleryFixture.standInForTheCodeHighlighter();
     const root: HTMLElement = DomFixture.host(await GalleryFixture.showSectionAsync<unknown>(kitSection));
     const sections = [...root.querySelectorAll("nol-gallery-specimen")];
-    const label = (section: Element): string => section.querySelector(".nol-gallery-specimen")?.getAttribute("aria-label") ?? "";
-    const hasLongText = (section: Element): boolean => !Object.isNull(section.querySelector(".nol-gallery-specimen-long nol-gallery-cell[aria-label=\"Long text\"]"));
 
     expect(sections.length).toBeGreaterThan(0);
-    expect(sections.map(t => `${label(t)}: ${hasLongText(t)}`)).toEqual(sections.map(t => `${label(t)}: ${!t.hasAttribute(GalleryResources.noLongTextAttribute)}`));
+    expect(sections.map(t => `${GalleryFixture.specimenLabel(t)}: ${GalleryFixture.hasLongText(t)}`)).toEqual(sections.map(t => `${GalleryFixture.specimenLabel(t)}: ${!t.hasAttribute(GalleryResources.noLongTextAttribute)}`));
   });
 
   it.each(GalleryFixture.kitSections.map(t => ({ name: t.name, kitSection: t })))("keeps each long-text specimen in the kit's $name at most 12rem wide and inside its cell, with nothing spilling out of it", async ({ kitSection }) => {
