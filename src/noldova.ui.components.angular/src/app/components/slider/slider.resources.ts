@@ -9,6 +9,7 @@
 export class SliderResources {
   public static readonly sliderMinimum: number = 0;
   public static readonly sliderMaximum: number = 100;
+  public static readonly sliderMirroredKeys: ReadonlyMap<string, string> = new Map<string, string>([["ArrowRight", "ArrowLeft"], ["ArrowLeft", "ArrowRight"]]);
   public static readonly sliderKeys: ReadonlyMap<string, number> = new Map<string, number>([
     ["ArrowLeft", -1],
     ["ArrowDown", -1],

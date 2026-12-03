@@ -15,7 +15,7 @@ import { GalleryState } from "../../enums/gallery-state.js";
 import { GalleryResources } from "./gallery-resources.js";
 
 @Directive({
-  selector: "[nolGalleryHover], [nolGalleryFocus]"
+  selector: "[nolGalleryHover], [nolGalleryFocus], [nolGalleryPressed]"
 })
 export class GalleryStateDirective {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -23,11 +23,13 @@ export class GalleryStateDirective {
 
   public readonly hoverPart = input<string | undefined>(undefined, { alias: "nolGalleryHover" });
   public readonly focusPart = input<string | undefined>(undefined, { alias: "nolGalleryFocus" });
+  public readonly pressedPart = input<string | undefined>(undefined, { alias: "nolGalleryPressed" });
 
   public constructor() {
     afterEveryRender(() => {
       this.mark(this.hoverPart(), GalleryState.Hover);
       this.mark(this.focusPart(), GalleryState.Focus);
+      this.mark(this.pressedPart(), GalleryState.Pressed);
     });
   }
 

@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, DestroyRef, LOCALE_ID, type Signal, type WritableSignal, computed, inject, input, model, output, signal } from "@angular/core";
+import { Component, DestroyRef, ElementRef, LOCALE_ID, type Signal, type WritableSignal, computed, inject, input, model, output, signal } from "@angular/core";
 import type { FormValueControl } from "@angular/forms/signals";
 
 import "@noldova/context.core";
@@ -30,6 +30,7 @@ import { SliderResources } from "./slider.resources.js";
 })
 export class SliderComponent implements FormValueControl<number> {
   private readonly locale: string = inject(LOCALE_ID);
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private drag: PointerDrag | null = null;
 
   public readonly value = model<number>(0);
@@ -70,7 +71,8 @@ export class SliderComponent implements FormValueControl<number> {
   }
 
   protected move(event: KeyboardEvent): void {
-    const steps = SliderResources.sliderKeys.get(event.key);
+    const key = this.isRightToLeft() ? SliderResources.sliderMirroredKeys.get(event.key) ?? event.key : event.key;
+    const steps = SliderResources.sliderKeys.get(key);
     if (Object.isUndefined(steps))
       return;
     event.preventDefault();
@@ -100,8 +102,13 @@ export class SliderComponent implements FormValueControl<number> {
 
   private follow(event: PointerEvent, track: HTMLElement): void {
     const box = track.getBoundingClientRect();
-    const share = Math.min(Math.max((event.clientX - box.left) / Math.max(box.width, 1), 0), 1);
+    const fromStart = this.isRightToLeft() ? box.right - event.clientX : event.clientX - box.left;
+    const share = Math.min(Math.max(fromStart / Math.max(box.width, 1), 0), 1);
     this.choose(this.lowest() + share * (this.highest() - this.lowest()));
+  }
+
+  private isRightToLeft(): boolean {
+    return this.host.matches(DomResources.rightToLeftSelector);
   }
 
   private choose(value: number): void {

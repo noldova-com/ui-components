@@ -70,6 +70,10 @@
   translate: -50% -50%;
   outline: none;
 
+  &:dir(rtl) {
+    translate: 50% -50%;
+  }
+
   @media (forced-colors: active) {
     border-color: Canvas;
     background: CanvasText;
@@ -78,26 +82,28 @@
   }
 }
 
-:host(:not(.nol-slider-disabled)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]),
-:host(.nol-slider-pressed) .nol-slider-thumb {
-  background: var(--nol-button-hover);
+:host(:not(.nol-slider-disabled, .nol-slider-pressed)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]) {
+  border-color: var(--nol-text-strong);
 
   @media (forced-colors: active) {
-    background: CanvasText;
+    border-color: Canvas;
   }
 }
 
 @media (forced-colors: active) {
-  :host(:not(.nol-slider-disabled)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]) {
+  :host(:not(.nol-slider-disabled)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]):not(:focus-visible, [data-nol-state="Focus"]) {
     outline: var(--nol-border-width) dashed Highlight;
     outline-offset: var(--nol-border-width);
   }
 }
 
-:host(.nol-slider-pressed) .nol-slider-thumb {
+:host(.nol-slider-pressed) .nol-slider-thumb,
+.nol-slider-thumb[data-nol-state="Pressed"] {
+  border-color: var(--nol-accent);
   box-shadow: 0 0 0 var(--nol-border-width) var(--nol-accent);
 
   @media (forced-colors: active) {
+    border-color: Canvas;
     box-shadow: 0 0 0 var(--nol-border-width) Highlight;
   }
 }

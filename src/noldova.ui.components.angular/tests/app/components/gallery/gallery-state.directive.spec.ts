@@ -19,6 +19,8 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
     <div class="hovered-part" nolGalleryHover=".part"><span class="part"></span></div>
     <span class="focused" nolGalleryFocus></span>
     <div class="focused-part" nolGalleryFocus=".part"><span class="part"></span></div>
+    <span class="pressed" nolGalleryPressed></span>
+    <div class="pressed-part" nolGalleryPressed=".part"><span class="part"></span></div>
     <span class="plain"></span>
   `
 })
@@ -48,12 +50,13 @@ describe("GalleryStateDirective", () => {
     return DomFixture.host(fixture);
   };
 
-  it("marks its host as hovered or focused, or the part its selector finds", async () => {
+  it("marks its host as hovered, focused or pressed, or the part its selector finds", async () => {
     const element = await renderAsync(StateHostComponent);
     const state = (selector: string): string | null => DomFixture.one(element, selector).getAttribute("data-nol-state");
 
     expect([state(".hovered"), state(".hovered-part"), state(".hovered-part .part")]).toEqual(["Hover", null, "Hover"]);
     expect([state(".focused"), state(".focused-part"), state(".focused-part .part"), state(".plain")]).toEqual(["Focus", null, "Focus", null]);
+    expect([state(".pressed"), state(".pressed-part"), state(".pressed-part .part")]).toEqual(["Pressed", null, "Pressed"]);
   });
 
   it("moves its mark to the part its selector matches after a render, clearing the part it marked before, and leaves a part it marked alone", async () => {

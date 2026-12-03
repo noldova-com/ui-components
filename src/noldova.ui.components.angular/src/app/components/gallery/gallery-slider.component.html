@@ -12,6 +12,9 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.hover">
     <nol-slider [nolGalleryHover]="thumb" [label]="text.hover" [step]="5" [format]="percent" [value]="text.sliderInitial" />
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.pressed">
+    <nol-slider [nolGalleryPressed]="thumb" [label]="text.pressed" [step]="5" [format]="percent" [value]="text.sliderInitial" />
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.disabled">
     <nol-slider [label]="text.disabled" [step]="5" [format]="percent" [disabled]="true" [value]="text.sliderInitial" />
   </nol-gallery-cell>

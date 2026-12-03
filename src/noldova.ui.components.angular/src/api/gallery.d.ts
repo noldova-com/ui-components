@@ -36,7 +36,8 @@ export declare enum GallerySize {
  * element's own styles give it the look, as in
  * `:is(:hover, [data-nol-state="Hover"])` and
  * `:is(:focus-visible, [data-nol-state="Focus"])`. The kit's controls have
- * those styles; a consumer's own elements need them too, or the mark shows
+ * those styles for Hover and Focus, and those with a look of their own while
+ * pressed, such as the slider, for Pressed; a consumer's own elements need them too, or the mark shows
  * no change.
  */
 export declare enum GalleryState {
@@ -48,7 +49,12 @@ export declare enum GalleryState {
   /**
    * The look the element has while it holds the keyboard focus.
    */
-  Focus = "Focus"
+  Focus = "Focus",
+
+  /**
+   * The look the element has while the pointer presses it.
+   */
+  Pressed = "Pressed"
 }
 
 /**
@@ -196,8 +202,8 @@ export declare class GallerySpecimenComponent {
 }
 
 /**
- * Marks an element in a Gallery cell as hovered, `nolGalleryHover`, or as
- * focused, `nolGalleryFocus`, so the cell shows that state's look without
+ * Marks an element in a Gallery cell as hovered, `nolGalleryHover`, as
+ * focused, `nolGalleryFocus`, or as pressed, `nolGalleryPressed`, so the cell shows that state's look without
  * the pointer or the keyboard. Without a value it marks its host; with a
  * selector it marks the first part of its host that matches. It marks after
  * the host first renders, and again after a render that changed which part
@@ -236,8 +242,14 @@ export declare class GalleryStateDirective {
   public readonly focusPart: InputSignal<string | undefined>;
 
   /**
+   * The part to show pressed, `nolGalleryPressed`: empty for the host, a
+   * selector for a part of it, or undefined for none.
+   */
+  public readonly pressedPart: InputSignal<string | undefined>;
+
+  /**
    * Creates the mark, which Angular does for each element that has
-   * `nolGalleryHover` or `nolGalleryFocus`. It marks its part after the host
+   * `nolGalleryHover`, `nolGalleryFocus` or `nolGalleryPressed`. It marks its part after the host
    * first renders, and moves the mark whenever a render changed which part
    * matches.
    *

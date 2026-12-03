@@ -8,5 +8,6 @@
 
 export enum GalleryState {
   Hover = "Hover",
-  Focus = "Focus"
+  Focus = "Focus",
+  Pressed = "Pressed"
 }

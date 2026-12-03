@@ -18,7 +18,7 @@ describe("GallerySliderComponent", () => {
     AppearanceFixture.reset();
   });
 
-  it("shows a bound slider at 80% that follows a key, a hovered one, a disabled one and a focused one", async () => {
+  it("shows a bound slider at 80% that follows a key, a hovered one, a pressed one, a disabled one and a focused one", async () => {
     const fixture = await GalleryFixture.showSectionAsync(GallerySliderComponent);
     const thumbs = DomFixture.all(DomFixture.host(fixture), "nol-slider [role=slider]");
     const texts = (): string[] => thumbs.map(t => t.getAttribute("aria-valuetext") ?? "");
@@ -29,6 +29,6 @@ describe("GallerySliderComponent", () => {
     fixture.detectChanges();
 
     expect([thumbs.length, before, texts(), thumbs.map(t => t.getAttribute("aria-disabled")), thumbs.map(t => t.getAttribute("data-nol-state"))])
-      .toEqual([4, ["80%", "80%", "80%", "80%"], ["85%", "80%", "80%", "80%"], [null, null, "true", null], [null, "Hover", null, "Focus"]]);
+      .toEqual([5, ["80%", "80%", "80%", "80%", "80%"], ["85%", "80%", "80%", "80%", "80%"], [null, null, null, "true", null], [null, "Hover", "Pressed", null, "Focus"]]);
   });
 });
