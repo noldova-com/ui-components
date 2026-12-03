@@ -17,6 +17,7 @@ import { GalleryIconButtonComponent } from "../../../../src/app/components/galle
 import { GalleryIconChooserComponent } from "../../../../src/app/components/gallery/gallery-icon-chooser.component";
 import { GalleryRadioComponent } from "../../../../src/app/components/gallery/gallery-radio.component";
 import { GallerySelectComponent } from "../../../../src/app/components/gallery/gallery-select.component";
+import { GallerySliderComponent } from "../../../../src/app/components/gallery/gallery-slider.component";
 import { GallerySplitButtonComponent } from "../../../../src/app/components/gallery/gallery-split-button.component";
 import { GallerySwitchComponent } from "../../../../src/app/components/gallery/gallery-switch.component";
 import { GalleryTextFieldComponent } from "../../../../src/app/components/gallery/gallery-text-field.component";
@@ -25,7 +26,7 @@ import { GalleryStateFixture } from "../../../fixtures/gallery-state.fixture";
 
 describe("GalleryStateDirective Focus cells of the forms section", () => {
   const specimens = [GalleryAddressBarComponent, GalleryButtonComponent, GalleryCheckboxComponent, GalleryChoicePillsComponent, GalleryChoiceRowComponent, GalleryColorChooserComponent, GalleryIconButtonComponent,
-    GalleryIconChooserComponent, GalleryRadioComponent, GallerySelectComponent, GallerySplitButtonComponent, GallerySwitchComponent, GalleryTextFieldComponent];
+    GalleryIconChooserComponent, GalleryRadioComponent, GallerySelectComponent, GallerySliderComponent, GallerySplitButtonComponent, GallerySwitchComponent, GalleryTextFieldComponent];
 
   it.each(GalleryStateFixture.specimens(specimens))("shows in each of the Focus cells of $name the look its control has when it really holds the keyboard focus", async ({ specimen }) => {
     await GalleryStateFixture.expectFocusCellsShowTheirLookAsync(specimen);

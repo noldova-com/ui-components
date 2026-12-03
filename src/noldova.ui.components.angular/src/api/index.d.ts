@@ -13543,6 +13543,97 @@ export declare enum SiteWordmarkSize {
 }
 
 /**
+ * A slider, `nol-slider`: a track from {@link SliderComponent.min} to
+ * {@link SliderComponent.max} in steps of {@link SliderComponent.step}, with
+ * a thumb at its value and the value shown beside the track. The thumb has
+ * the slider role, named by {@link SliderComponent.label}, and its value
+ * text is the value as shown. The arrow keys move it by one step, Page Up
+ * and Page Down by ten, and Home and End to the ends; a press on the track
+ * moves the thumb there and a drag follows the pointer. Every value it
+ * reports is on a step from the minimum and within the range; a value it is
+ * given that is not shows at the nearest one. The room beside the track
+ * holds the widest of the minimum's and the maximum's text, so the track
+ * keeps its length as the value changes.
+ * Its {@link SliderComponent.value} is a model, so it binds two-way and works
+ * as an Angular signal forms control, whose field
+ * {@link SliderComponent.touch} marks touched.
+ *
+ * @example
+ * ```ts
+ * import { Component, type WritableSignal, signal } from "@angular/core";
+ * import { SliderComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-background-opacity",
+ *   imports: [SliderComponent],
+ *   template: "<nol-slider label=\"Background opacity\" [min]=\"0\" [max]=\"100\" [step]=\"5\" [format]=\"percent\" [(value)]=\"opacity\" />"
+ * })
+ * export class BackgroundOpacityComponent {
+ *   protected readonly opacity: WritableSignal<number> = signal(80);
+ *   protected readonly percent = (value: number): string => `${value}%`;
+ * }
+ * ```
+ */
+export declare class SliderComponent {
+  /**
+   * The value, 0 by default.
+   */
+  public readonly value: ModelSignal<number>;
+
+  /**
+   * The thumb's accessible name, such as the title of the setting it
+   * changes.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The value at the track's start; undefined by default, which starts it at
+   * 0. A signal forms field with a `min` rule sets it.
+   */
+  public readonly min: InputSignal<number | undefined>;
+
+  /**
+   * The value at the track's end; undefined by default, which ends it at 100.
+   * A signal forms field with a `max` rule sets it. When it is not a whole
+   * number of steps from the minimum, the track ends at the last step below
+   * it.
+   */
+  public readonly max: InputSignal<number | undefined>;
+
+  /**
+   * The difference between neighbouring values, 1 by default; a step that
+   * is not a positive number counts as 1.
+   */
+  public readonly step: InputSignal<number>;
+
+  /**
+   * Whether the slider is disabled: its thumb stays focusable, marked
+   * `aria-disabled`, and keys and the pointer change nothing; false by
+   * default.
+   */
+  public readonly disabled: InputSignal<boolean>;
+
+  /**
+   * Writes a value as the text beside the track and the thumb's value text,
+   * such as `80%`; null by default, which writes the number in the app's
+   * locale with as many decimals as the step and the minimum have.
+   */
+  public readonly format: InputSignal<((value: number) => string) | null>;
+
+  /**
+   * Emits when the focus leaves the slider, for a press elsewhere, a Tab past
+   * it or the window losing the focus; a signal forms field marks itself
+   * touched on it.
+   */
+  public readonly touch: OutputEmitterRef<void>;
+
+  /**
+   * Creates the slider, which Angular does for each `nol-slider` element.
+   */
+  public constructor();
+}
+
+/**
  * A turning ring for work in progress, `nol-spinner`, standing still under
  * reduced motion. The ring is drawn smaller than the spinner's box and
  * centered in it, so it matches an icon's glyph while the box keeps the

@@ -85,6 +85,7 @@ export { SiteRepositoryComponent } from "../app/components/site-repository/site-
 export { SiteSectionComponent } from "../app/components/site-section/site-section.component.js";
 export { SiteStripItemComponent } from "../app/components/site-strip/site-strip-item.component.js";
 export { SiteStripComponent } from "../app/components/site-strip/site-strip.component.js";
+export { SliderComponent } from "../app/components/slider/slider.component.js";
 export { SpinnerComponent } from "../app/components/spinner/spinner.component.js";
 export { SplitButtonComponent } from "../app/components/split-button/split-button.component.js";
 export { SwitchComponent } from "../app/components/switch/switch.component.js";

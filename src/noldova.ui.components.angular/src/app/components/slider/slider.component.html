@@ -1,0 +1,19 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<div #track class="nol-slider-track" (pointerdown)="press($event, track, thumb)">
+  <span class="nol-slider-rail"><span class="nol-slider-fill"></span></span>
+  <div #thumb class="nol-slider-thumb" role="slider" tabindex="0" [attr.aria-label]="label()" [attr.aria-valuemin]="lowest()" [attr.aria-valuemax]="highest()"
+    [attr.aria-valuenow]="shown()" [attr.aria-valuetext]="text()" [attr.aria-disabled]="disabled() ? domResources.trueValue : null"
+    [style.inset-inline-start.%]="fraction() * 100" (keydown)="move($event)"></div>
+</div>
+<span class="nol-slider-value" aria-hidden="true">
+  <span class="nol-slider-text">{{ text() }}</span>
+  <span class="nol-slider-room">{{ lowestText() }}</span>
+  <span class="nol-slider-room">{{ highestText() }}</span>
+</span>

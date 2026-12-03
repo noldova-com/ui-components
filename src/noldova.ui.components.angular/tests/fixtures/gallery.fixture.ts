@@ -12,6 +12,7 @@ import { Component, type Type } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { GalleryComponent } from "../../src/app/components/gallery/gallery.component";
+import { GalleryResources } from "../../src/app/components/gallery/gallery-resources";
 import { GalleryContentComponent } from "../../src/app/components/gallery/gallery-content.component";
 import { GalleryFormsComponent } from "../../src/app/components/gallery/gallery-forms.component";
 import { GalleryNavigationComponent } from "../../src/app/components/gallery/gallery-navigation.component";
@@ -102,6 +103,49 @@ export class GalleryFixture {
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture;
+  }
+
+  public static async showSectionsAsync(sections: readonly Type<unknown>[], themes: readonly Theme[] = AppearanceFixture.themes): Promise<ComponentFixture<GalleryComponent>> {
+    GalleryFixture.standInForTheKitSections();
+    const shown = TestBed.createComponent(GalleryComponent);
+    shown.componentRef.setInput("themes", themes);
+    shown.componentRef.setInput("sections", sections);
+    shown.detectChanges();
+    await shown.whenStable();
+    return shown;
+  }
+
+  public static async renderAsync(host: Type<unknown>): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(host);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return DomFixture.host(fixture);
+  }
+
+  public static stateOf(element: Element): string | null {
+    return element.getAttribute(GalleryResources.stateAttribute);
+  }
+
+  // The color of a scope's frame, then of its title and each specimen's name.
+  public static textColors(frame: HTMLElement): string[] {
+    return [frame, ...frame.querySelectorAll(".nol-gallery-scope-title, .nol-gallery-specimen-name")].map(t => getComputedStyle(t).color);
+  }
+
+  public static textToken(element: HTMLElement): string {
+    return getComputedStyle(element).getPropertyValue("--nol-text");
+  }
+
+  public static specimenLabel(section: Element): string {
+    return section.querySelector(".nol-gallery-specimen")?.getAttribute("aria-label") ?? "";
+  }
+
+  public static hasLongText(section: Element): boolean {
+    return !Object.isNull(section.querySelector(".nol-gallery-specimen-long nol-gallery-cell[aria-label=\"Long text\"]"));
+  }
+
+  // Whether a scope shows a control: an element of its type, or an object of it that a component holds in a signal.
+  public static isShown(type: unknown, placed: ReadonlySet<unknown>, held: readonly unknown[]): boolean {
+    return placed.has(type) || (Object.isFunction(type) && held.some(t => t instanceof type));
   }
 
   public static frames(fixture: ComponentFixture<GalleryComponent>): readonly HTMLElement[] {

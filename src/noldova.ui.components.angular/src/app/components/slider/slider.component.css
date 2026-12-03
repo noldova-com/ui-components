@@ -1,0 +1,149 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--nol-meter-gap);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-panel);
+  white-space: nowrap;
+}
+
+.nol-slider-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: var(--nol-meter);
+  height: var(--nol-toolbar-button);
+  margin-inline: calc(var(--nol-color-slider-height) / 2);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.nol-slider-rail {
+  position: absolute;
+  inset-inline: calc(var(--nol-color-slider-height) / -2);
+  top: 50%;
+  height: var(--nol-meter-height);
+  overflow: hidden;
+  border-radius: calc(var(--nol-meter-height) / 2);
+  background: color-mix(in srgb, var(--nol-accent) 25%, transparent);
+  translate: 0 -50%;
+
+  @media (forced-colors: active) {
+    outline: var(--nol-border-width) solid CanvasText;
+    background: Canvas;
+    forced-color-adjust: none;
+  }
+}
+
+.nol-slider-fill {
+  display: block;
+  width: calc(var(--nol-slider-fraction) * (100% - var(--nol-color-slider-height)) + var(--nol-color-slider-height) / 2);
+  height: 100%;
+  background: var(--nol-accent);
+
+  @media (forced-colors: active) {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+.nol-slider-thumb {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: var(--nol-color-slider-height);
+  height: var(--nol-color-slider-height);
+  border: calc(var(--nol-border-width) * 2) solid var(--nol-panel);
+  border-radius: 50%;
+  background: var(--nol-accent);
+  box-shadow: 0 0 0 var(--nol-border-width) var(--nol-text-strong);
+  translate: -50% -50%;
+  outline: none;
+
+  &:dir(rtl) {
+    translate: 50% -50%;
+  }
+
+  @media (forced-colors: active) {
+    border-color: Canvas;
+    background: CanvasText;
+    box-shadow: 0 0 0 var(--nol-border-width) CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+:host(:not(.nol-slider-disabled, .nol-slider-pressed)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]) {
+  border-color: var(--nol-text-strong);
+
+  @media (forced-colors: active) {
+    border-color: Canvas;
+  }
+}
+
+@media (forced-colors: active) {
+  :host(:not(.nol-slider-disabled)) .nol-slider-thumb:is(:hover, [data-nol-state="Hover"]):not(:focus-visible, [data-nol-state="Focus"]) {
+    outline: var(--nol-border-width) dashed Highlight;
+    outline-offset: var(--nol-border-width);
+  }
+}
+
+:host(.nol-slider-pressed) .nol-slider-thumb,
+.nol-slider-thumb[data-nol-state="Pressed"] {
+  border-color: var(--nol-accent);
+  box-shadow: 0 0 0 var(--nol-border-width) var(--nol-accent);
+
+  @media (forced-colors: active) {
+    border-color: Canvas;
+    box-shadow: 0 0 0 var(--nol-border-width) Highlight;
+  }
+}
+
+.nol-slider-thumb:is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: calc(var(--nol-border-width) * 2) solid var(--nol-accent);
+  outline-offset: var(--nol-border-width);
+
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
+}
+
+:host(.nol-slider-disabled) .nol-slider-track {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:host(.nol-slider-disabled) .nol-slider-value {
+  opacity: 0.5;
+}
+
+@media (forced-colors: active) {
+  :host(.nol-slider-disabled) .nol-slider-fill,
+  :host(.nol-slider-disabled) .nol-slider-thumb {
+    background: GrayText;
+  }
+}
+
+.nol-slider-value {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.nol-slider-value > * {
+  grid-area: 1 / 1;
+}
+
+.nol-slider-room {
+  visibility: hidden;
+}

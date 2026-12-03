@@ -31,6 +31,7 @@ export class GalleryResources {
   public static readonly focusedRow: string = ".nol-virtual-list-row[tabindex=\"0\"]";
   public static readonly focusedFeed: string = ".nol-virtual-list-viewport[role=\"feed\"]";
   public static readonly focusedIconChooser: string = ".nol-icon-chooser-viewport";
+  public static readonly sliderThumb: string = ".nol-slider-thumb";
   public static readonly dialogTitleIdPrefix: string = "nol-gallery-dialog-";
   public static readonly colorChooserDialogTitleId: string = "nol-gallery-color-chooser-dialog-title";
   public static readonly mentionListIdPrefix: string = "nol-gallery-mention-";
@@ -1033,8 +1034,15 @@ export class GalleryResources {
     permissionLongCommand: "node scripts/migrate-reminders.mjs --from src/modules/notes/settings/reminders/schedule/daily-reminder-schedule.component.ts --to src/modules/notes/settings/reminders/schedule/weekly-reminder-schedule.component.ts",
     iconChooser: "Icon chooser",
     iconChooserLabel: "Folder icon",
-    iconChooserInitial: "folder"
+    iconChooserInitial: "folder",
+    slider: "Slider",
+    sliderLabel: "Background opacity",
+    sliderInitial: 80
   } as const;
+
+  public static formatPercent(value: number): string {
+    return `${value}%`;
+  }
 
   public static formatReferenceBackground(color: string, percent: number): string {
     return `color-mix(in srgb, ${color} ${percent}%, transparent)`;
