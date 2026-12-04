@@ -1348,7 +1348,7 @@ describe("SiteHeaderComponent", () => {
   });
 
   it("measures again when a wide icon's file loads, moving the theme switch into the menu once the name and its version no longer fit beside it, on a phone where they fit beside a square icon's box", async () => {
-    await page.viewport(390, 812);
+    await page.viewport(600, 812);
     await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, icon);
     const switchWidth = box("nol-site-theme-switch").width;
     const square = names.room(switchWidth);
@@ -1356,13 +1356,19 @@ describe("SiteHeaderComponent", () => {
     fixture.destroy();
     // A window where the name fits beside a square icon with half the wide icon's extra width to spare, so it no longer fits
     // once the wide icon is drawn.
-    const width = Math.round(390 + square.needed - square.room + extra / 2);
+    const width = Math.round(600 + square.needed - square.room + extra / 2);
     await page.viewport(width, 812);
-    await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, wideIcon);
+    await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, icon);
+    await names.observedAsync();
+    const fitted = [header().classList.contains(compact), shown("nol-site-theme-switch")];
+    const before = names.room(switchWidth);
+    // The drawn file turns wide after the header measured, with the icon input unchanged, as a file that loads late does.
+    DomFixture.oneOf(header(), "img.nol-site-lockup-icon", HTMLImageElement).src = wideIcon;
     await DomChangeFixture.untilAsync(() => expect(header().classList.contains(compact)).toBe(true));
     const wide = names.room(switchWidth);
 
-    expect([width > 360 && width < 700, shown("nol-site-theme-switch"), wide.needed > wide.room]).toEqual([true, false, true]);
+    expect([width > 360 && width < 700, fitted, shown("nol-site-theme-switch"), wide.needed > wide.room], `at 600px ${square.needed} of ${square.room}, at ${width}px ${before.needed} of ${before.room}, then ${wide.needed} of ${wide.room}`)
+      .toEqual([true, [false, true], false, true]);
   });
 
   it("measures again when Download's label changes, moving the theme switch into the menu for a label that leaves the name no room", async () => {
