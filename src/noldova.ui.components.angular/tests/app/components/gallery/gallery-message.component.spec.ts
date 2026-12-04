@@ -57,9 +57,9 @@ describe("GalleryMessageComponent", () => {
     AppearanceFixture.reset();
   });
 
-  it("shows a message's states: Markdown with code, hover, focus, a continuation, bubbles, the clock time, a slot, an attached slot, a picture, file links, an image the app draws, selected, writing, cancelled, failed, Retry, three columns, content after the time, actions placed without a header or footer, and long on a full row", async () => {
+  it("shows a message's states: Markdown with code, hover, focus, a continuation, bubbles, the clock time, a slot, an attached slot, a picture, file links, an image the app draws, selected, writing, cancelled, failed, Retry, three columns, content after the time, actions placed without a header or footer, actions shown at rest, and long on a full row", async () => {
     await renderAsync();
-    const [answer, hovered, focused, first, continued, bubble, bubbleHovered, clock, attached, attachedSlot, photo, linked, pictured, selected, writing, cancelled, failed, retryable, column, placed, columnPerson, columnApp, finished, running, long] = states();
+    const [answer, hovered, focused, first, continued, bubble, bubbleHovered, clock, attached, attachedSlot, photo, linked, pictured, selected, writing, cancelled, failed, retryable, column, placed, actionsShown, columnPerson, columnApp, finished, running, long] = states();
     const clockOf = (message: HTMLElement | undefined): string => new Intl.DateTimeFormat("en-US", { timeStyle: "short" }).format(new Date(message?.querySelector("time")?.getAttribute("datetime") ?? 0));
     const beside = states().map(t => [t.querySelector(".nol-message-avatar")?.getBoundingClientRect(), t.querySelector(".nol-message-author")?.getBoundingClientRect()])
       .filter(([avatar, author]) => avatar !== undefined && author !== undefined && avatar.right <= author.left && avatar.bottom > author.top);
@@ -74,7 +74,7 @@ describe("GalleryMessageComponent", () => {
     expect([hovered, focused].map(t => getComputedStyle(DomFixture.one(DomFixture.present(t), ".nol-message-actions")).opacity)).toEqual(["1", "1"]);
     expect(long?.closest("nol-gallery-cell")?.hasAttribute("long")).toBe(true);
 
-    expect([states().length, textOf(answer, ".nol-message-author"), answer?.querySelectorAll("strong, a, li, nol-code-block").length]).toEqual([25, "Reviewer", 6]);
+    expect([states().length, textOf(answer, ".nol-message-author"), answer?.querySelectorAll("strong, a, li, nol-code-block").length]).toEqual([26, "Reviewer", 6]);
     expect([first?.classList.contains("nol-message-continuation"), continued?.classList.contains("nol-message-continuation"), continued?.querySelector(".nol-message-header")]).toEqual([
       false, true, null
     ]);
@@ -101,6 +101,9 @@ describe("GalleryMessageComponent", () => {
       getComputedStyle(DomFixture.one(shown, ".nol-message-actions")).opacity]).toEqual([null, "Focus", "1"]);
     AppearanceFixture.expectPixels(actions.top - box.top, AppearanceFixture.measureLook("space-2"));
     AppearanceFixture.expectPixels(box.right - actions.right, AppearanceFixture.measureLook("space-4"));
+    const kept = DomFixture.present(actionsShown);
+    expect([kept.classList.contains("nol-message-actions-shown"), DomFixture.one(kept, ".nol-message-copy").getAttribute("data-nol-state"),
+      await RestingOpacityFixture.atAsync(() => DomFixture.one(kept, ".nol-message-actions"), "1")]).toEqual([true, null, "1"]);
     expect([finished, running].map(t => [t?.querySelector(".nol-message-footer-end [nolMessageFooterEnd]")?.getAttribute("aria-label"),
       t?.querySelector("[nolMessageFooterEnd]")?.getAttribute("data-nol-placement"), t?.querySelector(".nol-message-status, .nol-spinner") !== null]))
       .toEqual([["Show stats", "AfterTime", false], ["Stop", "End", false]]);
