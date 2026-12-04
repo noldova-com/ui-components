@@ -45,7 +45,7 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
   imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent],
   template: `
     <div class="article" role="article" tabindex="-1" style="width: 40rem" [attr.dir]="direction()">
-      <nol-message [layout]="layout()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [selectionLook]="selectionLook()" [header]="header()" [footer]="footer()" [actionsTop]="actionsTop()" [actionsEnd]="actionsEnd()" [flashStart]="flashStart()"
+      <nol-message [layout]="layout()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [selectionLook]="selectionLook()" [header]="header()" [footer]="footer()" [actionsTop]="actionsTop()" [actionsEnd]="actionsEnd()" [actionsShown]="actionsShown()" [flashStart]="flashStart()"
         [copyText]="copyText()" [mentions]="mentions" [mentionNames]="mentionNames()" [authorDescription]="authorDescription()" labelId="label" (copied)="copies.push($event)">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
@@ -69,6 +69,7 @@ class ColumnHostComponent {
   public readonly footer: WritableSignal<boolean> = signal(true);
   public readonly actionsTop: WritableSignal<string | null> = signal(null);
   public readonly actionsEnd: WritableSignal<string | null> = signal(null);
+  public readonly actionsShown: WritableSignal<boolean> = signal(false);
   public readonly flashStart: WritableSignal<Date | null> = signal(null);
   public readonly direction: WritableSignal<string | null> = signal(null);
   public readonly copyText: WritableSignal<string | null> = signal(null);
@@ -654,6 +655,42 @@ describe("MessageComponent in a column", () => {
         AppearanceFixture.expectPixels(box.top - message.top, space("space-1"));
         AppearanceFixture.expectPixels(direction === "rtl" ? box.left - message.left : message.right - box.right, space("space-2"));
         AppearanceFixture.expectPixels(content.top - message.top, Number.parseFloat(getComputedStyle(find("nol-message")).paddingTop));
+      });
+
+    for (const [look, theme, mode, forced] of looks)
+      it(`with actionsShown, keeps its actions shown where hover shows them, their icons muted at rest and in the text color on hover and keyboard focus, in ${look}`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        if (forced)
+          await ForcedColorsFixture.activateAsync();
+        await renderAsync(t => {
+          t.header.set(false);
+          t.footer.set(false);
+        });
+        const actions = find(".nol-message-actions");
+        const park = await AppearanceFixture.parkPointerAsync();
+        const hidden = await RestingOpacityFixture.atAsync(() => actions, "0");
+        const hiddenBox = actions.getBoundingClientRect();
+        await changeAsync(() => host.actionsShown.set(true));
+        const shown = await RestingOpacityFixture.atAsync(() => actions, "1");
+        const box = actions.getBoundingClientRect();
+        const colorOf = (selector: string): string => getComputedStyle(find(`${selector} .nol-icon-button-glyph`)).color;
+        const resting = [colorOf(".rewind"), colorOf(".nol-message-copy")];
+        park.remove();
+        await userEvent.hover(find(".nol-message-copy"));
+        const hovered = [colorOf(".rewind"), colorOf(".nol-message-copy")];
+        await userEvent.unhover(find(".nol-message-copy"));
+        find(".article").focus();
+        await userEvent.tab();
+        const focused = [document.activeElement?.classList.contains("rewind"), colorOf(".rewind"), colorOf(".nol-message-copy")];
+
+        expect([hidden, shown]).toEqual(["0", "1"]);
+        expect([box.top, box.left, box.width, box.height]).toEqual([hiddenBox.top, hiddenBox.left, hiddenBox.width, hiddenBox.height]);
+        expect(box.width).toBeGreaterThan(0);
+        if (!forced) {
+          const muted = AppearanceFixture.readColor(theme, mode, "text-muted");
+          const text = AppearanceFixture.readColor(theme, mode, "text");
+          expect([resting, hovered, focused]).toEqual([[muted, muted], [muted, text], [true, text, muted]]);
+        }
       });
 
     for (const [look, theme, mode, forced] of looks)

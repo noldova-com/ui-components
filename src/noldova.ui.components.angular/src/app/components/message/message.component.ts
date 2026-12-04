@@ -95,6 +95,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[style.--nol-message-action-count]": "actionItems().length + 1",
     "[style.--nol-message-actions-top]": "actionsTop()",
     "[style.--nol-message-actions-end]": "actionsEnd()",
+    "[class.nol-message-actions-shown]": "actionsShown()",
     "(keydown.escape)": "leave($event)",
     "(keydown)": "requestMenuFromKeyboard($event)",
     "(keyup)": "releaseMenuKey($event)",
@@ -177,6 +178,7 @@ export class MessageComponent {
   public readonly footer = input<boolean>(true);
   public readonly actionsTop = input<string | null>(null);
   public readonly actionsEnd = input<string | null>(null);
+  public readonly actionsShown = input<boolean>(false);
   public readonly flashStart = input<Date | null>(null);
   public readonly labelId = input<string | null>(null);
   public readonly collapsedHeight = input<number | null>(null);

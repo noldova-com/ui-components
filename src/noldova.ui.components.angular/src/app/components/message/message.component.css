@@ -455,6 +455,18 @@
   opacity: 1;
 }
 
+.nol-message-actions-shown :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) {
+  opacity: 1;
+}
+
+.nol-message-actions-shown .nol-message-actions {
+  --nol-icon-color: var(--nol-text-muted);
+}
+
+.nol-message-actions-shown .nol-message-actions .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"]) {
+  --nol-icon-color: var(--nol-text);
+}
+
 @media (hover: none) {
   :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) {
     opacity: 1;

@@ -93,6 +93,12 @@ LICENSE file in the root directory of this source tree.
         [actionsTop]="actionsTop" [actionsEnd]="actionsEnd" />
     </div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.messageActionsShown">
+    <div class="nol-gallery-message">
+      <nol-message [author]="assistant" [time]="time" [blocks]="continued" [layout]="layouts.Column" [header]="false" [footer]="false" [actionsTop]="actionsTop"
+        [actionsEnd]="actionsEnd" [actionsShown]="true" />
+    </div>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.messageColumnPerson">
     <div class="nol-gallery-message"><nol-message [author]="person" [time]="time" [blocks]="continued" [layout]="layouts.Column" [timeFormat]="timeFormats.Clock" /></div>
   </nol-gallery-cell>
