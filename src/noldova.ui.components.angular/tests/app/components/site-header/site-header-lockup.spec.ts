@@ -24,14 +24,16 @@ const wordmark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
 const longRatio = 1708.818 / 201.396;
 const referenceWordmark = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1335.64 201.396'%3E%3Crect width='1335.64' height='201.396'/%3E%3C/svg%3E`;
 const longWordmark = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1708.818 201.396'%3E%3Crect width='1708.818' height='201.396'/%3E%3C/svg%3E`;
+const darkWordmark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 200'%3E%3Crect width='800' height='200' fill='%23ffffff'/%3E%3C/svg%3E";
 const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E";
 
 @Component({
   imports: [SiteHeaderComponent],
-  template: `<nol-site-header [wordmark]="wordmark()" [wordmarkRatio]="ratio()" [icon]="icon()" [name]="name()" [homeLabel]="homeLabel()" [wordmarkSize]="size()" />`
+  template: `<nol-site-header [wordmark]="wordmark()" [wordmarkDark]="wordmarkDark()" [wordmarkRatio]="ratio()" [icon]="icon()" [name]="name()" [homeLabel]="homeLabel()" [wordmarkSize]="size()" />`
 })
 class SiteHeaderLockupHostComponent {
   public readonly wordmark = signal(wordmark);
+  public readonly wordmarkDark = signal<string | null>(null);
   public readonly ratio = signal(ratio);
   public readonly icon = signal<string | null>(icon);
   public readonly name = signal<string | null>(null);
@@ -81,6 +83,7 @@ describe("SiteHeaderComponent's lockup", () => {
 
   afterEach(async () => {
     AppearanceFixture.reset();
+    document.documentElement.removeAttribute("data-nol-theme-mode");
     await page.viewport(windowWidth, windowHeight);
   });
 
@@ -91,6 +94,35 @@ describe("SiteHeaderComponent's lockup", () => {
       expect([getComputedStyle(DomFixture.one(header(), ".nol-site-wordmark")).backgroundColor, getComputedStyle(DomFixture.one(header(), ".nol-site-lockup-name")).color])
         .toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "setting-title"), AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-strong")]);
     });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const size of [new LargeWidth(1280, 9.125), new LargeWidth(760, 8.25), new LargeWidth(360, 7)])
+      it(`draws the ${mode} file alone, as it is, filling the large wordmark's box, when the site gives a dark wordmark, in ${mode} mode in a header ${size.width} pixels wide`, async () => {
+        await page.viewport(size.width, 800);
+        await renderInAsync(mode, t => t.wordmarkDark.set(darkWordmark));
+        document.documentElement.setAttribute("data-nol-theme-mode", mode);
+        const word = DomFixture.one(header(), ".nol-site-wordmark");
+        const shown = DomFixture.allOf(word, "img", HTMLImageElement).filter(t => getComputedStyle(t).display !== "none");
+        const drawn = shown.map(t => t.getBoundingClientRect());
+
+        expect(shown.map(t => [t.getAttribute("src"), getComputedStyle(t).visibility])).toEqual([[mode === ThemeMode.Dark ? darkWordmark : wordmark, "visible"]]);
+        expect([getComputedStyle(word).maskImage, getComputedStyle(word).backgroundColor]).toEqual(["none", "rgba(0, 0, 0, 0)"]);
+        AppearanceFixture.expectPixels(mark().height, rem(size.height));
+        AppearanceFixture.expectPixels(mark().width, rem(size.height) * ratio);
+        for (const box of drawn) {
+          AppearanceFixture.expectPixels(box.left, mark().left);
+          AppearanceFixture.expectPixels(box.top, mark().top);
+          AppearanceFixture.expectPixels(box.width, mark().width);
+          AppearanceFixture.expectPixels(box.height, mark().height);
+        }
+      });
+
+  it("keeps the wordmark a mask in the title color, its file hidden, when the site gives no dark wordmark", async () => {
+    await renderAsync();
+    const word = DomFixture.one(header(), ".nol-site-wordmark");
+
+    expect([getComputedStyle(word).maskImage.startsWith("url("), DomFixture.allOf(word, "img", HTMLImageElement).map(t => getComputedStyle(t).visibility)]).toEqual([true, ["hidden"]]);
+  });
 
   it("names the home link with the label the site gives, such as a documentation site's", async () => {
     await renderAsync(t => {

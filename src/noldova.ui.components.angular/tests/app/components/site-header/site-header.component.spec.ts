@@ -29,6 +29,7 @@ const formatWordmark = (width: number, height: number): string =>
 const unreadable = "data:image/svg+xml,unreadable";
 const darkIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2'/%3E%3C/svg%3E";
 const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E";
+const wideIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 20'%3E%3Crect width='29' height='20'/%3E%3C/svg%3E";
 
 @Component({
   imports: [SiteHeaderComponent, SiteSearchDirective],
@@ -93,8 +94,9 @@ class SiteHeaderNames {
     this.header = header;
   }
 
-  public async renderAsync(name: string, wide: boolean, mode: ThemeMode): Promise<void> {
+  public async renderAsync(name: string, wide: boolean, mode: ThemeMode, icon: string | null = null): Promise<void> {
     await this.render(t => {
+      t.productIcon.set(icon);
       t.wordmark.set(formatWordmark(1333.817, 201.396));
       t.wordmarkRatio.set(1333.817 / 201.396);
       t.name.set(name);
@@ -174,6 +176,13 @@ describe("SiteHeaderComponent", () => {
     fixture.detectChanges();
     await fixture.whenStable();
     await Promise.all(DomFixture.allOf(header(), "img.nol-site-wordmark-size", HTMLImageElement).map(t => t.decode()));
+  }
+
+  // Waits until the wide icon's file has loaded and the lockup has read its drawn box for its widths.
+  async function wideIconAsync(selector: string): Promise<void> {
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    await expect.poll(() => [box(selector).width > size + 1, Number.parseFloat(part("nol-site-lockup").style.getPropertyValue("--nol-site-lockup-icon-ratio")) > 1.4]).toEqual([true, true]);
+    await fixture.whenStable();
   }
 
   async function phoneAsync(): Promise<void> {
@@ -505,6 +514,113 @@ describe("SiteHeaderComponent", () => {
       AppearanceFixture.expectPixels(glyph.width, AppearanceFixture.measureLook("site-wordmark"));
       AppearanceFixture.expectPixels(box(".nol-site-wordmark").left - glyph.right, AppearanceFixture.measureLook("space-3"));
     });
+
+  for (const theme of AppearanceFixture.themes)
+    for (const width of [1280, 390])
+      it(`draws a wide icon at the wordmark's height with its file's width, 1.45 times its height, not letterboxed into a square, a space-3 step before the wordmark and inside the lockup's link, in the ${theme.id} theme on a ${width}px window`, async () => {
+        await page.viewport(width, 800);
+        await renderAsync(t => t.productIcon.set(wideIcon), theme);
+        const size = AppearanceFixture.measureLook("site-wordmark");
+        await wideIconAsync(".nol-site-lockup-icon");
+        const glyph = box(".nol-site-lockup-icon");
+        const word = box(".nol-site-wordmark");
+        const link = box(".nol-site-lockup-link");
+
+        AppearanceFixture.expectPixels(glyph.width, size * 29 / 20);
+        AppearanceFixture.expectPixels(glyph.height, size);
+        AppearanceFixture.expectPixels(glyph.top, word.top);
+        AppearanceFixture.expectPixels(glyph.bottom, word.bottom);
+        AppearanceFixture.expectPixels(word.left - glyph.right, AppearanceFixture.measureLook("space-3"));
+        expect([glyph.left >= link.left - 1 / 32, word.right <= link.right + 1 / 32]).toEqual([true, true]);
+      });
+
+  it("draws a wide dark icon in dark mode at its file's width", async () => {
+    await page.viewport(1280, 800);
+    await renderAsync(t => {
+      t.productIcon.set(wideIcon);
+      t.productIconDark.set(wideIcon.replace("%3Crect", "%3Crect fill='white'"));
+    }, AppearanceFixture.themes[0], ThemeMode.Dark);
+    document.documentElement.setAttribute("data-nol-theme-mode", "Dark");
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    await wideIconAsync(".nol-site-lockup-icon-dark");
+
+    AppearanceFixture.expectPixels(box(".nol-site-lockup-icon-dark").width, size * 29 / 20);
+    AppearanceFixture.expectPixels(box(".nol-site-wordmark").left - box(".nol-site-lockup-icon-dark").right, AppearanceFixture.measureLook("space-3"));
+  });
+
+  it("draws a square icon square again when the site passes one in place of a wide one, and holds a square box for an icon that doesn't load", async () => {
+    await page.viewport(1280, 800);
+    await renderAsync(t => t.productIcon.set(wideIcon));
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    await wideIconAsync(".nol-site-lockup-icon");
+    host.productIcon.set(icon);
+    fixture.detectChanges();
+    await expect.poll(() => box(".nol-site-lockup-icon").width).toBeLessThan(size + 1);
+    const square = box(".nol-site-lockup-icon");
+    host.productIcon.set(wideIcon);
+    fixture.detectChanges();
+    await wideIconAsync(".nol-site-lockup-icon");
+    host.productIcon.set(unreadable);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const unread = box(".nol-site-lockup-icon");
+
+    AppearanceFixture.expectPixels(square.width, size);
+    AppearanceFixture.expectPixels(square.height, size);
+    AppearanceFixture.expectPixels(unread.width, size);
+    AppearanceFixture.expectPixels(box(".nol-site-wordmark").left - unread.right, AppearanceFixture.measureLook("space-3"));
+  });
+
+  it("draws a square light icon and a wide dark one each at its own width, and takes the shown one's width for the lockup's, the wordmark inside its link in a tight bar, as the mode switches from Light to Dark and back", async () => {
+    await page.viewport(520, 800);
+    await renderAsync(t => {
+      t.productIcon.set(icon);
+      t.productIconDark.set(wideIcon);
+      t.wordmark.set(formatWordmark(24, 1));
+      t.wordmarkRatio.set(24);
+    });
+    document.documentElement.setAttribute("data-nol-theme-mode", "Light");
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    const read = (selector: string): readonly boolean[] => {
+      const glyph = box(selector);
+      const word = box(".nol-site-wordmark");
+      const link = box(".nol-site-lockup-link");
+      return [glyph.left >= link.left - 1 / 32, word.right <= link.right + 1 / 32, Math.abs(word.left - glyph.right - AppearanceFixture.measureLook("space-3")) < 1 / 32];
+    };
+    const lightWidth = box(".nol-site-lockup-icon-light").width;
+    const light = read(".nol-site-lockup-icon-light");
+    document.documentElement.setAttribute("data-nol-theme-mode", "Dark");
+    await wideIconAsync(".nol-site-lockup-icon-dark");
+    const darkWidth = box(".nol-site-lockup-icon-dark").width;
+    const dark = read(".nol-site-lockup-icon-dark");
+    document.documentElement.setAttribute("data-nol-theme-mode", "Light");
+    await expect.poll(() => Number.parseFloat(part("nol-site-lockup").style.getPropertyValue("--nol-site-lockup-icon-ratio"))).toBeLessThan(1.01);
+    await fixture.whenStable();
+    const back = read(".nol-site-lockup-icon-light");
+
+    AppearanceFixture.expectPixels(lightWidth, size);
+    AppearanceFixture.expectPixels(darkWidth, size * 29 / 20);
+    expect([light, dark, back]).toEqual([[true, true, true], [true, true, true], [true, true, true]]);
+  });
+
+  it("narrows the wordmark, a wide icon whole, rather than running out of its link when the bar is too tight for them, on a 520px window", async () => {
+    await page.viewport(520, 800);
+    await renderAsync(t => {
+      t.productIcon.set(wideIcon);
+      t.wordmark.set(formatWordmark(24, 1));
+      t.wordmarkRatio.set(24);
+    });
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    await wideIconAsync(".nol-site-lockup-icon");
+    const link = box(".nol-site-lockup-link");
+    const glyph = box(".nol-site-lockup-icon");
+    const word = box(".nol-site-wordmark");
+
+    AppearanceFixture.expectPixels(glyph.width, size * 29 / 20);
+    AppearanceFixture.expectPixels(word.left - glyph.right, AppearanceFixture.measureLook("space-3"));
+    expect([glyph.left >= link.left - 1 / 32, word.right <= link.right + 1 / 32, word.width < size * 24 - 1]).toEqual([true, true, true]);
+    expect(box(".nol-site-download").left - box("nol-site-lockup").right).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("site-actions-gap-phone") - 1 / 32);
+  });
 
   for (const mode of ["Light", "Dark"])
     it(`draws the ${mode === "Dark" ? "dark" : "light"} icon alone when the site passes both and the page is in ${mode} mode, and the one icon in either mode without a dark one`, async () => {
@@ -1229,6 +1345,30 @@ describe("SiteHeaderComponent", () => {
     window.removeEventListener("error", report);
 
     expect([narrowed, errors]).toEqual([[true, true], []]);
+  });
+
+  it("measures again when a wide icon's file loads, moving the theme switch into the menu once the name and its version no longer fit beside it, on a phone where they fit beside a square icon's box", async () => {
+    await page.viewport(600, 812);
+    await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, icon);
+    const switchWidth = box("nol-site-theme-switch").width;
+    const square = names.room(switchWidth);
+    const extra = AppearanceFixture.measureLook("site-wordmark") * (29 / 20 - 1);
+    fixture.destroy();
+    // A window where the name fits beside a square icon with half the wide icon's extra width to spare, so it no longer fits
+    // once the wide icon is drawn.
+    const width = Math.round(600 + square.needed - square.room + extra / 2);
+    await page.viewport(width, 812);
+    await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, icon);
+    await names.observedAsync();
+    const fitted = [header().classList.contains(compact), shown("nol-site-theme-switch")];
+    const before = names.room(switchWidth);
+    // The drawn file turns wide after the header measured, with the icon input unchanged, as a file that loads late does.
+    DomFixture.oneOf(header(), "img.nol-site-lockup-icon", HTMLImageElement).src = wideIcon;
+    await DomChangeFixture.untilAsync(() => expect(header().classList.contains(compact)).toBe(true));
+    const wide = names.room(switchWidth);
+
+    expect([width > 360 && width < 700, fitted, shown("nol-site-theme-switch"), wide.needed > wide.room], `at 600px ${square.needed} of ${square.room}, at ${width}px ${before.needed} of ${before.room}, then ${wide.needed} of ${wide.room}`)
+      .toEqual([true, [false, true], false, true]);
   });
 
   it("measures again when Download's label changes, moving the theme switch into the menu for a label that leaves the name no room", async () => {

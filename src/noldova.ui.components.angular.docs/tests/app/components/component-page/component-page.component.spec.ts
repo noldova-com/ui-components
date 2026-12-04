@@ -545,7 +545,7 @@ describe("ComponentPageComponent", () => {
         "nol-site-header a.nol-site-social[aria-label=\"GitHub\"] .nol-site-social-icon[aria-hidden=\"true\"]",
         "nol-site-header a.nol-site-download .nol-site-download-icon[aria-hidden=\"true\"]"],
       keys: ["Tab", "Enter", "Escape", "Arrow Right", "Arrow Left"],
-      inputs: ["wordmark", "wordmarkRatio", "name", "homeHref", "homeLabel", "wordmarkSize", "icon", "iconDark", "version", "versionHref", "links", "social", "downloadHref",
+      inputs: ["wordmark", "wordmarkDark", "wordmarkRatio", "name", "homeHref", "homeLabel", "wordmarkSize", "icon", "iconDark", "version", "versionHref", "links", "social", "downloadHref",
         "downloadLabel", "wide", "translucent", "contentId", "menuOpen", "searchOpen"],
       outputs: []
     },
@@ -557,7 +557,7 @@ describe("ComponentPageComponent", () => {
         "nol-site-footer a.nol-site-footer-link-alone[aria-label=\"GitHub\"] .nol-site-footer-link-icon[aria-hidden=\"true\"]",
         "nol-site-footer a.nol-site-footer-owner[aria-label=\"Noldova\"] svg[aria-hidden=\"true\"]"],
       keys: [],
-      inputs: ["wordmark", "wordmarkRatio", "name", "homeHref", "homeLabel", "icon", "iconDark", "wordmarkSize", "line", "groups", "notice", "finePrint", "wide"],
+      inputs: ["wordmark", "wordmarkDark", "wordmarkRatio", "name", "homeHref", "homeLabel", "icon", "iconDark", "wordmarkSize", "line", "groups", "notice", "finePrint", "wide"],
       outputs: []
     },
     SiteHeroComponent: {

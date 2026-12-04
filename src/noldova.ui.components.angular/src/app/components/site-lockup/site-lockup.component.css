@@ -9,6 +9,7 @@
 :host {
   --nol-site-lockup-wordmark: var(--nol-site-wordmark);
   --nol-site-lockup-marks: calc(var(--nol-site-lockup-wordmark) * var(--nol-site-lockup-ratio));
+  --nol-site-lockup-icon: calc(var(--nol-site-lockup-wordmark) * var(--nol-site-lockup-icon-ratio, 1));
 
   display: inline-flex;
   flex: 0 1 auto;
@@ -35,7 +36,7 @@
 }
 
 :host(.nol-site-lockup-with-icon) {
-  --nol-site-lockup-marks: calc(var(--nol-site-lockup-wordmark) + var(--nol-space-3) + var(--nol-site-lockup-wordmark) * var(--nol-site-lockup-ratio));
+  --nol-site-lockup-marks: calc(var(--nol-site-lockup-icon) + var(--nol-space-3) + var(--nol-site-lockup-wordmark) * var(--nol-site-lockup-ratio));
 }
 
 .nol-site-lockup-link {
@@ -58,13 +59,16 @@
   }
 }
 
-/* The icon is a square as high as the wordmark, so a product's icon and wordmark, each drawn to its file's edges, stand
- * on the same lines. */
+/* The icon is as high as the wordmark and as wide as its file's proportions make it, so a product's icon and wordmark,
+ * each drawn to its file's edges, stand on the same lines, a square icon stays square and a wide one is never letterboxed
+ * into a square. Until its file loads it holds a square box. The lockup's widths take the shown icon's width from its
+ * drawn box, which the component reads whenever that box changes size. */
 .nol-site-lockup-icon {
   display: block;
   flex: none;
-  width: var(--nol-site-lockup-wordmark);
+  width: auto;
   height: var(--nol-site-lockup-wordmark);
+  aspect-ratio: auto 1 / 1;
   margin-inline-end: calc(var(--nol-space-3) - var(--nol-space-2));
 }
 
@@ -115,7 +119,7 @@
 }
 
 :host(.nol-site-lockup-with-icon) .nol-site-wordmark {
-  max-width: calc(100% - var(--nol-site-lockup-wordmark) - var(--nol-space-3));
+  max-width: calc(100% - var(--nol-site-lockup-icon) - var(--nol-space-3));
 }
 
 .nol-site-wordmark-size {
@@ -124,6 +128,48 @@
   max-width: 100%;
   height: 100%;
   visibility: hidden;
+}
+
+/* A site that gives a dark wordmark beside its light one has both drawn as they are, in their own colours, each shown in
+ * its theme as the icons are, in the same box the mask fills. */
+.nol-site-wordmark-files {
+  background-color: transparent;
+
+  @media (forced-colors: active) {
+    background-color: transparent;
+  }
+}
+
+.nol-site-wordmark-files .nol-site-wordmark-size {
+  visibility: visible;
+}
+
+/* A large wordmark's box takes its width from its height and the site's ratio, so its file fills that box exactly rather
+ * than taking a width of its own from its height. */
+:host(.nol-site-lockup-large) .nol-site-wordmark-files .nol-site-wordmark-size {
+  width: 100%;
+}
+
+.nol-site-wordmark-dark {
+  display: none;
+}
+
+:host-context(:root[data-nol-theme-mode="Dark"]) .nol-site-wordmark-light {
+  display: none;
+}
+
+:host-context(:root[data-nol-theme-mode="Dark"]) .nol-site-wordmark-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host-context(:root:not([data-nol-theme-mode="Light"])) .nol-site-wordmark-light {
+    display: none;
+  }
+
+  :host-context(:root:not([data-nol-theme-mode="Light"])) .nol-site-wordmark-dark {
+    display: block;
+  }
 }
 
 .nol-site-lockup-name {

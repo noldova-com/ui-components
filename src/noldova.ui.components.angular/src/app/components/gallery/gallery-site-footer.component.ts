@@ -27,6 +27,8 @@ export class GallerySiteFooterComponent {
   protected readonly text: typeof GalleryResources.text = GalleryResources.text;
   protected readonly sizes: typeof GallerySize = GallerySize;
   protected readonly wordmark: string = GalleryResources.siteWordmark;
+  protected readonly wordmarkOnLight: string = GalleryResources.siteWordmarkOnLight;
+  protected readonly wordmarkOnDark: string = GalleryResources.siteWordmarkOnDark;
   protected readonly hoveredLink: string = GalleryResources.hoveredFooterLink;
   protected readonly focusedLink: string = GalleryResources.focusedFooterLink;
   protected readonly groups: readonly SiteLinkGroup[] = GalleryResources.text.siteGroups.map(([title, links], group) =>
