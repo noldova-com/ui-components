@@ -667,15 +667,23 @@ describe("MessageComponent in a column", () => {
           t.footer.set(false);
         });
         const actions = find(".nol-message-actions");
-        const park = await AppearanceFixture.parkPointerAsync();
-        const hidden = await RestingOpacityFixture.atAsync(() => actions, "0");
-        const hiddenBox = actions.getBoundingClientRect();
-        await changeAsync(() => host.actionsShown.set(true));
-        const shown = await RestingOpacityFixture.atAsync(() => actions, "1");
-        const box = actions.getBoundingClientRect();
         const glyphs = [find(".rewind .nol-icon-button-glyph"), find(".nol-message-copy .nol-icon-button-glyph")];
-        const resting = glyphs.map(t => getComputedStyle(t).color);
-        park.remove();
+        const park = await AppearanceFixture.parkPointerAsync();
+        const resting: string[] = [];
+        try {
+          const hidden = await RestingOpacityFixture.atAsync(() => actions, "0");
+          const hiddenBox = actions.getBoundingClientRect();
+          await changeAsync(() => host.actionsShown.set(true));
+          const shown = await RestingOpacityFixture.atAsync(() => actions, "1");
+          const box = actions.getBoundingClientRect();
+          resting.push(...glyphs.map(t => getComputedStyle(t).color));
+
+          expect([hidden, shown]).toEqual(["0", "1"]);
+          expect([box.top, box.left, box.width, box.height]).toEqual([hiddenBox.top, hiddenBox.left, hiddenBox.width, hiddenBox.height]);
+          expect(box.width).toBeGreaterThan(0);
+        } finally {
+          park.remove();
+        }
         await userEvent.hover(find(".nol-message-copy"));
         const hovered = glyphs.map(t => getComputedStyle(t).color);
         await userEvent.unhover(find(".nol-message-copy"));
@@ -683,9 +691,6 @@ describe("MessageComponent in a column", () => {
         await userEvent.tab();
         const focused = [document.activeElement?.classList.contains("rewind"), ...glyphs.map(t => getComputedStyle(t).color)];
 
-        expect([hidden, shown]).toEqual(["0", "1"]);
-        expect([box.top, box.left, box.width, box.height]).toEqual([hiddenBox.top, hiddenBox.left, hiddenBox.width, hiddenBox.height]);
-        expect(box.width).toBeGreaterThan(0);
         if (!forced) {
           const muted = AppearanceFixture.readColor(theme, mode, "text-muted");
           const text = AppearanceFixture.readColor(theme, mode, "text");

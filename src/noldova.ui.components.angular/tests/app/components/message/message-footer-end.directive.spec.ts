@@ -32,7 +32,7 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
   imports: [IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective],
   template: `
     <div class="article" role="article" tabindex="-1" [style.width]="width()">
-      <nol-message [layout]="layout()" [author]="author" [time]="time" [blocks]="blocks" [status]="status()">
+      <nol-message [layout]="layout()" [author]="author" [time]="time" [blocks]="blocks" [status]="status()" [actionsShown]="actionsShown()">
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (ends()) {
           <button type="button" nol-icon-button nolMessageFooterEnd class="stats" icon="query_stats" label="Show stats"></button>
@@ -54,6 +54,7 @@ class FooterEndHostComponent {
   public readonly ends: WritableSignal<boolean> = signal(true);
   public readonly stops: WritableSignal<boolean> = signal(true);
   public readonly width: WritableSignal<string> = signal("40rem");
+  public readonly actionsShown: WritableSignal<boolean> = signal(false);
 }
 
 describe("MessageFooterEndDirective", () => {
@@ -243,6 +244,45 @@ describe("MessageFooterEndDirective", () => {
           AppearanceFixture.expectTruncates(find(".nol-message-author"));
           expect(author.right).toBeLessThanOrEqual(tools.left);
           expect(header.right - parseFloat(getComputedStyle(find(".nol-message-header")).paddingInlineEnd)).toBeLessThanOrEqual(tools.left);
+        });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      for (const layout of [MessageLayout.Column, MessageLayout.Row])
+        it(`with actionsShown, shows the ${layout} layout's ${holderOf(layout)} at rest, icons muted, text on hover and focus, in ${theme.id} ${mode}`, async () => {
+          AppearanceFixture.apply(theme, mode);
+          await renderAsync(t => {
+            t.layout.set(layout);
+            t.stops.set(false);
+          });
+          const holder = find(holderOf(layout));
+          const glyphs = [find(".rewind .nol-icon-button-glyph"), find(".nol-message-copy .nol-icon-button-glyph")];
+          const muted = AppearanceFixture.readColor(theme, mode, "text-muted");
+          const text = AppearanceFixture.readColor(theme, mode, "text");
+          const park = await AppearanceFixture.parkPointerAsync();
+          try {
+            const hidden = await RestingOpacityFixture.atAsync(() => holder, "0");
+            const hiddenBox = holder.getBoundingClientRect();
+            host.actionsShown.set(true);
+            await fixture.whenStable();
+            const shown = await RestingOpacityFixture.atAsync(() => holder, "1");
+            const box = holder.getBoundingClientRect();
+
+            expect([hidden, shown, getComputedStyle(find(".nol-message-actions")).opacity]).toEqual(["0", "1", "1"]);
+            expect([box.top, box.left, box.width, box.height]).toEqual([hiddenBox.top, hiddenBox.left, hiddenBox.width, hiddenBox.height]);
+            expect(box.width).toBeGreaterThan(0);
+            expect(glyphs.map(t => getComputedStyle(t).color)).toEqual([muted, muted]);
+          } finally {
+            park.remove();
+          }
+          await userEvent.hover(find(".nol-message-copy"));
+          const hovered = glyphs.map(t => getComputedStyle(t).color);
+          await userEvent.unhover(find(".nol-message-copy"));
+          find(".nol-message-copy").focus();
+          await userEvent.keyboard("{Home}");
+          const focused = [document.activeElement?.classList.contains("rewind"), ...glyphs.map(t => getComputedStyle(t).color)];
+
+          expect([hovered, focused]).toEqual([[muted, text], [true, text, muted]]);
         });
 
   it("leaves the row layout's actions and header as before without footer-end content", async () => {
