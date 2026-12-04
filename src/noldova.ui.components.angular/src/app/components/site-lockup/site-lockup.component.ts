@@ -65,9 +65,7 @@ export class SiteLockupComponent {
     return Object.isNull(label) || String.isNullOrWhitespace(label) ? SiteLockupResources.formatName(this.name()) : label;
   });
 
-  protected measureIcon(event: Event): void {
-    const image = event.target;
-    if (!(image instanceof HTMLImageElement)) return;
+  protected measureIcon(image: HTMLImageElement): void {
     const box = image.getBoundingClientRect();
     if (box.width > 0 && box.height > 0) this.iconRatio.set(box.width / box.height);
   }
