@@ -116,7 +116,7 @@ export declare class SiteHeaderComponent {
   public readonly wordmarkSize: InputSignal<SiteWordmarkSize>;
 
   /**
-   * The product's icon, drawn in its own colors before the wordmark, a square as high as the wordmark and 0.75rem from it; none when not bound. The image is decorative, so the link's name stays the product's home.
+   * The product's icon, drawn in its own colors before the wordmark, as high as the wordmark and as wide as its file's proportions make it, a square until it loads, and 0.75rem from it; none when not bound. The image is decorative, so the link's name stays the product's home.
    */
   public readonly icon: InputSignal<string | null>;
 
