@@ -26,6 +26,7 @@ import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { DomResources } from "../../../dom-resources.js";
 import { TooltipDirectiveResources } from "./tooltip-directive.resources.js";
+import { TooltipGrace } from "./tooltip-grace.js";
 import { TooltipComponent } from "./tooltip.component.js";
 
 // What a tooltip directive does for its host: it shows the tooltip on hover and keyboard focus, at the shared pace, describes the host with its
@@ -145,21 +146,6 @@ export class TooltipEngine {
     this.listenWhileActive();
   }
 
-  private open(): void {
-    this.pace.cancel();
-    TooltipEngine.shown.get(this.document)?.hide();
-    TooltipEngine.shown.set(this.document, this);
-    const overlay = this.overlay ?? this.createOverlay();
-    const side = this.source.side();
-    const anchoring = new OverlayAnchoring(side, OverlayAlignment.Center, this.bounds.gap);
-    const anchor = this.anchor();
-    this.tooltip = overlay.openComponent(new ComponentPortal(TooltipComponent), anchor, anchoring, this.areaBeside(side, anchor));
-    this.tooltip.setInput(TooltipDirectiveResources.tooltipTextInput, this.source.text());
-    this.tooltip.setInput(TooltipDirectiveResources.tooltipDescriptionInput, this.source.description());
-    this.tooltip.changeDetectorRef.detectChanges();
-    overlay.reposition();
-  }
-
   public leaveAnchor(event: PointerEvent): void {
     if (Object.isNull(this.overlay) || !this.overlay.isOpen)
       this.scheduleHide();
@@ -173,6 +159,21 @@ export class TooltipEngine {
     event.preventDefault();
     event.stopPropagation();
     this.hide();
+  }
+
+  private open(): void {
+    this.pace.cancel();
+    TooltipEngine.shown.get(this.document)?.hide();
+    TooltipEngine.shown.set(this.document, this);
+    const overlay = this.overlay ?? this.createOverlay();
+    const side = this.source.side();
+    const anchoring = new OverlayAnchoring(side, OverlayAlignment.Center, this.bounds.gap);
+    const anchor = this.anchor();
+    this.tooltip = overlay.openComponent(new ComponentPortal(TooltipComponent), anchor, anchoring, this.areaBeside(side, anchor));
+    this.tooltip.setInput(TooltipDirectiveResources.tooltipTextInput, this.source.text());
+    this.tooltip.setInput(TooltipDirectiveResources.tooltipDescriptionInput, this.source.description());
+    this.tooltip.changeDetectorRef.detectChanges();
+    overlay.reposition();
   }
 
   private scheduleHide(): void {
@@ -250,14 +251,8 @@ export class TooltipEngine {
       return;
     }
     this.cancelPending();
-    const move = (moved: PointerEvent): void => {
-      if (moved.target instanceof Node && toward.contains(moved.target))
-        this.cancelPending();
-      else if (!area.contains(TooltipEngine.pointOf(moved)))
-        this.scheduleHide();
-    };
-    this.document.addEventListener(DomResources.pointermoveEvent, move, { capture: true, passive: true });
-    this.stopGrace = () => this.document.removeEventListener(DomResources.pointermoveEvent, move, { capture: true });
+    const grace = new TooltipGrace(this.document, area, toward, () => this.cancelPending(), () => this.scheduleHide());
+    this.stopGrace = () => grace.stop();
   }
 
   private watchName(names: MutationObserver): void {
