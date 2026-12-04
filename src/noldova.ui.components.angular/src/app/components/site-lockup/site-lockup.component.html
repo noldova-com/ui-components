@@ -8,10 +8,10 @@ LICENSE file in the root directory of this source tree.
 
 <a class="nol-site-lockup-link" [href]="href()" [attr.aria-label]="accessibleName()"
   >@if (icon(); as iconFile) {
-    <img #lightImage class="nol-site-lockup-icon" [class.nol-site-lockup-icon-light]="hasDarkIcon()" [src]="iconFile" alt="" (load)="measureIcon(lightImage)" />
+    <img #lightImage class="nol-site-lockup-icon" [class.nol-site-lockup-icon-light]="hasDarkIcon()" [src]="iconFile" alt="" />
   }
   @if (darkIcon(); as darkFile) {
-    <img #darkImage class="nol-site-lockup-icon nol-site-lockup-icon-dark" [src]="darkFile" alt="" (load)="measureIcon(darkImage)" />
+    <img #darkImage class="nol-site-lockup-icon nol-site-lockup-icon-dark" [src]="darkFile" alt="" />
   }
   <span class="nol-site-wordmark" [class.nol-site-wordmark-files]="hasDarkWordmark()" aria-hidden="true" [style.mask-image]="mask()"
     ><img class="nol-site-wordmark-size" [class.nol-site-wordmark-light]="hasDarkWordmark()" [src]="wordmark()" alt="" [style.aspect-ratio]="reservedRatio()" />

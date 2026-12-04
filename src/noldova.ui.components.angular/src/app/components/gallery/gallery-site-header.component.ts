@@ -29,6 +29,8 @@ export class GallerySiteHeaderComponent {
   protected readonly text: typeof GalleryResources.text = GalleryResources.text;
   protected readonly sizes: typeof GallerySize = GallerySize;
   protected readonly wordmark: string = GalleryResources.siteWordmark;
+  protected readonly wordmarkOnLight: string = GalleryResources.siteWordmarkOnLight;
+  protected readonly wordmarkOnDark: string = GalleryResources.siteWordmarkOnDark;
   protected readonly href: string = GalleryResources.siteHref;
   protected readonly hoveredLink: string = GalleryResources.hoveredSiteLink;
   protected readonly focusedLink: string = GalleryResources.focusedSiteLink;

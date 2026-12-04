@@ -94,8 +94,9 @@ class SiteHeaderNames {
     this.header = header;
   }
 
-  public async renderAsync(name: string, wide: boolean, mode: ThemeMode): Promise<void> {
+  public async renderAsync(name: string, wide: boolean, mode: ThemeMode, icon: string | null = null): Promise<void> {
     await this.render(t => {
+      t.productIcon.set(icon);
       t.wordmark.set(formatWordmark(1333.817, 201.396));
       t.wordmarkRatio.set(1333.817 / 201.396);
       t.name.set(name);
@@ -568,6 +569,38 @@ describe("SiteHeaderComponent", () => {
     AppearanceFixture.expectPixels(square.height, size);
     AppearanceFixture.expectPixels(unread.width, size);
     AppearanceFixture.expectPixels(box(".nol-site-wordmark").left - unread.right, AppearanceFixture.measureLook("space-3"));
+  });
+
+  it("draws a square light icon and a wide dark one each at its own width, and takes the shown one's width for the lockup's, the wordmark inside its link in a tight bar, as the mode switches from Light to Dark and back", async () => {
+    await page.viewport(520, 800);
+    await renderAsync(t => {
+      t.productIcon.set(icon);
+      t.productIconDark.set(wideIcon);
+      t.wordmark.set(formatWordmark(24, 1));
+      t.wordmarkRatio.set(24);
+    });
+    document.documentElement.setAttribute("data-nol-theme-mode", "Light");
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    const read = (selector: string): readonly boolean[] => {
+      const glyph = box(selector);
+      const word = box(".nol-site-wordmark");
+      const link = box(".nol-site-lockup-link");
+      return [glyph.left >= link.left - 1 / 32, word.right <= link.right + 1 / 32, Math.abs(word.left - glyph.right - AppearanceFixture.measureLook("space-3")) < 1 / 32];
+    };
+    const lightWidth = box(".nol-site-lockup-icon-light").width;
+    const light = read(".nol-site-lockup-icon-light");
+    document.documentElement.setAttribute("data-nol-theme-mode", "Dark");
+    await wideIconAsync(".nol-site-lockup-icon-dark");
+    const darkWidth = box(".nol-site-lockup-icon-dark").width;
+    const dark = read(".nol-site-lockup-icon-dark");
+    document.documentElement.setAttribute("data-nol-theme-mode", "Light");
+    await expect.poll(() => Number.parseFloat(part("nol-site-lockup").style.getPropertyValue("--nol-site-lockup-icon-ratio"))).toBeLessThan(1.01);
+    await fixture.whenStable();
+    const back = read(".nol-site-lockup-icon-light");
+
+    AppearanceFixture.expectPixels(lightWidth, size);
+    AppearanceFixture.expectPixels(darkWidth, size * 29 / 20);
+    expect([light, dark, back]).toEqual([[true, true, true], [true, true, true], [true, true, true]]);
   });
 
   it("narrows the wordmark, a wide icon whole, rather than running out of its link when the bar is too tight for them, on a 520px window", async () => {
@@ -1312,6 +1345,24 @@ describe("SiteHeaderComponent", () => {
     window.removeEventListener("error", report);
 
     expect([narrowed, errors]).toEqual([[true, true], []]);
+  });
+
+  it("measures again when a wide icon's file loads, moving the theme switch into the menu once the name and its version no longer fit beside it, on a phone where they fit beside a square icon's box", async () => {
+    await page.viewport(390, 812);
+    await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, icon);
+    const switchWidth = box("nol-site-theme-switch").width;
+    const square = names.room(switchWidth);
+    const extra = AppearanceFixture.measureLook("site-wordmark") * (29 / 20 - 1);
+    fixture.destroy();
+    // A window where the name fits beside a square icon with half the wide icon's extra width to spare, so it no longer fits
+    // once the wide icon is drawn.
+    const width = Math.round(390 + square.needed - square.room + extra / 2);
+    await page.viewport(width, 812);
+    await names.renderAsync(DomFixture.at(names.names, 1), false, ThemeMode.Light, wideIcon);
+    await DomChangeFixture.untilAsync(() => expect(header().classList.contains(compact)).toBe(true));
+    const wide = names.room(switchWidth);
+
+    expect([width > 360 && width < 700, shown("nol-site-theme-switch"), wide.needed > wide.room]).toEqual([true, false, true]);
   });
 
   it("measures again when Download's label changes, moving the theme switch into the menu for a label that leaves the name no room", async () => {

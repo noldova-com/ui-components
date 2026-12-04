@@ -78,6 +78,9 @@ export class GalleryResources {
   public static readonly avatarImage: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2' fill='%23808080'/%3E%3Crect width='1' height='1' fill='%23B0B0B0'/%3E%3C/svg%3E";
   public static readonly messageParagraphBreak: string = "\n\n";
   public static readonly siteWordmark: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1333.817 201.396'%3E%3Ctext x='0' y='196' font-family='sans-serif' font-weight='700' font-size='270' textLength='1333' lengthAdjust='spacingAndGlyphs'%3ENOLDOVA%3C/text%3E%3C/svg%3E";
+  // A site's own wordmark files for each mode, drawn as they are in their own colours.
+  public static readonly siteWordmarkOnLight: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1333.817 201.396'%3E%3Ctext x='0' y='196' font-family='sans-serif' font-weight='700' font-size='270' textLength='1333' lengthAdjust='spacingAndGlyphs' fill='%233b3b3b'%3ENOLDOVA%3C/text%3E%3C/svg%3E";
+  public static readonly siteWordmarkOnDark: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1333.817 201.396'%3E%3Ctext x='0' y='196' font-family='sans-serif' font-weight='700' font-size='270' textLength='1333' lengthAdjust='spacingAndGlyphs' fill='white'%3ENOLDOVA%3C/text%3E%3C/svg%3E";
   public static readonly siteSocialIcon: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7'/%3E%3C/svg%3E";
   public static readonly siteHref: string = "#";
   public static readonly hoveredSiteLink: string = ".nol-site-social";
@@ -565,6 +568,7 @@ export class GalleryResources {
     siteProduct: "Product",
     siteCompany: "Company",
     siteDocs: "Documentation",
+    siteWordmarkFiles: "Light and dark wordmark files",
     sitePhone: "Phone",
     sitePhoneOpen: "Phone, menu open",
     sitePhoneSearch: "Phone, search open",

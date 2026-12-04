@@ -13,6 +13,9 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.siteCompany">
     <nol-site-header class="nol-gallery-site" [wordmark]="wordmark" [links]="links" [social]="social" />
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.siteWordmarkFiles">
+    <nol-site-header class="nol-gallery-site" [wordmark]="wordmarkOnLight" [wordmarkDark]="wordmarkOnDark" [links]="links" [social]="social" />
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.siteDocs">
     <nol-site-header class="nol-gallery-site" [wordmark]="wordmark" [name]="text.siteDocsName" [version]="text.siteVersion" [versionHref]="href" [links]="links" [social]="social" [downloadHref]="href" [wide]="true">
       <input nol-text-field nolSiteSearch type="search" [attr.aria-label]="text.siteSearch" [placeholder]="text.siteSearch" />
