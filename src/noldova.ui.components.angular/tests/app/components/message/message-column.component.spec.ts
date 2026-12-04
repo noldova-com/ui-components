@@ -673,15 +673,15 @@ describe("MessageComponent in a column", () => {
         await changeAsync(() => host.actionsShown.set(true));
         const shown = await RestingOpacityFixture.atAsync(() => actions, "1");
         const box = actions.getBoundingClientRect();
-        const colorOf = (selector: string): string => getComputedStyle(find(`${selector} .nol-icon-button-glyph`)).color;
-        const resting = [colorOf(".rewind"), colorOf(".nol-message-copy")];
+        const glyphs = [find(".rewind .nol-icon-button-glyph"), find(".nol-message-copy .nol-icon-button-glyph")];
+        const resting = glyphs.map(t => getComputedStyle(t).color);
         park.remove();
         await userEvent.hover(find(".nol-message-copy"));
-        const hovered = [colorOf(".rewind"), colorOf(".nol-message-copy")];
+        const hovered = glyphs.map(t => getComputedStyle(t).color);
         await userEvent.unhover(find(".nol-message-copy"));
         find(".article").focus();
         await userEvent.tab();
-        const focused = [document.activeElement?.classList.contains("rewind"), colorOf(".rewind"), colorOf(".nol-message-copy")];
+        const focused = [document.activeElement?.classList.contains("rewind"), ...glyphs.map(t => getComputedStyle(t).color)];
 
         expect([hidden, shown]).toEqual(["0", "1"]);
         expect([box.top, box.left, box.width, box.height]).toEqual([hiddenBox.top, hiddenBox.left, hiddenBox.width, hiddenBox.height]);
