@@ -56,6 +56,7 @@ describe("TooltipEngine", () => {
   afterEach(() => {
     fixture.destroy();
     AppearanceFixture.reset();
+    vi.restoreAllMocks();
   });
 
   async function renderAsync(): Promise<void> {
@@ -151,6 +152,26 @@ describe("TooltipEngine", () => {
     first.engine.show();
 
     expect([whole, first.engine.isShown]).toEqual([false, true]);
+  });
+
+  it("adds no document listener for Escape while its hosts are only created, adds one while a tooltip is scheduled or shown, and removes it when the tooltip hides, Escape from outside the host still hiding it", async () => {
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
+    // The engine's own listener: keydown, in the capture phase, with no other option.
+    const count = (spy: typeof added | typeof removed): number => spy.mock.calls.filter(t => t[0] === "keydown" && JSON.stringify(t[2]) === JSON.stringify({ capture: true })).length;
+    await renderAsync();
+    const created = count(added);
+    first.engine.scheduleShow();
+    const scheduled = count(added);
+    first.engine.show();
+    const shown = [count(added), first.engine.isShown];
+    first.engine.hide();
+    const hidden = [count(added), count(removed)];
+    second.engine.show();
+    anchor(".before").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    const escaped = [second.engine.isShown, count(added), count(removed)];
+
+    expect([created, scheduled, shown, hidden, escaped]).toEqual([0, 1, [1, true], [1, 1], [false, 2, 2]]);
   });
 
   it("dismisses a shown tooltip on the event that asks, taking the event, and leaves an event alone with none shown", async () => {

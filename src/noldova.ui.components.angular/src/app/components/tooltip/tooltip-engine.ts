@@ -46,6 +46,17 @@ export class TooltipEngine {
   private cancelShow: (() => void) | null = null;
   private cancelHide: (() => void) | null = null;
   private stopGrace: (() => void) | null = null;
+  private isListening: boolean = false;
+  // Escape cancels a scheduled tooltip and hides a shown one when the key comes from outside its host; from inside, it only
+  // keeps the key from closing what holds the host, as before.
+  private readonly dismissOnEscape: (event: KeyboardEvent) => void = event => {
+    if (event.key !== DomResources.escapeKey)
+      return;
+    if (this.isShown)
+      event.preventDefault();
+    if (!this.isShown || !(event.target instanceof Node) || !this.host.contains(event.target))
+      this.hide();
+  };
   private readonly name: WritableSignal<string> = signal(String.empty);
   private readonly isNamed: Signal<boolean>;
 
@@ -55,15 +66,6 @@ export class TooltipEngine {
     this.isNamed = computed(() => TooltipEngine.isSame(this.source.text(), this.name()));
     const describer = inject(AriaDescriber);
     const focus = inject(FocusMonitor);
-    const dismissOnEscape = (event: KeyboardEvent): void => {
-      if (event.key !== DomResources.escapeKey)
-        return;
-      if (this.isShown)
-        event.preventDefault();
-      if (!this.isShown || !(event.target instanceof Node) || !this.host.contains(event.target))
-        this.hide();
-    };
-    this.document.addEventListener(DomResources.keydownEvent, dismissOnEscape, { capture: true });
     const subscription = focus.monitor(this.host).subscribe(origin => {
       if (origin === DomResources.keyboardFocusOrigin)
         this.show();
@@ -103,7 +105,7 @@ export class TooltipEngine {
         this.hide();
     });
     inject(DestroyRef).onDestroy(() => {
-      this.document.removeEventListener(DomResources.keydownEvent, dismissOnEscape, { capture: true });
+      this.stopListening();
       subscription.unsubscribe();
       opened.unsubscribe();
       focus.stopMonitoring(this.host);
@@ -122,8 +124,28 @@ export class TooltipEngine {
 
   public show(): void {
     this.cancelPending();
-    if (this.isShown || this.declines())
-      return;
+    if (!this.isShown && !this.declines())
+      this.open();
+    this.listenWhileActive();
+  }
+
+  public hide(): void {
+    this.cancelPending();
+    this.forget();
+    if (this.isShown)
+      this.pace.close();
+    this.overlay?.close();
+    this.listenWhileActive();
+  }
+
+  public scheduleShow(): void {
+    this.cancelPending();
+    if (!this.declines() || !this.pace.isWaiting)
+      this.cancelShow = this.pace.schedule(() => this.show(), TooltipEngine.shown.has(this.document));
+    this.listenWhileActive();
+  }
+
+  private open(): void {
     this.pace.cancel();
     TooltipEngine.shown.get(this.document)?.hide();
     TooltipEngine.shown.set(this.document, this);
@@ -136,20 +158,6 @@ export class TooltipEngine {
     this.tooltip.setInput(TooltipDirectiveResources.tooltipDescriptionInput, this.source.description());
     this.tooltip.changeDetectorRef.detectChanges();
     overlay.reposition();
-  }
-
-  public hide(): void {
-    this.cancelPending();
-    this.forget();
-    if (this.isShown)
-      this.pace.close();
-    this.overlay?.close();
-  }
-
-  public scheduleShow(): void {
-    this.cancelPending();
-    if (!this.declines() || !this.pace.isWaiting)
-      this.cancelShow = this.pace.schedule(() => this.show(), TooltipEngine.shown.has(this.document));
   }
 
   public leaveAnchor(event: PointerEvent): void {
@@ -170,6 +178,24 @@ export class TooltipEngine {
   private scheduleHide(): void {
     this.cancelPending();
     this.cancelHide = this.timeSource.after(() => this.hide(), TooltipDirectiveResources.tooltipHideDelay);
+    this.listenWhileActive();
+  }
+
+  // Escape closes the tooltip, so the document listens for it only while the tooltip is scheduled, shown or about to hide:
+  // a view of many hosts adds no listener for each (#402).
+  private listenWhileActive(): void {
+    if (this.isShown || !Object.isNull(this.cancelShow) || !Object.isNull(this.cancelHide)) {
+      if (!this.isListening)
+        this.document.addEventListener(DomResources.keydownEvent, this.dismissOnEscape, { capture: true });
+      this.isListening = true;
+    } else
+      this.stopListening();
+  }
+
+  private stopListening(): void {
+    if (this.isListening)
+      this.document.removeEventListener(DomResources.keydownEvent, this.dismissOnEscape, { capture: true });
+    this.isListening = false;
   }
 
   private createOverlay(): AnchoredOverlay {
