@@ -142,7 +142,7 @@ export class TooltipEngine {
   public scheduleShow(): void {
     this.cancelPending();
     if (!this.declines() || !this.pace.isWaiting)
-      this.cancelShow = this.pace.schedule(() => this.show(), TooltipEngine.shown.has(this.document));
+      this.cancelShow = this.pace.schedule(() => this.show(), TooltipEngine.shown.has(this.document), () => this.dropShow());
     this.listenWhileActive();
   }
 
@@ -174,6 +174,12 @@ export class TooltipEngine {
     this.tooltip.setInput(TooltipDirectiveResources.tooltipDescriptionInput, this.source.description());
     this.tooltip.changeDetectorRef.detectChanges();
     overlay.reposition();
+  }
+
+  // Another host's schedule, or an opened tooltip, ended this one's waiting show.
+  private dropShow(): void {
+    this.cancelShow = null;
+    this.listenWhileActive();
   }
 
   private scheduleHide(): void {

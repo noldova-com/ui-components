@@ -21,17 +21,24 @@ export class TooltipPace {
   private readonly restDelay: number = inject(TooltipTokens.restDelay);
   private closedAt: number | null = null;
   private cancelWaiting: (() => void) | null = null;
+  private dropWaiting: (() => void) | null = null;
 
-  public schedule(show: () => void, isOtherShown: boolean): () => void {
+  // Waits to show a tooltip, in place of any show waiting before; the returned function cancels this wait. When another
+  // schedule or cancel() ends the wait instead, dropped is called, so its owner stops waiting too (#402).
+  public schedule(show: () => void, isOtherShown: boolean, dropped: () => void): () => void {
     this.cancel();
     const cancel = this.timeSource.after(() => {
       this.cancelWaiting = null;
+      this.dropWaiting = null;
       show();
     }, this.delayFor(isOtherShown));
     this.cancelWaiting = cancel;
+    this.dropWaiting = dropped;
     return () => {
-      if (this.cancelWaiting === cancel)
-        this.cancel();
+      if (this.cancelWaiting !== cancel)
+        return;
+      this.dropWaiting = null;
+      this.cancel();
     };
   }
 
@@ -40,8 +47,11 @@ export class TooltipPace {
   }
 
   public cancel(): void {
+    const dropped = this.dropWaiting;
     this.cancelWaiting?.();
     this.cancelWaiting = null;
+    this.dropWaiting = null;
+    dropped?.();
   }
 
   public close(): void {

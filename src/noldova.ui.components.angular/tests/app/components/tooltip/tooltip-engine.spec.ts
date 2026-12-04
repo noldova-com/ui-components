@@ -138,6 +138,20 @@ describe("TooltipEngine", () => {
     expect([pending, shownPending, engines.listeners()]).toEqual([[1, 0], [2, 1, true], [2, 2]]);
   });
 
+  it("removes a waiting show's listener when another host's schedule takes the pace, and when another host's tooltip opens", async () => {
+    await engines.renderAsync();
+    engines.watchListeners();
+    engines.first.engine.scheduleShow();
+    engines.second.engine.scheduleShow();
+    const replaced = engines.listeners();
+    engines.second.engine.hide();
+    engines.first.engine.scheduleShow();
+    engines.second.engine.show();
+    const opened = [...engines.listeners(), engines.first.engine.isShown, engines.second.engine.isShown];
+
+    expect([replaced, opened]).toEqual([[2, 1], [4, 3, false, true]]);
+  });
+
   it("removes the first host's listener when the second host's tooltip opens and hides the first, and the shown one's when its host is destroyed", async () => {
     await engines.renderAsync();
     engines.watchListeners();
