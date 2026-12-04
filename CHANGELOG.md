@@ -6,10 +6,10 @@ Each version's section is written by the pull request that changes the version, 
 
 ## 0.0.59
 
+- `@noldova/ui.components.angular`: its `@noldova/context.core` and `@noldova/context.exceptions` peers move from `>=0.0.18 <0.1.0` to `>=0.0.19 <0.1.0`; an app that names them moves them to 0.0.19 with the kit (#404).
 - `@noldova/ui.components.angular`: `SiteLockupComponent`, `SiteHeaderComponent` and `SiteFooterComponent` take `wordmarkDark`, a site's wordmark file for dark mode, null by default. With it, the lockup draws `wordmark` and `wordmarkDark` as images in their own colours, each only in its mode, as `icon` and `iconDark` show, in the box `wordmarkRatio` gives; without it the wordmark stays a mask in the title colour (#401).
 - `@noldova/ui.components.angular`: the lockup's `icon` and `iconDark` are drawn at the wordmark's height and as wide as their files' proportions make them, a square until a file loads; before, a wide glyph was letterboxed into a square. The lockup emits `iconRatioChange` with the shown icon's width over its height, and the site header fits its links again when that changes (#401).
 - `@noldova/ui.components.angular`: a tooltip adds its document `keydown` listener for Escape only while it is scheduled or shown, and removes it once it hides, its show is dropped or its host is destroyed; before, every tooltip host kept one from the start. Escape behaves as before (#405).
-- `@noldova/ui.components.angular`: its `@noldova/context.core` and `@noldova/context.exceptions` peers move from `>=0.0.18 <0.1.0` to `>=0.0.19 <0.1.0`; an app that names them moves them to 0.0.19 with the kit (#404).
 
 ## 0.0.58
 
