@@ -12,7 +12,8 @@ import { By } from "@angular/platform-browser";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "./dom-change.fixture";
 import { DomFixture } from "./dom.fixture";
-import { TooltipEngineAnchorComponent, TooltipEngineHostComponent } from "./tooltip-engine-host.component";
+import { TooltipEngineAnchorComponent } from "./tooltip-engine-anchor.component";
+import { TooltipEngineHostComponent } from "./tooltip-engine-host.component";
 
 // Renders two engine anchors after a plain button, finds them and the shown tooltips, and counts the document listeners an
 // engine adds and removes for Escape: keydown, in the capture phase, with no other option.
