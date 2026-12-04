@@ -12,6 +12,7 @@ import { MessageLayout } from "../../src/app/enums/message-layout";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomFixture } from "./dom.fixture";
 import { FooterEndHostComponent } from "./footer-end-host.component";
+import { PartBox } from "./part-box.fixture";
 import { RestingOpacityFixture } from "./resting-opacity.fixture";
 
 export class MessageFooterEndFixture {
@@ -59,8 +60,8 @@ export class MessageFooterEndFixture {
     return this.find(selector).getBoundingClientRect();
   }
 
-  public boxesOf(selectors: readonly string[]): number[][] {
-    return selectors.map(t => this.rect(t)).map(t => [t.top, t.left, t.width, t.height]);
+  public boxesOf(selectors: readonly string[]): PartBox[] {
+    return selectors.map(t => PartBox.of(this.rect(t)));
   }
 
   public childrenOf(selector: string): string[] {
