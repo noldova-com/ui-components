@@ -9438,6 +9438,17 @@ export declare class MessageComponent {
   public readonly actionsEnd: InputSignal<string | null>;
 
   /**
+   * Whether the message keeps its actions shown while it isn't hovered or
+   * focused, false by default, when they hide until then. Kept shown, each
+   * action's icon is in the muted text color, and in the text color while
+   * the action is hovered or has the keyboard focus, so a list of compact
+   * messages, such as an app's plan cards, keeps what stands beside the
+   * actions in one place from row to row. A footer that holds them shows
+   * with them.
+   */
+  public readonly actionsShown: InputSignal<boolean>;
+
+  /**
    * When the message's flash started, such as when the app took the person
    * to it, or null, the default, for no flash. From that time the message
    * fades an accent tint from its bubble, from a box with a bubble's corners

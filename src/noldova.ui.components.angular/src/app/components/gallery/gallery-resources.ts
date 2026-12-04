@@ -466,6 +466,7 @@ export class GalleryResources {
     message: "Message",
     messageContinuation: "Continuation",
     messageActionsPlaced: "No header or footer, its actions placed",
+    messageActionsShown: "Its actions shown at rest, muted",
     messageBubble: "Bubble",
     messageBubbleHover: "Bubble, hover",
     messageClock: "Clock time",
