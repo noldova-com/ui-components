@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.60
+
+- `@noldova/ui.components.angular`: `MessageComponent`, `nol-message`, takes `actionsShown`, false by default. With it on, the message's actions, footer and tools stay shown while it isn't hovered or focused, each action's icon in the muted text color at rest and in the text color while the action is hovered or has the keyboard focus, so a list of compact messages can keep a copy button in one place (#412).
+
 ## 0.0.59
 
 - `@noldova/ui.components.angular`: its `@noldova/context.core` and `@noldova/context.exceptions` peers move from `>=0.0.18 <0.1.0` to `>=0.0.19 <0.1.0`; an app that names them moves them to 0.0.19 with the kit (#404).
