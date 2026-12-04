@@ -126,6 +126,48 @@
   visibility: hidden;
 }
 
+/* A site that gives a dark wordmark beside its light one has both drawn as they are, in their own colours, each shown in
+ * its theme as the icons are, in the same box the mask fills. */
+.nol-site-wordmark-files {
+  background-color: transparent;
+
+  @media (forced-colors: active) {
+    background-color: transparent;
+  }
+}
+
+.nol-site-wordmark-files .nol-site-wordmark-size {
+  visibility: visible;
+}
+
+/* A large wordmark's box takes its width from its height and the site's ratio, so its file fills that box exactly rather
+ * than taking a width of its own from its height. */
+:host(.nol-site-lockup-large) .nol-site-wordmark-files .nol-site-wordmark-size {
+  width: 100%;
+}
+
+.nol-site-wordmark-dark {
+  display: none;
+}
+
+:host-context(:root[data-nol-theme-mode="Dark"]) .nol-site-wordmark-light {
+  display: none;
+}
+
+:host-context(:root[data-nol-theme-mode="Dark"]) .nol-site-wordmark-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host-context(:root:not([data-nol-theme-mode="Light"])) .nol-site-wordmark-light {
+    display: none;
+  }
+
+  :host-context(:root:not([data-nol-theme-mode="Light"])) .nol-site-wordmark-dark {
+    display: block;
+  }
+}
+
 .nol-site-lockup-name {
   min-width: 0;
   overflow: hidden;

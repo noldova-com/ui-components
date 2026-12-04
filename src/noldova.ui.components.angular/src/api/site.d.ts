@@ -244,6 +244,16 @@ export declare class SiteFooterComponent {
   public readonly wordmark: InputSignal<string>;
 
   /**
+   * The URL of the wordmark's file for dark mode, such as a brand package's
+   * `-on-dark` file beside the `-on-light` one passed as `wordmark`. When it
+   * is bound, both files are drawn as they are, in their own colors, each in
+   * its mode, as `icon` and `iconDark` are, in the box the mask fills; null,
+   * the default, draws `wordmark` alone as a mask in the text color. Both
+   * files share `wordmarkRatio`.
+   */
+  public readonly wordmarkDark: InputSignal<string | null>;
+
+  /**
    * The wordmark file's width over its height, from its viewBox, which
    * reserves the wordmark's width before the file loads so nothing after it
    * moves; the Noldova wordmark's, 1333.817 / 201.396, when not bound. A site
@@ -381,6 +391,16 @@ export declare class SiteHeaderComponent {
    * drawn in the file's own proportions, at the wordmark height.
    */
   public readonly wordmark: InputSignal<string>;
+
+  /**
+   * The URL of the wordmark's file for dark mode, such as a brand package's
+   * `-on-dark` file beside the `-on-light` one passed as `wordmark`. When it
+   * is bound, both files are drawn as they are, in their own colors, each in
+   * its mode, as `icon` and `iconDark` are, in the box the mask fills; null,
+   * the default, draws `wordmark` alone as a mask in the text color. Both
+   * files share `wordmarkRatio`.
+   */
+  public readonly wordmarkDark: InputSignal<string | null>;
 
   /**
    * The wordmark file's width over its height, from its viewBox, which

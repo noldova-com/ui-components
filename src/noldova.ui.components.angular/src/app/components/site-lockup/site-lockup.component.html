@@ -13,7 +13,12 @@ LICENSE file in the root directory of this source tree.
   @if (darkIcon(); as darkFile) {
     <img class="nol-site-lockup-icon nol-site-lockup-icon-dark" [src]="darkFile" alt="" />
   }
-  <span class="nol-site-wordmark" aria-hidden="true" [style.mask-image]="mask()"><img class="nol-site-wordmark-size" [src]="wordmark()" alt="" [style.aspect-ratio]="reservedRatio()" /></span>
+  <span class="nol-site-wordmark" [class.nol-site-wordmark-files]="hasDarkWordmark()" aria-hidden="true" [style.mask-image]="mask()"
+    ><img class="nol-site-wordmark-size" [class.nol-site-wordmark-light]="hasDarkWordmark()" [src]="wordmark()" alt="" [style.aspect-ratio]="reservedRatio()" />
+    @if (darkWordmark(); as darkFile) {
+      <img class="nol-site-wordmark-size nol-site-wordmark-dark" [src]="darkFile" alt="" [style.aspect-ratio]="reservedRatio()" />
+    }
+  </span>
   @if (shownName(); as productName) {
     <span class="nol-site-lockup-name" aria-hidden="true" data-truncates>{{ productName }}</span>
   }

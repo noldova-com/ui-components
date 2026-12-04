@@ -24,6 +24,7 @@ import { SiteLockupResources } from "./site-lockup.resources.js";
 })
 export class SiteLockupComponent {
   public readonly wordmark = input.required<string>();
+  public readonly wordmarkDark = input<string | null>(null);
   public readonly wordmarkRatio = input<number>(SiteLockupResources.wordmarkRatio);
   public readonly name = input<string | null>(null);
   public readonly href = input<string>(SiteLockupResources.homeHref);
@@ -32,7 +33,14 @@ export class SiteLockupComponent {
   public readonly label = input<string | null>(null);
   public readonly wordmarkSize = input<SiteWordmarkSize>(SiteWordmarkSize.Small);
 
-  protected readonly mask: Signal<string> = computed(() => SiteLockupResources.formatMask(this.wordmark()));
+  // With a dark wordmark the two files are drawn as they are, each in its theme; with none the one file is a mask in the
+  // title colour.
+  protected readonly darkWordmark: Signal<string | null> = computed(() => {
+    const dark = this.wordmarkDark();
+    return String.isNullOrWhitespace(dark) ? null : dark;
+  });
+  protected readonly hasDarkWordmark: Signal<boolean> = computed(() => !Object.isNull(this.darkWordmark()));
+  protected readonly mask: Signal<string | null> = computed(() => this.hasDarkWordmark() ? null : SiteLockupResources.formatMask(this.wordmark()));
   protected readonly shownName: Signal<string | null> = computed(() => {
     const name = this.name();
     return String.isNullOrWhitespace(name) ? null : name;

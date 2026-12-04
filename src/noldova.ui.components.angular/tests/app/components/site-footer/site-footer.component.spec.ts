@@ -23,6 +23,7 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { PointerTargetFixture } from "../../../fixtures/pointer-target.fixture";
 
 const wordmark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 3'%3E%3Crect width='20' height='3'/%3E%3C/svg%3E";
+const darkWordmark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 3'%3E%3Crect width='20' height='3' fill='%23ffffff'/%3E%3C/svg%3E";
 const mark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E";
 const darkMark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2'/%3E%3C/svg%3E";
 
@@ -32,12 +33,13 @@ const darkMark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
     @if (notice(); as text) {
       <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" homeHref="/example" [line]="line()" [groups]="groups()" [notice]="text" [finePrint]="finePrint()" [wide]="wide()"><a class="extra" href="#privacy">Privacy</a></nol-site-footer>
     } @else {
-      <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" [homeLabel]="homeLabel()" [icon]="icon()" [iconDark]="iconDark()" [wordmarkSize]="size()" [line]="line()" [groups]="groups()" [finePrint]="finePrint()" [wide]="wide()" />
+      <nol-site-footer [wordmark]="wordmark()" [wordmarkDark]="wordmarkDark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" [homeLabel]="homeLabel()" [icon]="icon()" [iconDark]="iconDark()" [wordmarkSize]="size()" [line]="line()" [groups]="groups()" [finePrint]="finePrint()" [wide]="wide()" />
     }
   `
 })
 class SiteFooterHostComponent {
   public readonly wordmark = signal(wordmark);
+  public readonly wordmarkDark = signal<string | null>(null);
   public readonly wordmarkRatio = signal(20 / 3);
   public readonly name = signal<string | null>("Example");
   public readonly homeLabel = signal<string | null>(null);
@@ -131,6 +133,25 @@ describe("SiteFooterComponent", () => {
       const single = all(".nol-site-lockup-icon").filter(t => getComputedStyle(t).display !== "none").map(t => t.getAttribute("src"));
 
       expect([drawn, single]).toEqual([[mode === "Dark" ? darkMark : mark], [mark]]);
+    });
+
+  for (const mode of ["Light", "Dark"])
+    it(`draws the ${mode === "Dark" ? "dark" : "light"} wordmark file alone, as it is, in the wordmark's box, when the site passes both and the page is in ${mode} mode`, async () => {
+      await renderAsync(t => t.wordmarkDark.set(darkWordmark));
+      document.documentElement.setAttribute("data-nol-theme-mode", mode);
+      const word = part(".nol-site-wordmark");
+      const box = word.getBoundingClientRect();
+      const shown = DomFixture.allOf(word, "img", HTMLImageElement).filter(t => getComputedStyle(t).display !== "none");
+
+      expect(shown.map(t => [t.getAttribute("src"), getComputedStyle(t).visibility])).toEqual([[mode === "Dark" ? darkWordmark : wordmark, "visible"]]);
+      expect(getComputedStyle(word).maskImage).toBe("none");
+      AppearanceFixture.expectPixels(box.height, AppearanceFixture.measureLook("site-wordmark"));
+      AppearanceFixture.expectPixels(box.width, AppearanceFixture.measureLook("site-wordmark") * 20 / 3);
+      for (const drawn of shown.map(t => t.getBoundingClientRect())) {
+        AppearanceFixture.expectPixels(drawn.left, box.left);
+        AppearanceFixture.expectPixels(drawn.width, box.width);
+        AppearanceFixture.expectPixels(drawn.height, box.height);
+      }
     });
 
   it("draws no icon without the product's icon", async () => {
@@ -530,6 +551,14 @@ describe("SiteFooterComponent", () => {
       const link = ForcedColorsFixture.resolve("LinkText");
 
       expect([getComputedStyle(part(".nol-site-wordmark")).backgroundColor, getComputedStyle(part(".nol-site-lockup-name")).color]).toEqual([link, link]);
+    });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`draws a site's light and dark wordmark files as they are under forced colors, with no LinkText box behind them, in ${mode} mode`, async () => {
+      await renderAsync(t => t.wordmarkDark.set(darkWordmark), AppearanceFixture.themes[0], mode);
+      await ForcedColorsFixture.activateAsync();
+
+      expect([getComputedStyle(part(".nol-site-wordmark")).backgroundColor, getComputedStyle(part(".nol-site-wordmark")).maskImage]).toEqual(["rgba(0, 0, 0, 0)", "none"]);
     });
 
   for (const mode of AppearanceFixture.modes)
