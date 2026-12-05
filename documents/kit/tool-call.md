@@ -21,6 +21,9 @@ The header fits any panel at least `--nol-dock-min-size` wide, never scrolling i
 A nested call is indented while its header, and the header of every call open under it, keep the room they need fully folded; past that it stops indenting and shows "Depth N", as a call nested deeper than three levels does, and so do the calls under it.
 The theme's spacing is measured with the parts, except that a folded row whose short title isn't cut can stay folded with room to spare after the spacing shrinks, until the panel's width changes; it never overflows.
 Status shows by a symbol and text, with the added color for Done and the error color for Failed, never by color alone; Denied, for a call the person refused to allow, has a symbol of its own, muted like Cancelled, so it reads apart from both Failed and Cancelled. Waiting for your answer, for a call that asked the person a question, has a symbol of its own beside Waiting for permission, and is muted like it.
+The owner can ask for the compact state with `compact`, for a list of calls in a narrow panel, which nested cards take too.
+Its state glyph, or the kit's spinner while running, takes the kind's icon's place at the title's start, in the added color for Done, the error color for Failed and `text-muted` otherwise, in the system text color under forced colors, and never folds; its tooltip names the state with the call's error, such as "Failed, exit 1", which also describes the toggle.
+The status text goes, and the time taken is short plain text with tabular digits and no divider, such as "4.9s", "19s", "2m 05s" or "1h 02m".
 While running, the time taken counts up each second from one clock the kit shares among every running card, in plain text that is never announced; once the call ends it shows the time it took, in the app's locale.
 A failed call opens by default, with its error first.
 A card asks its owner for output it doesn't hold when it first shows open and when the person opens it.

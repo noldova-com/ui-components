@@ -15333,6 +15333,18 @@ export declare class ToolCallComponent {
   public readonly shownTitles: InputSignal<ReadonlyMap<string, string>>;
 
   /**
+   * Whether the card shows its state compactly, for a list of calls in a
+   * narrow panel; nested cards take the same. The state's glyph, the kit's
+   * spinner while running, takes the kind's place at the title's start, in
+   * the added color for Done and the error color for Failed, with a tooltip
+   * naming the state and the call's error, such as "Failed, exit 1", which
+   * also describes the toggle; the status word goes, and the time is short
+   * plain text with no divider, such as "4.9s", "19s" or "2m 05s", counting
+   * up each second while running. `false` when not bound.
+   */
+  public readonly compact: InputSignal<boolean>;
+
+  /**
    * Emits the call, this card's or a nested one's, whose Cancel the person
    * pressed; the owner cancels it and binds the call that results.
    */

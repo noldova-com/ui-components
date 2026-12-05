@@ -963,6 +963,7 @@ export class GalleryResources {
     toolCallDiff: "diff",
     toolCallNoDiff: String.empty,
     toolCallFailedCaption: "Failed",
+    toolCallCompactCaption: "Compact state",
     toolCallLoadFailedCaption: "Output failed to load",
     toolCallReadTitle: "Read main.ts",
     toolCallReadTarget: "src/app/main.ts",

@@ -21,7 +21,17 @@ LICENSE file in the root directory of this source tree.
   }
   <ng-template #heading>
     <span class="nol-tool-call-twistie material-symbols-rounded" aria-hidden="true">{{ resources.twistieGlyph }}</span>
-    <span class="nol-tool-call-kind material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallKindGlyphs[call().kind] }}</span>
+    @if (compact()) {
+      <span class="nol-tool-call-state-glyph" [class]="partResources.toolCallStatusClasses[call().status]" aria-hidden="true" [nolTooltip]="stateText()">
+        @if (isRunning()) {
+          <nol-spinner class="nol-tool-call-spinner" />
+        } @else {
+          <span class="nol-tool-call-status-glyph material-symbols-rounded">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
+        }
+      </span>
+    } @else {
+      <span class="nol-tool-call-kind material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallKindGlyphs[call().kind] }}</span>
+    }
     <span #title class="nol-tool-call-title" data-truncates>{{ shownTitle() }}@if (call().note; as note) {<span class="nol-tool-call-note">{{ partResources.toolCallNoteSeparator }}{{ note }}</span>}</span>
   </ng-template>
   @if (target(); as target) {
@@ -29,12 +39,14 @@ LICENSE file in the root directory of this source tree.
       (click)="openTarget.emit(call())"><span class="nol-tool-call-target-head" data-truncates>{{ target.head }}</span><span class="nol-tool-call-target-tail">{{ target.tail }}</span></button>
   }
   <span class="nol-tool-call-state" [class]="partResources.toolCallStatusClasses[call().status]" [id]="id + '-state'">
-    @if (isRunning()) {
-      <nol-spinner class="nol-tool-call-spinner" />
-    } @else {
-      <span class="nol-tool-call-status-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
+    @if (!compact()) {
+      @if (isRunning()) {
+        <nol-spinner class="nol-tool-call-spinner" />
+      } @else {
+        <span class="nol-tool-call-status-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
+      }
     }
-    <span class="nol-tool-call-status">{{ partResources.toolCallStatusLabels[call().status] }}</span>
+    <span class="nol-tool-call-status">{{ compact() ? stateText() : partResources.toolCallStatusLabels[call().status] }}</span>
     @if (durationText(); as duration) {
       <span class="nol-tool-call-duration">{{ duration }}</span>
     }
@@ -105,7 +117,7 @@ LICENSE file in the root directory of this source tree.
     @if (call().children.length > 0) {
       <div #children class="nol-tool-call-children" [class.nol-tool-call-children-flat]="isFlat()" role="group" [attr.aria-label]="partResources.formatToolCallChildren(call().title)">
         @for (child of shownChildren(); track child.id) {
-          <nol-tool-call [call]="child" [(views)]="views" [outputLines]="outputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [titleTooltip]="titleTooltip()" [cancelLabel]="cancelLabel()" (cancel)="cancel.emit($event)"
+          <nol-tool-call [call]="child" [(views)]="views" [outputLines]="outputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [titleTooltip]="titleTooltip()" [cancelLabel]="cancelLabel()" [compact]="compact()" (cancel)="cancel.emit($event)"
             (openTarget)="openTarget.emit($event)" (outputRequest)="outputRequest.emit($event)" />
         }
         @if (moreChildren() > 0) {
