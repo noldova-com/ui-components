@@ -1173,6 +1173,29 @@ describe("CanvasComponent", () => {
     expect([larger, smaller]).toEqual([[fitted, 0, 0], [fitted, 0, 0]]);
   });
 
+  it("keeps its fitted view while hidden and shows it again unchanged, fitting nothing to the empty size it has while hidden", async () => {
+    host.placement.set(CanvasControlsPlacement.Floating);
+    fixture.detectChanges();
+    await measuredAsync(24);
+    instance().fit();
+    await fixture.whenStable();
+    const fitted = view();
+
+    host.hidden.set(true);
+    fixture.detectChanges();
+    await DomChangeFixture.untilAsync(() => expect(canvas().clientWidth).toBe(0));
+    await RenderedFrameFixture.nextAsync();
+    await RenderedFrameFixture.nextAsync();
+    const hidden = view();
+    host.hidden.set(false);
+    fixture.detectChanges();
+    await DomChangeFixture.untilAsync(() => expect(canvas().clientWidth).toBeGreaterThan(0));
+    await RenderedFrameFixture.nextAsync();
+    await RenderedFrameFixture.nextAsync();
+
+    expect([hidden, view()]).toEqual([fitted, fitted]);
+  });
+
   it("stops handling the wheel once destroyed", async () => {
     await measuredAsync(24);
     const element = canvas();
