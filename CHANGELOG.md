@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.61
+
+- `@noldova/ui.components.angular`: `ToolCallComponent`, `nol-tool-call`, takes `compact`, for lists of calls in a narrow panel. A compact call shows its state's glyph, or the spinner while running, in the kind's icon's place, names the state and the call's error in its tooltip, and shows its time taken short, such as "19s" or "2m 05s", in place of the status text. Nested cards take it too (#421).
+- `@noldova/ui.components.angular`: `ToolCall` takes `outputLanguage`. With one, `nol-tool-call` colors the output as `nol-code-block` colors code. Without one, output that carries ANSI escapes shows in their colors and styles on the terminal's colors, without the escapes, and Copy output copies it without them. A code input shows as its code alone, in the output's box. `TerminalOutputReader` is exported: it reads text with ANSI escapes into `TerminalOutputLine`s, a chunk at a time (#423).
+- `@noldova/ui.components.angular`: `CanvasComponent`, `nol-canvas`, fits again when a resize pushes content that its fit showed whole out of the free area, as long as the view is still its own fit. A view the person moved is kept, and content that arrives after the first measure gets its first fit (#420).
+- `@noldova/ui.components.angular`: its `@noldova/context.core` and `@noldova/context.exceptions` peers move from `>=0.0.19 <0.1.0` to `>=0.0.20 <0.1.0`; an app that names them moves them to 0.0.20 with the kit (#416).
+
 ## 0.0.60
 
 - `@noldova/ui.components.angular`: `MessageComponent`, `nol-message`, takes `actionsShown`, false by default. With it on, the message's actions, footer and tools stay shown while it isn't hovered or focused, each action's icon in the muted text color at rest and in the text color while the action is hovered or has the keyboard focus, so a list of compact messages can keep a copy button in one place (#412).
