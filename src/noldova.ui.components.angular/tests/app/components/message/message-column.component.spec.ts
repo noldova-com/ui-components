@@ -144,21 +144,23 @@ describe("MessageComponent in a column", () => {
     expect(rows).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
-  for (const [look, theme, mode, forced] of [...AppearanceFixture.modes.flatMap(mode => AppearanceFixture.themes.map(theme => [`the ${theme.id} theme in ${mode} mode`, theme, mode, false] as const)),
-    ["forced colors", DefaultTheme.theme, ThemeMode.Light, true] as const])
+  for (const { look, theme, mode, forced } of [
+    ...AppearanceFixture.modes.flatMap(mode => AppearanceFixture.themes.map(theme => ({ look: `the ${theme.id} theme in ${mode} mode`, theme, mode, forced: false }))),
+    { look: "forced colors", theme: DefaultTheme.theme, mode: ThemeMode.Light, forced: true }
+  ])
     it(`draws a message that continues the one before with no header and its blocks 0.75rem below its top, where a plain one starts 1.5rem down with its header, in ${look}`, async () => {
       AppearanceFixture.apply(theme, mode);
       if (forced)
         await ForcedColorsFixture.activateAsync();
       await renderAsync();
       const gapOf = (): number => rect(".nol-message-main").top - rect("nol-message").top;
-      const plain = [gapOf(), all(".nol-message-header").length, rect(".nol-message-content").top - rect(".nol-message-header").bottom];
+      const plain = { gap: gapOf(), headers: all(".nol-message-header").length, headerToContent: rect(".nol-message-content").top - rect(".nol-message-header").bottom };
       await changeAsync(() => host.continuation.set(true));
       const message = find("nol-message");
 
-      AppearanceFixture.expectPixels(plain[0] ?? Number.NaN, AppearanceFixture.measureLook("space-6"));
-      expect(plain[1]).toBe(1);
-      AppearanceFixture.expectPixels(plain[2] ?? Number.NaN, AppearanceFixture.measureLook("space-2"));
+      AppearanceFixture.expectPixels(plain.gap, AppearanceFixture.measureLook("space-6"));
+      expect(plain.headers).toBe(1);
+      AppearanceFixture.expectPixels(plain.headerToContent, AppearanceFixture.measureLook("space-2"));
       AppearanceFixture.expectPixels(gapOf(), AppearanceFixture.measureLook("space-3"));
       AppearanceFixture.expectPixels(rect(".nol-message-content").top, rect(".nol-message-main").top);
       expect([all(".nol-message-header").length, all("nol-avatar").length, message.classList.contains("nol-message-continuation"), message.classList.contains("nol-message-headless")])
