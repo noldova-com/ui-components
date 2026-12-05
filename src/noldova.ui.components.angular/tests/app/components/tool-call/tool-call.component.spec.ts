@@ -57,7 +57,7 @@ function linesOf(count: number): string {
   template: `
     <div class="frame" tabindex="-1" [style.width]="width()" (keydown)="heard.push($event.key)">
       @if (isShown()) {
-        <nol-tool-call [call]="call()" [(views)]="views" [outputLines]="outputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [compactState]="compactState()"
+        <nol-tool-call [call]="call()" [(views)]="views" [outputLines]="outputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [compact]="compact()"
           (cancel)="cancelled.push($event)" (openTarget)="opened.push($event)" (outputRequest)="requested.push($event)">
           @if (hasControl()) {
             <ng-template nolToolCallOutput let-call><span class="control">{{ call.id }}</span></ng-template>
@@ -76,11 +76,33 @@ class ToolCallHostComponent {
   public readonly isShown: WritableSignal<boolean> = signal(true);
   public readonly hasControl: WritableSignal<boolean> = signal(false);
   public readonly shownTitles: WritableSignal<ReadonlyMap<string, string>> = signal(new Map());
-  public readonly compactState: WritableSignal<boolean> = signal(false);
+  public readonly compact: WritableSignal<boolean> = signal(false);
   public readonly cancelled: ToolCall[] = [];
   public readonly opened: ToolCall[] = [];
   public readonly requested: ToolCall[] = [];
   public readonly heard: string[] = [];
+}
+
+class ShownKind {
+  public readonly kind: ToolCallKind;
+  public readonly glyph: string | null;
+
+  public constructor(kind: ToolCallKind, glyph: string | null) {
+    this.kind = kind;
+    this.glyph = glyph;
+  }
+}
+
+class ShownStatus {
+  public readonly status: ToolCallStatus;
+  public readonly glyph: string | null;
+  public readonly text: string | null;
+
+  public constructor(status: ToolCallStatus, glyph: string | null, text: string | null) {
+    this.status = status;
+    this.glyph = glyph;
+    this.text = text;
+  }
 }
 
 describe("ToolCallComponent", () => {
@@ -237,22 +259,22 @@ describe("ToolCallComponent", () => {
   });
 
   it("gives each kind its icon and each status its symbol and text", async () => {
-    const kinds: [ToolCallKind, string][] = [[ToolCallKind.Read, "description"], [ToolCallKind.Edit, "edit"], [ToolCallKind.RunCommand, "terminal"], [ToolCallKind.Search, "search"],
-      [ToolCallKind.Fetch, "download"], [ToolCallKind.Browse, "language"], [ToolCallKind.Other, "build"]];
-    const statuses: [ToolCallStatus, string, string][] = [[ToolCallStatus.Pending, "schedule", "Queued"], [ToolCallStatus.AwaitingPermission, "pan_tool", "Waiting for permission"],
-      [ToolCallStatus.AwaitingAnswer, "help", "Waiting for your answer"],
-      [ToolCallStatus.Succeeded, "check_circle", "Done"], [ToolCallStatus.Failed, "error", "Failed"], [ToolCallStatus.Cancelled, "block", "Cancelled"], [ToolCallStatus.Denied, "do_not_disturb_on", "Denied"]];
+    const kinds = [new ShownKind(ToolCallKind.Read, "description"), new ShownKind(ToolCallKind.Edit, "edit"), new ShownKind(ToolCallKind.RunCommand, "terminal"),
+      new ShownKind(ToolCallKind.Search, "search"), new ShownKind(ToolCallKind.Fetch, "download"), new ShownKind(ToolCallKind.Browse, "language"), new ShownKind(ToolCallKind.Other, "build")];
+    const statuses = [new ShownStatus(ToolCallStatus.Pending, "schedule", "Queued"), new ShownStatus(ToolCallStatus.AwaitingPermission, "pan_tool", "Waiting for permission"),
+      new ShownStatus(ToolCallStatus.AwaitingAnswer, "help", "Waiting for your answer"), new ShownStatus(ToolCallStatus.Succeeded, "check_circle", "Done"),
+      new ShownStatus(ToolCallStatus.Failed, "error", "Failed"), new ShownStatus(ToolCallStatus.Cancelled, "block", "Cancelled"), new ShownStatus(ToolCallStatus.Denied, "do_not_disturb_on", "Denied")];
     await renderAsync();
-    const shownKinds: [ToolCallKind, string | null][] = [];
-    const shownStatuses: [ToolCallStatus, string | null, string | null][] = [];
+    const shownKinds: ShownKind[] = [];
+    const shownStatuses: ShownStatus[] = [];
 
-    for (const [kind] of kinds) {
+    for (const { kind } of kinds) {
       await changeAsync(() => host.call.set(new ToolCall("call-1", "Work", kind, ToolCallStatus.Succeeded)));
-      shownKinds.push([kind, find(".nol-tool-call-kind").textContent]);
+      shownKinds.push(new ShownKind(kind, find(".nol-tool-call-kind").textContent));
     }
-    for (const [status] of statuses) {
+    for (const { status } of statuses) {
       await changeAsync(() => host.call.set(callOf({}, status)));
-      shownStatuses.push([status, find(".nol-tool-call-status-glyph").textContent, find(".nol-tool-call-status").textContent]);
+      shownStatuses.push(new ShownStatus(status, find(".nol-tool-call-status-glyph").textContent, find(".nol-tool-call-status").textContent));
     }
 
     expect([shownKinds, shownStatuses]).toEqual([kinds, statuses]);
@@ -688,7 +710,9 @@ describe("ToolCallComponent", () => {
       try {
         await renderAsync();
         const title = (): DOMRect => box(find(".nol-tool-call-title"));
-        const [drawn, header, twistie] = [title().left - box(card()).left, box(find(".nol-tool-call-header")).height, box(find(".nol-tool-call-twistie"))];
+        const drawn = title().left - box(card()).left;
+        const header = box(find(".nol-tool-call-header")).height;
+        const twistie = box(find(".nol-tool-call-twistie"));
         await changeAsync(() => host.call.set(callOf({ outputState: ToolCallOutputState.None })));
 
         expect(toggle().tagName).toBe("SPAN");
@@ -1335,16 +1359,17 @@ describe("ToolCallComponent", () => {
   });
 
   it("draws the state's glyph in the kind's place in the compact state, its text with the call's error describing the toggle, with no status glyph or divider in the state", async () => {
-    const statuses: [ToolCallStatus, string, string][] = [[ToolCallStatus.Pending, "schedule", "Queued"], [ToolCallStatus.AwaitingPermission, "pan_tool", "Waiting for permission"],
-      [ToolCallStatus.AwaitingAnswer, "help", "Waiting for your answer"], [ToolCallStatus.Succeeded, "check_circle", "Done"], [ToolCallStatus.Failed, "error", "Failed, exit 1"],
-      [ToolCallStatus.Cancelled, "block", "Cancelled"], [ToolCallStatus.Denied, "do_not_disturb_on", "Denied"]];
-    await renderAsync(callOf(), t => t.compactState.set(true));
-    const shown: [ToolCallStatus, string | undefined, string | null][] = [];
+    const statuses = [new ShownStatus(ToolCallStatus.Pending, "schedule", "Queued"), new ShownStatus(ToolCallStatus.AwaitingPermission, "pan_tool", "Waiting for permission"),
+      new ShownStatus(ToolCallStatus.AwaitingAnswer, "help", "Waiting for your answer"), new ShownStatus(ToolCallStatus.Succeeded, "check_circle", "Done"),
+      new ShownStatus(ToolCallStatus.Failed, "error", "Failed, exit 1"), new ShownStatus(ToolCallStatus.Cancelled, "block", "Cancelled"),
+      new ShownStatus(ToolCallStatus.Denied, "do_not_disturb_on", "Denied")];
+    await renderAsync(callOf(), t => t.compact.set(true));
+    const shown: ShownStatus[] = [];
 
-    for (const [status] of statuses) {
+    for (const { status } of statuses) {
       await changeAsync(() => host.call.set(callOf({ startedAt: START, endedAt: END, ...status === ToolCallStatus.Failed ? { error: "exit 1" } : {} }, status)));
       const described = document.getElementById(toggle().getAttribute("aria-describedby") as string) as HTMLElement;
-      shown.push([status, find(".nol-tool-call-state-glyph").textContent?.trim(), DomFixture.one(described, ".nol-tool-call-status").textContent]);
+      shown.push(new ShownStatus(status, find(".nol-tool-call-state-glyph").textContent?.trim() ?? null, DomFixture.one(described, ".nol-tool-call-status").textContent));
     }
     const state = find(".nol-tool-call-state");
     const status = find(".nol-tool-call-status");
@@ -1358,7 +1383,7 @@ describe("ToolCallComponent", () => {
   });
 
   it("names the state with the call's error on its glyph's tooltip in the compact state", async () => {
-    await renderAsync(callOf({ error: "exit 1" }, ToolCallStatus.Failed), t => t.compactState.set(true));
+    await renderAsync(callOf({ error: "exit 1" }, ToolCallStatus.Failed), t => t.compact.set(true));
     const tooltip = fixture.debugElement.query(By.css(".nol-tool-call-state-glyph")).injector.get(TooltipDirective);
     tooltip.show();
     await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim()).toBe("Failed, exit 1"));
@@ -1367,7 +1392,7 @@ describe("ToolCallComponent", () => {
 
   it("draws the kit's spinner as the state's glyph while running in the compact state, and counts its short time up each second", async () => {
     const source = provideTimeSource();
-    await renderAsync(callOf({ startedAt: new Date(source.now() - 4200) }, ToolCallStatus.Running), t => t.compactState.set(true));
+    await renderAsync(callOf({ startedAt: new Date(source.now() - 4200) }, ToolCallStatus.Running), t => t.compact.set(true));
 
     expect([DomFixture.maybe(find(".nol-tool-call-state-glyph"), ".nol-tool-call-spinner") !== null, find(".nol-tool-call-status").textContent, find(".nol-tool-call-duration").textContent])
       .toEqual([true, "Running", "4.2s"]);
@@ -1384,7 +1409,7 @@ describe("ToolCallComponent", () => {
   it("passes the compact state to its nested cards", async () => {
     const parent = callOf({ children: [callOf({}, ToolCallStatus.Failed, "call-2")] });
     await renderAsync(parent, t => {
-      t.compactState.set(true);
+      t.compact.set(true);
       t.views.set(ToolCallViews.empty.withExpanded(parent, true));
     });
 
@@ -1402,10 +1427,12 @@ describe("ToolCallComponent", () => {
           { startedAt: START, endedAt: END });
         await renderAsync(long(ToolCallStatus.Succeeded), t => t.width.set("24rem"));
         await settleAsync();
-        const [kind, title, end, header] = [box(find(".nol-tool-call-kind")).left - box(card()).left, box(find(".nol-tool-call-title")).width, box(find(".nol-tool-call-duration")).right,
-          box(find(".nol-tool-call-header")).height];
+        const kind = box(find(".nol-tool-call-kind")).left - box(card()).left;
+        const title = box(find(".nol-tool-call-title")).width;
+        const end = box(find(".nol-tool-call-duration")).right;
+        const header = box(find(".nol-tool-call-header")).height;
         const room = box(find(".nol-tool-call-status-glyph")).width + box(find(".nol-tool-call-status")).width;
-        await changeAsync(() => host.compactState.set(true));
+        await changeAsync(() => host.compact.set(true));
         await settleAsync();
         const glyph = box(find(".nol-tool-call-state-glyph"));
 
@@ -1439,7 +1466,7 @@ describe("ToolCallComponent", () => {
         const source = provideTimeSource();
         await renderAsync(narrowCallOf(source, true), t => {
           t.width.set("var(--nol-dock-min-size)");
-          t.compactState.set(true);
+          t.compact.set(true);
         });
         await settleAsync();
         const row = box(find(".nol-tool-call-header"));

@@ -15342,7 +15342,7 @@ export declare class ToolCallComponent {
    * plain text with no divider, such as "4.9s", "19s" or "2m 05s", counting
    * up each second while running. `false` when not bound.
    */
-  public readonly compactState: InputSignal<boolean>;
+  public readonly compact: InputSignal<boolean>;
 
   /**
    * Emits the call, this card's or a nested one's, whose Cancel the person

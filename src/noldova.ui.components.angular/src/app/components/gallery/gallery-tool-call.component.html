@@ -33,10 +33,10 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.toolCallLoadFailedCaption"><nol-tool-call [call]="calls.loadFailed" [views]="calls.openViews" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.toolCallCompactCaption">
     <div class="nol-gallery-content-calls">
-      <nol-tool-call [call]="calls.running" [compactState]="true" />
-      <nol-tool-call [call]="calls.read" [compactState]="true" />
-      <nol-tool-call [call]="calls.failed" [compactState]="true" />
-      <nol-tool-call [call]="calls.cancelled" [compactState]="true" />
+      <nol-tool-call [call]="calls.running" [compact]="true" />
+      <nol-tool-call [call]="calls.read" [compact]="true" />
+      <nol-tool-call [call]="calls.failed" [compact]="true" />
+      <nol-tool-call [call]="calls.cancelled" [compact]="true" />
     </div>
   </nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">

@@ -28,6 +28,8 @@ export class ToolCallComponentResources {
   public static readonly toolCallCancelSelector: string = ".nol-tool-call-cancel";
   public static readonly toolCallKindSelector: string = ".nol-tool-call-kind";
   public static readonly toolCallStateGlyphSelector: string = ".nol-tool-call-state-glyph";
+  public static readonly toolCallStatusGlyphPartSelector: string = ":scope > .nol-tool-call-status-glyph, :scope > .nol-tool-call-spinner";
+  public static readonly toolCallStatusPartSelector: string = ":scope > .nol-tool-call-status";
   public static readonly toolCallTwistieSelector: string = ".nol-tool-call-twistie";
   public static readonly toolCallToggleSelector: string = ".nol-tool-call-toggle";
   public static readonly toolCallHeaderSelector: string = ".nol-tool-call-header";

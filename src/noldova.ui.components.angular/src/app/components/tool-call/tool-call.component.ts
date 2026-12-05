@@ -53,7 +53,7 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
     "[class.nol-tool-call-fold-status]": "fit() >= 2",
     "[class.nol-tool-call-fold-kind]": "fit() >= 3",
     "[class.nol-tool-call-unindented]": "isCapped()",
-    "[class.nol-tool-call-compact]": "compactState()"
+    "[class.nol-tool-call-compact]": "compact()"
   }
 })
 export class ToolCallComponent {
@@ -114,7 +114,7 @@ export class ToolCallComponent {
   protected readonly durationText: Signal<string | null> = computed(() => {
     const startedAt = this.startedAt();
     const duration = Object.isNull(startedAt) ? this.call().duration : this.clock.now() - startedAt;
-    return Object.isNull(duration) ? null : this.compactState() ? this.durations.formatShort(duration) : this.durations.format(duration);
+    return Object.isNull(duration) ? null : this.compact() ? this.durations.formatShort(duration) : this.durations.format(duration);
   });
   protected readonly fit: WritableSignal<number> = signal(0);
   protected readonly hasDuration: Signal<boolean> = computed(() => !Object.isNull(this.durationText()));
@@ -153,7 +153,7 @@ export class ToolCallComponent {
   public readonly titleTooltip = input<OverlaySide | null>(OverlaySide.above);
   public readonly cancelLabel = input<string>(ToolCallComponentResources.toolCallCancelLabel);
   public readonly shownTitles = input<ReadonlyMap<string, string>>(new Map());
-  public readonly compactState = input<boolean>(false);
+  public readonly compact = input<boolean>(false);
   public readonly cancel = output<ToolCall>();
   public readonly openTarget = output<ToolCall>();
   public readonly outputRequest = output<ToolCall>();
@@ -180,7 +180,7 @@ export class ToolCallComponent {
       this.isExpanded();
       this.hasDuration();
       this.showsDepth();
-      this.compactState();
+      this.compact();
       fits.disconnect();
       for (const part of [header, ...header.querySelectorAll(ToolCallComponentResources.toolCallFitParts)])
         fits.observe(part);
@@ -288,8 +288,11 @@ export class ToolCallComponent {
     const state = header.querySelector(ToolCallComponentResources.toolCallStateSelector) as HTMLElement;
     const target = header.querySelector(ToolCallComponentResources.toolCallTargetSelector);
     const cancel = header.querySelector(ToolCallComponentResources.toolCallCancelSelector);
-    const compact = this.compactState();
-    const [glyph, status, ...extras] = (compact ? [null, null, ...[...state.children].slice(1)] : [...state.children]) as [Element | null, Element | null, ...Element[]];
+    const compact = this.compact();
+    const glyph = state.querySelector(ToolCallComponentResources.toolCallStatusGlyphPartSelector);
+    const statusText = state.querySelector(ToolCallComponentResources.toolCallStatusPartSelector);
+    const status = compact ? null : statusText;
+    const extras = [...state.children].filter(t => t !== glyph && t !== statusText);
     const words = (shown: readonly (Element | null)[]): number => shown.reduce((sum, t) => sum + (Object.isNull(t) ? 0 : width(t) + gap(state)), 0);
     const lead = width(header.querySelector(compact ? ToolCallComponentResources.toolCallStateGlyphSelector : ToolCallComponentResources.toolCallKindSelector)) + gap(toggle);
     const kind = compact ? 0 : lead;
