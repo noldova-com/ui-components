@@ -18,7 +18,7 @@ describe("GalleryCanvasComponent", () => {
     AppearanceFixture.reset();
   });
 
-  it("narrows a fitted canvas with floating controls from its button, fitting its teams again clear of its toolbar and its map, and widens it back", async () => {
+  it("narrows a fitted canvas with floating controls from its button, fitting its teams again clear of its toolbar and of its map where the map has room, and widens it back", async () => {
     const fixture = await GalleryFixture.showSectionAsync(GalleryCanvasComponent);
     const canvas = DomFixture.one(DomFixture.host(fixture), ".nol-gallery-canvas-narrowing nol-canvas");
     const toggle = DomFixture.one(DomFixture.host(fixture), ".nol-gallery-canvas-narrow-toggle");
@@ -33,7 +33,8 @@ describe("GalleryCanvasComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(plane()).not.toBe(wide[1]));
     await RenderedFrameFixture.nextAsync();
     const frame = canvas.getBoundingClientRect();
-    const controls = [DomFixture.one(canvas, ".nol-canvas-bar"), DomFixture.one(canvas, "nol-canvas-map")].map(t => t.getBoundingClientRect());
+    const controls = [DomFixture.one(canvas, ".nol-canvas-bar"), DomFixture.one(canvas, "nol-canvas-map")]
+      .filter(t => getComputedStyle(t).visibility === "visible").map(t => t.getBoundingClientRect());
     const covered = DomFixture.all(canvas, ".nol-gallery-canvas-card").map(t => t.getBoundingClientRect())
       .filter(t => t.left < frame.left - 1 || t.right > frame.right + 1 || controls.some(u => overlaps(t, u)));
     const narrow = toggle.textContent.trim();
