@@ -1233,6 +1233,28 @@ describe("CanvasComponent", () => {
     expect([empty, instance().view().zoom < 1]).toEqual(["100%", true]);
   });
 
+  it("keeps a view the person moved while the canvas was still empty when its first items arrive", async () => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(CanvasHostComponent);
+    host = fixture.componentInstance;
+    host.cards.set([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await RenderedFrameFixture.nextAsync();
+    await RenderedFrameFixture.nextAsync();
+    const before = plane().style.transform;
+    button("zoom-out").click();
+    await changedAsync(before);
+    const moved = view();
+
+    host.cards.set(Array.from({ length: 24 }, (_, t) => t + 1));
+    fixture.detectChanges();
+    await measuredAsync(24);
+    await RenderedFrameFixture.nextAsync();
+
+    expect(view()).toEqual(moved);
+  });
+
   it("stops handling the wheel once destroyed", async () => {
     await measuredAsync(24);
     const element = canvas();

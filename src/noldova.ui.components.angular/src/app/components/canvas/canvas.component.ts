@@ -73,7 +73,7 @@ export class CanvasComponent {
   private pointed: EventTarget | null = null;
   private pressed: EventTarget | null = null;
   private hasFitted: boolean = false;
-  private fitted: CanvasView | null = null;
+  private fitted: CanvasView = CanvasView.initial;
   private wasShowingAll: boolean = false;
 
   protected readonly partResources: typeof CanvasResources = CanvasResources;
@@ -378,7 +378,7 @@ export class CanvasComponent {
     this.itemBoxes.set(boxes);
     if (size.width === 0 || size.height === 0 || boxes.length === 0)
       return;
-    if (!this.hasFitted || isResized && this.wasShowingAll && this.shown() === this.fitted && !this.showsAll())
+    if (this.shown() === this.fitted && (!this.hasFitted || isResized && this.wasShowingAll && !this.showsAll()))
       this.fit();
     else
       this.wasShowingAll = this.showsAll();
