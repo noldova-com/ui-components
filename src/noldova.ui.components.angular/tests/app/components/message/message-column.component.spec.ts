@@ -27,6 +27,7 @@ import { MentionCandidate } from "../../../../src/app/models/mention-candidate";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageText } from "../../../../src/app/models/message-text";
+import type { Theme } from "../../../../src/app/models/theme";
 import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { FixtureTheme } from "../../../../src/testing/models/fixture-theme";
@@ -89,6 +90,20 @@ class UnboundMentionNamesHostComponent {
   public readonly mentions: readonly MentionCandidate[] = [new MentionCandidate("ada", "Ada")];
 }
 
+class Look {
+  public readonly name: string;
+  public readonly theme: Theme;
+  public readonly mode: ThemeMode;
+  public readonly isForced: boolean;
+
+  public constructor(name: string, theme: Theme, mode: ThemeMode, isForced: boolean) {
+    this.name = name;
+    this.theme = theme;
+    this.mode = mode;
+    this.isForced = isForced;
+  }
+}
+
 describe("MessageComponent in a column", () => {
   let fixture: ComponentFixture<ColumnHostComponent>;
   let host: ColumnHostComponent;
@@ -144,23 +159,25 @@ describe("MessageComponent in a column", () => {
     expect(rows).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
-  for (const { look, theme, mode, forced } of [
-    ...AppearanceFixture.modes.flatMap(mode => AppearanceFixture.themes.map(theme => ({ look: `the ${theme.id} theme in ${mode} mode`, theme, mode, forced: false }))),
-    { look: "forced colors", theme: DefaultTheme.theme, mode: ThemeMode.Light, forced: true }
+  for (const look of [
+    ...AppearanceFixture.modes.flatMap(mode => AppearanceFixture.themes.map(theme => new Look(`the ${theme.id} theme in ${mode} mode`, theme, mode, false))),
+    new Look("forced colors", DefaultTheme.theme, ThemeMode.Light, true)
   ])
-    it(`draws a message that continues the one before with no header and its blocks 0.75rem below its top, where a plain one starts 1.5rem down with its header, in ${look}`, async () => {
-      AppearanceFixture.apply(theme, mode);
-      if (forced)
+    it(`draws a message that continues the one before with no header and its blocks 0.75rem below its top, where a plain one starts 1.5rem down with its header, in ${look.name}`, async () => {
+      AppearanceFixture.apply(look.theme, look.mode);
+      if (look.isForced)
         await ForcedColorsFixture.activateAsync();
       await renderAsync();
       const gapOf = (): number => rect(".nol-message-main").top - rect("nol-message").top;
-      const plain = { gap: gapOf(), headers: all(".nol-message-header").length, headerToContent: rect(".nol-message-content").top - rect(".nol-message-header").bottom };
+      const plainGap = gapOf();
+      const plainHeaders = all(".nol-message-header").length;
+      const plainHeaderToContent = rect(".nol-message-content").top - rect(".nol-message-header").bottom;
       await changeAsync(() => host.continuation.set(true));
       const message = find("nol-message");
 
-      AppearanceFixture.expectPixels(plain.gap, AppearanceFixture.measureLook("space-6"));
-      expect(plain.headers).toBe(1);
-      AppearanceFixture.expectPixels(plain.headerToContent, AppearanceFixture.measureLook("space-2"));
+      AppearanceFixture.expectPixels(plainGap, AppearanceFixture.measureLook("space-6"));
+      expect(plainHeaders).toBe(1);
+      AppearanceFixture.expectPixels(plainHeaderToContent, AppearanceFixture.measureLook("space-2"));
       AppearanceFixture.expectPixels(gapOf(), AppearanceFixture.measureLook("space-3"));
       AppearanceFixture.expectPixels(rect(".nol-message-content").top, rect(".nol-message-main").top);
       expect([all(".nol-message-header").length, all("nol-avatar").length, message.classList.contains("nol-message-continuation"), message.classList.contains("nol-message-headless")])
