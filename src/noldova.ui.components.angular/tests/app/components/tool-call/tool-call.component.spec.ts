@@ -641,11 +641,12 @@ describe("ToolCallComponent", () => {
       expect(code.querySelector(".nol-code-line > [class^='nol-code-']")).not.toBeNull();
     });
     const style = getComputedStyle(code);
-    const [codeBox, outputBox] = [code, output()].map(t => t.getBoundingClientRect());
+    const codeBox = code.getBoundingClientRect();
+    const outputBox = output().getBoundingClientRect();
 
     expect([code.textContent, DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-input nol-code-block")]).toEqual(["npm test --watch", null]);
-    expect([codeBox?.left, codeBox?.width, codeBox?.height]).toEqual([outputBox?.left, outputBox?.width, outputBox?.height]);
-    expect(Math.round((codeBox?.height ?? 0) - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom) - Number.parseFloat(style.borderTopWidth) * 2))
+    expect([codeBox.left, codeBox.width, codeBox.height]).toEqual([outputBox.left, outputBox.width, outputBox.height]);
+    expect(Math.round(codeBox.height -Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom) - Number.parseFloat(style.borderTopWidth) * 2))
       .toBe(Math.round(Number.parseFloat(style.lineHeight)));
 
     await clickAsync(find(".nol-tool-call-input .nol-tool-call-section-header .nol-tool-call-copy"));
@@ -676,9 +677,10 @@ describe("ToolCallComponent", () => {
         throw new Error(`No span shows "${text}".`);
       return found;
     };
-    const boxOf = (): readonly number[] => {
+    const rounded = (value: number): number => Math.round(value * 100) / 100;
+    const boxOf = (): { left: number; width: number; height: number } => {
       const box = output().getBoundingClientRect();
-      return [box.left, box.width, box.height].map(t => Math.round(t * 100) / 100);
+      return { left: rounded(box.left), width: rounded(box.width), height: rounded(box.height) };
     };
 
     async function renderColoredAsync(text: string, options: IToolCallOptions = {}, look: ThemeMode | "forced colors" = ThemeMode.Light): Promise<void> {
@@ -757,14 +759,14 @@ describe("ToolCallComponent", () => {
           fixture.detectChanges();
           expect(output().querySelector(".nol-code-string")).not.toBeNull();
         });
-        const strings = Array.from(output().querySelectorAll<HTMLElement>(".nol-code-string")).map(t => [t.textContent, getComputedStyle(t).color]);
+        const strings = Array.from(output().querySelectorAll<HTMLElement>(".nol-code-string"));
         const expected = look === "forced colors" ? getComputedStyle(output()).color
           : AppearanceFixture.readColor(DefaultTheme.theme, look === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light, "code-string");
 
         expect(output().textContent).toBe(json);
         expect(boxOf()).toEqual(plainBox);
-        expect(strings.map(([text]) => text)).toContain("\"kit\"");
-        expect(new Set(strings.map(([, color]) => color))).toEqual(new Set([expected]));
+        expect(strings.map(t => t.textContent)).toContain("\"kit\"");
+        expect(new Set(strings.map(t => getComputedStyle(t).color))).toEqual(new Set([expected]));
       });
 
     it("shows output whose coloring fails as plain text, and reports why", async () => {
@@ -787,10 +789,7 @@ describe("ToolCallComponent", () => {
       expect([output().textContent, output().querySelector(".nol-code-line > [class^='nol-code-']")]).toEqual([json, null]);
     });
 
-    for (const [coloring, options, textOf] of [
-      ["ANSI colors", {}, (lines: number): string => `${ESC}[33m${linesOf(lines)}`],
-      ["its language's colors", { outputLanguage: "json" }, (lines: number): string => linesOf(lines)]
-    ] as const)
+    function itKeepsShowAllAndKeys(coloring: string, options: IToolCallOptions, textOf: (lines: number) => string): void {
       it(`keeps Show all, following running output and scrolling with keys for output in ${coloring}`, async () => {
         AppearanceFixture.apply();
         const running = (lines: number): ToolCall => callOf({ output: textOf(lines), ...options }, ToolCallStatus.Running);
@@ -810,6 +809,10 @@ describe("ToolCallComponent", () => {
 
         expect([output().textContent, atEnd() <= 1]).toEqual([linesOf(80), true]);
       });
+    }
+
+    itKeepsShowAllAndKeys("ANSI colors", {}, lines => `${ESC}[33m${linesOf(lines)}`);
+    itKeepsShowAllAndKeys("its language's colors", { outputLanguage: "json" }, lines => linesOf(lines));
   });
 
   it("shows no output part for a call without output whose output is idle, or whose output is empty, and no body when it has nothing else to show", async () => {

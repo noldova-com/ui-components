@@ -7,53 +7,56 @@
  */
 
 import { TerminalOutputStyle } from "../../../src/app/enums/terminal-output-style";
-import type { TerminalOutputLine } from "../../../src/app/models/terminal-output-line";
+import { TerminalOutputLine } from "../../../src/app/models/terminal-output-line";
 import { TerminalOutputReader } from "../../../src/app/models/terminal-output-reader";
 import { TerminalOutputRun } from "../../../src/app/models/terminal-output-run";
 
-const ESC = "\u001b";
-
-const shapeOf = (lines: readonly TerminalOutputLine[]): unknown[] =>
-  lines.map(t => [t.text, t.runs.map(r => [r.length, r.foreground, r.background, r.style])]);
-
 describe("TerminalOutputReader", () => {
+  const ESC = "\u001b";
+  const plain = TerminalOutputRun.defaultColor;
+  const bold = TerminalOutputStyle.Bold;
+  const underline = TerminalOutputStyle.Underline;
+  const lineOf = (text: string, ...runs: TerminalOutputRun[]): TerminalOutputLine => new TerminalOutputLine(text, false, runs);
+  const runOf = (length: number, foreground: number, background: number = plain, style: number = 0): TerminalOutputRun =>
+    new TerminalOutputRun(length, foreground, background, style);
+
   it("reads plain text into lines with no runs", () => {
-    expect(shapeOf(TerminalOutputReader.read("bin\nboot\n"))).toEqual([["bin", []], ["boot", []], ["", []]]);
+    expect(TerminalOutputReader.read("bin\nboot\n")).toEqual([lineOf("bin"), lineOf("boot"), lineOf("")]);
   });
 
   it("reads the 16 colors, their bright forms and the defaults, for the foreground and the background", () => {
     const lines = TerminalOutputReader.read(`${ESC}[31ma${ESC}[92mb${ESC}[39mc${ESC}[44md${ESC}[103me${ESC}[49mf`);
 
-    expect(shapeOf(lines)).toEqual([["abcdef", [[1, 1, -1, 0], [1, 10, -1, 0], [1, -1, -1, 0], [1, -1, 4, 0], [1, -1, 11, 0]]]]);
+    expect(lines).toEqual([lineOf("abcdef", runOf(1, 1), runOf(1, 10), runOf(1, plain), runOf(1, plain, 4), runOf(1, plain, 11))]);
   });
 
   it("reads 256-color and RGB colors, with semicolons or colons", () => {
     const lines = TerminalOutputReader.read(`${ESC}[38;5;208ma${ESC}[48;2;1;2;3mb${ESC}[0;38:5:42mc${ESC}[38;5;300md`);
 
-    expect(shapeOf(lines)).toEqual([["abcd", [[1, 208, -1, 0], [1, 208, TerminalOutputRun.rgb(1, 2, 3), 0], [2, 42, -1, 0]]]]);
+    expect(lines).toEqual([lineOf("abcd", runOf(1, 208), runOf(1, 208, TerminalOutputRun.rgb(1, 2, 3)), runOf(2, 42))]);
+  });
+
+  it("reads a colon RGB color with or without its color space, and the underline's style, as one code each", () => {
+    const lines = TerminalOutputReader.read(`${ESC}[38:2::255:0:0ma${ESC}[48:2:0:0:255;4:3mb${ESC}[4:0;38:2:9:9mc`);
+
+    expect(lines).toEqual([lineOf("abc", runOf(1, TerminalOutputRun.rgb(255, 0, 0)), runOf(1, TerminalOutputRun.rgb(255, 0, 0), TerminalOutputRun.rgb(0, 0, 255), underline),
+      runOf(1, TerminalOutputRun.rgb(255, 0, 0), TerminalOutputRun.rgb(0, 0, 255)))]);
   });
 
   it("reads an empty parameter as 0, and skips an extended color of an unknown kind or with a channel past 255, keeping the codes after it", () => {
     const lines = TerminalOutputReader.read(`${ESC}[31;;32ma${ESC}[0;38;7;1mb${ESC}[0;38;2;300;0;0;4mc`);
 
-    expect(shapeOf(lines)).toEqual([["abc", [[1, 2, -1, 0], [1, -1, -1, TerminalOutputStyle.Bold], [1, -1, -1, TerminalOutputStyle.Underline]]]]);
+    expect(lines).toEqual([lineOf("abc", runOf(1, 2), runOf(1, plain, plain, bold), runOf(1, plain, plain, underline))]);
   });
 
   it("sets and clears each style, and resets all with 0 or an empty SGR", () => {
-    const bold = TerminalOutputStyle.Bold;
+    const all = TerminalOutputStyle.Italic | underline;
     const lines = TerminalOutputReader.read(
       `${ESC}[1;2;3;4ma${ESC}[22mb${ESC}[7;8;9;53mc${ESC}[23;24;27;28;29;55md${ESC}[1me${ESC}[mf${ESC}[1mg${ESC}[0mh`);
-    const all = TerminalOutputStyle.Italic | TerminalOutputStyle.Underline;
+    const shown = all | TerminalOutputStyle.Inverse | TerminalOutputStyle.Invisible | TerminalOutputStyle.Strikethrough | TerminalOutputStyle.Overline;
 
-    expect(shapeOf(lines)).toEqual([["abcdefgh", [
-      [1, -1, -1, bold | TerminalOutputStyle.Dim | all],
-      [1, -1, -1, all],
-      [1, -1, -1, all | TerminalOutputStyle.Inverse | TerminalOutputStyle.Invisible | TerminalOutputStyle.Strikethrough | TerminalOutputStyle.Overline],
-      [1, -1, -1, 0],
-      [1, -1, -1, bold],
-      [1, -1, -1, 0],
-      [1, -1, -1, bold]
-    ]]]);
+    expect(lines).toEqual([lineOf("abcdefgh", runOf(1, plain, plain, bold | TerminalOutputStyle.Dim | all), runOf(1, plain, plain, all), runOf(1, plain, plain, shown),
+      runOf(1, plain), runOf(1, plain, plain, bold), runOf(1, plain), runOf(1, plain, plain, bold))]);
   });
 
   it("drops other escape sequences and control characters but keeps a tab", () => {
@@ -73,8 +76,8 @@ describe("TerminalOutputReader", () => {
     reader.append(`k\r`);
     const lines = reader.append(`\nnext${ESC}`);
 
-    expect(shapeOf(lines)).toEqual([["ok", [[2, 2, -1, 0]]], ["next", [[4, 2, -1, 0]]]]);
-    expect(shapeOf(reader.append("[0mx"))).toEqual([["ok", [[2, 2, -1, 0]]], ["nextx", [[4, 2, -1, 0]]]]);
+    expect(lines).toEqual([lineOf("ok", runOf(2, 2)), lineOf("next", runOf(4, 2))]);
+    expect(reader.append("[0mx")).toEqual([lineOf("ok", runOf(2, 2)), lineOf("nextx", runOf(4, 2))]);
   });
 
   it("carries an operating system command and a character set escape split across chunks, showing none of either", () => {

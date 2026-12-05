@@ -22,7 +22,9 @@ export class TerminalOutputReaderResources {
   public static readonly terminalOutputCommandStart: string = "]";
   public static readonly terminalOutputStringTerminator: string = "\\";
   public static readonly terminalOutputSgrFinal: string = "m";
-  public static readonly terminalOutputSgrSeparators: RegExp = /[;:]/;
+  public static readonly terminalOutputSgrSeparator: string = ";";
+  public static readonly terminalOutputSgrSubSeparator: string = ":";
+  public static readonly terminalOutputSgrSubParameters: RegExp = /:.*/s;
   public static readonly terminalOutputIntermediateFirst: number = 0x20;
   public static readonly terminalOutputIntermediateLast: number = 0x2f;
   public static readonly terminalOutputFinalFirst: number = 0x40;
@@ -46,6 +48,9 @@ export class TerminalOutputReaderResources {
   public static readonly terminalOutputBrightOffset: number = 8;
   public static readonly terminalOutputIndexedColor: number = 5;
   public static readonly terminalOutputRgbColor: number = 2;
+  public static readonly terminalOutputRgbChannels: number = 3;
+  public static readonly terminalOutputUnderline: number = 4;
+  public static readonly terminalOutputUnderlineOff: number = 24;
 
   /** The SGR codes that set a style, by code. */
   public static readonly terminalOutputStyleSets: ReadonlyMap<number, number> = new Map([

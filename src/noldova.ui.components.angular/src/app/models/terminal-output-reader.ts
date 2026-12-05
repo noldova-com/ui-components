@@ -9,6 +9,7 @@
 import "@noldova/context.core";
 
 import { Resources } from "../../resources.js";
+import { TerminalOutputColorRead } from "./terminal-output-color-read.js";
 import { TerminalOutputLine } from "./terminal-output-line.js";
 import { TerminalOutputReaderResources as Codes } from "./terminal-output-reader.resources.js";
 import { TerminalOutputRun } from "./terminal-output-run.js";
@@ -20,7 +21,8 @@ import { TerminalOutputRun } from "./terminal-output-run.js";
  *
  * The SGR escapes set the runs' colors and styles: the 16 colors, the
  * 256-color palette, RGB, bold, dim, italic, underline, inverse, invisible,
- * strikethrough and overline. Other escape sequences and control characters
+ * strikethrough and overline. A color's or the underline's `:` sub-parameters,
+ * as in `38:2:0:255:0:0` or `4:3`, belong to their code. Other escape sequences and control characters
  * are dropped from the text, a tab stays, a line feed starts a new line and a
  * carriage return that a line feed doesn't follow starts its line over. A
  * color, a style or an escape that a chunk ends inside carries into the next
@@ -148,10 +150,13 @@ export class TerminalOutputReader {
     return end >= text.length ? null : end + 1;
   }
 
-  private apply(parameters: string): void {
-    const codes = parameters.length === 0 ? [Codes.terminalOutputReset] : parameters.split(Codes.terminalOutputSgrSeparators).map(t => t.length === 0 ? 0 : Number(t));
+  private apply(text: string): void {
+    const parameters = text.split(Codes.terminalOutputSgrSeparator);
+    const codes = parameters.map(t => TerminalOutputReader.codeOf(t.replace(Codes.terminalOutputSgrSubParameters, String.empty)));
     let skipped = 0;
-    for (const [index, code] of codes.entries()) {
+    for (const [index, parameter] of parameters.entries()) {
+      const code = TerminalOutputReader.codeOf(parameter.replace(Codes.terminalOutputSgrSubParameters, String.empty));
+      const subs = parameter.split(Codes.terminalOutputSgrSubSeparator).slice(1).map(t => TerminalOutputReader.codeOf(t));
       if (skipped > 0)
         skipped--;
       else if (code === Codes.terminalOutputReset) {
@@ -172,18 +177,31 @@ export class TerminalOutputReader {
       else if (code === Codes.terminalOutputBackgroundDefault)
         this.background = TerminalOutputRun.defaultColor;
       else if (code === Codes.terminalOutputForegroundExtended || code === Codes.terminalOutputBackgroundExtended) {
-        const [color, read] = TerminalOutputReader.colorOf(codes, index + 1);
-        if (!Object.isNull(color)) {
+        const read = subs.length > 0 ? TerminalOutputReader.colorOf(TerminalOutputReader.colorCodesOf(subs), 0) : TerminalOutputReader.colorOf(codes, index + 1);
+        if (!Object.isNull(read.color)) {
           if (code === Codes.terminalOutputForegroundExtended)
-            this.foreground = color;
+            this.foreground = read.color;
           else
-            this.background = color;
+            this.background = read.color;
         }
-        skipped = read;
+        skipped = subs.length > 0 ? 0 : read.read;
       }
-      else
-        this.style = (this.style | (Codes.terminalOutputStyleSets.get(code) ?? 0)) & ~(Codes.terminalOutputStyleClears.get(code) ?? 0);
+      else {
+        const style = code === Codes.terminalOutputUnderline && subs[0] === Codes.terminalOutputReset ? Codes.terminalOutputUnderlineOff : code;
+        this.style = (this.style | (Codes.terminalOutputStyleSets.get(style) ?? 0)) & ~(Codes.terminalOutputStyleClears.get(style) ?? 0);
+      }
     }
+  }
+
+  private static codeOf(text: string): number {
+    return text.length === 0 ? Codes.terminalOutputReset : Number(text);
+  }
+
+  // A colon color's codes as the semicolon form reads them: 38:2:<color space>:<red>:<green>:<blue> drops its color space.
+  private static colorCodesOf(subs: readonly number[]): readonly number[] {
+    return subs[0] === Codes.terminalOutputRgbColor && subs.length > Codes.terminalOutputRgbChannels + 1
+      ? [Codes.terminalOutputRgbColor, ...subs.slice(-Codes.terminalOutputRgbChannels)]
+      : subs;
   }
 
   private add(text: string): void {
@@ -203,20 +221,20 @@ export class TerminalOutputReader {
     return new TerminalOutputLine(this.line, false, this.runs.slice(0, count));
   }
 
-  private static colorOf(codes: readonly number[], index: number): [number | null, number] {
+  private static colorOf(codes: readonly number[], index: number): TerminalOutputColorRead {
     const kind = codes[index];
     if (kind === Codes.terminalOutputIndexedColor) {
       const color = codes[index + 1];
       const isColor = !Object.isUndefined(color) && Number.isSafeInteger(color) && color >= 0 && color < Resources.terminalOutputPaletteSize;
-      return [isColor ? color : null, 2];
+      return new TerminalOutputColorRead(isColor ? color : null, 2);
     }
     if (kind === Codes.terminalOutputRgbColor) {
-      const channels = codes.slice(index + 1, index + 4);
-      const isColor = channels.length === 3 && channels.every(t => Number.isSafeInteger(t) && t >= 0 && t <= 255);
+      const channels = codes.slice(index + 1, index + 1 + Codes.terminalOutputRgbChannels);
+      const isColor = channels.length === Codes.terminalOutputRgbChannels && channels.every(t => Number.isSafeInteger(t) && t >= 0 && t <= 255);
       const [red = 0, green = 0, blue = 0] = channels;
-      return [isColor ? TerminalOutputRun.rgb(red, green, blue) : null, 4];
+      return new TerminalOutputColorRead(isColor ? TerminalOutputRun.rgb(red, green, blue) : null, 1 + Codes.terminalOutputRgbChannels);
     }
-    return [null, 1];
+    return new TerminalOutputColorRead(null, 1);
   }
 
   private static isPlain(run: TerminalOutputRun | undefined): boolean {

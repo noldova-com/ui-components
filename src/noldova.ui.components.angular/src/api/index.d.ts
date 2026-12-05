@@ -14409,7 +14409,8 @@ export declare class TerminalOutputLine {
  *
  * The SGR escapes set the runs' colors and styles: the 16 colors, the
  * 256-color palette, RGB, bold, dim, italic, underline, inverse, invisible,
- * strikethrough and overline. Other escape sequences and control characters
+ * strikethrough and overline. A color's or the underline's `:` sub-parameters,
+ * as in `38:2:0:255:0:0` or `4:3`, belong to their code. Other escape sequences and control characters
  * are dropped from the text, a tab stays, a line feed starts a new line and
  * a carriage return that a line feed doesn't follow starts its line over. A
  * color, a style or an escape that a chunk ends inside carries into the
