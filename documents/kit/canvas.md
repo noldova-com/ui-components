@@ -41,7 +41,9 @@ When the focus moves to an element on the plane outside the free area, the canva
 A press that focuses an element pans nothing, so the element stays under the pointer and the click activates it; only the keyboard or a program moving the focus pans.
 A popover, tooltip, menu or other kit overlay anchored to an element on the plane follows it through every pan and zoom, the pan that shows a focused element included, and closes once its element has left the free area, as it closes when its element scrolls away; the canvas then takes the focus the overlay held, so the view stays where the pan left it.
 The toolbar's zoom buttons zoom by 1.2 times around the middle, 100% returns to actual size around the middle, and Fit shows the whole content, centred across and, by `fitAlignment`, centred down or at the top of the free area, never above 100%; content too large even at 25% starts at the area's top-left.
-The canvas fits its content once the content first has a size. A later resize keeps the view, but for one that leaves content the free area showed whole no longer inside it while the view is still the canvas's own fit, from that first fit or from Fit, which fits again, so a narrowed canvas never leaves its items under the toolbar or the map; a view the person panned or zoomed, and a resize that leaves the content inside the free area, keep their zoom and place.
+The canvas fits its content once the content first has a size.
+While the view is still the canvas's own fit, from that first fit or from Fit, a resize that pushes content the free area showed whole out of it fits again, so a narrowed canvas never leaves its items under the toolbar or the map.
+A view the person panned or zoomed, and a resize that leaves the content inside the free area, keep their zoom and place.
 A press on the map outside its rectangle centres that spot, on the press rather than on a click, since a drag on the map starts with that same press; dragging on the map then moves the view with the pointer; the view's rectangle stops at the map's edge. Enter or Space on the map fits.
 The map's toggle shows or hides the map, pressed while it shows.
 
