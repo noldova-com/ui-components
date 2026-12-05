@@ -24,7 +24,7 @@ describe("GalleryCanvasComponent", () => {
     const toggle = DomFixture.one(DomFixture.host(fixture), ".nol-gallery-canvas-narrow-toggle");
     const plane = (): string => DomFixture.one(canvas, ".nol-canvas-plane").style.transform;
     const overlaps = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(canvas, "nol-canvas-map .nol-canvas-map-box").length).toBeGreaterThan(0));
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.allOf(canvas, "nol-canvas-map .nol-canvas-map-box", SVGRectElement).length).toBeGreaterThan(0));
     await RenderedFrameFixture.nextAsync();
     const wide = [canvas.getBoundingClientRect().width, plane(), toggle.textContent.trim()];
 
