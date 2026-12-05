@@ -30,6 +30,10 @@
   border-inline-start-width: 0;
 }
 
+.nol-message-column.nol-message-continuation {
+  padding-top: var(--nol-space-3);
+}
+
 .nol-message-column.nol-message-bubble .nol-message-content {
   max-width: 70%;
 }

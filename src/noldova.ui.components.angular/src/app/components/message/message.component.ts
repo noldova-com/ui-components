@@ -86,7 +86,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[class.nol-message-bubble]": "isBubble()",
     "[class.nol-message-column]": "isColumn()",
     "[class.nol-message-headless]": "isHeadless()",
-    "[class.nol-message-continuation]": "isContinued()",
+    "[class.nol-message-continuation]": "continuation()",
     "[class.nol-message-selected]": "selected()",
     "[class.nol-message-raised-selection]": "isRaisedSelection()",
     "[class.nol-message-flashing]": "flashStart() !== null",
@@ -145,8 +145,7 @@ export class MessageComponent {
   protected readonly isRow: Signal<boolean> = computed(() => this.layout() === MessageLayout.Row);
   protected readonly isRaisedSelection: Signal<boolean> = computed(() => this.selectionLook() === MessageSelectionLook.Raised);
   protected readonly hasFooter: Signal<boolean> = computed(() => this.footer() || !this.isColumn());
-  protected readonly isHeadless: Signal<boolean> = computed(() => this.isColumn() && !this.header());
-  protected readonly isContinued: Signal<boolean> = computed(() => this.continuation() && !this.isColumn());
+  protected readonly isHeadless: Signal<boolean> = computed(() => this.isColumn() && (!this.header() || this.continuation()));
   protected readonly isCopied: Signal<boolean> = computed(() => this.copyState() === CopyState.Copied);
   protected readonly actionItems: Signal<readonly ToolbarItemDirective[]> = computed(() => this.actions().map(t => t.item));
   protected readonly hasFooterEnd: Signal<boolean> = computed(() => this.footerEnds().length > 0);
