@@ -27,6 +27,7 @@ import { MentionCandidate } from "../../../../src/app/models/mention-candidate";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageText } from "../../../../src/app/models/message-text";
+import type { Theme } from "../../../../src/app/models/theme";
 import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { FixtureTheme } from "../../../../src/testing/models/fixture-theme";
@@ -89,6 +90,20 @@ class UnboundMentionNamesHostComponent {
   public readonly mentions: readonly MentionCandidate[] = [new MentionCandidate("ada", "Ada")];
 }
 
+class Look {
+  public readonly name: string;
+  public readonly theme: Theme;
+  public readonly mode: ThemeMode;
+  public readonly isForced: boolean;
+
+  public constructor(name: string, theme: Theme, mode: ThemeMode, isForced: boolean) {
+    this.name = name;
+    this.theme = theme;
+    this.mode = mode;
+    this.isForced = isForced;
+  }
+}
+
 describe("MessageComponent in a column", () => {
   let fixture: ComponentFixture<ColumnHostComponent>;
   let host: ColumnHostComponent;
@@ -129,16 +144,46 @@ describe("MessageComponent in a column", () => {
         ["rewind", "copy"], true, "var(--nol-avatar-teal)", 0, true]);
   });
 
-  it("shows no status row of its own while it streams, is cancelled or fails, and keeps its header on a message that continues the one before", async () => {
-    await renderAsync(t => t.continuation.set(true));
+  it("shows no status row of its own while it streams, is cancelled or fails, with its header or as a continuation", async () => {
+    await renderAsync();
     const rows: number[] = [];
-    for (const status of [MessageStatus.Streaming, MessageStatus.Cancelled, MessageStatus.Error]) {
-      await changeAsync(() => host.status.set(status));
-      rows.push(all(".nol-message-status, .nol-message-error").length);
-    }
+    for (const continuation of [false, true])
+      for (const status of [MessageStatus.Streaming, MessageStatus.Cancelled, MessageStatus.Error]) {
+        await changeAsync(() => {
+          host.continuation.set(continuation);
+          host.status.set(status);
+        });
+        rows.push(all(".nol-message-status, .nol-message-error").length);
+      }
 
-    expect([rows, all(".nol-message-header").length, find("nol-message").classList.contains("nol-message-continuation")]).toEqual([[0, 0, 0], 1, false]);
+    expect(rows).toEqual([0, 0, 0, 0, 0, 0]);
   });
+
+  for (const look of [
+    ...AppearanceFixture.modes.flatMap(mode => AppearanceFixture.themes.map(theme => new Look(`the ${theme.id} theme in ${mode} mode`, theme, mode, false))),
+    new Look("forced colors", DefaultTheme.theme, ThemeMode.Light, true)
+  ])
+    it(`draws a message that continues the one before with no header and its blocks 0.75rem below its top, where a plain one starts 1.5rem down with its header, in ${look.name}`, async () => {
+      AppearanceFixture.apply(look.theme, look.mode);
+      if (look.isForced)
+        await ForcedColorsFixture.activateAsync();
+      await renderAsync();
+      const gapOf = (): number => rect(".nol-message-main").top - rect("nol-message").top;
+      const plainGap = gapOf();
+      const plainHeaders = all(".nol-message-header").length;
+      const plainHeaderToContent = rect(".nol-message-content").top - rect(".nol-message-header").bottom;
+      await changeAsync(() => host.continuation.set(true));
+      const message = find("nol-message");
+
+      AppearanceFixture.expectPixels(plainGap, AppearanceFixture.measureLook("space-6"));
+      expect(plainHeaders).toBe(1);
+      AppearanceFixture.expectPixels(plainHeaderToContent, AppearanceFixture.measureLook("space-2"));
+      AppearanceFixture.expectPixels(gapOf(), AppearanceFixture.measureLook("space-3"));
+      AppearanceFixture.expectPixels(rect(".nol-message-content").top, rect(".nol-message-main").top);
+      expect([all(".nol-message-header").length, all("nol-avatar").length, message.classList.contains("nol-message-continuation"), message.classList.contains("nol-message-headless")])
+        .toEqual([0, 0, true, true]);
+      AppearanceFixture.expectPixels(rect(".nol-message-content").left, rect("nol-message").left);
+    });
 
   it("sets a person's message as the bubble, at most 70% of its width at its end, with its actions and time under it at the end", async () => {
     AppearanceFixture.apply();
