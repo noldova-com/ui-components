@@ -51,6 +51,18 @@
   height: 16rem;
 }
 
+.nol-gallery-canvas-narrowing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nol-space-2);
+  width: 100%;
+}
+
+.nol-gallery-canvas-narrow {
+  max-width: 13rem;
+}
+
 .nol-gallery-canvas-grid {
   display: grid;
   grid-template-columns: repeat(3, 8rem);

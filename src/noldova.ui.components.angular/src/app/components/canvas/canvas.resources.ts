@@ -32,6 +32,7 @@ export class CanvasResources {
   public static readonly canvasWheelEvent: "wheel" = "wheel";
   public static readonly canvasNoPanSelector: string = "button, a, input, select, textarea, label, [contenteditable], [data-nol-canvas-no-pan], .nol-canvas-bar, .nol-canvas-hint, nol-canvas-map";
   public static readonly canvasZoomStep: number = 1.2;
+  public static readonly canvasRefitSlack: number = 0.5;
   public static readonly canvasKeyStepRem: number = 3;
   public static readonly canvasPercent: number = 100;
   public static readonly canvasPrimaryButtons: number = 1;
