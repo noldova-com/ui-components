@@ -44,6 +44,7 @@ The toolbar's zoom buttons zoom by 1.2 times around the middle, 100% returns to 
 The canvas fits its content once the content first has a size.
 While the view is still the canvas's own fit, from that first fit or from Fit, a resize that pushes content the free area showed whole out of it fits again, so a narrowed canvas never leaves its items under the toolbar or the map.
 A view the person panned or zoomed, and a resize that leaves the content inside the free area, keep their zoom and place.
+A canvas with no width or no height, hidden or collapsed in a pane, fits nothing and keeps its view until it has a size again.
 A press on the map outside its rectangle centres that spot, on the press rather than on a click, since a drag on the map starts with that same press; dragging on the map then moves the view with the pointer; the view's rectangle stops at the map's edge. Enter or Space on the map fits.
 The map's toggle shows or hides the map, pressed while it shows.
 

@@ -1196,6 +1196,33 @@ describe("CanvasComponent", () => {
     expect([hidden, view()]).toEqual([fitted, fitted]);
   });
 
+  it("keeps its fitted view while a pane collapses it to no width or no height, and shows it again unchanged when the pane opens", async () => {
+    host.placement.set(CanvasControlsPlacement.Floating);
+    fixture.detectChanges();
+    await measuredAsync(24);
+    await resizedAsync(640, 400);
+    instance().fit();
+    await fixture.whenStable();
+    const fitted = view();
+    const collapsedAsync = async (width: number, height: number): Promise<unknown[]> => {
+      canvas().style.minHeight = "0px";
+      canvas().style.width = `${String(width)}px`;
+      canvas().style.height = `${String(height)}px`;
+      await DomChangeFixture.untilAsync(() => expect(canvas().clientWidth * canvas().clientHeight).toBe(0));
+      await RenderedFrameFixture.nextAsync();
+      await RenderedFrameFixture.nextAsync();
+      const collapsed = view();
+      canvas().style.removeProperty("min-height");
+      await resizedAsync(640, 400);
+      return [collapsed, view()];
+    };
+
+    const narrow = await collapsedAsync(0, 400);
+    const short = await collapsedAsync(640, 0);
+
+    expect([narrow, short]).toEqual([[fitted, fitted], [fitted, fitted]]);
+  });
+
   it("stops handling the wheel once destroyed", async () => {
     await measuredAsync(24);
     const element = canvas();

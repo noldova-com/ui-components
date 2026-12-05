@@ -375,7 +375,7 @@ export class CanvasComponent {
       const box = t.getBoundingClientRect();
       return new CanvasBox((box.left - base.left) / zoom, (box.top - base.top) / zoom, box.width / zoom, box.height / zoom);
     }));
-    if (plane.offsetWidth === 0)
+    if (size.width === 0 || size.height === 0)
       return;
     if (!this.hasFitted || isResized && this.wasShowingAll && this.shown() === this.fitted && !this.showsAll())
       this.fit();
