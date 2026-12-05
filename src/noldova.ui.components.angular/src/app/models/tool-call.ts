@@ -30,6 +30,7 @@ export class ToolCall {
   public readonly input: ToolCallInput | null;
   public readonly output: string | null;
   public readonly outputLanguage: string | null;
+  public readonly isOutputNumbered: boolean;
   public readonly outputState: ToolCallOutputState;
   public readonly hasOutputControl: boolean;
   public readonly error: string | null;
@@ -62,6 +63,7 @@ export class ToolCall {
     this.input = options.input ?? null;
     this.output = options.output ?? null;
     this.outputLanguage = options.outputLanguage ?? null;
+    this.isOutputNumbered = options.isOutputNumbered ?? false;
     this.outputState = options.outputState ?? ToolCallOutputState.Idle;
     this.hasOutputControl = options.hasOutputControl ?? false;
     this.error = options.error ?? null;

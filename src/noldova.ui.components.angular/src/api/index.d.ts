@@ -1872,6 +1872,15 @@ export interface IToolCallOptions {
   readonly outputLanguage?: string;
 
   /**
+   * Whether the output's lines start with their numbers, as a file read
+   * prints them: spaces, the number, then a tab, `→`, `:` or `|`. With an
+   * {@link outputLanguage}, each number prefix stays plain and the rest of
+   * its line is colored as if the prefix weren't there; the text, and what
+   * Copy output copies, stay as they were. False by default.
+   */
+  readonly isOutputNumbered?: boolean;
+
+  /**
    * Where output the call doesn't hold stands.
    */
   readonly outputState?: ToolCallOutputState;
@@ -15258,6 +15267,12 @@ export declare class ToolCall {
    * has none.
    */
   public readonly outputLanguage: string | null;
+
+  /**
+   * Whether the output's lines start with their numbers, which stay plain
+   * when the card colors the output in its language.
+   */
+  public readonly isOutputNumbered: boolean;
 
   /**
    * Where output the call doesn't hold stands; Idle by default.

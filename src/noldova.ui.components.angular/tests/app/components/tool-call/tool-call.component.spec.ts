@@ -781,6 +781,26 @@ describe("ToolCallComponent", () => {
         expect(new Set(strings.map(t => getComputedStyle(t).color))).toEqual(new Set([expected]));
       });
 
+    it("keeps a numbered output's number prefixes plain, colors the rest of each line in its language, and copies the text as it was", async () => {
+      const numbered = "     1→const name = \"kit\";\n     2→export { name };";
+      await renderColoredAsync(numbered, { outputLanguage: "ts", isOutputNumbered: true });
+      await DomChangeFixture.untilAsync(() => {
+        fixture.detectChanges();
+        expect(output().querySelector(".nol-code-string")).not.toBeNull();
+      });
+      const lines = Array.from(output().querySelectorAll<HTMLElement>(".nol-code-line"));
+
+      expect(output().textContent).toBe(numbered);
+      expect(lines.map(t => t.firstChild?.nodeType)).toEqual([Node.TEXT_NODE, Node.TEXT_NODE]);
+      expect(lines.map(t => t.firstChild?.textContent)).toEqual(["     1→", "     2→"]);
+      expect(lines.map(t => t.querySelector("[class^='nol-code-']")?.textContent)).toEqual(["const", "export"]);
+      expect(output().querySelector(".nol-code-string")?.textContent).toBe("\"kit\"");
+
+      await clickAsync(find(".nol-tool-call-result .nol-tool-call-copy"));
+
+      expect(clipboard.texts).toEqual([numbered]);
+    });
+
     it("shows output whose coloring fails as plain text, and reports why", async () => {
       const errors: unknown[] = [];
       const failure = new Error("The highlighter stopped.");
