@@ -6,13 +6,14 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { NgTemplateOutlet } from "@angular/common";
-import { Component, DestroyRef, ElementRef, ErrorHandler, Injector, type Signal, type TemplateRef, ViewEncapsulation, type WritableSignal,
+import { NgTemplateOutlet, isPlatformBrowser } from "@angular/common";
+import { Component, DestroyRef, ElementRef, ErrorHandler, Injector, PLATFORM_ID, type Signal, type TemplateRef, ViewEncapsulation, type WritableSignal,
   afterNextRender, afterRenderEffect, computed, contentChild, effect, inject, input, model, output, signal, untracked, viewChild, viewChildren } from "@angular/core";
 
 import "@noldova/context.core";
 
 import { Resources } from "../../../resources.js";
+import { DomResources } from "../../../dom-resources.js";
 import { CopyResources } from "../../../copy-resources.js";
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { CopyState } from "../../enums/copy-state.js";
@@ -24,7 +25,12 @@ import { ClockTokens } from "../../models/clock-tokens.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { RowAnswer } from "../../models/row-answer.js";
 import { ScrollEndFollower } from "../../models/scroll-end-follower.js";
+import { TerminalOutputFeed } from "../../models/terminal-output-feed.js";
+import type { TerminalOutputLine } from "../../models/terminal-output-line.js";
+import { TerminalOutputPalette } from "../../models/terminal-output-palette.js";
+import { TerminalOutputSegment } from "../../models/terminal-output-segment.js";
 import { TextCut } from "../../models/text-cut.js";
+import { ThemeChangeWatch } from "../../models/theme-change-watch.js";
 import type { ToolCall } from "../../models/tool-call.js";
 import { ToolCallViews } from "../../models/tool-call-views.js";
 import { Announcer } from "../../services/announcer.js";
@@ -32,16 +38,16 @@ import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import type { ClockTicker } from "../../services/clock-ticker.js";
 import { DurationFormatter } from "../../services/duration-formatter.js";
 import { SharedClock } from "../../services/shared-clock.js";
-import { CodeBlockComponent } from "../code-block/code-block.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { SpinnerComponent } from "../spinner/spinner.component.js";
 import { ToolCallComponentResources } from "./tool-call-component.resources.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
+import { ToolCallCodeDirective } from "./tool-call-code.directive.js";
 import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
 
 @Component({
   selector: "nol-tool-call",
-  imports: [CodeBlockComponent, IconButtonComponent, NgTemplateOutlet, SpinnerComponent, TooltipDirective],
+  imports: [IconButtonComponent, NgTemplateOutlet, SpinnerComponent, ToolCallCodeDirective, TooltipDirective],
   templateUrl: "./tool-call.component.html",
   styleUrl: "./tool-call.component.css",
   encapsulation: ViewEncapsulation.None,
@@ -74,6 +80,7 @@ export class ToolCallComponent {
   private readonly header: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("header");
   private readonly nestedCards: Signal<readonly ToolCallComponent[]> = viewChildren(ToolCallComponent);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
   private readonly foldedNeed: WritableSignal<number> = signal(0);
   private readonly headerRoom: WritableSignal<number> = signal(Number.POSITIVE_INFINITY);
   private readonly levelInset: WritableSignal<number> = signal(0);
@@ -88,9 +95,13 @@ export class ToolCallComponent {
   private readonly answer: RowAnswer = new RowAnswer(this.host, this.injector);
   private isRetryLoading: boolean = false;
   private readonly follower: ScrollEndFollower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
+  private readonly feed: TerminalOutputFeed = new TerminalOutputFeed();
+  private readonly palette: WritableSignal<TerminalOutputPalette | null> = signal(null, { equal: TerminalOutputPalette.same });
+  private themes: ThemeChangeWatch | null = null;
 
   protected readonly resources: typeof Resources = Resources;
   protected readonly copyResources: typeof CopyResources = CopyResources;
+  protected readonly isInBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly partResources: typeof ToolCallComponentResources = ToolCallComponentResources;
   protected readonly states: typeof ToolCallOutputState = ToolCallOutputState;
   protected readonly copyStates: typeof CopyState = CopyState;
@@ -117,7 +128,15 @@ export class ToolCallComponent {
   });
   protected readonly fit: WritableSignal<number> = signal(0);
   protected readonly hasDuration: Signal<boolean> = computed(() => !Object.isNull(this.durationText()));
+  protected readonly terminalLines: Signal<readonly TerminalOutputLine[] | null> = computed(() => {
+    const call = this.call();
+    return Object.isNull(call.outputLanguage) ? this.feed.linesOf(call.output ?? String.empty) : null;
+  });
+  protected readonly copiedOutput: Signal<string | null> = computed(() => this.terminalLines()?.map(t => t.text).join(Resources.toolCallLineBreak) ?? null);
   protected readonly lines: Signal<readonly string[]> = computed(() => {
+    const terminal = this.terminalLines();
+    if (!Object.isNull(terminal))
+      return (terminal.length > 1 && terminal.at(-1)?.text === String.empty ? terminal.slice(0, -1) : terminal).map(t => t.text);
     const output = this.call().output ?? String.empty;
     if (output === String.empty)
       return [];
@@ -126,6 +145,11 @@ export class ToolCallComponent {
   protected readonly isScrolling: Signal<boolean> = computed(() => this.views().showsAllLines(this.call()));
   protected readonly isCut: Signal<boolean> = computed(() => !this.isScrolling() && this.lines().length > this.outputLines());
   protected readonly shownOutput: Signal<string> = computed(() => (this.isCut() ? this.lines().slice(0, this.outputLines()) : this.lines()).join(Resources.toolCallLineBreak));
+  protected readonly segments: Signal<readonly TerminalOutputSegment[] | null> = computed(() => {
+    const terminal = this.terminalLines();
+    return Object.isNull(terminal) ? null : TerminalOutputSegment.of(terminal.slice(0, this.lines().length).slice(0, this.isCut() ? this.outputLines() : undefined), this.palette());
+  });
+  protected readonly outputCode: Signal<string | null> = computed(() => Object.isNull(this.call().outputLanguage) ? null : this.shownOutput());
   protected readonly hasOutput: Signal<boolean> = computed(() => !Object.isNull(this.control()) || this.lines().length > 0 || ToolCallComponent.isPending(this.call().outputState));
   protected readonly isBare: Signal<boolean> = computed(() => {
     const call = this.call();
@@ -212,6 +236,20 @@ export class ToolCallComponent {
         this.follower.follow(area);
     });
     afterRenderEffect(() => this.keepFocusAfterRetry(this.call()));
+    afterRenderEffect(() => {
+      if (Object.isNull(this.terminalLines()) || !Object.isNull(this.themes))
+        return;
+      const forced = matchMedia(DomResources.forcedColorsQuery);
+      const repaint = (): void => this.palette.set(forced.matches ? null : TerminalOutputPalette.read(this.host));
+      this.themes = new ThemeChangeWatch(this.host, repaint);
+      this.themes.start();
+      forced.addEventListener(Resources.changeEvent, repaint);
+      this.destroyRef.onDestroy(() => {
+        this.themes?.stop();
+        forced.removeEventListener(Resources.changeEvent, repaint);
+      });
+      repaint();
+    });
   }
 
   protected toggle(): void {

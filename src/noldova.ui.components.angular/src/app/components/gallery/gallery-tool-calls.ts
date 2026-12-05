@@ -35,6 +35,8 @@ export class GalleryToolCalls {
   public readonly longOutput: ToolCall;
   public readonly allLines: ToolCall;
   public readonly control: ToolCall;
+  public readonly languageOutput: ToolCall;
+  public readonly colorOutput: ToolCall;
   public readonly loading: ToolCall;
   public readonly failed: ToolCall;
   public readonly loadFailed: ToolCall;
@@ -74,6 +76,14 @@ export class GalleryToolCalls {
       { target: text.toolCallLogTarget, startedAt: started, endedAt: now, output: log });
     this.control = new ToolCall(text.toolCallControlCaption, text.toolCallEditTitle, ToolCallKind.Edit, ToolCallStatus.Succeeded,
       { target: text.toolCallEditTarget, startedAt: started, endedAt: now, output: text.toolCallEditDiff, hasOutputControl: true });
+    this.languageOutput = new ToolCall(text.toolCallLanguageCaption, text.toolCallJsonTitle, ToolCallKind.Read, ToolCallStatus.Succeeded,
+      { target: text.toolCallJsonTarget, startedAt: started, endedAt: now, output: text.toolCallJsonOutput, outputLanguage: text.toolCallJsonLanguage });
+    this.colorOutput = new ToolCall(text.toolCallColorsCaption, text.toolCallTestTitle, ToolCallKind.RunCommand, ToolCallStatus.Failed, {
+      startedAt: started,
+      endedAt: now,
+      input: ToolCallInput.fromCode(text.toolCallTestCommand, text.toolCallShell),
+      output: text.toolCallColorsOutput
+    });
     this.loading = new ToolCall(text.toolCallLoadingCaption, text.toolCallLogTitle, ToolCallKind.Read, ToolCallStatus.Succeeded,
       { target: text.toolCallLogTarget, startedAt: started, endedAt: now, outputState: ToolCallOutputState.Loading });
     this.failed = new ToolCall(text.toolCallFailedCaption, text.toolCallFetchTitle, ToolCallKind.Fetch, ToolCallStatus.Failed,
@@ -82,7 +92,7 @@ export class GalleryToolCalls {
       { target: text.toolCallLogTarget, startedAt: started, endedAt: now, outputState: ToolCallOutputState.Failed });
     this.long = new ToolCall(text.longCaption, text.toolCallLongTitle, ToolCallKind.Read, ToolCallStatus.Succeeded, { target: text.toolCallLongTarget, startedAt: started, endedAt: now });
     this.runningViews = ToolCallViews.empty.withExpanded(this.running, true);
-    this.openViews = [this.longOutput, this.allLines, this.control, this.loading, this.loadFailed].reduce((views, call) => views.withExpanded(call, true), ToolCallViews.empty)
+    this.openViews = [this.longOutput, this.allLines, this.control, this.languageOutput, this.colorOutput, this.loading, this.loadFailed].reduce((views, call) => views.withExpanded(call, true), ToolCallViews.empty)
       .withAllLines(this.allLines);
     this.nestedViews = GalleryToolCalls.tree(this.nested).reduce((views, call) => views.withExpanded(call, true), ToolCallViews.empty);
   }
