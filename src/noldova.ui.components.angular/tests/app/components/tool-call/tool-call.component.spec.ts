@@ -109,6 +109,22 @@ class ShownStatus {
   }
 }
 
+class ShownBox {
+  public readonly left: number;
+  public readonly width: number;
+  public readonly height: number;
+
+  public constructor(box: DOMRect) {
+    this.left = ShownBox.rounded(box.left);
+    this.width = ShownBox.rounded(box.width);
+    this.height = ShownBox.rounded(box.height);
+  }
+
+  private static rounded(value: number): number {
+    return Math.round(value * 100) / 100;
+  }
+}
+
 describe("ToolCallComponent", () => {
   let fixture: ComponentFixture<ToolCallHostComponent>;
   let host: ToolCallHostComponent;
@@ -677,11 +693,7 @@ describe("ToolCallComponent", () => {
         throw new Error(`No span shows "${text}".`);
       return found;
     };
-    const rounded = (value: number): number => Math.round(value * 100) / 100;
-    const boxOf = (): { left: number; width: number; height: number } => {
-      const box = output().getBoundingClientRect();
-      return { left: rounded(box.left), width: rounded(box.width), height: rounded(box.height) };
-    };
+    const boxOf = (): ShownBox => new ShownBox(output().getBoundingClientRect());
 
     async function renderColoredAsync(text: string, options: IToolCallOptions = {}, look: ThemeMode | "forced colors" = ThemeMode.Light): Promise<void> {
       AppearanceFixture.apply(DefaultTheme.theme, look === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light);
