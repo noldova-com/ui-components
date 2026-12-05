@@ -50,7 +50,7 @@ LICENSE file in the root directory of this source tree.
         [nolTooltip]="author().name" [nolTooltipDescription]="authorDescription()" [nolTooltipDisabled]="!authorDescription()">{{ author().name }}</span>
       <ng-container *ngTemplateOutlet="timeTemplate" />
     </div>
-  } @else if (isColumn() && !isBubble() && header()) {
+  } @else if (isColumn() && !isBubble() && !isHeadless()) {
     <div class="nol-message-header">
       @if (author().kind !== authorKinds.System) {
         <ng-container *ngTemplateOutlet="avatarTemplate" />
