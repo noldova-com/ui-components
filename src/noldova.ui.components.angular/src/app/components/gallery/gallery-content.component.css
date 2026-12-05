@@ -15,6 +15,12 @@
   max-width: 12rem;
 }
 
+.nol-gallery-content-calls {
+  display: grid;
+  gap: var(--nol-space-1);
+  width: 100%;
+}
+
 .nol-gallery-content-run {
   width: 100%;
 }

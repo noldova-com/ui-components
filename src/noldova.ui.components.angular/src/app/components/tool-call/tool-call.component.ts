@@ -52,7 +52,8 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
     "[class.nol-tool-call-fold-extras]": "fit() >= 1",
     "[class.nol-tool-call-fold-status]": "fit() >= 2",
     "[class.nol-tool-call-fold-kind]": "fit() >= 3",
-    "[class.nol-tool-call-unindented]": "isCapped()"
+    "[class.nol-tool-call-unindented]": "isCapped()",
+    "[class.nol-tool-call-compact]": "compactState()"
   }
 })
 export class ToolCallComponent {
@@ -113,7 +114,7 @@ export class ToolCallComponent {
   protected readonly durationText: Signal<string | null> = computed(() => {
     const startedAt = this.startedAt();
     const duration = Object.isNull(startedAt) ? this.call().duration : this.clock.now() - startedAt;
-    return Object.isNull(duration) ? null : this.durations.format(duration);
+    return Object.isNull(duration) ? null : this.compactState() ? this.durations.formatShort(duration) : this.durations.format(duration);
   });
   protected readonly fit: WritableSignal<number> = signal(0);
   protected readonly hasDuration: Signal<boolean> = computed(() => !Object.isNull(this.durationText()));
@@ -139,6 +140,8 @@ export class ToolCallComponent {
   protected readonly shownChildren: Signal<readonly ToolCall[]> = computed(() => this.call().children.slice(0, this.views().shownChildrenOf(this.call(), this.childrenStep())));
   protected readonly moreChildren: Signal<number> = computed(() => Math.min(this.childrenStep(), this.call().children.length - this.shownChildren().length));
   protected readonly shownTitle: Signal<string> = computed(() => this.shownTitles().get(this.call().id) ?? this.call().title);
+  protected readonly stateText: Signal<string> = computed(() =>
+    ToolCallComponentResources.formatToolCallCompactState(ToolCallComponentResources.toolCallStatusLabels[this.call().status], this.call().error));
   protected readonly titleTip: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.call().title, this.call().note));
   protected readonly titleSide: Signal<OverlaySide> = computed(() => this.titleTooltip() ?? OverlaySide.above);
   protected readonly titleBeside: Signal<string | null> = computed(() => (this.titleTooltip()?.isVertical === false ? ToolCallComponentResources.toolCallHeaderSelector : null));
@@ -150,6 +153,7 @@ export class ToolCallComponent {
   public readonly titleTooltip = input<OverlaySide | null>(OverlaySide.above);
   public readonly cancelLabel = input<string>(ToolCallComponentResources.toolCallCancelLabel);
   public readonly shownTitles = input<ReadonlyMap<string, string>>(new Map());
+  public readonly compactState = input<boolean>(false);
   public readonly cancel = output<ToolCall>();
   public readonly openTarget = output<ToolCall>();
   public readonly outputRequest = output<ToolCall>();
@@ -176,6 +180,7 @@ export class ToolCallComponent {
       this.isExpanded();
       this.hasDuration();
       this.showsDepth();
+      this.compactState();
       fits.disconnect();
       for (const part of [header, ...header.querySelectorAll(ToolCallComponentResources.toolCallFitParts)])
         fits.observe(part);
@@ -283,14 +288,16 @@ export class ToolCallComponent {
     const state = header.querySelector(ToolCallComponentResources.toolCallStateSelector) as HTMLElement;
     const target = header.querySelector(ToolCallComponentResources.toolCallTargetSelector);
     const cancel = header.querySelector(ToolCallComponentResources.toolCallCancelSelector);
-    const [glyph, status, ...extras] = [...state.children] as [Element, Element, ...Element[]];
-    const words = (shown: readonly Element[]): number => shown.reduce((sum, t) => sum + width(t) + gap(state), 0);
-    const kind = width(header.querySelector(ToolCallComponentResources.toolCallKindSelector)) + gap(toggle);
+    const compact = this.compactState();
+    const [glyph, status, ...extras] = (compact ? [null, null, ...[...state.children].slice(1)] : [...state.children]) as [Element | null, Element | null, ...Element[]];
+    const words = (shown: readonly (Element | null)[]): number => shown.reduce((sum, t) => sum + (Object.isNull(t) ? 0 : width(t) + gap(state)), 0);
+    const lead = width(header.querySelector(compact ? ToolCallComponentResources.toolCallStateGlyphSelector : ToolCallComponentResources.toolCallKindSelector)) + gap(toggle);
+    const kind = compact ? 0 : lead;
     const floor = ToolCallComponentResources.toolCallTitleFloor * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const titleNeed = getComputedStyle(title).whiteSpace === ToolCallComponentResources.toolCallTitleNoWrap ? Math.min(floor, title.scrollWidth) : floor;
     const parts = 2 + (Object.isNull(target) ? 0 : 1) + (Object.isNull(cancel) ? 0 : 1);
     const fixed = insets(header) + (parts - 1) * gap(header) + insets(toggle) + width(header.querySelector(ToolCallComponentResources.toolCallTwistieSelector)) + gap(toggle) + titleNeed
-      + insets(target) + width(glyph) + width(cancel);
+      + insets(target) + width(glyph) + width(cancel) + (compact ? lead : 0);
     const needs = [fixed + kind + words([status, ...extras]), fixed + kind + words([status]), fixed + kind];
     const room = header.getBoundingClientRect().width;
     this.foldedNeed.set(fixed - titleNeed);

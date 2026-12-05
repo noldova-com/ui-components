@@ -21,12 +21,13 @@ export class ToolCallComponentResources {
   public static readonly toolCallFollowDistance: number = 16;
   public static readonly toolCallTitleFloor: number = 3;
   public static readonly toolCallTitleNoWrap: string = "nowrap";
-  public static readonly toolCallFitParts: string = ".nol-tool-call-twistie, .nol-tool-call-kind, .nol-tool-call-title, .nol-tool-call-state > *, .nol-tool-call-cancel";
+  public static readonly toolCallFitParts: string = ".nol-tool-call-twistie, .nol-tool-call-kind, .nol-tool-call-state-glyph, .nol-tool-call-title, .nol-tool-call-state > *, .nol-tool-call-cancel";
   public static readonly toolCallStateSelector: string = ".nol-tool-call-state";
   public static readonly toolCallTitleSelector: string = ".nol-tool-call-title";
   public static readonly toolCallTargetSelector: string = ".nol-tool-call-target";
   public static readonly toolCallCancelSelector: string = ".nol-tool-call-cancel";
   public static readonly toolCallKindSelector: string = ".nol-tool-call-kind";
+  public static readonly toolCallStateGlyphSelector: string = ".nol-tool-call-state-glyph";
   public static readonly toolCallTwistieSelector: string = ".nol-tool-call-twistie";
   public static readonly toolCallToggleSelector: string = ".nol-tool-call-toggle";
   public static readonly toolCallHeaderSelector: string = ".nol-tool-call-header";
@@ -112,6 +113,9 @@ export class ToolCallComponentResources {
   }
   public static formatToolCallCancel(label: string, title: string): string {
     return `${label} ${title}`;
+  }
+  public static formatToolCallCompactState(status: string, error: string | null): string {
+    return Object.isNull(error) ? status : `${status}, ${error}`;
   }
   public static formatToolCallEnded(title: string, status: string): string {
     return `${title}: ${status}`;
