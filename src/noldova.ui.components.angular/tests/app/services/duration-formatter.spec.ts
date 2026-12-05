@@ -29,4 +29,20 @@ describe("DurationFormatter", () => {
 
     expect(TestBed.inject(DurationFormatter).format(4250)).toBe("4,2 Sek.");
   });
+
+  it("gives short times in narrow units, padding the seconds after minutes and the minutes after hours to two digits", () => {
+    const formatter = TestBed.inject(DurationFormatter);
+
+    expect([0, 4999, 9999, 10_000, 19_400, 59_999, 60_000, 125_400, 3_599_999, 3_720_000, 90_061_000].map(t => formatter.formatShort(t))).toEqual([
+      "0.0s", "4.9s", "9.9s", "10s", "19s", "59s", "1m 00s", "2m 05s", "59m 59s", "1h 02m", "25h 01m"
+    ]);
+  });
+
+  it("gives no less than nothing for a short time that runs backwards, and a short time in the app's locale", () => {
+    const shown = TestBed.inject(DurationFormatter).formatShort(-500);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: "de" }] });
+
+    expect([shown, TestBed.inject(DurationFormatter).formatShort(4250)]).toEqual(["0.0s", "4,2 Sek."]);
+  });
 });

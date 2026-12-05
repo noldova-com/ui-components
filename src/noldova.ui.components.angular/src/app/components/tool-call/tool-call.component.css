@@ -76,6 +76,16 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   color: var(--nol-icon-color);
 }
 
+.nol-tool-call-state-glyph {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--nol-icon);
+  block-size: var(--nol-icon);
+  color: var(--nol-text-muted);
+}
+
 .nol-tool-call-expanded > .nol-tool-call-header .nol-tool-call-twistie {
   rotate: 90deg;
 }
@@ -119,7 +129,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   padding-block: calc((var(--nol-tool-call-first-line) - var(--nol-line-panel)) / 2);
 }
 
-.nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-twistie, .nol-tool-call-kind) {
+.nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-twistie, .nol-tool-call-kind, .nol-tool-call-state-glyph) {
   margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
 }
 
@@ -186,6 +196,11 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   color: var(--nol-error);
 }
 
+.nol-tool-call-compact > .nol-tool-call-header > .nol-tool-call-state > .nol-tool-call-duration {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
 .nol-tool-call-duration,
 .nol-tool-call-depth,
 .nol-tool-call-nested {
@@ -196,6 +211,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 
 .nol-tool-call-fold-extras > .nol-tool-call-header > .nol-tool-call-state > :is(.nol-tool-call-duration, .nol-tool-call-depth, .nol-tool-call-nested),
 .nol-tool-call-fold-status > .nol-tool-call-header > .nol-tool-call-state > .nol-tool-call-status,
+.nol-tool-call-compact > .nol-tool-call-header > .nol-tool-call-state > .nol-tool-call-status,
 .nol-tool-call-fold-kind > .nol-tool-call-header > .nol-tool-call-toggle > .nol-tool-call-kind {
   position: absolute;
   inset-inline-end: 0;
