@@ -29,6 +29,7 @@ import { ToolCallField } from "../../../../src/app/models/tool-call-field";
 import { ToolCallInput } from "../../../../src/app/models/tool-call-input";
 import { ToolCallViews } from "../../../../src/app/models/tool-call-views";
 import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
+import { CodeHighlighter } from "../../../../src/app/services/code-highlighter";
 import { DurationFormatter } from "../../../../src/app/services/duration-formatter";
 import { provideCodeHighlighting } from "../../../../src/app/services/provide-code-highlighting";
 import { CodeHighlightingFixture } from "../../../../src/testing/models/code-highlighting-fixture";
@@ -742,6 +743,20 @@ describe("ToolCallComponent", () => {
         expect(strings.map(([text]) => text)).toContain("\"kit\"");
         expect(new Set(strings.map(([, color]) => color))).toEqual(new Set([expected]));
       });
+
+    it("shows output whose coloring fails as plain text, and reports why", async () => {
+      const errors: unknown[] = [];
+      const failure = new Error("The highlighter stopped.");
+      TestBed.overrideProvider(ErrorHandler, { useValue: { handleError: (error: unknown) => errors.push(error) } });
+      vi.spyOn(CodeHighlighter.prototype, "tokensAsync").mockRejectedValue(failure);
+      await renderColoredAsync(json, { outputLanguage: "json" });
+      await DomChangeFixture.untilAsync(() => {
+        fixture.detectChanges();
+        expect(errors).toEqual([failure]);
+      });
+
+      expect([output().textContent, output().querySelector(".nol-code-line > [class^='nol-code-']")]).toEqual([json, null]);
+    });
 
     it("shows output in a language the highlighter doesn't know as plain text", async () => {
       await renderColoredAsync(json, { outputLanguage: "no-such-language" });

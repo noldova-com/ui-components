@@ -150,9 +150,11 @@ export class TerminalOutputReader {
 
   private apply(parameters: string): void {
     const codes = parameters.length === 0 ? [Codes.terminalOutputReset] : parameters.split(Codes.terminalOutputSgrSeparators).map(t => t.length === 0 ? 0 : Number(t));
-    for (let index = 0; index < codes.length; index++) {
-      const code = codes[index] ?? Codes.terminalOutputReset;
-      if (code === Codes.terminalOutputReset) {
+    let skipped = 0;
+    for (const [index, code] of codes.entries()) {
+      if (skipped > 0)
+        skipped--;
+      else if (code === Codes.terminalOutputReset) {
         this.foreground = TerminalOutputRun.defaultColor;
         this.background = TerminalOutputRun.defaultColor;
         this.style = 0;
@@ -177,7 +179,7 @@ export class TerminalOutputReader {
           else
             this.background = color;
         }
-        index += read;
+        skipped = read;
       }
       else
         this.style = (this.style | (Codes.terminalOutputStyleSets.get(code) ?? 0)) & ~(Codes.terminalOutputStyleClears.get(code) ?? 0);

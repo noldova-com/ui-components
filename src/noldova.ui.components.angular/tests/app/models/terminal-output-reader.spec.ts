@@ -33,6 +33,12 @@ describe("TerminalOutputReader", () => {
     expect(shapeOf(lines)).toEqual([["abcd", [[1, 208, -1, 0], [1, 208, TerminalOutputRun.rgb(1, 2, 3), 0], [2, 42, -1, 0]]]]);
   });
 
+  it("reads an empty parameter as 0, and skips an extended color of an unknown kind or with a channel past 255, keeping the codes after it", () => {
+    const lines = TerminalOutputReader.read(`${ESC}[31;;32ma${ESC}[0;38;7;1mb${ESC}[0;38;2;300;0;0;4mc`);
+
+    expect(shapeOf(lines)).toEqual([["abc", [[1, 2, -1, 0], [1, -1, -1, TerminalOutputStyle.Bold], [1, -1, -1, TerminalOutputStyle.Underline]]]]);
+  });
+
   it("sets and clears each style, and resets all with 0 or an empty SGR", () => {
     const bold = TerminalOutputStyle.Bold;
     const lines = TerminalOutputReader.read(
@@ -69,6 +75,14 @@ describe("TerminalOutputReader", () => {
 
     expect(shapeOf(lines)).toEqual([["ok", [[2, 2, -1, 0]]], ["next", [[4, 2, -1, 0]]]]);
     expect(shapeOf(reader.append("[0mx"))).toEqual([["ok", [[2, 2, -1, 0]]], ["nextx", [[4, 2, -1, 0]]]]);
+  });
+
+  it("carries an operating system command and a character set escape split across chunks, showing none of either", () => {
+    const reader = new TerminalOutputReader();
+    reader.append(`a${ESC}]0;ti`);
+    reader.append(`tle\u0007b${ESC}(`);
+
+    expect(reader.append("Bc").map(t => t.text)).toEqual(["abc"]);
   });
 
   it("gives a new array at each append, keeping the ended lines' objects", () => {
