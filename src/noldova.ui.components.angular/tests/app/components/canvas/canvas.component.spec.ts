@@ -25,7 +25,9 @@ import { OverlayAnchoring } from "../../../../src/app/models/overlay-anchoring";
 import { OverlaySide } from "../../../../src/app/models/overlay-side";
 import { AnchoredOverlay } from "../../../../src/app/services/anchored-overlay";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { CanvasCollapse } from "../../../fixtures/canvas-collapse.fixture";
 import { CanvasRoomFixture } from "../../../fixtures/canvas-room.fixture";
+import { CanvasViewFixture } from "../../../fixtures/canvas-view.fixture";
 import { ContentAreaRecordFixture } from "../../../fixtures/content-area-record.fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -1204,23 +1206,31 @@ describe("CanvasComponent", () => {
     instance().fit();
     await fixture.whenStable();
     const fitted = view();
-    const collapsedAsync = async (width: number, height: number): Promise<unknown[]> => {
-      canvas().style.minHeight = "0px";
-      canvas().style.width = `${String(width)}px`;
-      canvas().style.height = `${String(height)}px`;
-      await DomChangeFixture.untilAsync(() => expect(canvas().clientWidth * canvas().clientHeight).toBe(0));
-      await RenderedFrameFixture.nextAsync();
-      await RenderedFrameFixture.nextAsync();
-      const collapsed = view();
-      canvas().style.removeProperty("min-height");
-      await resizedAsync(640, 400);
-      return [collapsed, view()];
-    };
+    const reopenAsync = (): Promise<void> => resizedAsync(640, 400);
 
-    const narrow = await collapsedAsync(0, 400);
-    const short = await collapsedAsync(640, 0);
+    const narrow = await CanvasViewFixture.collapseAsync(canvas(), 0, 400, view, reopenAsync);
+    const short = await CanvasViewFixture.collapseAsync(canvas(), 640, 0, view, reopenAsync);
 
-    expect([narrow, short]).toEqual([[fitted, fitted], [fitted, fitted]]);
+    expect([narrow, short]).toEqual([new CanvasCollapse(fitted, fitted), new CanvasCollapse(fitted, fitted)]);
+  });
+
+  it("fits its content once the first item arrives after it measured an empty plane", async () => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(CanvasHostComponent);
+    host = fixture.componentInstance;
+    host.cards.set([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await RenderedFrameFixture.nextAsync();
+    await RenderedFrameFixture.nextAsync();
+    const empty = zoomText();
+
+    host.cards.set(Array.from({ length: 24 }, (_, t) => t + 1));
+    fixture.detectChanges();
+    await measuredAsync(24);
+    await RenderedFrameFixture.nextAsync();
+
+    expect([empty, instance().view().zoom < 1]).toEqual(["100%", true]);
   });
 
   it("stops handling the wheel once destroyed", async () => {

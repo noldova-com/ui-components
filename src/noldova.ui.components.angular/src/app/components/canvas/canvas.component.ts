@@ -371,11 +371,12 @@ export class CanvasComponent {
     const isResized = !size.equals(this.size());
     this.size.set(size);
     this.contentBox.set(new CanvasBox(0, 0, plane.offsetWidth, plane.offsetHeight));
-    this.itemBoxes.set(this.items().filter(t => plane.contains(t)).map(t => {
+    const boxes = this.items().filter(t => plane.contains(t)).map(t => {
       const box = t.getBoundingClientRect();
       return new CanvasBox((box.left - base.left) / zoom, (box.top - base.top) / zoom, box.width / zoom, box.height / zoom);
-    }));
-    if (size.width === 0 || size.height === 0)
+    });
+    this.itemBoxes.set(boxes);
+    if (size.width === 0 || size.height === 0 || boxes.length === 0)
       return;
     if (!this.hasFitted || isResized && this.wasShowingAll && this.shown() === this.fitted && !this.showsAll())
       this.fit();
