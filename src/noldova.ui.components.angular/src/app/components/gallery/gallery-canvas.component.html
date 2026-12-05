@@ -34,4 +34,17 @@ LICENSE file in the root directory of this source tree.
       </div>
     </nol-canvas>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.canvasNarrowed">
+    <div class="nol-gallery-canvas-narrowing">
+      <nol-canvas class="nol-gallery-canvas" [class.nol-gallery-canvas-narrow]="isNarrow()" [label]="text.canvasLabel"
+        [controlsPlacement]="floating">
+        <div class="nol-gallery-canvas-grid">
+          @for (team of teams; track team) {
+            <div nolCanvasItem class="nol-gallery-canvas-card">{{ team }}</div>
+          }
+        </div>
+      </nol-canvas>
+      <button type="button" nol-button class="nol-gallery-canvas-narrow-toggle" [variant]="secondary" (click)="isNarrow.set(!isNarrow())">{{ isNarrow() ? text.canvasWiden : text.canvasNarrow }}</button>
+    </div>
+  </nol-gallery-cell>
 </nol-gallery-specimen>

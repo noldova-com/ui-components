@@ -1112,6 +1112,67 @@ describe("CanvasComponent", () => {
     expect([hidden, empty, instance().view().zoom < 1]).toEqual(["100%", "100%", true]);
   });
 
+  for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
+    it(`fits again with its controls ${placement} when a resize leaves its fitted items outside its free area, so none meets its toolbar or its map`, async () => {
+      host.placement.set(placement);
+      fixture.detectChanges();
+      await measuredAsync(24);
+      instance().fit();
+      await fixture.whenStable();
+      const fitted = view();
+
+      await resizedAsync(480, 360);
+      await DomChangeFixture.untilAsync(() => expect(view().zoom).toBeLessThan(fitted.zoom));
+      await RenderedFrameFixture.nextAsync();
+      const frame = canvas().getBoundingClientRect();
+      const toolbar = tools().getBoundingClientRect();
+      const overview = map().getBoundingClientRect();
+      const placed = cards().map(t => t.getBoundingClientRect());
+
+      expect(placed.filter(t => t.left < frame.left - 1 || t.top < frame.top - 1 || t.right > frame.right + 1 || t.bottom > frame.bottom + 1 || overlaps(t, toolbar) ||
+        overlaps(t, overview))).toEqual([]);
+    });
+
+  it("keeps a view the person moved when a resize leaves its items outside its free area, and fits again once Fit made the view its own", async () => {
+    host.placement.set(CanvasControlsPlacement.Floating);
+    fixture.detectChanges();
+    await measuredAsync(24);
+    instance().fit();
+    await fixture.whenStable();
+    const before = plane().style.transform;
+    button("zoom-out").click();
+    await changedAsync(before);
+    const moved = view();
+
+    await resizedAsync(480, 360);
+    const kept = view();
+    button("fit").click();
+    await fixture.whenStable();
+    const refitted = view();
+    await resizedAsync(320, 300);
+    await DomChangeFixture.untilAsync(() => expect(view().zoom).toBeLessThan(refitted.zoom));
+
+    expect(kept).toEqual(moved);
+  });
+
+  it("keeps its fitted view when a resize leaves its items inside its free area, larger or smaller", async () => {
+    host.placement.set(CanvasControlsPlacement.Floating);
+    host.cards.set([1, 2, 3]);
+    fixture.detectChanges();
+    await measuredAsync(3);
+    instance().fit();
+    await fixture.whenStable();
+    const fitted = view();
+    const placed = at(0);
+
+    await resizedAsync(900, 560);
+    const larger = [view(), at(0).left - placed.left, at(0).top - placed.top];
+    await resizedAsync(760, 480);
+    const smaller = [view(), at(0).left - placed.left, at(0).top - placed.top];
+
+    expect([larger, smaller]).toEqual([[fitted, 0, 0], [fitted, 0, 0]]);
+  });
+
   it("stops handling the wheel once destroyed", async () => {
     await measuredAsync(24);
     const element = canvas();

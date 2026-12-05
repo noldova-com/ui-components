@@ -73,6 +73,8 @@ export class CanvasComponent {
   private pointed: EventTarget | null = null;
   private pressed: EventTarget | null = null;
   private hasFitted: boolean = false;
+  private fitted: CanvasView | null = null;
+  private wasShowingAll: boolean = false;
 
   protected readonly partResources: typeof CanvasResources = CanvasResources;
   protected readonly textVariant: ButtonVariant = ButtonVariant.Text;
@@ -154,6 +156,8 @@ export class CanvasComponent {
 
   public fit(): void {
     this.shown.set(CanvasView.fit(this.contentBox(), this.freeArea(), this.fitAlignment()));
+    this.fitted = this.shown();
+    this.wasShowingAll = this.showsAll();
   }
 
   public actualSize(): void {
@@ -363,15 +367,26 @@ export class CanvasComponent {
     const plane = this.plane().nativeElement;
     const base = plane.getBoundingClientRect();
     const zoom = new DOMMatrixReadOnly(getComputedStyle(plane).transform).a;
-    this.size.set(new CanvasBox(0, 0, this.host.clientWidth, this.host.clientHeight));
+    const size = new CanvasBox(0, 0, this.host.clientWidth, this.host.clientHeight);
+    const isResized = !size.equals(this.size());
+    this.size.set(size);
     this.contentBox.set(new CanvasBox(0, 0, plane.offsetWidth, plane.offsetHeight));
     this.itemBoxes.set(this.items().filter(t => plane.contains(t)).map(t => {
       const box = t.getBoundingClientRect();
       return new CanvasBox((box.left - base.left) / zoom, (box.top - base.top) / zoom, box.width / zoom, box.height / zoom);
     }));
-    if (this.hasFitted || plane.offsetWidth === 0)
+    if (plane.offsetWidth === 0)
       return;
+    if (!this.hasFitted || isResized && this.wasShowingAll && this.shown() === this.fitted && !this.showsAll())
+      this.fit();
+    else
+      this.wasShowingAll = this.showsAll();
     this.hasFitted = true;
-    this.fit();
+  }
+
+  private showsAll(): boolean {
+    const area = this.freeArea();
+    const slack = CanvasResources.canvasRefitSlack;
+    return new CanvasBox(area.left - slack, area.top - slack, area.width + slack * 2, area.height + slack * 2).contains(this.shown().toScreen(this.contentBox()));
   }
 }
