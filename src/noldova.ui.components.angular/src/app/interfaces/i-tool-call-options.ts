@@ -17,6 +17,7 @@ export interface IToolCallOptions {
   readonly endedAt?: Date;
   readonly input?: ToolCallInput;
   readonly output?: string;
+  readonly outputLanguage?: string;
   readonly outputState?: ToolCallOutputState;
   readonly hasOutputControl?: boolean;
   readonly error?: string;

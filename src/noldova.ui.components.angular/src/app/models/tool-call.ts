@@ -29,6 +29,7 @@ export class ToolCall {
   public readonly endedAt: Date | null;
   public readonly input: ToolCallInput | null;
   public readonly output: string | null;
+  public readonly outputLanguage: string | null;
   public readonly outputState: ToolCallOutputState;
   public readonly hasOutputControl: boolean;
   public readonly error: string | null;
@@ -60,6 +61,7 @@ export class ToolCall {
     this.endedAt = Object.isUndefined(options.endedAt) ? null : new Date(options.endedAt.getTime());
     this.input = options.input ?? null;
     this.output = options.output ?? null;
+    this.outputLanguage = options.outputLanguage ?? null;
     this.outputState = options.outputState ?? ToolCallOutputState.Idle;
     this.hasOutputControl = options.hasOutputControl ?? false;
     this.error = options.error ?? null;

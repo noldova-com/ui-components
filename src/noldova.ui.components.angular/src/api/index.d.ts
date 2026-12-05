@@ -1865,6 +1865,13 @@ export interface IToolCallOptions {
   readonly output?: string;
 
   /**
+   * The output's language, such as `json` or `bash`, by which the card
+   * colors it as a {@link CodeBlockComponent} colors code. Without one, the
+   * card shows output that carries ANSI SGR escapes in their colors.
+   */
+  readonly outputLanguage?: string;
+
+  /**
    * Where output the call doesn't hold stands.
    */
   readonly outputState?: ToolCallOutputState;
@@ -14396,6 +14403,75 @@ export declare class TerminalOutputLine {
 }
 
 /**
+ * Reads text a program printed, with its ANSI SGR escapes, into the
+ * {@link TerminalOutputLine}s a {@link TerminalOutputComponent} shows, a
+ * chunk at a time, as the text grows.
+ *
+ * The SGR escapes set the runs' colors and styles: the 16 colors, the
+ * 256-color palette, RGB, bold, dim, italic, underline, inverse, invisible,
+ * strikethrough and overline. A color's or the underline's `:` sub-parameters,
+ * as in `38:2:0:255:0:0` or `4:3`, belong to their code. Other escape sequences and control characters
+ * are dropped from the text, a tab stays, a line feed starts a new line and
+ * a carriage return that a line feed doesn't follow starts its line over. A
+ * color, a style or an escape that a chunk ends inside carries into the
+ * next chunk, so an append never reads the text before it again.
+ *
+ * @example
+ * ```ts
+ * import { TerminalOutputReader } from "@noldova/ui.components.angular";
+ *
+ * const reader = new TerminalOutputReader();
+ * reader.append("\u001b[32mok\u001b[");
+ * const lines = reader.append("0m\ndone\n");
+ * // lines[0].text is "ok", green; reader.text is "ok\ndone\n".
+ * ```
+ */
+export declare class TerminalOutputReader {
+  /**
+   * The lines read so far, the last one the line still being printed. Each
+   * {@link TerminalOutputReader.append} gives a new array, in which the
+   * lines before the last are the same objects as before.
+   */
+  public get lines(): readonly TerminalOutputLine[];
+
+  /**
+   * The text read so far, without its escapes, its lines joined by line
+   * feeds.
+   */
+  public get text(): string;
+
+  /**
+   * Reads the given text at once.
+   *
+   * @param text The text, with its escapes.
+   * @returns The text's lines.
+   * @example
+   * ```ts
+   * import { TerminalOutputLine, TerminalOutputReader } from "@noldova/ui.components.angular";
+   *
+   * export const lines: readonly TerminalOutputLine[] = TerminalOutputReader.read("\u001b[1mBuild\u001b[0m passed\n");
+   * ```
+   */
+  public static read(text: string): readonly TerminalOutputLine[];
+
+  /**
+   * Reads the next chunk of the text.
+   *
+   * @param chunk The text printed after the chunks before it.
+   * @returns The lines read so far, as {@link TerminalOutputReader.lines}
+   * then gives them.
+   * @example
+   * ```ts
+   * import { TerminalOutputLine, TerminalOutputReader } from "@noldova/ui.components.angular";
+   *
+   * const reader = new TerminalOutputReader();
+   * export const lines: readonly TerminalOutputLine[] = reader.append("\u001b[31merror\u001b[0m: not found\n");
+   * ```
+   */
+  public append(chunk: string): readonly TerminalOutputLine[];
+}
+
+/**
  * A run of a {@link TerminalOutputLine}'s text in one look: its length, its
  * foreground and background, and its {@link TerminalOutputStyle} flags. A
  * color is {@link TerminalOutputRun.defaultColor} for the terminal's
@@ -15178,6 +15254,12 @@ export declare class ToolCall {
   public readonly output: string | null;
 
   /**
+   * The output's language, by which the card colors it, or null when it
+   * has none.
+   */
+  public readonly outputLanguage: string | null;
+
+  /**
    * Where output the call doesn't hold stands; Idle by default.
    */
   public readonly outputState: ToolCallOutputState;
@@ -15260,13 +15342,16 @@ export declare class ToolCall {
  * title; the twistie, the status icon and Cancel stay. A nested call that
  * would have too little room even then stops indenting and shows its depth.
  *
- * The body shows the error, the input, as fields or as a code block, the
- * output and the calls this call made. Output shows its first
+ * The body shows the error, the input, as fields or as its code alone in
+ * the output's box, the output and the calls this call made. Code input,
+ * and output with a {@link ToolCall.outputLanguage}, are colored as a code
+ * block colors code; output with no language that carries ANSI SGR escapes
+ * shows in their colors, without them. Output shows its first
  * {@link ToolCallComponent.outputLines} lines, then a Show all button, and
  * then scrolls inside the card, following its end while the call runs unless
- * the person scrolls up. Copy input and Copy output copy the full text
- * through the {@link ClipboardWriter} the window provides, with the kit's
- * Copy feedback. Nested calls are cards of their own, indented up to depth
+ * the person scrolls up. Copy input and Copy output copy the full text,
+ * output with escapes without them, through the {@link ClipboardWriter} the
+ * window provides, with the kit's Copy feedback. Nested calls are cards of their own, indented up to depth
  * 3 and labeled with their depth below it, shown
  * {@link ToolCallComponent.childrenStep} at a time.
  *
