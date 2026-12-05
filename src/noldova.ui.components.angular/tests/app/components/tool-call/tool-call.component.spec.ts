@@ -23,12 +23,16 @@ import type { IToolCallOptions } from "../../../../src/app/interfaces/i-tool-cal
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { OverlaySide } from "../../../../src/app/models/overlay-side";
+import { TerminalOutputReader } from "../../../../src/app/models/terminal-output-reader";
 import { ToolCall } from "../../../../src/app/models/tool-call";
 import { ToolCallField } from "../../../../src/app/models/tool-call-field";
 import { ToolCallInput } from "../../../../src/app/models/tool-call-input";
 import { ToolCallViews } from "../../../../src/app/models/tool-call-views";
 import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
+import { CodeHighlighter } from "../../../../src/app/services/code-highlighter";
 import { DurationFormatter } from "../../../../src/app/services/duration-formatter";
+import { provideCodeHighlighting } from "../../../../src/app/services/provide-code-highlighting";
+import { CodeHighlightingFixture } from "../../../../src/testing/models/code-highlighting-fixture";
 import { FixtureTheme } from "../../../../src/testing/models/fixture-theme";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -102,6 +106,22 @@ class ShownStatus {
     this.status = status;
     this.glyph = glyph;
     this.text = text;
+  }
+}
+
+class ShownBox {
+  public readonly left: number;
+  public readonly width: number;
+  public readonly height: number;
+
+  public constructor(box: DOMRect) {
+    this.left = ShownBox.rounded(box.left);
+    this.width = ShownBox.rounded(box.width);
+    this.height = ShownBox.rounded(box.height);
+  }
+
+  private static rounded(value: number): number {
+    return Math.round(value * 100) / 100;
   }
 }
 
@@ -628,12 +648,26 @@ describe("ToolCallComponent", () => {
     expect([settles.length, announcements, source.timerCount, errors]).toEqual([1, [], 0, [failure]]);
   });
 
-  it("shows code input in a code block, which copies it, without a copy button of its own", async () => {
-    await renderAsync(callOf({ input: ToolCallInput.fromCode("npm test", "bash") }), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true)));
+  it("shows code input as its code alone, one line high in the output's box, colored in its language, and copies it with Copy input", async () => {
+    TestBed.configureTestingModule({ providers: [provideCodeHighlighting(), CodeHighlightingFixture.sharedShiki] });
+    await renderAsync(callOf({ input: ToolCallInput.fromCode("npm test --watch", "bash"), output: "ok" }), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true)));
+    const code = find(".nol-tool-call-input .nol-tool-call-code");
+    await DomChangeFixture.untilAsync(() => {
+      fixture.detectChanges();
+      expect(code.querySelector(".nol-code-line > [class^='nol-code-']")).not.toBeNull();
+    });
+    const style = getComputedStyle(code);
+    const codeBox = code.getBoundingClientRect();
+    const outputBox = output().getBoundingClientRect();
 
-    expect([find(".nol-tool-call-input nol-code-block .nol-code-block-language").textContent, DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-input .nol-tool-call-section-header .nol-tool-call-copy")])
-      .toEqual(["bash", null]);
-    expect(find(".nol-tool-call-input nol-code-block").textContent).toContain("npm test");
+    expect([code.textContent, DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-input nol-code-block")]).toEqual(["npm test --watch", null]);
+    expect([codeBox.left, codeBox.width, codeBox.height]).toEqual([outputBox.left, outputBox.width, outputBox.height]);
+    expect(Math.round(codeBox.height -Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom) - Number.parseFloat(style.borderTopWidth) * 2))
+      .toBe(Math.round(Number.parseFloat(style.lineHeight)));
+
+    await clickAsync(find(".nol-tool-call-input .nol-tool-call-section-header .nol-tool-call-copy"));
+
+    expect(clipboard.texts).toEqual(["npm test --watch"]);
   });
 
   it("shows the output's text, without its last line break, and copies it whole", async () => {
@@ -646,6 +680,151 @@ describe("ToolCallComponent", () => {
     await clickAsync(find(".nol-tool-call-result .nol-tool-call-copy"));
 
     expect(clipboard.texts).toEqual(["first\nsecond\n"]);
+  });
+
+  describe("output in color", () => {
+    const ESC = "\u001b";
+    const colored = `${ESC}[1;31mFAIL${ESC}[0m parser.spec.ts\n${ESC}[32mok${ESC}[0m lexer.spec.ts${ESC}]0;title\u0007\n`;
+    const plain = "FAIL parser.spec.ts\nok lexer.spec.ts";
+    const json = "{\n  \"name\": \"kit\",\n  \"count\": 2\n}";
+    const spanOf = (text: string): HTMLElement => {
+      const found = Array.from(output().querySelectorAll<HTMLElement>("span")).find(t => t.textContent === text);
+      if (Object.isUndefined(found))
+        throw new Error(`No span shows "${text}".`);
+      return found;
+    };
+    const boxOf = (): ShownBox => new ShownBox(output().getBoundingClientRect());
+
+    async function renderColoredAsync(text: string, options: IToolCallOptions = {}, look: ThemeMode | "forced colors" = ThemeMode.Light): Promise<void> {
+      AppearanceFixture.apply(DefaultTheme.theme, look === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light);
+      await renderAsync(callOf({ output: text, ...options }), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true)));
+      if (look === "forced colors")
+        await ForcedColorsFixture.activateAsync();
+    }
+
+    beforeEach(() => TestBed.configureTestingModule({ providers: [provideCodeHighlighting(), CodeHighlightingFixture.sharedShiki] }));
+
+    afterEach(async () => {
+      await ForcedColorsFixture.resetAsync();
+    });
+
+    it("shows output that carries ANSI escapes without them, in the plain output's box and line limit, and copies it without them", async () => {
+      await renderColoredAsync(plain);
+      const plainBox = boxOf();
+      fixture.destroy();
+      await renderColoredAsync(colored);
+
+      expect(output().textContent).toBe(plain);
+      expect(boxOf()).toEqual(plainBox);
+      expect(output().classList.contains("nol-tool-call-output-terminal")).toBe(true);
+
+      await clickAsync(find(".nol-tool-call-result .nol-tool-call-copy"));
+
+      expect(clipboard.texts).toEqual([`${plain}\n`]);
+
+      await changeAsync(() => host.call.set(callOf({ output: `${ESC}[33m${linesOf(12)}` })));
+
+      expect([output().textContent, find(".nol-tool-call-more").textContent]).toEqual([linesOf(10), "Show all 12 lines"]);
+    });
+
+    for (const look of [...AppearanceFixture.modes, "forced colors" as const])
+      it(`draws ANSI output on the terminal's colors, its colored runs in the kit's palette at least 4.5:1, bold runs bold, in ${look}`, async () => {
+        await renderColoredAsync(colored, {}, look);
+        const read = (key: string): string => AppearanceFixture.readColor(DefaultTheme.theme, look === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light, key);
+        const style = getComputedStyle(output());
+        await DomChangeFixture.untilAsync(() => {
+          fixture.detectChanges();
+          if (look !== "forced colors")
+            expect(spanOf("FAIL").getAttribute("style")).not.toContain("var(");
+        });
+        const fail = getComputedStyle(spanOf("FAIL"));
+
+        if (look === "forced colors")
+          expect([fail.color, getComputedStyle(spanOf("ok")).color]).toEqual([style.color, style.color]);
+        else {
+          expect([style.backgroundColor, style.color]).toEqual([read("terminal-background"), read("terminal-foreground")]);
+          expect([fail.color, getComputedStyle(spanOf("ok")).color].map(t => AppearanceFixture.contrast(t, style.backgroundColor) >= 4.5)).toEqual([true, true]);
+          expect(fail.color).not.toBe(getComputedStyle(spanOf("ok")).color);
+        }
+        expect(fail.fontWeight).toBe("700");
+      });
+
+    it("reads only what running output adds, keeping a color a chunk leaves open", async () => {
+      await renderColoredAsync(`${ESC}[32mok`, {}, ThemeMode.Light);
+      const appended = vi.spyOn(TerminalOutputReader.prototype, "append");
+      await changeAsync(() => host.call.set(callOf({ output: `${ESC}[32mok more\n` })));
+      await DomChangeFixture.untilAsync(() => {
+        fixture.detectChanges();
+        expect(spanOf("ok more").getAttribute("style")).not.toContain("var(");
+      });
+
+      expect(appended.mock.calls).toEqual([[" more\n"]]);
+    });
+
+    for (const look of [...AppearanceFixture.modes, "forced colors" as const])
+      it(`colors output in its language as a code block colors code, in the plain output's box, in ${look}`, async () => {
+        await renderColoredAsync(json, {}, look);
+        const plainBox = boxOf();
+        fixture.destroy();
+        await renderColoredAsync(json, { outputLanguage: "json" }, look);
+        await DomChangeFixture.untilAsync(() => {
+          fixture.detectChanges();
+          expect(output().querySelector(".nol-code-string")).not.toBeNull();
+        });
+        const strings = Array.from(output().querySelectorAll<HTMLElement>(".nol-code-string"));
+        const expected = look === "forced colors" ? getComputedStyle(output()).color
+          : AppearanceFixture.readColor(DefaultTheme.theme, look === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light, "code-string");
+
+        expect(output().textContent).toBe(json);
+        expect(boxOf()).toEqual(plainBox);
+        expect(strings.map(t => t.textContent)).toContain("\"kit\"");
+        expect(new Set(strings.map(t => getComputedStyle(t).color))).toEqual(new Set([expected]));
+      });
+
+    it("shows output whose coloring fails as plain text, and reports why", async () => {
+      const errors: unknown[] = [];
+      const failure = new Error("The highlighter stopped.");
+      TestBed.overrideProvider(ErrorHandler, { useValue: { handleError: (error: unknown) => errors.push(error) } });
+      vi.spyOn(CodeHighlighter.prototype, "tokensAsync").mockRejectedValue(failure);
+      await renderColoredAsync(json, { outputLanguage: "json" });
+      await DomChangeFixture.untilAsync(() => {
+        fixture.detectChanges();
+        expect(errors).toEqual([failure]);
+      });
+
+      expect([output().textContent, output().querySelector(".nol-code-line > [class^='nol-code-']")]).toEqual([json, null]);
+    });
+
+    it("shows output in a language the highlighter doesn't know as plain text", async () => {
+      await renderColoredAsync(json, { outputLanguage: "no-such-language" });
+
+      expect([output().textContent, output().querySelector(".nol-code-line > [class^='nol-code-']")]).toEqual([json, null]);
+    });
+
+    function itKeepsShowAllAndKeys(coloring: string, options: IToolCallOptions, textOf: (lines: number) => string): void {
+      it(`keeps Show all, following running output and scrolling with keys for output in ${coloring}`, async () => {
+        AppearanceFixture.apply();
+        const running = (lines: number): ToolCall => callOf({ output: textOf(lines), ...options }, ToolCallStatus.Running);
+        const atEnd = (): number => output().scrollHeight - output().clientHeight - output().scrollTop;
+        await renderAsync(running(60), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true)));
+
+        expect([output().textContent, find(".nol-tool-call-more").textContent]).toEqual([linesOf(10), "Show all 60 lines"]);
+
+        await clickAsync(find(".nol-tool-call-more"));
+
+        expect([output().textContent, document.activeElement]).toEqual([linesOf(60), output()]);
+        expect(await scrollWithAsync("{ArrowDown}", 0)).toBeGreaterThan(0);
+
+        output().scrollTop = output().scrollHeight;
+        output().dispatchEvent(new Event("scroll"));
+        await changeAsync(() => host.call.set(running(80)));
+
+        expect([output().textContent, atEnd() <= 1]).toEqual([linesOf(80), true]);
+      });
+    }
+
+    itKeepsShowAllAndKeys("ANSI colors", {}, lines => `${ESC}[33m${linesOf(lines)}`);
+    itKeepsShowAllAndKeys("its language's colors", { outputLanguage: "json" }, lines => linesOf(lines));
   });
 
   it("shows no output part for a call without output whose output is idle, or whose output is empty, and no body when it has nothing else to show", async () => {

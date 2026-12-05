@@ -261,6 +261,7 @@ export { SiteSocialLink } from "../app/models/site-social-link.js";
 export { TabMarker } from "../app/models/tab-marker.js";
 export { TabStatus } from "../app/models/tab-status.js";
 export { TerminalOutputLine } from "../app/models/terminal-output-line.js";
+export { TerminalOutputReader } from "../app/models/terminal-output-reader.js";
 export { TerminalOutputRun } from "../app/models/terminal-output-run.js";
 export { TextReveal } from "../app/models/text-reveal.js";
 export { Theme } from "../app/models/theme.js";
