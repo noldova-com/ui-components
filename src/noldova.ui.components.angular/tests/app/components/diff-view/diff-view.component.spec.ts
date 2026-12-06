@@ -1236,7 +1236,7 @@ describe("DiffViewComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`tints a changed row with its color at 10% and its changed characters at ${mode === ThemeMode.Light ? 22 : 30}% over the code surface, and colors its code's tokens, from the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`tints a changed row with its color at 15% and its changed characters at ${mode === ThemeMode.Light ? 22 : 30}% over the code surface, and colors its code's tokens, from the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await renderAsync(t => t.files.set([changedFile]));
         const [removed, , added] = cells();
@@ -1252,7 +1252,7 @@ describe("DiffViewComponent", () => {
         };
 
         expect([getComputedStyle(removed as HTMLElement).backgroundColor, getComputedStyle(added as HTMLElement).backgroundColor])
-          .toEqual([resolve(`color-mix(in srgb, ${painted("removed")} 10%, transparent)`), resolve(`color-mix(in srgb, ${painted("added")} 10%, transparent)`)]);
+          .toEqual([resolve(`color-mix(in srgb, ${painted("removed")} 15%, transparent)`), resolve(`color-mix(in srgb, ${painted("added")} 15%, transparent)`)]);
         expect(["removed", "added"].map(t => getComputedStyle(code, `::highlight(nol-diff-${t}-change)`).backgroundColor))
           .toEqual(["removed", "added"].map(t => resolve(`color-mix(in srgb, ${painted(t)} ${strength}%, ${painted("code")})`)));
         expect(Object.values(CodeTokenKind).map(t => getComputedStyle(code, `::highlight(nol-code-${t.toLowerCase()})`).color))

@@ -293,12 +293,16 @@ describe("kit styles", () => {
           probe.style.backgroundColor = color;
           return getComputedStyle(probe).backgroundColor;
         };
+        const rgb = (color: string): string => {
+          const channels = color.startsWith("color(srgb") ? (color.match(/\d+(\.\d+)?/gu) ?? []).slice(0, 3).map(t => Math.round(Number(t) * 255)) : null;
+          return Object.isNull(channels) ? color : `rgb(${channels.join(", ")})`;
+        };
         try {
           const tints = ["added", "removed"].flatMap(side => [[`--nol-${side}-background`, 15], [`--nol-${side}-current`, 22]] as const)
             .map(([token, percent]) => resolve(`var(${token})`) === resolve(`color-mix(in srgb, var(--nol-${token.split("-")[3]}) ${percent}%, transparent)`));
           const text = AppearanceFixture.readColor(theme, mode, "text");
           const contrasts = ["added", "removed"].flatMap(side => [15, 22]
-            .map(percent => AppearanceFixture.contrast(text, resolve(`color-mix(in srgb, var(--nol-${side}) ${percent}%, var(--nol-code))`)) >= 4.5));
+            .map(percent => AppearanceFixture.contrast(text, rgb(resolve(`color-mix(in srgb, var(--nol-${side}) ${percent}%, var(--nol-code))`))) >= 4.5));
 
           expect([tints, contrasts]).toEqual([[true, true, true, true], [true, true, true, true]]);
         }
