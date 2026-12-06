@@ -18,31 +18,43 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 
-describe("GalleryToolCallComponent", () => {
-  let fixture: ComponentFixture<GalleryToolCallComponent>;
+class NumberedOutputCell {
+  public readonly fixture: ComponentFixture<GalleryToolCallComponent>;
+  public readonly output: HTMLElement;
 
-  async function showNumberedAsync(theme: Theme): Promise<HTMLElement> {
+  private constructor(fixture: ComponentFixture<GalleryToolCallComponent>, output: HTMLElement) {
+    this.fixture = fixture;
+    this.output = output;
+  }
+
+  public static async showAsync(theme: Theme): Promise<NumberedOutputCell> {
     TestBed.configureTestingModule({ providers: [provideCodeHighlighting(), CodeHighlightingFixture.sharedShiki] });
     AppearanceFixture.apply(theme, ThemeMode.Light);
-    fixture = TestBed.createComponent(GalleryToolCallComponent);
+    const fixture = TestBed.createComponent(GalleryToolCallComponent);
     fixture.detectChanges();
     const output = DomFixture.one(DomFixture.host(fixture), "nol-gallery-cell[aria-label=\"Numbered output\"] .nol-tool-call-output");
     await DomChangeFixture.untilAsync(() => {
       fixture.detectChanges();
       expect(output.querySelector(".nol-code-string")).not.toBeNull();
     });
-    return output;
+    return new NumberedOutputCell(fixture, output);
   }
+}
+
+describe("GalleryToolCallComponent", () => {
+  let cell: NumberedOutputCell | null = null;
 
   afterEach(async () => {
     await ForcedColorsFixture.resetAsync();
-    fixture.destroy();
+    cell?.fixture.destroy();
+    cell = null;
     AppearanceFixture.reset();
   });
 
   for (const theme of AppearanceFixture.themes)
     it(`shows a numbered output cell, its numbers in the output's own color and its code in the ${theme.id} theme's code colors in each mode, and in one color under forced colors`, async () => {
-      const output = await showNumberedAsync(theme);
+      cell = await NumberedOutputCell.showAsync(theme);
+      const output = cell.output;
       const lines = Array.from(output.querySelectorAll<HTMLElement>(".nol-code-line"));
       const string = DomFixture.one(output, ".nol-code-string");
 
