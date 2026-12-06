@@ -99,7 +99,7 @@ class MessageFeedHostComponent {
     <div class="article" role="article" tabindex="-1" style="width: 30rem" [attr.dir]="direction()">
       @for (index of shown(); track index) {
         <nol-message [author]="author()" [time]="time()" [blocks]="blocks()" [status]="status()" [error]="error()" [continuation]="continuation()" [selected]="selected()"
-          [key]="key()" [collapsedHeight]="collapsedHeight()" [layout]="layout()" [timeFormat]="timeFormat()" [twentyFourHour]="twentyFourHour()" [copyText]="copyText()" [labelId]="labelled() ? 'label-' + index : null" (copied)="events.push(['copied', $event])" (retry)="events.push(['retry'])" (attachmentOpen)="events.push(['attachment', $event])"
+          [key]="key()" [collapsedHeight]="collapsedHeight()" [layout]="layout()" [timeFormat]="timeFormat()" [twentyFourHour]="twentyFourHour()" [copyText]="copyText()" [copySource]="copySource()" [labelId]="labelled() ? 'label-' + index : null" (copied)="events.push(['copied', $event])" (retry)="events.push(['retry'])" (attachmentOpen)="events.push(['attachment', $event])"
           [fileLinks]="true" [linkSchemes]="linkSchemes" (linkActivate)="events.push(['link', $event])" (fileActivate)="events.push(['file', $event])" (contextMenuRequest)="events.push(['menu', $event])"
           [folderLinks]="folders()" (filePathsChange)="paths.push($event)"
           [shellRuns]="shellRuns()" [revealBurst]="revealBurst()" (shellRun)="events.push(['run', $event.code, $event.language])">
@@ -130,6 +130,7 @@ class MessageHostComponent {
   public readonly direction: WritableSignal<string | null> = signal(null);
   public readonly labelled: WritableSignal<boolean> = signal(true);
   public readonly copyText: WritableSignal<string | null> = signal(null);
+  public readonly copySource: WritableSignal<(() => Promise<string | null>) | null> = signal(null);
   public readonly shown: WritableSignal<readonly number[]> = signal([0]);
   public readonly pictureWidth: WritableSignal<number> = signal(3);
   public readonly shellRuns: WritableSignal<boolean> = signal(false);
@@ -1063,6 +1064,56 @@ describe("MessageComponent", () => {
     fixture.detectChanges();
 
     expect([refused, find(".nol-message-copy").getAttribute("aria-label"), errors, host.events]).toEqual(["Couldn't copy", "Copy message", [failure], []]);
+  });
+
+  it("copies the text its app's source gives once it comes, in place of the given text, and tells the app what it copied", async () => {
+    let give: (text: string | null) => void = () => undefined;
+    const whole = new Promise<string | null>(resolve => {
+      give = resolve;
+    });
+    const clipboard = new ClipboardWriterFixture();
+    TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    await renderAsync(t => {
+      t.copyText.set("The start.");
+      t.copySource.set(() => whole);
+    });
+
+    find(".nol-message-copy").click();
+    await fixture.whenStable();
+    const waiting = [...clipboard.texts];
+    give("The start and the rest.");
+    await DomChangeFixture.untilAsync(() => {
+      fixture.detectChanges();
+      expect(find(".nol-message-copy").getAttribute("aria-label")).toBe("Copied");
+    });
+
+    expect([waiting, clipboard.texts, host.events]).toEqual([[], ["The start and the rest."], [["copied", "The start and the rest."]]]);
+  });
+
+  it("copies nothing and says it couldn't copy when its app's source gives no text or fails, reports the failure, and tells the app nothing", async () => {
+    const errors: unknown[] = [];
+    const reported = new ChangeSignalFixture();
+    const failure = new Error("Not loaded.");
+    TestBed.overrideProvider(ErrorHandler, { useValue: { handleError: (error: unknown) => {
+      errors.push(error);
+      reported.fire();
+    } } });
+    const clipboard = new ClipboardWriterFixture();
+    TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    await renderAsync(t => t.copySource.set(() => Promise.resolve(null)));
+
+    find(".nol-message-copy").click();
+    await DomChangeFixture.untilAsync(() => {
+      fixture.detectChanges();
+      expect(find(".nol-message-copy").getAttribute("aria-label")).toBe("Couldn't copy");
+    });
+    host.copySource.set(() => Promise.reject(failure));
+    fixture.detectChanges();
+    find(".nol-message-copy").click();
+    await reported.untilAsync(() => expect(errors).toEqual([failure]));
+    fixture.detectChanges();
+
+    expect([clipboard.texts, find(".nol-message-copy").getAttribute("aria-label"), host.events]).toEqual([[], "Couldn't copy", []]);
   });
 
   it("shows a failure's icon, then its text, centred on one line, and Retry after the text only while something listens to retry, with no room held without it", async () => {

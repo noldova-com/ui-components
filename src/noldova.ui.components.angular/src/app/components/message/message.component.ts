@@ -189,6 +189,7 @@ export class MessageComponent {
   public readonly fileLinks = input<boolean>(false);
   public readonly linkSchemes = input<MarkdownLinkSchemes>(MarkdownLinkSchemes.none);
   public readonly copyText = input<string | null>(null);
+  public readonly copySource = input<(() => Promise<string | null>) | null>(null);
   public readonly copied = output<string>();
   public readonly retry: OutputRef<void> = outputFromObservable(this.retries.events);
   public readonly attachmentOpen = output<string>();
@@ -261,14 +262,14 @@ export class MessageComponent {
   }
 
   protected copy(): void {
-    const text = this.copyText() ?? this.blocks().filter(t => !(t instanceof MessageText && t.interim)).map(t => t.text).filter(t => !String.isNullOrEmpty(t))
-      .join(MessageResources.messageBlockSeparator);
-    this.clipboard.writeTextAsync(text).then(
-      isWritten => {
-        this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
-        if (isWritten && !this.isDestroyed)
-          this.copied.emit(text);
-      },
+    const source = this.copySource();
+    if (Object.isNull(source)) {
+      this.write(this.copyText() ?? this.blocks().filter(t => !(t instanceof MessageText && t.interim)).map(t => t.text).filter(t => !String.isNullOrEmpty(t))
+        .join(MessageResources.messageBlockSeparator));
+      return;
+    }
+    source().then(
+      text => Object.isNull(text) ? this.showCopy(CopyState.Failed) : this.write(text),
       (error: unknown) => {
         this.showCopy(CopyState.Failed);
         this.errors.handleError(error);
@@ -397,6 +398,19 @@ export class MessageComponent {
     const key = this.key();
     this.announcer.announce(MessageResources.formatMessageAnnouncement(this.author().name, text), AnnouncementPoliteness.Polite,
       Object.isNull(key) ? undefined : { key: MessageResources.formatMessageAnnouncementKey(key, status) });
+  }
+
+  private write(text: string): void {
+    this.clipboard.writeTextAsync(text).then(
+      isWritten => {
+        this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
+        if (isWritten && !this.isDestroyed)
+          this.copied.emit(text);
+      },
+      (error: unknown) => {
+        this.showCopy(CopyState.Failed);
+        this.errors.handleError(error);
+      });
   }
 
   // A copy that settles once the message is gone shows and announces nothing, and sets no timer.

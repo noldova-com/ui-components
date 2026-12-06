@@ -9539,6 +9539,16 @@ export declare class MessageComponent {
   public readonly copyText: InputSignal<string | null>;
 
   /**
+   * Gives the text the Copy action writes when the message holds only part
+   * of it, such as the start of a long text the app loads the rest of, or
+   * null, when not bound, to copy {@link MessageComponent.copyText}. Copy
+   * waits for it and writes what it returns; when it returns null or
+   * rejects, Copy writes nothing and says it couldn't copy, and a rejection
+   * goes to Angular's `ErrorHandler`.
+   */
+  public readonly copySource: InputSignal<(() => Promise<string | null>) | null>;
+
+  /**
    * Emits the text the Copy action, named "Copy message", wrote to the
    * clipboard.
    */
