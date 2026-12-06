@@ -12,7 +12,7 @@ LICENSE file in the root directory of this source tree.
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
     <ng-content select="[nolMessageAction]" />
-    <button type="button" nol-icon-button nolToolbarItem class="nol-message-copy" [class.nol-message-copied]="isCopied()" [icon]="copyGlyph()" [label]="copyLabel()"
+    <button type="button" nol-icon-button nolToolbarItem class="nol-message-copy" [class.nol-message-copied]="isCopied()" [attr.aria-busy]="isCopyWaiting() ? 'true' : null" [icon]="copyGlyph()" [label]="copyLabel()"
       [nolTooltip]="copyLabel()" (click)="copy()"></button>
   </div>
 </ng-template>

@@ -1066,31 +1066,35 @@ describe("MessageComponent", () => {
     expect([refused, find(".nol-message-copy").getAttribute("aria-label"), errors, host.events]).toEqual(["Couldn't copy", "Copy message", [failure], []]);
   });
 
-  it("copies the text its app's source gives once it comes, in place of the given text, and tells the app what it copied", async () => {
-    let give: (text: string | null) => void = () => undefined;
-    const whole = new Promise<string | null>(resolve => {
-      give = resolve;
-    });
+  it("says it is copying while its app's source gives the text, ignores Copy meanwhile, then copies that text once, in place of the given text, and tells the app", async () => {
     const clipboard = new ClipboardWriterFixture();
     TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    let give: (text: string | null) => void = () => undefined;
+    let asked = 0;
     await renderAsync(t => {
       t.copyText.set("The start.");
-      t.copySource.set(() => whole);
+      t.copySource.set(() => new Promise<string | null>(resolve => {
+        asked++;
+        give = resolve;
+      }));
     });
 
     find(".nol-message-copy").click();
-    await fixture.whenStable();
-    const waiting = [...clipboard.texts];
+    fixture.detectChanges();
+    const waiting = [find(".nol-message-copy").getAttribute("aria-label"), find(".nol-message-copy").getAttribute("aria-busy"), [...announcements]];
+    find(".nol-message-copy").click();
     give("The start and the rest.");
     await DomChangeFixture.untilAsync(() => {
       fixture.detectChanges();
       expect(find(".nol-message-copy").getAttribute("aria-label")).toBe("Copied");
     });
 
-    expect([waiting, clipboard.texts, host.events]).toEqual([[], ["The start and the rest."], [["copied", "The start and the rest."]]]);
+    expect(waiting).toEqual(["Copying message…", "true", ["Copying message…"]]);
+    expect([asked, clipboard.texts, host.events, find(".nol-message-copy").getAttribute("aria-busy")])
+      .toEqual([1, ["The start and the rest."], [["copied", "The start and the rest."]], null]);
   });
 
-  it("copies nothing and says it couldn't copy when its app's source gives no text or fails, reports the failure, and tells the app nothing", async () => {
+  it("copies nothing and says it couldn't copy when its app's source gives no text, and again when it fails, reporting the failure and telling the app nothing", async () => {
     const errors: unknown[] = [];
     const reported = new ChangeSignalFixture();
     const failure = new Error("Not loaded.");
@@ -1100,6 +1104,7 @@ describe("MessageComponent", () => {
     } } });
     const clipboard = new ClipboardWriterFixture();
     TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    const source = provideTimeSource();
     await renderAsync(t => t.copySource.set(() => Promise.resolve(null)));
 
     find(".nol-message-copy").click();
@@ -1107,13 +1112,34 @@ describe("MessageComponent", () => {
       fixture.detectChanges();
       expect(find(".nol-message-copy").getAttribute("aria-label")).toBe("Couldn't copy");
     });
+    source.advance(CopyResources.copyFeedbackDuration);
+    fixture.detectChanges();
+    const ready = find(".nol-message-copy").getAttribute("aria-label");
     host.copySource.set(() => Promise.reject(failure));
     fixture.detectChanges();
     find(".nol-message-copy").click();
     await reported.untilAsync(() => expect(errors).toEqual([failure]));
     fixture.detectChanges();
 
-    expect([clipboard.texts, find(".nol-message-copy").getAttribute("aria-label"), host.events]).toEqual([[], "Couldn't copy", []]);
+    expect([ready, find(".nol-message-copy").getAttribute("aria-label"), clipboard.texts, host.events]).toEqual(["Copy message", "Couldn't copy", [], []]);
+  });
+
+  it("writes nothing and tells the app nothing when its app's source gives the text after the message is removed", async () => {
+    const clipboard = new ClipboardWriterFixture();
+    TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    let give: (text: string | null) => void = () => undefined;
+    const late = new Promise<string | null>(resolve => {
+      give = resolve;
+    });
+    await renderAsync(t => t.copySource.set(() => late));
+    find(".nol-message-copy").click();
+
+    fixture.destroy();
+    give("Too late.");
+    await late;
+    await Promise.resolve();
+
+    expect([clipboard.texts, host.events]).toEqual([[], []]);
   });
 
   it("shows a failure's icon, then its text, centred on one line, and Retry after the text only while something listens to retry, with no room held without it", async () => {

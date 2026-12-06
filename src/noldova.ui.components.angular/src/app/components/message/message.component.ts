@@ -120,6 +120,7 @@ export class MessageComponent {
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
+  private readonly isCopyWaitingSignal: WritableSignal<boolean> = signal(false);
   private cancelCopy: (() => void) | null = null;
   private isDestroyed: boolean = false;
   private shownStatus: MessageStatus | null = null;
@@ -156,8 +157,10 @@ export class MessageComponent {
   protected readonly label: Signal<string> = computed(() => MessageResources.formatMessageLabel(this.author().name, this.absoluteTime(), this.selected()));
   protected readonly errorText: Signal<string> = computed(() => this.error() ?? MessageResources.messageDefaultError);
   protected readonly retries: ListenedEvents<void> = new ListenedEvents<void>();
-  protected readonly copyGlyph: Signal<IconName> = computed(() => CopyResources.copyGlyphs[this.copyState()]);
-  protected readonly copyLabel: Signal<string> = computed(() => MessageResources.messageCopyLabels[this.copyState()]);
+  protected readonly isCopyWaiting: Signal<boolean> = this.isCopyWaitingSignal.asReadonly();
+  protected readonly copyGlyph: Signal<IconName> = computed(() => this.isCopyWaiting() ? MessageResources.messageCopyingGlyph : CopyResources.copyGlyphs[this.copyState()]);
+  protected readonly copyLabel: Signal<string> = computed(() => this.isCopyWaiting() ? MessageResources.messageCopyingLabel
+    : MessageResources.messageCopyLabels[this.copyState()]);
   protected readonly collapsedLength: Signal<string | null> = computed(() => {
     const height = this.collapsedHeight();
     return Object.isNull(height) ? null : MessageResources.formatMessageCollapsedHeight(height);
@@ -268,9 +271,24 @@ export class MessageComponent {
         .join(MessageResources.messageBlockSeparator));
       return;
     }
+    if (this.isCopyWaitingSignal())
+      return;
+    this.clearCopyTimer();
+    this.copyState.set(CopyState.Ready);
+    this.isCopyWaitingSignal.set(true);
+    this.announcer.announce(MessageResources.messageCopyingLabel, AnnouncementPoliteness.Polite);
     source().then(
-      text => Object.isNull(text) ? this.showCopy(CopyState.Failed) : this.write(text),
+      text => {
+        this.isCopyWaitingSignal.set(false);
+        if (this.isDestroyed)
+          return;
+        if (Object.isNull(text))
+          this.showCopy(CopyState.Failed);
+        else
+          this.write(text);
+      },
       (error: unknown) => {
+        this.isCopyWaitingSignal.set(false);
         this.showCopy(CopyState.Failed);
         this.errors.handleError(error);
       });
