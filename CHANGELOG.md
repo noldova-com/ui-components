@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.65
+
+- `@noldova/ui.components.angular`: `MessageComponent`, `nol-message`, takes `copySource`, null by default, a function that returns a message's whole text later, for a message that holds only part of it. Copy waits for it, named "Copying message…" with the progress glyph, marked busy and announced once, and ignores clicks meanwhile. It then copies what the function returns, drops a text that comes after the message is removed, and copies nothing and says it couldn't copy when the function returns null or rejects (#442).
+
 ## 0.0.64
 
 - `@noldova/ui.components.angular`: a changed diff line's `--nol-added-background` and `--nol-removed-background` are now `--nol-status-ok` and `--nol-status-failed` at 15% over the surface, in place of the added and removed colors at 10%. New `--nol-added-current` and `--nol-removed-current` tint the current change's lines a step stronger, at 22%. New `--nol-added-number` colors an added line's number: `--nol-status-ok` mixed 80% with black in light mode and 67% with white in dark mode, so it keeps 4.5:1 over both tints on the code surface and the code header. Plain code text keeps 4.5:1 over every tint (#438).
