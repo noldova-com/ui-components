@@ -21,6 +21,7 @@ import { ToolCallOutputState } from "../../../../src/app/enums/tool-call-output-
 import { ToolCallStatus } from "../../../../src/app/enums/tool-call-status";
 import type { IToolCallOptions } from "../../../../src/app/interfaces/i-tool-call-options";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
+import { CodeHighlighterTokens } from "../../../../src/app/models/code-highlighter-tokens";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { OverlaySide } from "../../../../src/app/models/overlay-side";
 import { TerminalOutputReader } from "../../../../src/app/models/terminal-output-reader";
@@ -783,6 +784,7 @@ describe("ToolCallComponent", () => {
 
     it("keeps a numbered output's number prefixes plain, colors the rest of each line in its language, and copies the text as it was", async () => {
       const numbered = "     1→const name = \"kit\";\n     2→export { name };";
+      TestBed.configureTestingModule({ providers: [{ provide: CodeHighlighterTokens.tokenizeTimeLimit, useValue: 0 }] });
       await renderColoredAsync(numbered, { outputLanguage: "ts", isOutputNumbered: true });
       await DomChangeFixture.untilAsync(() => {
         fixture.detectChanges();

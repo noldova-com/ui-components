@@ -10,6 +10,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { GalleryToolCallComponent } from "../../../../src/app/components/gallery/gallery-tool-call.component";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import { CodeHighlighterTokens } from "../../../../src/app/models/code-highlighter-tokens";
 import type { Theme } from "../../../../src/app/models/theme";
 import { provideCodeHighlighting } from "../../../../src/app/services/provide-code-highlighting";
 import { CodeHighlightingFixture } from "../../../../src/testing/models/code-highlighting-fixture";
@@ -28,7 +29,7 @@ class NumberedOutputCell {
   }
 
   public static async showAsync(theme: Theme): Promise<NumberedOutputCell> {
-    TestBed.configureTestingModule({ providers: [provideCodeHighlighting(), CodeHighlightingFixture.sharedShiki] });
+    TestBed.configureTestingModule({ providers: [provideCodeHighlighting(), CodeHighlightingFixture.sharedShiki, { provide: CodeHighlighterTokens.tokenizeTimeLimit, useValue: 0 }] });
     AppearanceFixture.apply(theme, ThemeMode.Light);
     const fixture = TestBed.createComponent(GalleryToolCallComponent);
     fixture.detectChanges();
