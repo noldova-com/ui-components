@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.63
+
+- `@noldova/ui.components.angular`: `ToolCall` takes `isOutputNumbered`, false by default, for output whose lines start with their numbers as a file read prints them: spaces, the number, then a tab, `→`, `:` or `|`. With it and an `outputLanguage`, `nol-tool-call` keeps each line's number prefix plain and colors the rest of the line in the language as if the prefix weren't there. The shown text, a selection and Copy output keep the same characters. Without a language the option changes nothing (#430).
+
 ## 0.0.62
 
 - `@noldova/ui.components.angular`: `MessageComponent`, `nol-message`, takes `continuation` in the column layout too. A column message that continues the one above has no header and no avatar, as `header` false draws it. It starts its blocks 0.75rem below its top, the `space-3` token, where a column message starts 1.5rem down. The `nol-message-continuation` class marks a continuation in either layout. A row continuation is unchanged (#425).
