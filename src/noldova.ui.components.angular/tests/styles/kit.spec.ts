@@ -308,7 +308,7 @@ describe("kit styles", () => {
       });
 
   for (const mode of AppearanceFixture.modes)
-    it(`keep plain code text at 4.5:1 on a changed line and on the current change, and an added line's number at 4.5:1 over the added tints, with the noldova.default theme in ${mode} mode`, () => {
+    it(`keep plain code text at 4.5:1 on a changed line and on the current change, and an added line's number at 4.5:1 over the added tints, on the code surface and its header, with the noldova.default theme in ${mode} mode`, () => {
       AppearanceFixture.apply(DefaultTheme.theme, mode);
       const probe = document.body.appendChild(document.createElement("div"));
       const resolve = (color: string): string => {
@@ -319,15 +319,17 @@ describe("kit styles", () => {
       };
       try {
         const text = AppearanceFixture.readColor(DefaultTheme.theme, mode, "text");
-        const contrasts = ["ok", "failed"].flatMap(status => [15, 22]
-          .map(percent => AppearanceFixture.contrast(text, resolve(`color-mix(in srgb, var(--nol-status-${status}) ${percent}%, var(--nol-code))`)) >= 4.5));
-        contrasts.push(...[15, 22].map(percent =>
-          AppearanceFixture.contrast(resolve("var(--nol-added-number)"), resolve(`color-mix(in srgb, var(--nol-status-ok) ${percent}%, var(--nol-code))`)) >= 4.5));
+        const contrasts = ["--nol-code", "--nol-code-header"].flatMap(surface => [
+          ...["ok", "failed"].flatMap(status => [15, 22]
+            .map(percent => AppearanceFixture.contrast(text, resolve(`color-mix(in srgb, var(--nol-status-${status}) ${percent}%, var(${surface}))`)) >= 4.5)),
+          ...[15, 22].map(percent =>
+            AppearanceFixture.contrast(resolve("var(--nol-added-number)"), resolve(`color-mix(in srgb, var(--nol-status-ok) ${percent}%, var(${surface}))`)) >= 4.5)
+        ]);
 
         const number = resolve("var(--nol-added-number)") === resolve(mode === ThemeMode.Dark ? "color-mix(in srgb, var(--nol-status-ok) 67%, white)"
           : "color-mix(in srgb, var(--nol-status-ok) 80%, black)");
 
-        expect([contrasts, number]).toEqual([[true, true, true, true, true, true], true]);
+        expect([contrasts, number]).toEqual([[true, true, true, true, true, true, true, true, true, true, true, true], true]);
       }
       finally {
         probe.remove();
