@@ -114,15 +114,18 @@ describe("GalleryFormsComponent", () => {
       GalleryFixture.colorOf(danger[1]?.parentElement as HTMLElement, "background-color", "var(--nol-button-danger-hover)"), false]);
   });
 
-  it("shows the icon button's tab action cells, its default and hover, with a tab close's fill", async () => {
+  it("shows the icon button's tab action cells, its default and hover, and its compact one in hover, each with a tab close's fill, the compact one a tab close across", async () => {
     const fixture = await GalleryFixture.showSectionAsync(GalleryFormsComponent);
     const root: unknown = fixture.nativeElement;
     const actions = root instanceof HTMLElement ? [...root.querySelectorAll<HTMLButtonElement>(".nol-icon-button-tab-action")] : [];
-    const [rest, hover] = actions.map(t => getComputedStyle(t, "::before").backgroundColor);
+    const [rest, hover, compact] = actions.map(t => getComputedStyle(t, "::before").backgroundColor);
+    const compactBox = actions[2]?.getBoundingClientRect();
 
-    expect(actions.map(t => t.closest("nol-gallery-cell")?.getAttribute("aria-label"))).toEqual(["Tab action", "Tab action, hover"]);
-    expect(actions.map(t => getComputedStyle(t, "::before").width)).toEqual(Array(2).fill(`${AppearanceFixture.measureLook("tab-close")}px`));
-    expect([rest, rest === hover]).toEqual(["rgba(0, 0, 0, 0)", false]);
+    expect(actions.map(t => t.closest("nol-gallery-cell")?.getAttribute("aria-label"))).toEqual(["Tab action", "Tab action, hover", "Compact tab action, hover"]);
+    expect(actions.map(t => getComputedStyle(t, "::before").width)).toEqual(Array(3).fill(`${AppearanceFixture.measureLook("tab-close")}px`));
+    expect([rest, rest === hover, compact === hover, actions.map(t => t.classList.contains("nol-icon-button-compact"))]).toEqual(["rgba(0, 0, 0, 0)", false, true, [false, false, true]]);
+    AppearanceFixture.expectPixels(compactBox?.width ?? 0, AppearanceFixture.measureLook("tab-close"));
+    AppearanceFixture.expectPixels(compactBox?.height ?? 0, AppearanceFixture.measureLook("tab-close"));
   });
 
   for (const mode of AppearanceFixture.modes)
