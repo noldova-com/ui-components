@@ -980,6 +980,11 @@ export class GalleryResources {
     toolCallJsonTarget: "package.json",
     toolCallJsonOutput: "{\n  \"name\": \"settings\",\n  \"private\": true,\n  \"scripts\": { \"test\": \"vitest\" }\n}\n",
     toolCallJsonLanguage: "json",
+    toolCallNumberedCaption: "Numbered output",
+    toolCallSourceTitle: "Read settings.ts",
+    toolCallSourceTarget: "settings.ts",
+    toolCallSourceOutput: "     1→export const settings = {\n     2→  theme: \"dark\",\n     3→  retries: 3\n     4→};\n",
+    toolCallSourceLanguage: "ts",
     toolCallColorsCaption: "ANSI colors",
     toolCallColorsOutput: "\u001b[1mRunning 3 tests\u001b[0m\n  \u001b[32m✓\u001b[0m settings load\n  \u001b[32m✓\u001b[0m settings save\n  \u001b[31m✗ settings reset\u001b[0m\n"
       + "\u001b[2m    expected 2 to be 3\u001b[0m\n\u001b[33m1 failed\u001b[0m, \u001b[32m2 passed\u001b[0m\n",

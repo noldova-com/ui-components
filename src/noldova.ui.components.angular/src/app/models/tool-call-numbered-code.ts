@@ -9,6 +9,7 @@
 import "@noldova/context.core";
 
 import { Resources } from "../../resources.js";
+import { CodeLines } from "./code-lines.js";
 import { CodeToken } from "./code-token.js";
 import { ToolCallNumberedLine } from "./tool-call-numbered-line.js";
 
@@ -22,7 +23,7 @@ export class ToolCallNumberedCode {
     let code = String.empty;
     let shift = 0;
     let last = this.first;
-    for (const line of text.split(Resources.toolCallLineEndPattern)) {
+    for (const line of CodeLines.split(text)) {
       const prefix = Resources.toolCallLineNumberPattern.exec(line)?.[0] ?? String.empty;
       shift += prefix.length;
       last.next = new ToolCallNumberedLine(code.length, shift);

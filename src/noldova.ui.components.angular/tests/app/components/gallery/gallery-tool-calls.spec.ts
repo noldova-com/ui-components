@@ -52,5 +52,12 @@ describe("GalleryToolCalls", () => {
   it("opens the running call and the calls whose output the Gallery shows, and nothing else", () => {
     expect([calls.runningViews.isExpanded(calls.running), calls.runningViews.isExpanded(calls.read)]).toEqual([true, false]);
     expect([calls.longOutput, calls.allLines, calls.control, calls.loading, calls.loadFailed, calls.read].map(t => calls.openViews.isExpanded(t))).toEqual([true, true, true, true, true, false]);
+    expect(calls.openViews.isExpanded(calls.numberedOutput)).toBe(true);
+  });
+
+  it("gives numbered TypeScript output, each line's number before an arrow", () => {
+    expect(calls.numberedOutput.isOutputNumbered).toBe(true);
+    expect(calls.numberedOutput.outputLanguage).toBe("ts");
+    expect(calls.numberedOutput.output?.split("\n").filter(t => t.length > 0).every((t, index) => t.startsWith(`     ${index + 1}→`))).toBe(true);
   });
 });
