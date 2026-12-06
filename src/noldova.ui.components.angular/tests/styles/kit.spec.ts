@@ -284,6 +284,58 @@ describe("kit styles", () => {
         AppearanceFixture.expectLook(getComputedStyle(label).paddingTop, theme, "menu-label-padding", "padding-top", "padding");
       });
 
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`tint changed lines with the ok and failed status colors at 15% and the current change's at 22%, with the ${theme.id} theme in ${mode} mode`, () => {
+        AppearanceFixture.apply(theme, mode);
+        const probe = document.body.appendChild(document.createElement("div"));
+        const resolve = (color: string): string => {
+          probe.style.backgroundColor = color;
+          return getComputedStyle(probe).backgroundColor;
+        };
+        try {
+          const tints = [
+            resolve("var(--nol-added-background)") === resolve("color-mix(in srgb, var(--nol-status-ok) 15%, transparent)"),
+            resolve("var(--nol-added-current)") === resolve("color-mix(in srgb, var(--nol-status-ok) 22%, transparent)"),
+            resolve("var(--nol-removed-background)") === resolve("color-mix(in srgb, var(--nol-status-failed) 15%, transparent)"),
+            resolve("var(--nol-removed-current)") === resolve("color-mix(in srgb, var(--nol-status-failed) 22%, transparent)")];
+
+          expect(tints).toEqual([true, true, true, true]);
+        }
+        finally {
+          probe.remove();
+        }
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`keep plain code text at 4.5:1 on a changed line and on the current change, and an added line's number at 4.5:1 over the added tints, on the code surface and its header, with the noldova.default theme in ${mode} mode`, () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const probe = document.body.appendChild(document.createElement("div"));
+      const resolve = (color: string): string => {
+        probe.style.backgroundColor = color;
+        const resolved = getComputedStyle(probe).backgroundColor;
+        const channels = resolved.startsWith("color(srgb") ? (resolved.match(/\d+(\.\d+)?/gu) ?? []).slice(0, 3).map(t => Math.round(Number(t) * 255)) : null;
+        return Object.isNull(channels) ? resolved : `rgb(${channels.join(", ")})`;
+      };
+      try {
+        const text = AppearanceFixture.readColor(DefaultTheme.theme, mode, "text");
+        const contrasts = ["--nol-code", "--nol-code-header"].flatMap(surface => [
+          ...["ok", "failed"].flatMap(status => [15, 22]
+            .map(percent => AppearanceFixture.contrast(text, resolve(`color-mix(in srgb, var(--nol-status-${status}) ${percent}%, var(${surface}))`)) >= 4.5)),
+          ...[15, 22].map(percent =>
+            AppearanceFixture.contrast(resolve("var(--nol-added-number)"), resolve(`color-mix(in srgb, var(--nol-status-ok) ${percent}%, var(${surface}))`)) >= 4.5)
+        ]);
+
+        const number = resolve("var(--nol-added-number)") === resolve(mode === ThemeMode.Dark ? "color-mix(in srgb, var(--nol-status-ok) 67%, white)"
+          : "color-mix(in srgb, var(--nol-status-ok) 80%, black)");
+
+        expect([contrasts, number]).toEqual([[true, true, true, true, true, true, true, true, true, true, true, true], true]);
+      }
+      finally {
+        probe.remove();
+      }
+    });
+
   it("keep a disabled menu item inoperable and without a pointer", async () => {
     AppearanceFixture.apply();
 
