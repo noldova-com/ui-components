@@ -28,7 +28,12 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
     <button type="button" class="tall" nol-icon-button icon="more_vert" label="More" [tabAction]="true" [buttonHeight]="true"></button>
     <button type="button" class="overlay-tall" nol-icon-button icon="zoom_in" label="Zoom in" [tabAction]="true" [overlay]="true" [buttonHeight]="true"></button>
     <div data-nol-tab-shape="pill"><nol-tab label="notes.md" [selected]="true" /></div>
-  `
+    <div class="strip"><button type="button" class="compact" nol-icon-button icon="add" label="Stage" [tabAction]="true" [compact]="true"></button><button type="button"
+      class="compact-next" nol-icon-button icon="undo" label="Revert" [tabAction]="true" [compact]="true"></button></div>
+    <button type="button" class="compact-plain" nol-icon-button icon="more_vert" label="More" [compact]="true"></button>
+    <button type="button" class="compact-filled" nol-icon-button icon="send" label="Send" [tabAction]="true" [compact]="true" [filled]="true"></button>
+  `,
+  styles: [".strip { display: flex; gap: 0.25rem; }"]
 })
 class TabActionIconButtonHostComponent {}
 
@@ -105,6 +110,45 @@ describe("IconButtonComponent's tab action size", () => {
     AppearanceFixture.expectPixels(tall.height, AppearanceFixture.measureLook("tab-action-slot"));
     expect([fill(button("tall")).width, fill(button("overlay-tall")).width])
       .toEqual([`${AppearanceFixture.measureLook("tab-close")}px`, `${AppearanceFixture.measureLook("button-height")}px`]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`is a compact tab action, a tab close across with the tab action's hover fill, size and radius, in ${mode} mode`, async () => {
+      render(mode);
+      const box = button("compact").getBoundingClientRect();
+      const glyph = element("button.compact .nol-icon-button-glyph").getBoundingClientRect();
+      await PointerFixture.hoverAsync(button("action"), { isForced: true });
+      const actionHover = fill(button("action")).backgroundColor;
+      await PointerFixture.hoverAsync(button("compact"), { isForced: true });
+
+      expect([button("compact").classList.contains("nol-icon-button-tab-action"), button("compact").classList.contains("nol-icon-button-compact")]).toEqual([true, true]);
+      AppearanceFixture.expectPixels(box.width, AppearanceFixture.measureLook("tab-close"));
+      AppearanceFixture.expectPixels(box.height, AppearanceFixture.measureLook("tab-close"));
+      expect([fill(button("compact")).width, fill(button("compact")).height, fill(button("compact")).borderTopLeftRadius, fill(button("compact")).backgroundColor])
+        .toEqual([fill(button("action")).width, fill(button("action")).height, fill(button("action")).borderTopLeftRadius, actionHover]);
+      AppearanceFixture.expectPixels(glyph.left + glyph.width / 2, box.left + box.width / 2);
+      AppearanceFixture.expectPixels(glyph.top + glyph.height / 2, box.top + box.height / 2);
+      AppearanceFixture.expectPixels(glyph.width, AppearanceFixture.measureLook("icon"));
+    });
+
+  it("keeps the centres of two compact tab actions a 0.25rem gap apart at least a pointer target apart, so 24px circles on them don't meet, as WCAG 2.5.8's spacing exception asks", () => {
+    render();
+    const first = button("compact").getBoundingClientRect();
+    const next = button("compact-next").getBoundingClientRect();
+    const apart = Math.hypot(next.left + next.width / 2 - (first.left + first.width / 2), next.top + next.height / 2 - (first.top + first.height / 2));
+
+    expect(first.width < AppearanceFixture.measureLook("pointer-target")).toBe(true);
+    expect(apart >= AppearanceFixture.measureLook("pointer-target")).toBe(true);
+  });
+
+  it("leaves compact without effect on a plain button that isn't a tab action and on a filled one", () => {
+    render();
+    const plain = button("compact-plain").getBoundingClientRect();
+
+    expect([button("compact-plain"), button("compact-filled")].map(t => t.classList.contains("nol-icon-button-compact"))).toEqual([false, false]);
+    AppearanceFixture.expectPixels(plain.width, button("plain").getBoundingClientRect().width);
+    AppearanceFixture.expectPixels(plain.height, button("plain").getBoundingClientRect().height);
+    expect(fill(button("compact-filled")).width).toBe(`${AppearanceFixture.measureLook("button-height")}px`);
   });
 
   for (const mode of AppearanceFixture.modes)

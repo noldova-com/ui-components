@@ -238,6 +238,11 @@
   min-height: max(var(--nol-pointer-target), var(--nol-tab-action-slot));
 }
 
+:host(.nol-icon-button-tab-action.nol-icon-button-compact) {
+  min-width: var(--nol-tab-close);
+  min-height: var(--nol-tab-close);
+}
+
 :host(.nol-icon-button-tall) {
   --nol-icon-button-face: var(--nol-button-height);
 

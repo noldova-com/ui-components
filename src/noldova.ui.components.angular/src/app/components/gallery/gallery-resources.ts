@@ -186,6 +186,7 @@ export class GalleryResources {
     overlayHover: "Overlay, hover",
     tabAction: "Tab action",
     tabActionHover: "Tab action, hover",
+    compactTabAction: "Compact tab action, hover",
     dangerLook: "Danger",
     dangerHover: "Danger, hover",
     dangerDisabled: "Danger, disabled",
