@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.64
+
+- `@noldova/ui.components.angular`: a changed diff line's `--nol-added-background` and `--nol-removed-background` are now `--nol-status-ok` and `--nol-status-failed` at 15% over the surface, in place of the added and removed colors at 10%. New `--nol-added-current` and `--nol-removed-current` tint the current change's lines a step stronger, at 22%. New `--nol-added-number` colors an added line's number: `--nol-status-ok` mixed 80% with black in light mode and 67% with white in dark mode, so it keeps 4.5:1 over both tints on the code surface and the code header. Plain code text keeps 4.5:1 over every tint (#438).
+
 ## 0.0.63
 
 - `@noldova/ui.components.angular`: `ToolCall` takes `isOutputNumbered`, false by default, for output whose lines start with their numbers as a file read prints them: spaces, the number, then a tab, `→`, `:` or `|`. With it and an `outputLanguage`, `nol-tool-call` keeps each line's number prefix plain and colors the rest of the line in the language as if the prefix weren't there. The shown text, a selection and Copy output keep the same characters. Without a language the option changes nothing (#430).
