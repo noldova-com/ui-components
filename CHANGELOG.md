@@ -4,8 +4,9 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
-## 0.0.61
+## 0.0.62
 
+- `@noldova/ui.components.angular`: `MessageComponent`, `nol-message`, takes `continuation` in the column layout too. A column message that continues the one above has no header and no avatar, as `header` false draws it. It starts its blocks 0.75rem below its top, the `space-3` token, where a column message starts 1.5rem down. The `nol-message-continuation` class marks a continuation in either layout. A row continuation is unchanged (#425).
 - `@noldova/ui.components.angular`: `ToolCallComponent`, `nol-tool-call`, takes `compact`, for lists of calls in a narrow panel. A compact call shows its state's glyph, or the spinner while running, in the kind's icon's place, names the state and the call's error in its tooltip, and shows its time taken short, such as "19s" or "2m 05s", in place of the status text. Nested cards take it too (#421).
 - `@noldova/ui.components.angular`: `ToolCall` takes `outputLanguage`. With one, `nol-tool-call` colors the output as `nol-code-block` colors code. Without one, output that carries ANSI escapes shows in their colors and styles on the terminal's colors, without the escapes, and Copy output copies it without them. A code input shows as its code alone, in the output's box. `TerminalOutputReader` is exported: it reads text with ANSI escapes into `TerminalOutputLine`s, a chunk at a time (#423).
 - `@noldova/ui.components.angular`: `CanvasComponent`, `nol-canvas`, fits again when a resize pushes content that its fit showed whole out of the free area, as long as the view is still its own fit. A view the person moved is kept, and content that arrives after the first measure gets its first fit (#420).
