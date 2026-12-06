@@ -277,6 +277,7 @@ export class Resources {
   public static readonly inputMethodKeyCode: number = 229;
   public static readonly codeBlockHeaderClass: string = "nol-code-block-header";
   public static readonly terminalOutputPaletteSize: number = 256;
+  public static readonly toolCallLineNumberPattern: RegExp = /^ *[0-9]+[→\t:|]/u;
   public static readonly terminalOutputAnsiTokens: readonly string[] = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "bright-black", "bright-red",
     "bright-green", "bright-yellow", "bright-blue", "bright-magenta", "bright-cyan", "bright-white"].map(t => `var(--nol-terminal-ansi-${t})`);
   public static readonly terminalOutputForeground: string = "var(--nol-terminal-foreground)";
