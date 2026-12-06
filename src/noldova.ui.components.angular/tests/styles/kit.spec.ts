@@ -284,6 +284,29 @@ describe("kit styles", () => {
         AppearanceFixture.expectLook(getComputedStyle(label).paddingTop, theme, "menu-label-padding", "padding-top", "padding");
       });
 
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`tint changed lines with the added and removed colors at 15% and the current change's at 22%, keeping plain code text at 4.5:1 on the code surface, with the ${theme.id} theme in ${mode} mode`, () => {
+        AppearanceFixture.apply(theme, mode);
+        const probe = document.body.appendChild(document.createElement("div"));
+        const resolve = (color: string): string => {
+          probe.style.backgroundColor = color;
+          return getComputedStyle(probe).backgroundColor;
+        };
+        try {
+          const tints = ["added", "removed"].flatMap(side => [[`--nol-${side}-background`, 15], [`--nol-${side}-current`, 22]] as const)
+            .map(([token, percent]) => resolve(`var(${token})`) === resolve(`color-mix(in srgb, var(--nol-${token.split("-")[3]}) ${percent}%, transparent)`));
+          const text = AppearanceFixture.readColor(theme, mode, "text");
+          const contrasts = ["added", "removed"].flatMap(side => [15, 22]
+            .map(percent => AppearanceFixture.contrast(text, resolve(`color-mix(in srgb, var(--nol-${side}) ${percent}%, var(--nol-code))`)) >= 4.5));
+
+          expect([tints, contrasts]).toEqual([[true, true, true, true], [true, true, true, true]]);
+        }
+        finally {
+          probe.remove();
+        }
+      });
+
   it("keep a disabled menu item inoperable and without a pointer", async () => {
     AppearanceFixture.apply();
 

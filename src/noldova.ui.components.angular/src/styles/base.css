@@ -42,8 +42,10 @@
   --nol-inline-code: color-mix(in srgb, var(--nol-text) 12%, transparent);
   --nol-text-tab: var(--nol-text-muted);
   --nol-text-placeholder: var(--nol-text-muted);
-  --nol-added-background: color-mix(in srgb, var(--nol-added) 10%, transparent);
-  --nol-removed-background: color-mix(in srgb, var(--nol-removed) 10%, transparent);
+  --nol-added-background: color-mix(in srgb, var(--nol-added) 15%, transparent);
+  --nol-removed-background: color-mix(in srgb, var(--nol-removed) 15%, transparent);
+  --nol-added-current: color-mix(in srgb, var(--nol-added) 22%, transparent);
+  --nol-removed-current: color-mix(in srgb, var(--nol-removed) 22%, transparent);
   --nol-added-change: light-dark(color-mix(in srgb, var(--nol-added) 22%, var(--nol-code)), color-mix(in srgb, var(--nol-added) 30%, var(--nol-code)));
   --nol-removed-change: light-dark(color-mix(in srgb, var(--nol-removed) 22%, var(--nol-code)), color-mix(in srgb, var(--nol-removed) 30%, var(--nol-code)));
   --nol-brand-mark: light-dark(black, white);
