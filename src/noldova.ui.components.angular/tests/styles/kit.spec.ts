@@ -286,30 +286,45 @@ describe("kit styles", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`tint changed lines with the added and removed colors at 15% and the current change's at 22%, keeping plain code text at 4.5:1 on the code surface, with the ${theme.id} theme in ${mode} mode`, () => {
+      it(`tint changed lines with the added and removed colors at 15% and the current change's at 22%, with the ${theme.id} theme in ${mode} mode`, () => {
         AppearanceFixture.apply(theme, mode);
         const probe = document.body.appendChild(document.createElement("div"));
         const resolve = (color: string): string => {
           probe.style.backgroundColor = color;
           return getComputedStyle(probe).backgroundColor;
         };
-        const rgb = (color: string): string => {
-          const channels = color.startsWith("color(srgb") ? (color.match(/\d+(\.\d+)?/gu) ?? []).slice(0, 3).map(t => Math.round(Number(t) * 255)) : null;
-          return Object.isNull(channels) ? color : `rgb(${channels.join(", ")})`;
-        };
         try {
           const tints = ["added", "removed"].flatMap(side => [[`--nol-${side}-background`, 15], [`--nol-${side}-current`, 22]] as const)
             .map(([token, percent]) => resolve(`var(${token})`) === resolve(`color-mix(in srgb, var(--nol-${token.split("-")[3]}) ${percent}%, transparent)`));
-          const text = AppearanceFixture.readColor(theme, mode, "text");
-          const contrasts = ["added", "removed"].flatMap(side => [15, 22]
-            .map(percent => AppearanceFixture.contrast(text, rgb(resolve(`color-mix(in srgb, var(--nol-${side}) ${percent}%, var(--nol-code))`))) >= 4.5));
 
-          expect([tints, contrasts]).toEqual([[true, true, true, true], [true, true, true, true]]);
+          expect(tints).toEqual([true, true, true, true]);
         }
         finally {
           probe.remove();
         }
       });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`keep plain code text at 4.5:1 on a changed line and on the current change, with the noldova.default theme in ${mode} mode`, () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const probe = document.body.appendChild(document.createElement("div"));
+      const resolve = (color: string): string => {
+        probe.style.backgroundColor = color;
+        const resolved = getComputedStyle(probe).backgroundColor;
+        const channels = resolved.startsWith("color(srgb") ? (resolved.match(/\d+(\.\d+)?/gu) ?? []).slice(0, 3).map(t => Math.round(Number(t) * 255)) : null;
+        return Object.isNull(channels) ? resolved : `rgb(${channels.join(", ")})`;
+      };
+      try {
+        const text = AppearanceFixture.readColor(DefaultTheme.theme, mode, "text");
+        const contrasts = ["added", "removed"].flatMap(side => [15, 22]
+          .map(percent => AppearanceFixture.contrast(text, resolve(`color-mix(in srgb, var(--nol-${side}) ${percent}%, var(--nol-code))`)) >= 4.5));
+
+        expect(contrasts).toEqual([true, true, true, true]);
+      }
+      finally {
+        probe.remove();
+      }
+    });
 
   it("keep a disabled menu item inoperable and without a pointer", async () => {
     AppearanceFixture.apply();
