@@ -13,6 +13,8 @@ import { CopyResources } from "../../../copy-resources.js";
 export class MessageResources {
   public static readonly messageCopyLabels: Readonly<Record<CopyState, string>> = { ...CopyResources.copyLabels, [CopyState.Ready]: "Copy message" };
   public static readonly messageBlockSeparator: string = "\n\n";
+  public static readonly messageCopyingLabel: string = "Copying message…";
+  public static readonly messageCopyingGlyph: IconName = "progress_activity";
   public static readonly messageArticleSelector: string = "[role='article']";
   public static readonly messageAttachmentAttribute: string = "data-nol-attachment";
   public static readonly messageAttachmentSelector: string = "[data-nol-attachment]";

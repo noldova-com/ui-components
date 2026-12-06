@@ -120,6 +120,7 @@ export class MessageComponent {
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
+  private readonly isCopyWaitingSignal: WritableSignal<boolean> = signal(false);
   private cancelCopy: (() => void) | null = null;
   private isDestroyed: boolean = false;
   private shownStatus: MessageStatus | null = null;
@@ -156,8 +157,10 @@ export class MessageComponent {
   protected readonly label: Signal<string> = computed(() => MessageResources.formatMessageLabel(this.author().name, this.absoluteTime(), this.selected()));
   protected readonly errorText: Signal<string> = computed(() => this.error() ?? MessageResources.messageDefaultError);
   protected readonly retries: ListenedEvents<void> = new ListenedEvents<void>();
-  protected readonly copyGlyph: Signal<IconName> = computed(() => CopyResources.copyGlyphs[this.copyState()]);
-  protected readonly copyLabel: Signal<string> = computed(() => MessageResources.messageCopyLabels[this.copyState()]);
+  protected readonly isCopyWaiting: Signal<boolean> = this.isCopyWaitingSignal.asReadonly();
+  protected readonly copyGlyph: Signal<IconName> = computed(() => this.isCopyWaiting() ? MessageResources.messageCopyingGlyph : CopyResources.copyGlyphs[this.copyState()]);
+  protected readonly copyLabel: Signal<string> = computed(() => this.isCopyWaiting() ? MessageResources.messageCopyingLabel
+    : MessageResources.messageCopyLabels[this.copyState()]);
   protected readonly collapsedLength: Signal<string | null> = computed(() => {
     const height = this.collapsedHeight();
     return Object.isNull(height) ? null : MessageResources.formatMessageCollapsedHeight(height);
@@ -189,6 +192,7 @@ export class MessageComponent {
   public readonly fileLinks = input<boolean>(false);
   public readonly linkSchemes = input<MarkdownLinkSchemes>(MarkdownLinkSchemes.none);
   public readonly copyText = input<string | null>(null);
+  public readonly copySource = input<(() => Promise<string | null>) | null>(null);
   public readonly copied = output<string>();
   public readonly retry: OutputRef<void> = outputFromObservable(this.retries.events);
   public readonly attachmentOpen = output<string>();
@@ -261,15 +265,30 @@ export class MessageComponent {
   }
 
   protected copy(): void {
-    const text = this.copyText() ?? this.blocks().filter(t => !(t instanceof MessageText && t.interim)).map(t => t.text).filter(t => !String.isNullOrEmpty(t))
-      .join(MessageResources.messageBlockSeparator);
-    this.clipboard.writeTextAsync(text).then(
-      isWritten => {
-        this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
-        if (isWritten && !this.isDestroyed)
-          this.copied.emit(text);
+    const source = this.copySource();
+    if (Object.isNull(source)) {
+      this.write(this.copyText() ?? this.blocks().filter(t => !(t instanceof MessageText && t.interim)).map(t => t.text).filter(t => !String.isNullOrEmpty(t))
+        .join(MessageResources.messageBlockSeparator));
+      return;
+    }
+    if (this.isCopyWaitingSignal())
+      return;
+    this.clearCopyTimer();
+    this.copyState.set(CopyState.Ready);
+    this.isCopyWaitingSignal.set(true);
+    this.announcer.announce(MessageResources.messageCopyingLabel, AnnouncementPoliteness.Polite);
+    source().then(
+      text => {
+        this.isCopyWaitingSignal.set(false);
+        if (this.isDestroyed)
+          return;
+        if (Object.isNull(text))
+          this.showCopy(CopyState.Failed);
+        else
+          this.write(text);
       },
       (error: unknown) => {
+        this.isCopyWaitingSignal.set(false);
         this.showCopy(CopyState.Failed);
         this.errors.handleError(error);
       });
@@ -397,6 +416,19 @@ export class MessageComponent {
     const key = this.key();
     this.announcer.announce(MessageResources.formatMessageAnnouncement(this.author().name, text), AnnouncementPoliteness.Polite,
       Object.isNull(key) ? undefined : { key: MessageResources.formatMessageAnnouncementKey(key, status) });
+  }
+
+  private write(text: string): void {
+    this.clipboard.writeTextAsync(text).then(
+      isWritten => {
+        this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
+        if (isWritten && !this.isDestroyed)
+          this.copied.emit(text);
+      },
+      (error: unknown) => {
+        this.showCopy(CopyState.Failed);
+        this.errors.handleError(error);
+      });
   }
 
   // A copy that settles once the message is gone shows and announces nothing, and sets no timer.
