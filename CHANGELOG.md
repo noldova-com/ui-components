@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.66
+
+- `@noldova/ui.components.angular`: `IconButtonComponent` takes `compact`, false by default. With `tabAction`, the button's hit region and hover fill are 1.25rem each way in every theme, for a strip of 1.25rem rows such as a diff view's actions beside its changed lines. It is under 24px by WCAG 2.5.8's spacing exception, so its owner keeps the centres of any two compact buttons at least 24px apart, such as a 0.25rem gap in a row, and no other target inside a 24px circle on its centre; the icon button's document says so. Without `tabAction`, or with `filled` or `overlay`, it does nothing (#446).
+- `@noldova/ui.components.angular`: Dark `--nol-code-comment` is #6C9B57 in place of #6A9955, so a comment keeps 4.5:1 over a removed diff line's tint, 4.56:1 where it was 4.47:1, and reaches 5.47:1 on the code surface. Light is unchanged (#448).
+
 ## 0.0.65
 
 - `@noldova/ui.components.angular`: `MessageComponent`, `nol-message`, takes `copySource`, null by default, a function that returns a message's whole text later, for a message that holds only part of it. Copy waits for it, named "Copying message…" with the progress glyph, marked busy and announced once, and ignores clicks meanwhile. It then copies what the function returns, drops a text that comes after the message is removed, and copies nothing and says it couldn't copy when the function returns null or rejects (#442).
