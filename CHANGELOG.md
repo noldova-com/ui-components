@@ -7,7 +7,7 @@ Each version's section is written by the pull request that changes the version, 
 ## 0.0.69
 
 - `@noldova/ui.components.angular`: a menu row takes an optional `detail`, a muted monospace line in the small text size, such as a full path (#461).
-- **Visible change**, approved by the Owner: on a menu row with a description, the value, key, check mark and chevron now sit on the label's line, where they were centred across the row before. Rows without a description are unchanged.
+- **Visible change**: on a menu row with a description, the value, key, check mark and chevron now sit on the label's line, where they were centred across the row before. Rows without a description are unchanged.
 
 ## 0.0.68
 
