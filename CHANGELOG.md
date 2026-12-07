@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.69
+
+- `@noldova/ui.components.angular`: a menu row takes an optional `detail`, a muted monospace line in the small text size, such as a full path (#461).
+- **Visible change**, approved by the Owner: on a menu row with a description, the value, key, check mark and chevron now sit on the label's line, where they were centred across the row before. Rows without a description are unchanged.
+
 ## 0.0.68
 
 - `@noldova/ui.components.angular`: a column message's header, `MessageLayout.Column`, is at least the chip's height, `--nol-chip`, with or without a chip in its header content, so a status chip that comes or goes no longer moves the message or anything under it; without an avatar, the header was 18px bare and 20px with a chip. A person's bubble has no header and is unchanged (#457).
