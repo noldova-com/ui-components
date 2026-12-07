@@ -402,6 +402,16 @@ describe("DefaultTheme contrast", () => {
     return AppearanceFixture.contrast(format(over(channels(theme, mode, foreground), ground)), format(ground));
   }
 
+  it("keeps a Dark code comment 4.5:1 over a removed diff line's tint, the failed status at 15% on the code surface", () => {
+    const code = channels(DefaultTheme.theme, ThemeMode.Dark, "code");
+    const [red = 0, green = 0, blue = 0] = channels(DefaultTheme.theme, ThemeMode.Dark, "status-failed");
+    const tint = over([red, green, blue, 0.15], code);
+    const text = over(channels(DefaultTheme.theme, ThemeMode.Dark, "code-comment"), tint);
+    const comment = AppearanceFixture.contrast(`rgb(${text.slice(0, 3).join(", ")})`, `rgb(${tint.slice(0, 3).join(", ")})`);
+
+    expect(comment).toBeGreaterThanOrEqual(textRatio);
+  });
+
   it("gives text 4.5:1 and the required boundaries, state cues and icons 3:1 on every surface and state they appear on, in every theme and mode", () => {
     const failures = themes.flatMap(theme => modes.flatMap(mode => pairs
       .filter(t => !isStoredUnder(mode, t.foreground))

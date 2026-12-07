@@ -35,7 +35,7 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-code-header` | `code-header`, fallback `raised` | #F2F2F2 | #2B2B2B | Code header |
 | `--nol-code-header-raised` | `code-header-raised`, fallback `code-header` | #F2F2F2 | #343434 | A code header on a raised or selected row, one step apart from the row in dark; muted text keeps 4.5:1 on it |
 | `--nol-attachment` | `attachment`, fallback `raised` | #F2F2F2 | #2B2B2B | A file attachment's surface; text, muted text and icons keep their contrast on it |
-| `--nol-code-comment` | `code-comment` | #008000 | #6A9955 | Comments in code; at least 4.5:1 on the code surface |
+| `--nol-code-comment` | `code-comment` | #008000 | #6C9B57 | Comments in code; at least 4.5:1 on the code surface |
 | `--nol-code-keyword` | `code-keyword` | #0000FF | #569CD6 | Keywords, storage words and language constants in code; at least 4.5:1 on the code surface |
 | `--nol-code-control` | `code-control` | #AF00DB | #C586C0 | Control keywords in code, such as `if`, `return` and `import`; at least 4.5:1 on the code surface |
 | `--nol-code-string` | `code-string` | #A31515 | #CE9178 | Strings in code, and a diff's removed lines; at least 4.5:1 on the code surface |

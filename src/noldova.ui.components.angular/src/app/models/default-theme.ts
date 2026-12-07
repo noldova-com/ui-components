@@ -299,7 +299,7 @@ export class DefaultTheme {
       ["avatar-indigo-text", "#C7D2FE"],
       ["avatar-cyan", "#164E63"],
       ["avatar-cyan-text", "#A5F3FC"],
-      ["code-comment", "#6A9955"],
+      ["code-comment", "#6C9B57"],
       ["code-keyword", "#569CD6"],
       ["code-control", "#C586C0"],
       ["code-string", "#CE9178"],
