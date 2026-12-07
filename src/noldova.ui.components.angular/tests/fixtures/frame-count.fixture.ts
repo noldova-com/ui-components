@@ -6,11 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-// Counts the frames the page draws from its start until it stops, so a failure can say how many frames a newly rendered part had been drawn in.
+// Counts the frames the page renders from its start until it stops, each in the task after that frame's rendering step, as
+// RenderedFrameFixture.nextAsync waits for one, so a failure can say how many frames had been rendered with a newly rendered part.
 export class FrameCountFixture {
   private count: number = 0;
   private request: number = 0;
-  private isCounting: boolean = false;
+  private channel: MessageChannel | null = null;
 
   public get frames(): number {
     return this.count;
@@ -19,21 +20,24 @@ export class FrameCountFixture {
   public start(): void {
     this.stop();
     this.count = 0;
-    this.isCounting = true;
-    this.ask();
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      if (this.channel !== channel)
+        return;
+      this.count++;
+      this.ask(channel);
+    };
+    this.channel = channel;
+    this.ask(channel);
   }
 
   public stop(): void {
-    this.isCounting = false;
     cancelAnimationFrame(this.request);
+    this.channel?.port1.close();
+    this.channel = null;
   }
 
-  private ask(): void {
-    this.request = requestAnimationFrame(() => {
-      if (!this.isCounting)
-        return;
-      this.count++;
-      this.ask();
-    });
+  private ask(channel: MessageChannel): void {
+    this.request = requestAnimationFrame(() => channel.port2.postMessage(null));
   }
 }

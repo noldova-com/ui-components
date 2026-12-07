@@ -200,7 +200,7 @@ describe("ToolCallComponent", () => {
       trace.push(`keydown ${event.key} reached ${nameOf(event.target)} at ${at()}`);
     };
     const handled = (event: KeyboardEvent): void => {
-      trace.push(`the output's handler left it ${event.defaultPrevented ? "prevented" : "unprevented"} after ${drawn.frames} frames drawn since the render at ${at()}`);
+      trace.push(`the output's handler left it ${event.defaultPrevented ? "prevented" : "unprevented"} after ${drawn.frames} frames rendered since the render at ${at()}`);
     };
     const left = (event: KeyboardEvent): void => {
       trace.push(`left the window ${event.defaultPrevented ? "prevented" : "unprevented"} at ${at()}`);
