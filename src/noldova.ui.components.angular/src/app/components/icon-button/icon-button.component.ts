@@ -27,6 +27,7 @@ import { SpinnerComponent } from "../spinner/spinner.component.js";
     "[class.nol-icon-button-backdrop]": "overlay() && backdrop() && !filled()",
     "[class.nol-icon-button-tall]": "buttonHeight() && !filled() && (overlay() || !tabAction())",
     "[class.nol-icon-button-tab-action]": "tabAction() && !filled() && !overlay()",
+    "[class.nol-icon-button-compact]": "compact() && tabAction() && !filled() && !overlay()",
     "[class.nol-icon-button-danger]": "danger() && !filled() && !overlay()",
     "[class.nol-icon-button-busy]": "busy()",
     "[attr.aria-busy]": "busy() ? domResources.trueValue : null"
@@ -44,6 +45,7 @@ export class IconButtonComponent {
   public readonly buttonHeight = input<boolean>(false);
   public readonly danger = input<boolean>(false);
   public readonly tabAction = input<boolean>(false);
+  public readonly compact = input<boolean>(false);
   public readonly busy = input<boolean>(false);
   public readonly busyPressable = input<boolean>(false);
 

@@ -7031,6 +7031,18 @@ export declare class IconButtonComponent {
   public readonly tabAction: InputSignal<boolean>;
 
   /**
+   * Whether a tab action is compact, for a strip of 1.25rem rows, such as a
+   * diff view's actions beside its changed lines: its hit region and its
+   * hover fill are 1.25rem in every theme, under 24px by WCAG 2.5.8's spacing
+   * exception. Its owner keeps the centres of any two compact buttons at
+   * least 24px apart, such as a 0.25rem gap between them in a row, and no
+   * other target inside a 24px circle on its centre. Its looks are the tab
+   * action's. Ignored without `tabAction`, or while `filled` or `overlay`;
+   * false when not bound.
+   */
+  public readonly compact: InputSignal<boolean>;
+
+  /**
    * Whether the button's work is under way: the kit's spinner, in the
    * glyph's color, stands centered in place of the glyph, so the button keeps
    * its size exactly; under forced colors the spinner keeps its own look, a

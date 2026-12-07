@@ -50,7 +50,7 @@ describe("ComponentPageComponent", () => {
       roles: ["button.nol-icon-button[aria-label=\"Refresh\"]", "button.nol-icon-button[aria-pressed=\"false\"]", "button.nol-icon-button[aria-busy=\"true\"]",
         ".nol-icon-button-glyph[aria-hidden=\"true\"]", "button.nol-icon-button[disabled]"],
       keys: ["Tab", "Enter", "Space"],
-      inputs: ["icon", "label", "pressed", "filled", "overlay", "backdrop", "buttonHeight", "danger", "tabAction", "busy", "busyPressable"],
+      inputs: ["icon", "label", "pressed", "filled", "overlay", "backdrop", "buttonHeight", "danger", "tabAction", "compact", "busy", "busyPressable"],
       outputs: []
     },
     SplitButtonComponent: {

@@ -1,6 +1,6 @@
 # Icon button
 
-**Scope:** The kit's icon button: its default geometry, the text role it uses, its surface and behavior, its tab action size, its danger look, its filled look and its overlay looks.
+**Scope:** The kit's icon button: its default geometry, the text role it uses, its surface and behavior, its tab action size, its compact tab action, its danger look, its filled look and its overlay looks.
 
 The themes, the tokens and the rules every control shares are in [KIT.md](../KIT.md), whose [Controls](../KIT.md#controls) section says how this specification reads.
 
@@ -30,6 +30,16 @@ Under forced colors a pressed icon button's glyph is `HighlightText` on `Highlig
 - Where it sits in its row, such as at the tab close's inset from the row's end, is its owner's.
 - `filled` and `overlay` win when either is set.
 - It wins over `buttonHeight`: a plain button with both keeps the tab action's size, while an overlay button with both is the overlay look at the button's height.
+
+## Compact tab action
+
+`compact` with `tabAction`, a diff view's actions in a strip beside its 1.25rem rows: a tab action that fits a 1.25rem row.
+
+- Its hit region and its hover fill are 1.25rem each way in every theme, whatever its `tab-close`, so it stays inside its row and the spacing below holds.
+- It is under 24px by WCAG 2.5.8's spacing exception: a 24px circle centred on it meets no other target and no other compact button's circle.
+- Its owner keeps that true: the centres of any two compact buttons at least 24px apart, such as a 0.25rem gap between them in a row and no compact buttons in rows next to each other, and no other target inside the circle.
+- Its glyph, hover, focus, pressed, disabled and forced colors looks are the tab action's.
+- Without `tabAction`, or with `filled` or `overlay`, it does nothing.
 
 ## Danger look
 
