@@ -48,7 +48,9 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
     <div class="article" role="article" tabindex="-1" style="width: 40rem" [attr.dir]="direction()">
       <nol-message [layout]="layout()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [selectionLook]="selectionLook()" [header]="header()" [footer]="footer()" [actionsTop]="actionsTop()" [actionsEnd]="actionsEnd()" [actionsShown]="actionsShown()" [flashStart]="flashStart()"
         [copyText]="copyText()" [mentions]="mentions" [mentionNames]="mentionNames()" [authorDescription]="authorDescription()" labelId="label" (copied)="copies.push($event)">
-        <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
+        @if (chip()) {
+          <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
+        }
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
       </nol-message>
     </div>
@@ -57,6 +59,7 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
 class ColumnHostComponent {
   public readonly layout: WritableSignal<MessageLayout> = signal(MessageLayout.Column);
   public readonly chipKind: ChipKind = ChipKind.Status;
+  public readonly chip: WritableSignal<boolean> = signal(true);
   public readonly time: Date = new Date(Date.now() - 120_000);
   public readonly mentions: readonly MentionCandidate[] = [new MentionCandidate("ada", "Ada")];
   public readonly mentionNames: WritableSignal<boolean> = signal(true);
@@ -88,6 +91,24 @@ class UnboundMentionNamesHostComponent {
   public readonly time: Date = new Date(Date.now() - 120_000);
   public readonly blocks: readonly MessageBlock[] = [new MessageText("Ask @Ada, then [@Ada](mention:ada).")];
   public readonly mentions: readonly MentionCandidate[] = [new MentionCandidate("ada", "Ada")];
+}
+
+class ColumnReading {
+  public readonly headerHeight: number;
+  public readonly contentTop: number;
+
+  public constructor(headerHeight: number, contentTop: number) {
+    this.headerHeight = headerHeight;
+    this.contentTop = contentTop;
+  }
+
+  public static of(message: HTMLElement): ColumnReading {
+    return new ColumnReading(DomFixture.one(message, ".nol-message-header").getBoundingClientRect().height, ColumnReading.contentTopOf(message));
+  }
+
+  public static contentTopOf(message: HTMLElement): number {
+    return DomFixture.one(message, ".nol-message-content").getBoundingClientRect().top - message.getBoundingClientRect().top;
+  }
 }
 
 class Look {
@@ -657,6 +678,26 @@ describe("MessageComponent in a column", () => {
   });
 
   describe("its header", () => {
+    it("keeps its header the chip's height with or without a chip, so its content doesn't move as a chip comes or goes, with or without an avatar, and leaves a person's bubble as it was", async () => {
+      AppearanceFixture.apply();
+      await renderAsync(t => t.author.set(new MessageAuthor("app", "App", MessageAuthorKind.System)));
+      const system = ColumnReading.of(find("nol-message"));
+      await changeAsync(() => host.chip.set(false));
+      const systemBare = ColumnReading.of(find("nol-message"));
+      await changeAsync(() => host.author.set(new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal)));
+      const agentBare = ColumnReading.of(find("nol-message"));
+      await changeAsync(() => host.chip.set(true));
+      const agent = ColumnReading.of(find("nol-message"));
+      await changeAsync(() => host.author.set(new MessageAuthor("me", "Me", MessageAuthorKind.Person)));
+      const bubble = ColumnReading.contentTopOf(find("nol-message"));
+      await changeAsync(() => host.chip.set(false));
+
+      expect([systemBare, agent, all(".nol-message-header").length]).toEqual([system, agentBare, 0]);
+      AppearanceFixture.expectPixels(system.headerHeight, AppearanceFixture.measureLook("chip"));
+      AppearanceFixture.expectPixels(bubble, AppearanceFixture.measureLook("space-6"));
+      AppearanceFixture.expectPixels(ColumnReading.contentTopOf(find("nol-message")), bubble);
+    });
+
     const looks = [["the default theme", DefaultTheme.theme, ThemeMode.Light, false], ["dark mode", DefaultTheme.theme, ThemeMode.Dark, false],
       ["the fixture theme", FixtureTheme.theme, ThemeMode.Light, false], ["forced colors", DefaultTheme.theme, ThemeMode.Light, true]] as const;
 

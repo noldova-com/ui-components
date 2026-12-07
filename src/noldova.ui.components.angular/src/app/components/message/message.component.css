@@ -45,6 +45,7 @@
 
 .nol-message-column:not(.nol-message-bubble) .nol-message-header {
   grid-area: 1 / 1;
+  min-height: var(--nol-chip);
 }
 
 .nol-message-column:not(.nol-message-bubble) .nol-message-content {
