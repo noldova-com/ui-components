@@ -93,6 +93,24 @@ class UnboundMentionNamesHostComponent {
   public readonly mentions: readonly MentionCandidate[] = [new MentionCandidate("ada", "Ada")];
 }
 
+class ColumnReading {
+  public readonly headerHeight: number;
+  public readonly contentTop: number;
+
+  public constructor(headerHeight: number, contentTop: number) {
+    this.headerHeight = headerHeight;
+    this.contentTop = contentTop;
+  }
+
+  public static of(message: HTMLElement): ColumnReading {
+    return new ColumnReading(DomFixture.one(message, ".nol-message-header").getBoundingClientRect().height, ColumnReading.contentTopOf(message));
+  }
+
+  public static contentTopOf(message: HTMLElement): number {
+    return DomFixture.one(message, ".nol-message-content").getBoundingClientRect().top - message.getBoundingClientRect().top;
+  }
+}
+
 class Look {
   public readonly name: string;
   public readonly theme: Theme;
@@ -663,24 +681,21 @@ describe("MessageComponent in a column", () => {
     it("keeps its header the chip's height with or without a chip, so its content doesn't move as a chip comes or goes, with or without an avatar, and leaves a person's bubble as it was", async () => {
       AppearanceFixture.apply();
       await renderAsync(t => t.author.set(new MessageAuthor("app", "App", MessageAuthorKind.System)));
-      const measure = (): readonly number[] => [rect(".nol-message-header").height, rect(".nol-message-content").top - rect("nol-message").top];
-      const system = measure();
+      const system = ColumnReading.of(find("nol-message"));
       await changeAsync(() => host.chip.set(false));
-      const systemBare = measure();
+      const systemBare = ColumnReading.of(find("nol-message"));
       await changeAsync(() => host.author.set(new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal)));
-      const agentBare = measure();
+      const agentBare = ColumnReading.of(find("nol-message"));
       await changeAsync(() => host.chip.set(true));
-      const agent = measure();
-      const bubbleTop = (): number => rect(".nol-message-content").top - rect("nol-message").top;
+      const agent = ColumnReading.of(find("nol-message"));
       await changeAsync(() => host.author.set(new MessageAuthor("me", "Me", MessageAuthorKind.Person)));
-      const bubble = bubbleTop();
+      const bubble = ColumnReading.contentTopOf(find("nol-message"));
       await changeAsync(() => host.chip.set(false));
-      const [systemHeight = 0] = system;
 
       expect([systemBare, agent, all(".nol-message-header").length]).toEqual([system, agentBare, 0]);
-      AppearanceFixture.expectPixels(systemHeight, AppearanceFixture.measureLook("chip"));
+      AppearanceFixture.expectPixels(system.headerHeight, AppearanceFixture.measureLook("chip"));
       AppearanceFixture.expectPixels(bubble, AppearanceFixture.measureLook("space-6"));
-      AppearanceFixture.expectPixels(bubbleTop(), bubble);
+      AppearanceFixture.expectPixels(ColumnReading.contentTopOf(find("nol-message")), bubble);
     });
 
     const looks = [["the default theme", DefaultTheme.theme, ThemeMode.Light, false], ["dark mode", DefaultTheme.theme, ThemeMode.Dark, false],
