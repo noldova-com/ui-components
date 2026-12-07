@@ -41,9 +41,11 @@ import type { ClipboardWriterFixture } from "../../../../src/testing/services/cl
 import { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { FrameCountFixture } from "../../../fixtures/frame-count.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { MotionFixture } from "../../../fixtures/motion.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 const START: Date = new Date("2026-10-13T09:00:00Z");
@@ -132,6 +134,7 @@ describe("ToolCallComponent", () => {
   let clipboard: ClipboardWriterFixture;
   let announcements: string[];
   let politeness: string[];
+  const drawn = new FrameCountFixture();
 
   async function renderAsync(call: ToolCall = callOf(), change: (host: ToolCallHostComponent) => void = () => undefined): Promise<void> {
     announcements = [];
@@ -147,6 +150,7 @@ describe("ToolCallComponent", () => {
       return Promise.resolve();
     });
     await fixture.whenStable();
+    drawn.start();
   }
 
   async function changeAsync(change: () => void): Promise<void> {
@@ -187,12 +191,16 @@ describe("ToolCallComponent", () => {
       hasEnded = true;
       ended.fire();
     };
-    // Where the key went, for the failure message: whether its keydown reached the output and left the window unprevented, and what else scrolled (#305).
+    // Where the key went, for the failure message: whether its keydown reached the output, whether the output's own handler left it unprevented,
+    // since that handler stops it there, how many frames the page had drawn since the render, and what else scrolled (#305, #451).
     const trace: string[] = [];
     const started = performance.now();
     const at = (): string => `${Math.round(performance.now() - started)} ms`;
     const reached = (event: KeyboardEvent): void => {
       trace.push(`keydown ${event.key} reached ${nameOf(event.target)} at ${at()}`);
+    };
+    const handled = (event: KeyboardEvent): void => {
+      trace.push(`the output's handler left it ${event.defaultPrevented ? "prevented" : "unprevented"} after ${drawn.frames} frames drawn since the render at ${at()}`);
     };
     const left = (event: KeyboardEvent): void => {
       trace.push(`left the window ${event.defaultPrevented ? "prevented" : "unprevented"} at ${at()}`);
@@ -203,10 +211,14 @@ describe("ToolCallComponent", () => {
     };
     window.addEventListener("keydown", reached, true);
     window.addEventListener("keydown", left);
+    area.addEventListener("keydown", handled);
     document.addEventListener("scroll", elsewhere, true);
     area.addEventListener("scroll", see);
     area.addEventListener("scrollend", end);
     try {
+      // A person can't press a key on a scroller before the page has drawn it, and the browser scrolls with a key only once the scroller is in
+      // a drawn frame, so the key waits for the next frame to be drawn, with every listener already on so an earlier scroll's end still counts (#451).
+      await RenderedFrameFixture.nextAsync();
       await userEvent.keyboard(key);
       await ended.untilAsync(() => expect(hasEnded).toBe(true));
     }
@@ -216,6 +228,7 @@ describe("ToolCallComponent", () => {
     finally {
       window.removeEventListener("keydown", reached, true);
       window.removeEventListener("keydown", left);
+      area.removeEventListener("keydown", handled);
       document.removeEventListener("scroll", elsewhere, true);
       area.removeEventListener("scroll", see);
       area.removeEventListener("scrollend", end);
@@ -263,6 +276,7 @@ describe("ToolCallComponent", () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    drawn.stop();
     AppearanceFixture.reset();
     await MotionFixture.resetAsync();
   });
