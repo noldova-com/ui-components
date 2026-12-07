@@ -507,7 +507,8 @@ A spec that steps a test time source a frame at a time, to check each frame, wai
 - `dialog.component.spec.ts`: a press with a secondary button or from Close starts no drag, a pointer past the window's edge moves the dialog no further, and a drag doesn't move it while it is maximized.
 - `select.component.spec.ts`: its value's option stays in view, and a press on a disabled option changes nothing.
 - `mention-field-chips.spec.ts`: a full box's field getting shorter raises no resize loop error and changes no scroll or width.
-- `tool-call.component.spec.ts`: a long title keeps its toggle a span, and a cut title with no tooltip side opens none.
+- `tool-call.component.spec.ts`: a long title keeps its toggle a span, and a cut title with no tooltip side opens none; and a scroll key waits for the next rendered frame, so the output is in a rendered frame before the key, as no person can press a key on a scroller the page hasn't rendered ([#451](https://github.com/noldova-com/ui-components/issues/451)).
+- `frame-count.fixture.spec.ts`: the frames counted, that a frame counts only once it has rendered, and that a stopped count doesn't move.
 - `quick-input.component.spec.ts`: Tab away and a blur show no tooltip.
 - `diff-view.component.spec.ts`: the forced-color highlights and the selection are painted before the spec reads their pixels.
 - `checkbox.component.spec.ts`, `choice-row.component.spec.ts`, `switch.component.spec.ts` and `radio.component.spec.ts`: a disabled control keeps focus, and a key or a click changes nothing.
