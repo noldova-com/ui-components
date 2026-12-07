@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.70
+
+- `@noldova/ui.components.angular`: `VirtualListComponent.isSettled`, a signal that is true from the frame in which the list has measured every row it renders, none of them moved a row, it has drawn each row's item or its failed read and no row's image is still decoding, and false from any change until then, so a host, or its tests, waits on it rather than on animation frames (#465).
+
 ## 0.0.69
 
 - `@noldova/ui.components.angular`: a menu row takes an optional `detail`, a muted monospace line in the small text size, such as a full path (#461).
