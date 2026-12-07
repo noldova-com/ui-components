@@ -6,13 +6,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { IVitestProject } from "../../network/interfaces/i-vitest-project.ts";
-import type { IScreenshotOptions } from "./i-screenshot-options.ts";
-import type { ITakenScreenshot } from "./i-taken-screenshot.ts";
+import type { IScreenshotOptions } from "./i-screenshot-options.js";
+import type { IScreenshotProject } from "./i-screenshot-project.js";
+import type { ITakenScreenshot } from "./i-taken-screenshot.js";
 
 // The part of a browser command's context the screenshot command uses: the project whose run prints, and the provider's command that takes it.
 export interface IScreenshotCommandContext {
-  readonly project: IVitestProject;
+  readonly project: IScreenshotProject;
 
   triggerCommand(command: string, name: string, options: IScreenshotOptions): Promise<ITakenScreenshot>;
 }

@@ -102,6 +102,10 @@
       "types": "./api/testing.d.ts",
       "default": "./api/testing.js"
     },
+    "./testing/node": {
+      "types": "./api/testing-node.d.ts",
+      "default": "./api/testing-node.js"
+    },
     "./typography": {
       "types": "./api/typography.d.ts",
       "default": "./api/typography.js"

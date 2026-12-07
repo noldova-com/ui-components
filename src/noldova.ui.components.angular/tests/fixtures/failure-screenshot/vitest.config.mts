@@ -9,7 +9,7 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-import { ShortScreenshotNames } from "../../screenshots/short-screenshot-names.ts";
+import { ShortScreenshotNames } from "../../../src/testing/node/short-screenshot-names.ts";
 
 // The Failure screenshots check's run: Vitest's own browser mode, outside the Angular builder, on one test that fails with a title too long for a
 // file name, so its failure screenshot goes through the same command the kit's vitest.config.mts puts in place of Vitest's.

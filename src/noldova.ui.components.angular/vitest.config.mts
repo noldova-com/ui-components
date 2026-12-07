@@ -13,6 +13,7 @@ import { defineConfig } from "vitest/config";
 
 import { StuckTestLimits } from "./scripts/angular/stuck-test-limits.ts";
 import { StuckTestPlugin } from "./scripts/angular/stuck-test-plugin.ts";
+import { ShortScreenshotNames } from "./src/testing/node/short-screenshot-names.ts";
 import { ClassMetadataCoverage } from "./tests/coverage/class-metadata-coverage.ts";
 import { ClosedPort } from "./tests/network/closed-port.ts";
 import { FailedModuleRequests } from "./tests/network/failed-module-requests.ts";
@@ -21,7 +22,6 @@ import { ScriptedRefusal } from "./tests/network/scripted-refusal.ts";
 import { ScriptedResourceError } from "./tests/network/scripted-resource-error.ts";
 import { ScriptedStall } from "./tests/network/scripted-stall.ts";
 import { StalledProbe } from "./tests/network/stalled-probe.ts";
-import { ShortScreenshotNames } from "./tests/screenshots/short-screenshot-names.ts";
 
 const project = pathToFileURL(`${process.cwd()}/`);
 const compilerOptions: { paths: Record<string, string[]> } = JSON.parse(readFileSync(new URL("./tsconfig.json", project), "utf8")).compilerOptions;

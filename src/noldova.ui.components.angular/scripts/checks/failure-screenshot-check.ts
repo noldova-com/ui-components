@@ -19,7 +19,7 @@ import type { ProcessRunner } from "../processes/process-runner.ts";
 
 // Runs Vitest's browser mode on a fixture whose one test fails with a title past what a file name may take, and checks that its failure screenshot is
 // saved under a short name and that the run prints the long name beside the saved path. Vitest's own command would lose the screenshot to
-// ENAMETOOLONG, so this fails if a Vitest update stops sending the failure screenshot through the command that tests/screenshots puts in its place.
+// ENAMETOOLONG, so this fails if a Vitest update stops sending the failure screenshot through the command that src/testing/node puts in its place.
 export class FailureScreenshotCheck implements ICheck {
   private static readonly CLI: string = "node_modules/vitest/vitest.mjs";
   private static readonly FIXTURE: string = "src/noldova.ui.components.angular/tests/fixtures/failure-screenshot";
@@ -31,7 +31,7 @@ export class FailureScreenshotCheck implements ICheck {
   private static readonly SCREENSHOTS_FOLDER: string = "failure-screenshots";
   private static readonly TIMEOUT: number = 300_000;
   private static readonly FAILED_RUN: number = 1;
-  private static readonly SHORT_NAME: RegExp = /^[\da-f]{16}\.png$/u;
+  private static readonly SHORT_NAME: RegExp = /^fails-with-a-title-past-what-a-file-name-may-hold[\w -]*-[\da-f]{16}\.png$/u;
   private static readonly LOGGED: RegExp = /^Screenshot of "(?<name>[^"]+)": (?<path>.+)$/mu;
   private static readonly NAME_LIMIT: number = 255;
 
@@ -72,8 +72,9 @@ export class FailureScreenshotCheck implements ICheck {
     const logged = FailureScreenshotCheck.LOGGED.exec(result.text)?.groups;
     const file = files.length === 1 ? files[0] : undefined;
     const findings: string[] = [];
-    if (Object.isUndefined(file) || !FailureScreenshotCheck.SHORT_NAME.test(file))
-      findings.push(`The failed test should leave one screenshot named with 16 hexadecimal digits, but left ${JSON.stringify(files)}:\n${result.text}`);
+    if (Object.isUndefined(file) || !FailureScreenshotCheck.SHORT_NAME.test(file) || Buffer.byteLength(file) > FailureScreenshotCheck.NAME_LIMIT)
+      findings.push(`The failed test should leave one screenshot named with the start of its title and 16 hexadecimal digits, within ${FailureScreenshotCheck.NAME_LIMIT} bytes, `
+        + `but left ${JSON.stringify(files)}:\n${result.text}`);
     if (Object.isUndefined(logged) || Object.isUndefined(logged["name"]) || Buffer.byteLength(logged["name"]) <= FailureScreenshotCheck.NAME_LIMIT || path.basename(logged["path"] ?? "") !== file)
       findings.push(`The run should print "Screenshot of" the test's name, past ${FailureScreenshotCheck.NAME_LIMIT} bytes, beside the saved screenshot's path:\n${result.text}`);
     return findings;

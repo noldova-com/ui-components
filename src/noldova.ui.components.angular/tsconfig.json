@@ -79,6 +79,9 @@
       "@noldova/ui.components.angular/testing": [
         "./src/api/testing.ts"
       ],
+      "@noldova/ui.components.angular/testing/node": [
+        "./src/api/testing-node.ts"
+      ],
       "@noldova/ui.components.angular/typography": [
         "./src/api/typography.ts"
       ]

@@ -53,6 +53,8 @@ export class Test extends Script {
     "--test-coverage-include=src/symbols/**/*.ts",
     "--test-coverage-include=src/api/symbols.ts",
     "--test-coverage-include=src/app/exceptions/material-symbols.exception.ts",
+    "--test-coverage-include=src/testing/node/**/*.ts",
+    "--test-coverage-include=src/api/testing-node.ts",
     "--test-coverage-lines=100",
     "--test-coverage-branches=100",
     "--test-coverage-functions=100"
