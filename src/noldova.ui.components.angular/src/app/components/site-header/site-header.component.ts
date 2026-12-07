@@ -56,6 +56,7 @@ export class SiteHeaderComponent {
   public readonly wordmarkSize = input<SiteWordmarkSize>(SiteWordmarkSize.Small);
   public readonly icon = input<string | null>(null);
   public readonly iconDark = input<string | null>(null);
+  public readonly iconRatio = input<number>(1);
   public readonly version = input<string | null>(null);
   public readonly versionHref = input<string | null>(null);
   public readonly links = input<readonly SiteLink[]>([]);
@@ -76,7 +77,7 @@ export class SiteHeaderComponent {
   private readonly document: Document = inject(DOCUMENT);
   protected readonly isScrolled: WritableSignal<boolean> = signal(false);
   // The lockup's icon's proportions, once its file is drawn at them, so the header measures again when a wide icon loads.
-  protected readonly iconRatio: WritableSignal<number> = signal(1);
+  protected readonly drawnIconRatio: WritableSignal<number> = linkedSignal(() => this.iconRatio());
   private readonly isSearchFromButton: WritableSignal<boolean> = linkedSignal({ source: this.searchOpen, computation: () => false });
   private readonly searches: Signal<readonly SiteSearchDirective[]> = contentChildren(SiteSearchDirective);
   protected readonly hasSearch: Signal<boolean> = computed(() => this.searches().length > 0);
@@ -114,7 +115,7 @@ export class SiteHeaderComponent {
       this.wordmarkRatio();
       this.wordmarkSize();
       this.icon();
-      this.iconRatio();
+      this.drawnIconRatio();
       this.hasDownload();
       this.downloadLabel();
       this.hasSearch();

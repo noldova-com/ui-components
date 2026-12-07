@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ElementRef, type OutputEmitterRef, type Signal, type WritableSignal, afterRenderEffect, computed, inject, input, output, signal, viewChild } from "@angular/core";
+import { Component, ElementRef, type OutputEmitterRef, type Signal, type WritableSignal, afterRenderEffect, computed, inject, input, linkedSignal, output, viewChild } from "@angular/core";
 
 import { SiteWordmarkSize } from "../../enums/site-wordmark-size.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
@@ -22,7 +22,7 @@ import { SiteLockupResources } from "./site-lockup.resources.js";
     "[class.nol-site-lockup-with-icon]": "hasIcon()",
     "[class.nol-site-lockup-large]": "isLarge()",
     "[style.--nol-site-lockup-ratio]": "wordmarkRatio()",
-    "[style.--nol-site-lockup-icon-ratio]": "iconRatio()"
+    "[style.--nol-site-lockup-icon-ratio]": "drawnIconRatio()"
   }
 })
 export class SiteLockupComponent {
@@ -33,6 +33,8 @@ export class SiteLockupComponent {
   public readonly href = input<string>(SiteLockupResources.homeHref);
   public readonly icon = input<string | null>(null);
   public readonly iconDark = input<string | null>(null);
+  // The icon's width over its height, reserved before its file loads, as the wordmark's ratio is.
+  public readonly iconRatio = input<number>(1);
   public readonly label = input<string | null>(null);
   public readonly wordmarkSize = input<SiteWordmarkSize>(SiteWordmarkSize.Small);
   // The shown icon's new proportions, once it is drawn at them, so a header measures again whether its parts fit.
@@ -56,10 +58,11 @@ export class SiteLockupComponent {
     const dark = this.iconDark();
     return this.hasIcon() && !String.isNullOrWhitespace(dark) ? dark : null;
   });
+  protected readonly reservedIconRatio: Signal<string> = computed(() => SiteLockupResources.formatRatio(this.iconRatio()));
   // The shown icon's width over its height, read from its drawn box whenever that changes size: when its file loads, when
   // the site passes another icon, and when the mode switches to the other icon. The hidden icon has no box and leaves it
-  // as it is; a square until an icon is drawn.
-  protected readonly iconRatio: WritableSignal<number> = signal(1);
+  // as it is; the given ratio until an icon is drawn.
+  protected readonly drawnIconRatio: WritableSignal<number> = linkedSignal(() => this.iconRatio());
   protected readonly hasDarkIcon: Signal<boolean> = computed(() => !Object.isNull(this.darkIcon()));
   protected readonly isLarge: Signal<boolean> = computed(() => this.wordmarkSize() === SiteWordmarkSize.Large);
   protected readonly accessibleName: Signal<string> = computed(() => {
@@ -81,8 +84,8 @@ export class SiteLockupComponent {
 
   private measureIcons(entries: readonly ResizeObserverEntry[]): void {
     for (const entry of entries.filter(t => t.contentRect.height > 0)) {
-      this.iconRatio.set(entry.contentRect.width / entry.contentRect.height);
-      this.iconRatioChange.emit(this.iconRatio());
+      this.drawnIconRatio.set(entry.contentRect.width / entry.contentRect.height);
+      this.iconRatioChange.emit(this.drawnIconRatio());
     }
   }
 }

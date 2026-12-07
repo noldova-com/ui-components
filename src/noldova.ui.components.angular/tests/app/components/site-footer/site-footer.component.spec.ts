@@ -33,7 +33,7 @@ const darkMark = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
     @if (notice(); as text) {
       <nol-site-footer [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" homeHref="/example" [line]="line()" [groups]="groups()" [notice]="text" [finePrint]="finePrint()" [wide]="wide()"><a class="extra" href="#privacy">Privacy</a></nol-site-footer>
     } @else {
-      <nol-site-footer [wordmark]="wordmark()" [wordmarkDark]="wordmarkDark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" [homeLabel]="homeLabel()" [icon]="icon()" [iconDark]="iconDark()" [wordmarkSize]="size()" [line]="line()" [groups]="groups()" [finePrint]="finePrint()" [wide]="wide()" />
+      <nol-site-footer [wordmark]="wordmark()" [wordmarkDark]="wordmarkDark()" [wordmarkRatio]="wordmarkRatio()" [name]="name()" [homeLabel]="homeLabel()" [icon]="icon()" [iconDark]="iconDark()" [iconRatio]="iconRatio()" [wordmarkSize]="size()" [line]="line()" [groups]="groups()" [finePrint]="finePrint()" [wide]="wide()" />
     }
   `
 })
@@ -45,6 +45,7 @@ class SiteFooterHostComponent {
   public readonly homeLabel = signal<string | null>(null);
   public readonly icon = signal<string | null>(null);
   public readonly iconDark = signal<string | null>(null);
+  public readonly iconRatio = signal(1);
   public readonly size = signal(SiteWordmarkSize.Small);
   public readonly line = signal<string | null>("Build what you need.");
   public readonly groups = signal<readonly SiteLinkGroup[]>([
@@ -97,6 +98,21 @@ describe("SiteFooterComponent", () => {
     expect(image.naturalWidth).toBe(0);
     AppearanceFixture.expectPixels(size.height, AppearanceFixture.measureLook("site-wordmark"));
     AppearanceFixture.expectPixels(size.width, size.height * 4);
+  });
+
+  it("reserves the icon's width from the ratio the site passes before its file loads, the wordmark a space-3 step after it", async () => {
+    await renderAsync(t => {
+      t.icon.set("data:image/svg+xml,unreadable");
+      t.iconRatio.set(2);
+    });
+    const image = DomFixture.oneOf(footer(), "img.nol-site-lockup-icon", HTMLImageElement);
+    const glyph = image.getBoundingClientRect();
+    const size = AppearanceFixture.measureLook("site-wordmark");
+
+    expect(image.naturalWidth).toBe(0);
+    AppearanceFixture.expectPixels(glyph.height, size);
+    AppearanceFixture.expectPixels(glyph.width, size * 2);
+    AppearanceFixture.expectPixels(DomFixture.one(footer(), ".nol-site-wordmark").getBoundingClientRect().left - glyph.right, AppearanceFixture.measureLook("space-3"));
   });
 
   for (const size of [SiteWordmarkSize.Small, SiteWordmarkSize.Large])
