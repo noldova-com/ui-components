@@ -73,6 +73,8 @@ export class VirtualListComponent<T> {
   private readonly retryButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("retryButton", { read: ElementRef });
   private readonly observer: ResizeObserver = this.observers.create(t => this.measure(t));
   private readonly checker: ResizeObserver = this.observers.create(() => this.keepClamp(this.viewport().nativeElement));
+  // Created after the measuring observer, so in a frame's sizes it hears of the rows' box after that observer has measured what came in the frame.
+  private readonly settler: ResizeObserver = this.observers.create(() => this.checkSettled());
   private readonly observed: Set<Element> = new Set();
   private readonly reserved: WeakSet<HTMLElement> = new WeakSet();
   private readonly follower: IVirtualListObserver = {
@@ -129,6 +131,10 @@ export class VirtualListComponent<T> {
   // The last reveal or row focus asked for, until the next render: a source set in the same task is applied only then, and its reset asks again.
   private asked: (() => void) | null = null;
   private isGestureMoving: boolean = false;
+  // Whether a change of the rows' layout waits for the next render.
+  private isRenderDue: boolean = true;
+  private decoding: number = 0;
+  private readonly settled: WritableSignal<boolean> = signal(false);
 
   protected readonly partResources: typeof VirtualListResources = VirtualListResources;
   protected readonly variants: typeof ButtonVariant = ButtonVariant;
@@ -205,11 +211,13 @@ export class VirtualListComponent<T> {
   public readonly positionChange = output<VirtualListPosition>();
   public readonly jumped = output<VirtualListJump>();
   public readonly failed = output<unknown>();
+  public readonly isSettled: Signal<boolean> = this.settled.asReadonly();
 
   public constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.observer.disconnect();
       this.checker.disconnect();
+      this.settler.disconnect();
       this.pressing.abort();
       this.inputs.abort();
       this.endClickHold?.();
@@ -265,6 +273,7 @@ export class VirtualListComponent<T> {
     effect(() => {
       this.state().cache.revision();
       untracked(() => {
+        this.unsettle();
         this.resolve();
         const top = this.scrollTop();
         if (!this.isFollowing() && this.isDistanceKnown(top))
@@ -658,7 +667,7 @@ export class VirtualListComponent<T> {
     this.focusIndex.set(null);
     this.scrollTo(this.isFollowing() ? this.targetTop() : ledger.topOf(anchor));
     this.anchor = anchor;
-    this.layout.update(t => t + 1);
+    this.relayout();
     if (isJumped)
       this.tell();
     const asked = this.asked;
@@ -867,7 +876,7 @@ export class VirtualListComponent<T> {
   private measureSlot(index: number): void {
     const slot = this.slotOf(index);
     if (!Object.isUndefined(slot) && this.state().ledger.measure(index, slot.getBoundingClientRect().height))
-      this.layout.update(t => t + 1);
+      this.relayout();
   }
 
   private slotOf(index: number): HTMLElement | undefined {
@@ -1025,9 +1034,35 @@ export class VirtualListComponent<T> {
     return anchor;
   }
 
+  private relayout(): void {
+    this.layout.update(t => t + 1);
+    this.unsettle();
+  }
+
+  private unsettle(): void {
+    this.isRenderDue = true;
+    this.settled.set(false);
+  }
+
+  // The rows are settled once every element the list measures has had its sizes taken, none moved a row, the render they asked for has run and drawn
+  // every row's item or its failed read, and no image is decoding. A frame's sizes come after its layout, so this is known in the frame it settles.
+  private checkSettled(): void {
+    const { cache } = this.state();
+    if (!this.isRenderDue && Object.isNull(this.pendingTop) && this.decoding === 0
+      && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index)))
+      this.settled.set(true);
+  }
+
+  // Taking the rows' box on again makes the observer give its size once more, after the next layout.
+  private armSettler(): void {
+    const list = this.list().nativeElement;
+    this.settler.unobserve(list);
+    this.settler.observe(list);
+  }
+
   private correct(): void {
     this.scrollTo(this.targetTop());
-    this.layout.update(t => t + 1);
+    this.relayout();
   }
 
   // A measure moves the range, whose rows Angular would render on its next tick, a frame after this one is painted, so each pass renders the range at
@@ -1143,7 +1178,7 @@ export class VirtualListComponent<T> {
         this.padRowsWithoutBinding(ledger.offsetOf(start) - this.shift());
     }
     this.scrollTop.set(top);
-    this.layout.update(t => t + 1);
+    this.relayout();
     this.rebaseClick(top);
     this.isClampToTell ||= isClamped;
     this.releaseRowsHeight();
@@ -1176,9 +1211,14 @@ export class VirtualListComponent<T> {
       this.viewHeight.set(viewport.getBoundingClientRect().height);
       this.correct();
     }
-    this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
+    const isAdded = this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
     this.reserve();
     const isPending = !Object.isNull(this.pendingTop);
+    this.isRenderDue = false;
+    if (isPending || isAdded)
+      this.settled.set(false);
+    if (!this.settled())
+      this.armSettler();
     if (!Object.isNull(this.pendingTop)) {
       viewport.scrollTop = this.pendingTop;
       this.domTop = viewport.scrollTop;
@@ -1263,10 +1303,14 @@ export class VirtualListComponent<T> {
       if (images.length === 0 || this.reserved.has(slot))
         continue;
       this.reserved.add(slot);
+      this.decoding++;
       slot.style.minHeight = `${ledger.heightOf(Number(slot.getAttribute(Resources.virtualListRowAttribute)))}px`;
       void Promise.allSettled(images.map(t => this.imageLoads.decodeAsync(t))).then(() => {
         slot.style.minHeight = String.empty;
         this.reserved.delete(slot);
+        this.decoding--;
+        this.settled.set(false);
+        this.armSettler();
       });
     }
   }
@@ -1298,8 +1342,10 @@ export class VirtualListComponent<T> {
     this.isCheckerReleased = true;
   }
 
-  private observe(elements: readonly Element[]): void {
+  // Whether it took on an element it didn't observe.
+  private observe(elements: readonly Element[]): boolean {
     const wanted = new Set(elements);
+    let isAdded = false;
     for (const element of this.observed)
       if (!wanted.has(element)) {
         this.observer.unobserve(element);
@@ -1309,6 +1355,8 @@ export class VirtualListComponent<T> {
       if (!this.observed.has(element)) {
         this.observer.observe(element);
         this.observed.add(element);
+        isAdded = true;
       }
+    return isAdded;
   }
 }
