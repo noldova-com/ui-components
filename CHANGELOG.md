@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.68
+
+- `@noldova/ui.components.angular`: a column message's header, `MessageLayout.Column`, is at least the chip's height, `--nol-chip`, with or without a chip in its header content, so a status chip that comes or goes no longer moves the message or anything under it; without an avatar, the header was 18px bare and 20px with a chip. A person's bubble has no header and is unchanged (#457).
+
 ## 0.0.67
 
 - `@noldova/ui.components.angular/testing/node`, a new entry: a Node.js tool for a `vitest.config.mts`, which loads in no browser. `ShortScreenshotNames.screenshot`, put in place of Vitest's own `__vitest_screenshot` command, saves a failed test's screenshot whose file name is longer than its short form under that short form: the name's first 100 bytes, never cut inside a character, a hyphen, 16 hexadecimal digits of the whole name's SHA-256 and the extension. It prints `Screenshot of "<long file name>": <path>` in the run's output, so a name past the 255 bytes macOS, Linux and Windows allow no longer loses the screenshot to `ENAMETOOLONG`, and a name that fits stays as it is. `ShortScreenshotNames.shorten` gives the short name, and the entry exports the command's interfaces (#453).
