@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.67
+
+- `@noldova/ui.components.angular/testing/node`, a new entry: a Node.js tool for a `vitest.config.mts`, which loads in no browser. `ShortScreenshotNames.screenshot`, put in place of Vitest's own `__vitest_screenshot` command, saves a failed test's screenshot whose file name is longer than its short form under that short form: the name's first 100 bytes, never cut inside a character, a hyphen, 16 hexadecimal digits of the whole name's SHA-256 and the extension. It prints `Screenshot of "<long file name>": <path>` in the run's output, so a name past the 255 bytes macOS, Linux and Windows allow no longer loses the screenshot to `ENAMETOOLONG`, and a name that fits stays as it is. `ShortScreenshotNames.shorten` gives the short name, and the entry exports the command's interfaces (#453).
+
 ## 0.0.66
 
 - `@noldova/ui.components.angular`: `IconButtonComponent` takes `compact`, false by default. With `tabAction`, the button's hit region and hover fill are 1.25rem each way in every theme, for a strip of 1.25rem rows such as a diff view's actions beside its changed lines. It is under 24px by WCAG 2.5.8's spacing exception, so its owner keeps the centres of any two compact buttons at least 24px apart, such as a 0.25rem gap in a row, and no other target inside a 24px circle on its centre; the icon button's document says so. Without `tabAction`, or with `filled` or `overlay`, it does nothing (#446).
