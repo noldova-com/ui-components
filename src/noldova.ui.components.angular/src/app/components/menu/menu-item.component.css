@@ -198,17 +198,21 @@
   color: var(--nol-text-muted);
 }
 
-:host(:has(> .nol-menu-item-body > .nol-menu-item-description)) {
-  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
+.nol-menu-item-detail {
+  grid-column: 1 / -1;
+  color: var(--nol-text-muted);
+  font-family: var(--nol-font-mono);
+  font-size: var(--nol-text-small);
 }
 
-.nol-menu-item-body:has(> .nol-menu-item-description) > .nol-menu-item-trail {
-  grid-row: 1 / span 2;
+:host(:has(> .nol-menu-item-body > :is(.nol-menu-item-description, .nol-menu-item-detail))) {
+  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
 }
 
 .nol-menu-item-trail {
   display: flex;
   grid-column: 2;
+  grid-row: 1;
   align-items: center;
   justify-content: flex-end;
   gap: var(--nol-menu-item-padding);

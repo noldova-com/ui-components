@@ -49,7 +49,7 @@ export class MenuItemComponent {
   protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
   protected readonly isKeyFocused: WritableSignal<boolean> = signal(false);
   protected readonly isSubmenuOpen: WritableSignal<boolean> = signal(false);
-  protected readonly keyTooltipText: Signal<string> = computed(() => Resources.formatJoinedTooltip(this.label(), this.description()));
+  protected readonly keyTooltipText: Signal<string> = computed(() => Resources.formatJoinedTooltip(Resources.formatJoinedTooltip(this.label(), this.description()), this.detail()));
 
   public readonly label = input.required<string>();
   public readonly icon = input<IconName | null>(null);
@@ -57,6 +57,7 @@ export class MenuItemComponent {
   public readonly checkbox = input<boolean>(false);
   public readonly shortcut = input<string | null>(null);
   public readonly description = input<string | null>(null);
+  public readonly detail = input<string | null>(null);
   public readonly value = input<string | null>(null);
   public readonly tag = input<string | null>(null);
   public readonly danger = input<boolean>(false);

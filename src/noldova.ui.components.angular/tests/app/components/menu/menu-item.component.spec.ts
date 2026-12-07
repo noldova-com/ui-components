@@ -57,6 +57,8 @@ import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
       <button nol-menu-item class="tagged" [label]="taggedLabel()" tag="Recommended" value="On" shortcut="Ctrl+R"></button>
       <button nol-menu-item class="tagged-described" label="Medium" tag="Recommended" description="Balanced speed and depth" [checked]="true"></button>
       <button nol-menu-item class="danger" label="Remove…" icon="delete" description="Signs out of the account" shortcut="Del" [danger]="true"></button>
+      <button nol-menu-item class="detailed" label="context" description="main" [detail]="detail()" value="3 changed files" [checked]="true"></button>
+      <button nol-menu-item class="path" label="review" detail="/work/agents/ai/review" [checked]="false"></button>
     </nol-menu>
     <ng-template #submenu>
       <nol-menu>
@@ -70,6 +72,7 @@ class ItemHostComponent {
   public readonly shortcut = signal<string | null>(null);
   public readonly isDisabled = signal(true);
   public readonly description = signal<string | null>("Aurela · Lyra 5.5 · High");
+  public readonly detail = signal<string | null>("/work/agents/ai/context");
   public readonly value = signal<string | null>("High");
   public readonly modelLabel = signal("Model");
   public readonly taggedLabel = signal("Effort level");
@@ -486,14 +489,81 @@ describe("MenuItemComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`centers its check mark on a row with a description, across the label's line and the description's, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`centers its value and check mark on the label's line, not across the row, on a row with a description, a detail or both, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await fixture.whenStable();
-        const check = box("tagged-described", ".nol-menu-item-check");
-        const described = row("tagged-described").getBoundingClientRect();
+        const middle = (rect: DOMRect): number => (rect.top + rect.bottom) / 2;
 
-        AppearanceFixture.expectPixels((check.top + check.bottom) / 2, (described.top + described.bottom) / 2);
+        for (const name of ["tagged-described", "detailed", "path"])
+          AppearanceFixture.expectPixels(middle(box(name, ".nol-menu-item-check")), middle(box(name, ".nol-menu-item-label")));
+        AppearanceFixture.expectPixels(middle(box("detailed", ".nol-menu-item-value")), middle(box("detailed", ".nol-menu-item-label")));
+        expect(box("detailed", ".nol-menu-item-check").bottom).toBeLessThan(box("detailed", ".nol-menu-item-description").top + 1);
       });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`shows a detail under the description, or under the label without one, at the label's start, muted, monospace and small, in a row grown to fit it, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await fixture.whenStable();
+        const label = box("detailed", ".nol-menu-item-label");
+        const description = box("detailed", ".nol-menu-item-description");
+        const detail = box("detailed", ".nol-menu-item-detail");
+        const alone = box("path", ".nol-menu-item-detail");
+        const padding = AppearanceFixture.measureLook("space-1");
+        const probe = document.createElement("div");
+        probe.style.fontFamily = "var(--nol-font-mono)";
+        document.body.append(probe);
+        onTestFinished(() => probe.remove());
+        const style = getComputedStyle(part("detailed", ".nol-menu-item-detail"));
+
+        expect(parts("detailed")).toEqual(["nol-menu-item-label", "nol-menu-item-description", "nol-menu-item-detail", "nol-menu-item-value", "nol-menu-item-check"]);
+        expect(parts("path")).toEqual(["nol-menu-item-label", "nol-menu-item-detail", "nol-menu-item-check"]);
+        expect([style.color, style.fontFamily, style.whiteSpace]).toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), getComputedStyle(probe).fontFamily, "nowrap"]);
+        AppearanceFixture.expectPixels(Number.parseFloat(style.fontSize), AppearanceFixture.measureLook("text-small"));
+        AppearanceFixture.expectPixels(detail.left, label.left);
+        AppearanceFixture.expectPixels(detail.top, description.bottom);
+        AppearanceFixture.expectPixels(alone.left, box("path", ".nol-menu-item-label").left);
+        AppearanceFixture.expectPixels(alone.top, box("path", ".nol-menu-item-label").bottom);
+        AppearanceFixture.expectPixels(RowFillFixture.edgesOf(row("detailed"))[1] - detail.bottom, padding);
+        AppearanceFixture.expectPixels(row("detailed").getBoundingClientRect().height, label.height + description.height + detail.height + padding * 2 + AppearanceFixture.measureLook("row-gap"));
+        AppearanceFixture.expectPixels(row("plain").getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
+      });
+
+  it("keeps a row at its height once its detail is gone", async () => {
+    fixture.componentInstance.detail.set(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const label = box("detailed", ".nol-menu-item-label");
+    const description = box("detailed", ".nol-menu-item-description");
+
+    expect(parts("detailed")).toEqual(["nol-menu-item-label", "nol-menu-item-description", "nol-menu-item-value", "nol-menu-item-check"]);
+    AppearanceFixture.expectPixels(row("detailed").getBoundingClientRect().height, label.height + description.height + AppearanceFixture.measureLook("space-1") * 2 + AppearanceFixture.measureLook("row-gap"));
+  });
+
+  it("runs the detail under the trail to the row's end while the description stays clear of it, ends a detail too long for the menu with an ellipsis on one line, with its full text in a tooltip only while cut, and joins it to the label and description in the key-focus tooltip", async () => {
+    const detail = "/work/a-folder-with-a-name-far-too-long-for-the-menu/".repeat(3) + "context";
+    const shownTooltip = (): string | undefined => document.querySelector<HTMLElement>(".cdk-overlay-container nol-tooltip")?.textContent?.trim();
+    tooltipOf("detailed", ".nol-menu-item-detail").show();
+    const fitting = shownTooltip();
+    fixture.componentInstance.width.set("16rem");
+    fixture.componentInstance.detail.set(detail);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    AppearanceFixture.expectTruncates(part("detailed", ".nol-menu-item-detail"));
+    AppearanceFixture.expectPixels(box("detailed", ".nol-menu-item-detail").right, box("detailed", ".nol-menu-item-check").right);
+    expect(box("detailed", ".nol-menu-item-check").left - box("detailed", ".nol-menu-item-description").right).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("menu-trail-gap") - 1);
+    expect(fitting).toBeUndefined();
+    tooltipOf("detailed", ".nol-menu-item-detail").show();
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(detail));
+    tooltipOf("detailed", ".nol-menu-item-detail").hide();
+    await userEvent.keyboard("{Tab}");
+    for (let step = 0; step < 20 && document.activeElement !== row("detailed"); step++)
+      await userEvent.keyboard("{ArrowDown}");
+
+    expect(document.activeElement).toBe(row("detailed"));
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(`context, main, ${detail}`));
+  });
 
   it("ends a label and a description too long for the menu with an ellipsis, each with its full text in a tooltip only while cut", async () => {
     const description = "Aurela · Lyra 5.5 · High effort · the account that pays for the team's review work ".repeat(4).trim();
@@ -659,6 +729,7 @@ describe("MenuItemComponent", () => {
     expect(page.getByRole("menuitem", { name: "Rename Aurela · Lyra 5.5 · High", exact: true }).element()).toBe(row("described"));
     expect(page.getByRole("menuitem", { name: "Model Orb-6-Astra", exact: true }).element()).toBe(row("model"));
     expect(page.getByRole("menuitem", { name: "Effort High Ctrl+E", exact: true }).element()).toBe(row("valued"));
+    expect(page.getByRole("menuitemradio", { name: "context main /work/agents/ai/context 3 changed files", exact: true }).element()).toBe(row("detailed"));
   });
 
   it("reads its tag with its label, before its description and value, and keeps it out of type-ahead", () => {

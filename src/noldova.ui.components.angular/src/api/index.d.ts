@@ -8650,9 +8650,22 @@ export declare class MenuItemComponent {
    * A second line under the label, at the label's start, in the muted text,
    * such as the model and settings a person or a preset stands for, or null,
    * the default, for none. The row grows to fit it; rows without one keep
-   * their height. Screen readers read it with the label.
+   * their height, and the row's value, key, check mark and chevron stay on
+   * the label's line. Screen readers read it with the label.
    */
   public readonly description: InputSignal<string | null>;
+
+  /**
+   * A line under the label and any description, at the label's start, in
+   * the muted text, the monospace font and the small text size, such as the
+   * full path of a folder or a repository, or null, the default, for none.
+   * It runs to the row's end, under the value and check mark, and stays on
+   * one line, ending with an ellipsis and showing its full text in a tooltip
+   * while cut. The row grows to fit it; rows without one keep their height,
+   * and the row's value, key, check mark and chevron stay on the label's
+   * line. Screen readers read it with the label, after the description.
+   */
+  public readonly detail: InputSignal<string | null>;
 
   /**
    * The value chosen for the row, shown at its end before its shortcut, check

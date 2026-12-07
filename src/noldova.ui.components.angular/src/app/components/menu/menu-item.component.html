@@ -23,6 +23,9 @@ LICENSE file in the root directory of this source tree.
 @if (description(); as text) {
   <span class="nol-menu-item-description" data-truncates [nolTooltip]="text" [nolTooltipTruncated]="true">{{ text }}</span>
 }
+@if (detail(); as text) {
+  <span class="nol-menu-item-detail" data-truncates [nolTooltip]="text" [nolTooltipTruncated]="true">{{ text }}</span>
+}
 <span class="nol-menu-item-trail">
 @if (value(); as chosen) {
   <span class="nol-menu-item-value">{{ chosen }}</span>
