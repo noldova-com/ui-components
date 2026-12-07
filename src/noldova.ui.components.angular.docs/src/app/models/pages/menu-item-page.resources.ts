@@ -21,7 +21,7 @@ export class MenuItemPageResources {
     new DocsKey("Escape", "Hides the tooltip of a row whose text is cut, if one shows; else closes a submenu back to its row, or the menu back to its trigger.")
   ];
   public static readonly roles: readonly string[] = [
-    "A row is a native button with the menuitem role; its label, description, value and tag are read together as its name, and its icon is hidden from assistive technology.",
+    "A row is a native button with the menuitem role; its label, description, detail, value and tag are read together as its name, and its icon is hidden from assistive technology.",
     "A row whose checked is true or false has the menuitemcheckbox role when checkbox is true, and the menuitemradio role otherwise, and reports aria-checked; its check mark is hidden from assistive technology.",
     "A row that opens a submenu is marked aria-haspopup=\"menu\" and reports aria-expanded; its chevron is hidden from assistive technology.",
     "A disabled row is marked aria-disabled: the arrow keys still reach it, and it runs nothing."
