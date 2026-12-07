@@ -12,6 +12,7 @@ export class FrameCountFixture {
   private count: number = 0;
   private request: number = 0;
   private channel: MessageChannel | null = null;
+  private waiting: (() => void)[] = [];
 
   public get frames(): number {
     return this.count;
@@ -26,6 +27,9 @@ export class FrameCountFixture {
         return;
       this.count++;
       this.ask(channel);
+      const waiting = this.waiting;
+      this.waiting = [];
+      waiting.forEach(counted => counted());
     };
     this.channel = channel;
     this.ask(channel);
@@ -35,6 +39,12 @@ export class FrameCountFixture {
     cancelAnimationFrame(this.request);
     this.channel?.port1.close();
     this.channel = null;
+  }
+
+  // Waits on the count's own channel for the next frame it counts, so a reader sees exactly the frames counted so far, with no
+  // order assumed between this channel's task and another's.
+  public nextAsync(): Promise<number> {
+    return new Promise(resolve => this.waiting.push(() => resolve(this.count)));
   }
 
   private ask(channel: MessageChannel): void {
