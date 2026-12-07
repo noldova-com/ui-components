@@ -9,17 +9,21 @@
 import "@noldova/context.core";
 
 import { VirtualListSource } from "../../src/app/models/virtual-list-source";
+import { ChangeSignalFixture } from "./change-signal.fixture";
 import { VirtualListReadFixture } from "./virtual-list-read.fixture";
 
 export class VirtualListSourceFixture extends VirtualListSource<string> {
   public readonly reads: VirtualListReadFixture[] = [];
   public readError: Error | null = null;
+  // Fires as the list asks for a read.
+  public readonly asked: ChangeSignalFixture = new ChangeSignalFixture();
 
   public readAsync(start: number, end: number, abort: AbortSignal): Promise<readonly string[]> {
     if (!Object.isNull(this.readError))
       throw this.readError;
     const read = new VirtualListReadFixture(start, end, abort);
     this.reads.push(read);
+    this.asked.fire();
     return read.promise;
   }
 

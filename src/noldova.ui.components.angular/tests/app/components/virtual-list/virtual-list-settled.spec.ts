@@ -133,8 +133,7 @@ describe("VirtualListComponent's isSettled", () => {
     await stillAsync("The feed waiting for its first read");
     const waiting = host.list().isSettled();
 
-    await source.answerAllAsync(() => RenderedFrameFixture.nextAsync());
-    await settledAsync();
+    await VirtualListSettledFixture.answerUntilSettledAsync(host.list(), source, injector);
     const settled = shape();
 
     expect([waiting, settled]).toEqual([false, await stillAsync("The feed with its rows read")]);
