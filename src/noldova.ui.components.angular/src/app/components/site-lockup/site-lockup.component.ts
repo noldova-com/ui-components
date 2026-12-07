@@ -38,7 +38,7 @@ export class SiteLockupComponent {
   public readonly label = input<string | null>(null);
   public readonly wordmarkSize = input<SiteWordmarkSize>(SiteWordmarkSize.Small);
   // The shown icon's new proportions, once it is drawn at them, so a header measures again whether its parts fit.
-  public readonly iconRatioChange: OutputEmitterRef<number> = output<number>();
+  public readonly drawnIconRatioChange: OutputEmitterRef<number> = output<number>();
 
   // With a dark wordmark the two files are drawn as they are, each in its theme; with none the one file is a mask in the
   // title colour.
@@ -85,7 +85,7 @@ export class SiteLockupComponent {
   private measureIcons(entries: readonly ResizeObserverEntry[]): void {
     for (const entry of entries.filter(t => t.contentRect.height > 0)) {
       this.drawnIconRatio.set(entry.contentRect.width / entry.contentRect.height);
-      this.iconRatioChange.emit(this.drawnIconRatio());
+      this.drawnIconRatioChange.emit(this.drawnIconRatio());
     }
   }
 }
