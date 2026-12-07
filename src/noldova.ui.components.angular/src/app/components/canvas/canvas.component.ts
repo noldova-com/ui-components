@@ -325,7 +325,7 @@ export class CanvasComponent {
     const size = this.size();
     const tools = this.tools().nativeElement;
     if (this.isFloating()) {
-      const inset = size.height - tools.offsetTop - tools.offsetHeight;
+      const inset = Number.parseFloat(getComputedStyle(tools).bottom);
       const bottom = Object.isUndefined(map) ? tools.offsetTop + this.bar().nativeElement.offsetTop - inset
         : this.drawnMapTop(map, CanvasComponent.paddingWidthOf(tools)) - inset;
 
