@@ -60,7 +60,7 @@ export class ShortScreenshotNames {
     if (short !== target)
       context.project.vitest.logger.log(`Screenshot of "${basename(target)}": ${taken.path}`);
     if (!save)
-      return taken.buffer.toString(ShortScreenshotNames.BASE64);
-    return base64 === true ? { path: taken.path, base64: taken.buffer.toString(ShortScreenshotNames.BASE64) } : taken.path;
+      return Buffer.from(taken.buffer).toString(ShortScreenshotNames.BASE64);
+    return base64 === true ? { path: taken.path, base64: Buffer.from(taken.buffer).toString(ShortScreenshotNames.BASE64) } : taken.path;
   }
 }

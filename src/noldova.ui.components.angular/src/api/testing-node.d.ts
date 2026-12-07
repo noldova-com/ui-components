@@ -6,8 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/// <reference types="node" />
-
 /**
  * A saved screenshot that the command also gives back as base64, as Vitest's
  * own command does when a test asks for `base64`.
@@ -29,9 +27,9 @@ export interface ISavedScreenshot {
  */
 export interface ITakenScreenshot {
   /**
-   * The image.
+   * The image, a Node.js `Buffer` from the provider.
    */
-  readonly buffer: Buffer;
+  readonly buffer: Uint8Array;
 
   /**
    * Where the provider saved it.
