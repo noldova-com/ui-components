@@ -16839,6 +16839,44 @@ export declare class VirtualListComponent<T> {
   public readonly failed: OutputEmitterRef<unknown>;
 
   /**
+   * Whether the list's rendered rows are measured and placed, with no change
+   * pending: true from the frame in which the list has taken the sizes of
+   * every row it renders, none of them moved a row, it has drawn every row's
+   * item or its failed read, and no row's image is still decoding. It turns
+   * false when rows are added, removed, resized or read, when the list's
+   * scroll position is set, as by a reveal, or when the source changes, and
+   * true again once the list has measured and placed them. A host, or its
+   * tests, can wait on it rather than on animation frames. A list not yet
+   * laid out, such as under `display: none`, settles only once it is.
+   *
+   * @example
+   * ```ts
+   * import { Component, effect, viewChild } from "@angular/core";
+   * import { ArrayVirtualListSource, VirtualListComponent, VirtualListKind, VirtualRowDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-reply-history",
+   *   imports: [VirtualListComponent, VirtualRowDirective],
+   *   template: "<nol-virtual-list label=\"Replies\" [kind]=\"kind\" [source]=\"replies\"><ng-template [nolVirtualRow]=\"replies\" let-reply>{{ reply }}</ng-template></nol-virtual-list>",
+   *   styles: "nol-virtual-list { height: 20rem; }"
+   * })
+   * export class ReplyHistoryComponent {
+   *   protected readonly kind: VirtualListKind = VirtualListKind.Feed;
+   *   protected readonly replies: ArrayVirtualListSource<string> = new ArrayVirtualListSource(["Sample reply 1", "Sample reply 2"], t => t, 40);
+   *   private readonly list = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+   *
+   *   public constructor() {
+   *     effect(() => {
+   *       if (this.list().isSettled())
+   *         console.info("The replies are in place.");
+   *     });
+   *   }
+   * }
+   * ```
+   */
+  public readonly isSettled: Signal<boolean>;
+
+  /**
    * Creates the component, which Angular does for each `nol-virtual-list`
    * element. Destroying it stops its reads and its following of its source.
    *
