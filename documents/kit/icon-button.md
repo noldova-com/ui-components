@@ -35,7 +35,7 @@ Under forced colors a pressed icon button's glyph is `HighlightText` on `Highlig
 
 `compact` with `tabAction`, a diff view's actions in a strip beside its 1.25rem rows: a tab action that fits a 1.25rem row.
 
-- Its hit region is its hover fill, `tab-close`, 1.25rem each way, so it stays inside its row.
+- Its hit region and its hover fill are 1.25rem each way in every theme, whatever its `tab-close`, so it stays inside its row and the spacing below holds.
 - It is under 24px by WCAG 2.5.8's spacing exception: a 24px circle centred on it meets no other target and no other compact button's circle.
 - Its owner keeps that true: the centres of any two compact buttons at least 24px apart, such as a 0.25rem gap between them in a row and no compact buttons in rows next to each other, and no other target inside the circle.
 - Its glyph, hover, focus, pressed, disabled and forced colors looks are the tab action's.

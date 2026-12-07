@@ -239,8 +239,10 @@
 }
 
 :host(.nol-icon-button-tab-action.nol-icon-button-compact) {
-  min-width: var(--nol-tab-close);
-  min-height: var(--nol-tab-close);
+  --nol-icon-button-face: 1.25rem;
+
+  min-width: 1.25rem;
+  min-height: 1.25rem;
 }
 
 :host(.nol-icon-button-tall) {

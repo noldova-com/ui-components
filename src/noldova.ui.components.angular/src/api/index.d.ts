@@ -7032,8 +7032,8 @@ export declare class IconButtonComponent {
 
   /**
    * Whether a tab action is compact, for a strip of 1.25rem rows, such as a
-   * diff view's actions beside its changed lines: its hit region is its hover
-   * fill, `tab-close`, 1.25rem, under 24px by WCAG 2.5.8's spacing
+   * diff view's actions beside its changed lines: its hit region and its
+   * hover fill are 1.25rem in every theme, under 24px by WCAG 2.5.8's spacing
    * exception. Its owner keeps the centres of any two compact buttons at
    * least 24px apart, such as a 0.25rem gap between them in a row, and no
    * other target inside a 24px circle on its centre. Its looks are the tab
