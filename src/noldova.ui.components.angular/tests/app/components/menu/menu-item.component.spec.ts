@@ -560,8 +560,6 @@ describe("MenuItemComponent", () => {
     await userEvent.keyboard("{Tab}");
     for (let step = 0; step < 20 && document.activeElement !== row("detailed"); step++)
       await userEvent.keyboard("{ArrowDown}");
-    await fixture.whenStable();
-    await new Promise(resolve => requestAnimationFrame(resolve));
 
     expect(document.activeElement).toBe(row("detailed"));
     await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(`context, main, ${detail}`));
