@@ -25,8 +25,15 @@ export class ContentAreaRecordFixture {
     onTestFinished(() => this.element.removeEventListener("nol-content-moved", this.note));
   }
 
-  public get last(): readonly number[] {
-    const area = this.areas.at(-1);
-    return Object.isUndefined(area) ? [] : [area.left, area.top, area.width, area.height];
+  public get count(): number {
+    return this.areas.length;
+  }
+
+  public get last(): DOMRectReadOnly | undefined {
+    return this.areas.at(-1);
+  }
+
+  public since(start: number): readonly DOMRectReadOnly[] {
+    return this.areas.slice(start);
   }
 }

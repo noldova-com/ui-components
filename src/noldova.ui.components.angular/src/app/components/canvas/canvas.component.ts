@@ -327,12 +327,14 @@ export class CanvasComponent {
     if (this.isFloating()) {
       const inset = size.height - tools.offsetTop - tools.offsetHeight;
       const bottom = Object.isUndefined(map) ? tools.offsetTop + this.bar().nativeElement.offsetTop - inset
-        : this.drawnMapTop(map, tools.clientWidth) - inset;
+        : this.drawnMapTop(map, CanvasComponent.paddingWidthOf(tools)) - inset;
+
       return new CanvasBox(inset, inset, size.width - inset * 2, bottom - inset);
     }
     const inset = tools.offsetTop;
     const top = inset + tools.offsetHeight + inset;
-    const bottom = Object.isUndefined(map) ? size.height - inset : this.drawnMapTop(map, size.width - inset * 2) - inset;
+    const bottom = Object.isUndefined(map) ? size.height - inset : this.drawnMapTop(map, CanvasComponent.paddingWidthOf(this.host) - inset * 2) - inset;
+
     return new CanvasBox(inset, top, size.width - inset * 2, bottom - top);
   }
 
@@ -343,7 +345,15 @@ export class CanvasComponent {
     const borders = map.offsetWidth - map.clientWidth;
     const height = Math.min(CanvasMapMeasure.widthRemOf(ratio) * this.rootSize(), room - borders) / ratio + borders;
     const bottom = map.getBoundingClientRect().bottom - this.host.getBoundingClientRect().top - this.host.clientTop;
+
     return Math.floor(bottom - height);
+  }
+
+  // The width of an element's padding box, unrounded, as the map's max-width resolves against it; clientWidth rounds it to a whole pixel.
+  private static paddingWidthOf(element: HTMLElement): number {
+    const style = getComputedStyle(element);
+
+    return element.getBoundingClientRect().width - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
   }
 
   // The map gives way, hiding, and Fit treats it as absent, where it leaves Fit no room to keep the content clear of the controls even at the
