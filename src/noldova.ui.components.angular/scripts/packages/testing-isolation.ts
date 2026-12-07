@@ -17,7 +17,7 @@ export class TestingIsolation {
   private static readonly SOURCE_FOLDER: string = "src";
   private static readonly ENTRY_FOLDER: string = "api";
   private static readonly TESTING_FOLDER: string = "testing";
-  private static readonly TESTING_ENTRY: string = "testing.ts";
+  private static readonly TESTING_ENTRIES: readonly string[] = ["testing.ts", "testing-node.ts"];
   private static readonly SCRIPT_EXTENSION: string = ".ts";
   private static readonly IMPORT_EXTENSION: string = ".js";
   private static readonly DECLARATIONS: string = ".d.ts";
@@ -26,8 +26,8 @@ export class TestingIsolation {
   private static readonly TEST_RUNNER: string = "vitest";
   private static readonly SUBPATH_SEPARATOR: string = "/";
   private static readonly MANIFEST_FILE: string = "package.json";
-  private static readonly TESTING_SUBPATH: string = "./testing";
-  private static readonly RULE: string = "only the testing entry, src/api/testing.ts, may take src/testing/ and vitest, so an app's bundle never takes the test helpers.";
+  private static readonly TESTING_SUBPATHS: readonly string[] = ["./testing", "./testing/node"];
+  private static readonly RULE: string = "only the testing entries, src/api/testing.ts and src/api/testing-node.ts, may take src/testing/ and vitest, so an app's bundle never takes the test helpers.";
 
   private readonly root: string;
   private readonly manifest: PackageManifest;
@@ -43,7 +43,7 @@ export class TestingIsolation {
     const entries = this.locateSource(TestingIsolation.SOURCE_FOLDER, TestingIsolation.ENTRY_FOLDER);
     const testing = this.locateSource(TestingIsolation.SOURCE_FOLDER, TestingIsolation.TESTING_FOLDER) + path.sep;
     const names = existsSync(entries) ? (await readdir(entries)).sort() : [];
-    for (const name of names.filter(t => t.endsWith(TestingIsolation.SCRIPT_EXTENSION) && !t.endsWith(TestingIsolation.DECLARATIONS) && t !== TestingIsolation.TESTING_ENTRY))
+    for (const name of names.filter(t => t.endsWith(TestingIsolation.SCRIPT_EXTENSION) && !t.endsWith(TestingIsolation.DECLARATIONS) && !TestingIsolation.TESTING_ENTRIES.includes(t)))
       findings.push(...await this.walkAsync(path.join(entries, name), testing, helpers));
     return findings;
   }
@@ -63,8 +63,9 @@ export class TestingIsolation {
     const entries = new Set<string>();
     const fields: unknown = JSON.parse(await readFile(this.locateSource(TestingIsolation.MANIFEST_FILE), "utf8"));
     const exports = typeof fields === "object" && fields !== null && "exports" in fields ? fields.exports : undefined;
-    if (typeof exports === "object" && exports !== null && TestingIsolation.TESTING_SUBPATH in exports)
-      entries.add(`${this.manifest.name}${TestingIsolation.TESTING_SUBPATH.slice(TestingIsolation.RELATIVE_PREFIX.length)}`);
+    for (const subpath of TestingIsolation.TESTING_SUBPATHS)
+      if (typeof exports === "object" && exports !== null && subpath in exports)
+        entries.add(`${this.manifest.name}${subpath.slice(TestingIsolation.RELATIVE_PREFIX.length)}`);
     return entries;
   }
 

@@ -65,6 +65,9 @@
       "@noldova/ui.components.angular/testing": [
         "../noldova.ui.components.angular/src/api/testing.ts"
       ],
+      "@noldova/ui.components.angular/testing/node": [
+        "../noldova.ui.components.angular/src/api/testing-node.ts"
+      ],
       "@noldova/ui.components.angular/typography": [
         "../noldova.ui.components.angular/src/api/typography.ts"
       ]

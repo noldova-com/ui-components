@@ -62,9 +62,10 @@ The code rules only this repository has; [Noldova's standards](https://github.co
   The Angular compiler writes some imports of its own, such as one for each host directive in another file, as `import * as i1 from "./reveal-delay.directive"`, and the kit's build adds `.js` to them.
   It then fails when a compiled file imports one of the package's own files without its extension, or one the package doesn't hold.
 - **Test helpers:** a package's public test helpers live in `src/testing/`, a second source tree beside `src/app/` that uses the same concept categories.
-  Only the package's testing entry, `src/api/testing.ts`, imports it, so an app's bundle never takes the helpers.
+  Only the package's testing entries import it, so an app's bundle never takes the helpers: `src/api/testing.ts` for a test's browser side, and `src/api/testing-node.ts` for what a `vitest.config.mts` runs in Node.js, whose source is in `src/testing/node/`.
   The build refuses any other entry that reaches it or imports `vitest`.
-  It compiles that entry on its own, with `tsconfig.testing.json`, which adds the Node.js types Vitest's declarations use, so the other entries' code never sees them.
+  It compiles those entries on their own, with `tsconfig.testing.json`, which adds the Node.js types Vitest's declarations use, so the other entries' code never sees them.
+  As for the symbols entry, the specs' compile and the Angular specs' coverage leave `src/testing/node/` out, and its tests are `node --test` files in `tests/node/`.
 - **Node.js code:** the symbols entry, `src/api/symbols.ts`, and its source in `src/symbols/` run only in Node.js.
   The build compiles that entry on its own, with `tsconfig.symbols.json`, which adds the Node.js types; the specs' compile and the Angular specs' coverage leave it out, and its tests are `node --test` files in `tests/node/`.
 - **Foundation value checks:** the kit's production code uses context.core's additions to the global `Object` and `String` constructors.

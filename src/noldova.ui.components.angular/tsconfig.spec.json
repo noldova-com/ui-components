@@ -13,10 +13,11 @@
   "exclude": [
     "src/api/symbols.ts",
     "src/symbols/**",
+    "src/api/testing-node.ts",
+    "src/testing/node/**",
     "tests/node/**",
     "tests/coverage/**",
     "tests/network/**",
-    "tests/screenshots/**",
     "tests/fixtures/failure-screenshot/**",
     "tests/fixtures/kit-bundles/**",
     "tests/fixtures/node-load/**",

@@ -8,6 +8,6 @@
 
 // What the Playwright provider's screenshot command gives back: the image, and where it saved it.
 export interface ITakenScreenshot {
-  readonly buffer: Buffer;
+  readonly buffer: Uint8Array;
   readonly path: string;
 }

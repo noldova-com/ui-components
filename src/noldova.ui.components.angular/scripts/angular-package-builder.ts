@@ -23,7 +23,7 @@ export class AngularPackageBuilder {
   private static readonly CARRY_TIMEOUT: number = 300_000;
   private static readonly CARRY_SCRIPT: readonly string[] = ["scripts", "carry-docs.ts"];
   private static readonly PROJECT_FILE: string = "tsconfig.json";
-  private static readonly ENTRY_PROJECTS: ReadonlyMap<string, string> = new Map([["symbols.ts", "tsconfig.symbols.json"], ["testing.ts", "tsconfig.testing.json"]]);
+  private static readonly ENTRY_PROJECTS: ReadonlyMap<string, string> = new Map([["symbols.ts", "tsconfig.symbols.json"], ["testing.ts", "tsconfig.testing.json"], ["testing-node.ts", "tsconfig.testing.json"]]);
   private static readonly SOURCE_FOLDER: string = "src";
   private static readonly ENTRY_FOLDER: string = "api";
   private static readonly STYLES_FOLDER: string = "styles";
