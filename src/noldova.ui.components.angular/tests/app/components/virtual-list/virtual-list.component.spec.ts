@@ -33,6 +33,7 @@ import { AppearanceFixture } from "../../../../src/testing/services/appearance-f
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { EndClamp } from "../../../fixtures/end-clamp";
 import { FrameVirtualListSourceFixture } from "../../../fixtures/frame-virtual-list-source.fixture";
 import { HeldImageLoadsFixture } from "../../../fixtures/held-image-loads.fixture";
 import { HoldingResizeObserversFixture } from "../../../fixtures/holding-resize-observers.fixture";
@@ -2826,7 +2827,7 @@ describe("VirtualListComponent", () => {
     });
 
   // Rows 968 and 969 are measured first, so the measure after the row grows back finds the rows the clamp brought in at their heights and moves nothing.
-  async function clampAtEndAsync(regrow: boolean): Promise<readonly number[]> {
+  async function clampAtEndAsync(regrow: boolean): Promise<EndClamp> {
     await renderFeedAsync(numbered(1000));
     viewport().dispatchEvent(new WheelEvent("wheel"));
     viewport().scrollTop -= 60;
@@ -2849,17 +2850,17 @@ describe("VirtualListComponent", () => {
     element().removeEventListener("scroll", hold, { capture: true });
     await settleAsync();
 
-    return [Math.round(end - clamped), Math.round(viewport().scrollTop - clamped)];
+    return new EndClamp(end - clamped, viewport().scrollTop - clamped);
   }
 
   it("goes back to the end of a following feed when the browser clamps its scroll as a row shrinks, the clamp's scroll event comes while the row is short, and the row grows back before the list measures it", async () => {
-    const [clamp] = await clampAtEndAsync(true);
+    const { clamp } = await clampAtEndAsync(true);
 
     expect([clamp, Math.round(fromEnd()), feed.positions.at(-1)?.isFollowing, isJumpShown()]).toEqual([26, 0, true, false]);
   });
 
   it("keeps its place at the end of a following feed, with no correction, when the browser clamps its scroll as a row shrinks for good", async () => {
-    const [clamp, moved] = await clampAtEndAsync(false);
+    const { clamp, moved } = await clampAtEndAsync(false);
 
     expect([clamp, moved, Math.round(fromEnd()), feed.positions.at(-1)?.isFollowing, isJumpShown()]).toEqual([26, 0, 0, true, false]);
   });
