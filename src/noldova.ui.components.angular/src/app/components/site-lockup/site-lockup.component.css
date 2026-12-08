@@ -62,7 +62,7 @@
 /* The icon is as high as the wordmark and as wide as its file's proportions make it, so a product's icon and wordmark,
  * each drawn to its file's edges, stand on the same lines, a square icon stays square and a wide one is never letterboxed
  * into a square. Until its file loads it holds a box in the proportions the site passes as iconRatio, which the component
- * binds; this square stands only for a ratio that makes that binding invalid, such as 0. The lockup's widths take the shown
+ * binds; this square stands only for a ratio that makes that binding invalid, such as a negative number. The lockup's widths take the shown
  * icon's width from its drawn box, which the component reads whenever that box changes size. */
 .nol-site-lockup-icon {
   display: block;
