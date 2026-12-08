@@ -15,6 +15,7 @@ import { CanvasControlsPlacement } from "../../enums/canvas-controls-placement.j
 import { CanvasFitAlignment } from "../../enums/canvas-fit-alignment.js";
 import { CanvasBox } from "../../models/canvas-box.js";
 import { CanvasItems } from "../../models/canvas-items.js";
+import { CanvasMapMeasure } from "../../models/canvas-map-measure.js";
 import { CanvasPoint } from "../../models/canvas-point.js";
 import { CanvasView } from "../../models/canvas-view.js";
 import { ContentMovedEvent } from "../../models/content-moved-event.js";
@@ -22,7 +23,6 @@ import { DragGesture } from "../../models/drag-gesture.js";
 import { Resources } from "../../../resources.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { CanvasMapComponent } from "../canvas-map/canvas-map.component.js";
-import { CanvasMapResources } from "../canvas-map/canvas-map.resources.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { ToolbarItemDirective } from "../toolbar/toolbar-item.directive.js";
 import { ToolbarDirective } from "../toolbar/toolbar.directive.js";
@@ -135,6 +135,7 @@ export class CanvasComponent {
       read: () => {
         this.shown();
         this.size();
+        this.contentBox();
         const area = this.freeAreaOnScreen();
         untracked(() => this.host.dispatchEvent(new ContentMovedEvent(area, this.host)));
       }
@@ -318,19 +319,41 @@ export class CanvasComponent {
     return this.freeAreaWith(Object.isUndefined(shown) || !this.hasRoomFor(shown) ? undefined : shown);
   }
 
+  // The free area ends an inset above the map as it is drawn, whose height follows the content's proportions and the room the canvas gives its width,
+  // at a whole pixel, as the area's other edges are.
   private freeAreaWith(map: HTMLElement | undefined): CanvasBox {
     const size = this.size();
     const tools = this.tools().nativeElement;
-    const mapRoom = CanvasMapResources.canvasMapHeightRem * this.rootSize();
     if (this.isFloating()) {
-      const inset = size.height - tools.offsetTop - tools.offsetHeight;
-      const bottom = Object.isUndefined(map) ? tools.offsetTop + this.bar().nativeElement.offsetTop - inset : tools.offsetTop + map.offsetTop + map.clientHeight - mapRoom - inset;
+      const inset = Number.parseFloat(getComputedStyle(tools).bottom);
+      const bottom = Object.isUndefined(map) ? tools.offsetTop + this.bar().nativeElement.offsetTop - inset
+        : this.drawnMapTop(map, CanvasComponent.paddingWidthOf(tools)) - inset;
+
       return new CanvasBox(inset, inset, size.width - inset * 2, bottom - inset);
     }
     const inset = tools.offsetTop;
     const top = inset + tools.offsetHeight + inset;
-    const bottom = Object.isUndefined(map) ? size.height - inset : map.offsetTop + map.clientHeight - mapRoom - inset;
+    const bottom = Object.isUndefined(map) ? size.height - inset : this.drawnMapTop(map, CanvasComponent.paddingWidthOf(this.host) - inset * 2) - inset;
+
     return new CanvasBox(inset, top, size.width - inset * 2, bottom - top);
+  }
+
+  // The top of the map, from the canvas's padding edge, as drawn for the current content, which it may not have drawn yet: its bottom stays where it
+  // is, and its width is the width its drawing wants, cut to the room it has.
+  private drawnMapTop(map: HTMLElement, room: number): number {
+    const ratio = CanvasMapMeasure.ratioOf(this.contentBox());
+    const borders = map.offsetWidth - map.clientWidth;
+    const height = Math.min(CanvasMapMeasure.widthRemOf(ratio) * this.rootSize(), room - borders) / ratio + borders;
+    const bottom = map.getBoundingClientRect().bottom - this.host.getBoundingClientRect().top - this.host.clientTop;
+
+    return Math.floor(bottom - height);
+  }
+
+  // The width of an element's padding box, unrounded, as the map's max-width resolves against it; clientWidth rounds it to a whole pixel.
+  private static paddingWidthOf(element: HTMLElement): number {
+    const style = getComputedStyle(element);
+
+    return element.getBoundingClientRect().width - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
   }
 
   // The map gives way, hiding, and Fit treats it as absent, where it leaves Fit no room to keep the content clear of the controls even at the

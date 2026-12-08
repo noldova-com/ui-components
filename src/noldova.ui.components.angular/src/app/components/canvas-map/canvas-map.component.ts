@@ -11,6 +11,7 @@ import { Component, DestroyRef, ElementRef, type Signal, computed, inject, input
 import "@noldova/context.core";
 
 import { CanvasBox } from "../../models/canvas-box.js";
+import { CanvasMapMeasure } from "../../models/canvas-map-measure.js";
 import { CanvasPoint } from "../../models/canvas-point.js";
 import { PointerDrag } from "../../services/pointer-drag.js";
 import { Resources } from "../../../resources.js";
@@ -38,12 +39,12 @@ export class CanvasMapComponent {
   private readonly unitsPerRem: Signal<number> = computed(() => Math.max(this.content().width, 1) / this.widthRem());
 
   protected readonly partResources: typeof CanvasMapResources = CanvasMapResources;
-  protected readonly ratio: Signal<number> = computed(() => Math.max(this.content().width, 1) / Math.max(this.content().height, 1));
+  protected readonly ratio: Signal<number> = computed(() => CanvasMapMeasure.ratioOf(this.content()));
   protected readonly viewBox: Signal<string> = computed(() => {
     const content = this.content();
     return `${content.left} ${content.top} ${Math.max(content.width, 1)} ${Math.max(content.height, 1)}`;
   });
-  protected readonly widthRem: Signal<number> = computed(() => Math.min(CanvasMapResources.canvasMapWidestRem, CanvasMapResources.canvasMapHeightRem * this.ratio()));
+  protected readonly widthRem: Signal<number> = computed(() => CanvasMapMeasure.widthRemOf(this.ratio()));
   protected readonly boxRadius: Signal<number> = computed(() => this.unitsPerRem() * CanvasMapResources.canvasMapBoxRadiusRem);
   protected readonly viewRadius: Signal<number> = computed(() => this.unitsPerRem() * CanvasMapResources.canvasMapViewRadiusRem);
 

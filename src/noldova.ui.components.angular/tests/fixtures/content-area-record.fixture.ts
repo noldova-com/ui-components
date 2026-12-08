@@ -9,6 +9,7 @@
 import { onTestFinished } from "vitest";
 
 import { ContentMovedEvent } from "../../src/app/models/content-moved-event";
+import { ContentAreaEdges } from "./content-area-edges";
 
 // Records the free areas an element reports with nol-content-moved, until the test ends.
 export class ContentAreaRecordFixture {
@@ -25,8 +26,22 @@ export class ContentAreaRecordFixture {
     onTestFinished(() => this.element.removeEventListener("nol-content-moved", this.note));
   }
 
-  public get last(): readonly number[] {
+  public get count(): number {
+    return this.areas.length;
+  }
+
+  public get last(): DOMRectReadOnly | undefined {
+    return this.areas.at(-1);
+  }
+
+  public lastEdges(): ContentAreaEdges | null {
     const area = this.areas.at(-1);
-    return Object.isUndefined(area) ? [] : [area.left, area.top, area.width, area.height];
+
+    return Object.isUndefined(area) ? null : new ContentAreaEdges(area);
+  }
+
+  // How far above a top each area reported since a count ends.
+  public gapsAbove(top: number, start: number): readonly number[] {
+    return this.areas.slice(start).map(t => top - t.bottom);
   }
 }
