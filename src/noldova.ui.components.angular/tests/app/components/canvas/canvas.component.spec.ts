@@ -458,7 +458,7 @@ describe("CanvasComponent", () => {
         });
 
   for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
-    it(`reports its free area an inset above its ${placement} map's top, within the pixel the area ends on, on a canvas whose width ends in a fraction a whole-pixel width drops and whose height puts the map's top just short of a whole pixel`, async () => {
+    it(`reports its free area an inset above its ${placement} map's top, within the pixel the area ends on, on a canvas whose width ends in a fraction a whole-pixel width drops and whose height puts the map's top a sixteenth short of a whole pixel`, async () => {
       host.placement.set(placement);
       host.cards.set([1, 2, 3]);
       fixture.detectChanges();
@@ -466,17 +466,17 @@ describe("CanvasComponent", () => {
       const border = AppearanceFixture.measureLook("border-width");
       const space = AppearanceFixture.measureLook(placement === CanvasControlsPlacement.Floating ? "space-3" : "space-2");
       const widest = Math.max(...DomFixture.all(tools(), "button, .nol-canvas-zoom").map(t => t.getBoundingClientRect().width));
-      const width = Math.ceil(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (space + border)) + 0.4;
+      const width = Math.ceil(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (space + border)) + 0.45;
       await resizedAsync(width, AppearanceFixture.toPixels(30));
       const mapTop = (): number => map().getBoundingClientRect().top - canvas().getBoundingClientRect().top - canvas().clientTop;
-      await resizedAsync(width, AppearanceFixture.toPixels(30) + 1 + (63 / 64 - mapTop() % 1 + 1) % 1);
+      await resizedAsync(width, AppearanceFixture.toPixels(30) + 1 + (60 / 64 - mapTop() % 1 + 1) % 1);
       const areas = new ContentAreaRecordFixture(canvas());
       instance().fit();
       await RenderedFrameFixture.nextAsync();
       const fraction = canvas().getBoundingClientRect().width - canvas().offsetWidth;
       const [gap = Number.NaN] = areas.gapsAbove(map().getBoundingClientRect().top, areas.count - 1);
 
-      expect([fraction > 0.3, fraction < 0.5, mapTop() % 1 > 0.95, getComputedStyle(map()).visibility]).toEqual([true, true, true, "visible"]);
+      expect([fraction > 0.3, fraction < 0.5, Math.abs(mapTop() % 1 - 60 / 64) < 0.01, getComputedStyle(map()).visibility]).toEqual([true, true, true, "visible"]);
       expect([gap >= space - 0.03125, gap < space + 1]).toEqual([true, true]);
     });
 
