@@ -468,15 +468,15 @@ describe("CanvasComponent", () => {
       const widest = Math.max(...DomFixture.all(tools(), "button, .nol-canvas-zoom").map(t => t.getBoundingClientRect().width));
       const width = Math.ceil(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (space + border)) + 0.45;
       await resizedAsync(width, AppearanceFixture.toPixels(30));
-      const mapTop = (): number => map().getBoundingClientRect().top - canvas().getBoundingClientRect().top - canvas().clientTop;
-      await resizedAsync(width, AppearanceFixture.toPixels(30) + 1 + (60 / 64 - mapTop() % 1 + 1) % 1);
+      const room = new CanvasRoomFixture(canvas(), resizedAsync);
+      await resizedAsync(width, AppearanceFixture.toPixels(30) + 1 + (60 / 64 - room.mapTop() % 1 + 1) % 1);
       const areas = new ContentAreaRecordFixture(canvas());
       instance().fit();
       await RenderedFrameFixture.nextAsync();
       const fraction = canvas().getBoundingClientRect().width - canvas().offsetWidth;
       const [gap = Number.NaN] = areas.gapsAbove(map().getBoundingClientRect().top, areas.count - 1);
 
-      expect([fraction > 0.3, fraction < 0.5, Math.abs(mapTop() % 1 - 60 / 64) < 0.01, getComputedStyle(map()).visibility]).toEqual([true, true, true, "visible"]);
+      expect([fraction > 0.3, fraction < 0.5, Math.abs(room.mapTop() % 1 - 60 / 64) < 0.01, getComputedStyle(map()).visibility]).toEqual([true, true, true, "visible"]);
       expect([gap >= space - 0.03125, gap < space + 1]).toEqual([true, true]);
     });
 

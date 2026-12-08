@@ -29,4 +29,9 @@ export class CanvasRoomFixture {
     await this.resizeAsync(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * inset, AppearanceFixture.toPixels(12));
     expect(getComputedStyle(DomFixture.one(this.canvas, "nol-canvas-map")).visibility).toBe("hidden");
   }
+
+  // The top of the canvas's map, from the canvas's padding edge.
+  public mapTop(): number {
+    return DomFixture.one(this.canvas, "nol-canvas-map").getBoundingClientRect().top - this.canvas.getBoundingClientRect().top - this.canvas.clientTop;
+  }
 }
