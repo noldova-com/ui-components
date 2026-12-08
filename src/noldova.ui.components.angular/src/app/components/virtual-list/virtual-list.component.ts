@@ -72,7 +72,7 @@ export class VirtualListComponent<T> {
   private readonly jumpButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("jumpButton", { read: ElementRef });
   private readonly retryButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("retryButton", { read: ElementRef });
   private readonly observer: ResizeObserver = this.observers.create(t => this.measure(t));
-  private readonly checker: ResizeObserver = this.observers.create(() => this.keepClamp(this.viewport().nativeElement));
+  private readonly checker: ResizeObserver = this.observers.create(() => this.checkClamp(this.viewport().nativeElement));
   // Created after the measuring observer, so in a frame's sizes it hears of the rows' box after that observer has measured what came in the frame.
   private readonly settler: ResizeObserver = this.observers.create(() => this.checkSettled());
   private readonly observed: Set<Element> = new Set();
@@ -117,6 +117,8 @@ export class VirtualListComponent<T> {
   private partGap: number = 0;
   private align: VirtualListAlign | null = null;
   private domTop: number = 0;
+  // A clamp taken while following a feed's end, which the checker looks at again once the frame is laid out.
+  private isClampFollowed: boolean = false;
   private toldFollowing: boolean = false;
   private arrived: number = 0;
   private isFocusPending: boolean = false;
@@ -1292,8 +1294,22 @@ export class VirtualListComponent<T> {
   // A view out of the document has no height to scroll and reads as clamped at 0, which isn't a clamp: the list keeps its place to restore when it's back.
   private keepClamp(viewport: HTMLElement): void {
     const top = viewport.scrollTop;
-    if (viewport.isConnected && Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && this.domTop - top >= 1 && Math.abs(viewport.scrollHeight - viewport.clientHeight - top) < 1)
-      this.domTop = top;
+    if (!viewport.isConnected || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()) || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
+      return;
+    this.domTop = top;
+    this.isClampFollowed ||= this.isFeed() && this.isFollowing() && !this.isLatestAtStart();
+  }
+
+  // Content that shrinks and grows back to its old height within a frame, after the browser clamped the scroll to it, leaves no size change for the
+  // list to measure; a list that took that clamp while following its end goes back to its end once the frame is laid out.
+  private checkClamp(viewport: HTMLElement): void {
+    this.keepClamp(viewport);
+    if (!this.isClampFollowed)
+      return;
+    this.isClampFollowed = false;
+    if (this.isFollowing() && !this.hasPersonInput && Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight())
+      && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 1)
+      this.correct();
   }
 
   private reserve(): void {
