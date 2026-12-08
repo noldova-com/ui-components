@@ -9,6 +9,7 @@
 import { onTestFinished } from "vitest";
 
 import { ContentMovedEvent } from "../../src/app/models/content-moved-event";
+import type { IContentAreaEdges } from "./interfaces/i-content-area-edges";
 
 // Records the free areas an element reports with nol-content-moved, until the test ends.
 export class ContentAreaRecordFixture {
@@ -33,7 +34,15 @@ export class ContentAreaRecordFixture {
     return this.areas.at(-1);
   }
 
-  public since(start: number): readonly DOMRectReadOnly[] {
-    return this.areas.slice(start);
+  // The last area's edges as plain numbers, which compare by value, as a DOMRect's getters don't.
+  public lastEdges(): IContentAreaEdges | null {
+    const area = this.areas.at(-1);
+
+    return Object.isUndefined(area) ? null : { left: area.left, top: area.top, width: area.width, height: area.height };
+  }
+
+  // How far above a top each area reported since a count ends.
+  public gapsAbove(top: number, start: number): readonly number[] {
+    return this.areas.slice(start).map(t => top - t.bottom);
   }
 }

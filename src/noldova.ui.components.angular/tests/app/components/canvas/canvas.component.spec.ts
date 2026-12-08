@@ -458,7 +458,7 @@ describe("CanvasComponent", () => {
         });
 
   for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
-    it(`reports its free area an inset above its ${placement} map's top, within the pixel the area ends on, on a canvas whose width ends in a fraction a whole-pixel width drops`, async () => {
+    it(`reports its free area an inset above its ${placement} map's top, within the pixel the area ends on, on a canvas whose width ends in a fraction a whole-pixel width drops and whose height puts the map's top just short of a whole pixel`, async () => {
       host.placement.set(placement);
       host.cards.set([1, 2, 3]);
       fixture.detectChanges();
@@ -466,14 +466,17 @@ describe("CanvasComponent", () => {
       const border = AppearanceFixture.measureLook("border-width");
       const space = AppearanceFixture.measureLook(placement === CanvasControlsPlacement.Floating ? "space-3" : "space-2");
       const widest = Math.max(...DomFixture.all(tools(), "button, .nol-canvas-zoom").map(t => t.getBoundingClientRect().width));
-      await resizedAsync(Math.ceil(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (space + border)) + 0.4, AppearanceFixture.toPixels(30));
+      const width = Math.ceil(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (space + border)) + 0.4;
+      await resizedAsync(width, AppearanceFixture.toPixels(30));
+      const mapTop = (): number => map().getBoundingClientRect().top - canvas().getBoundingClientRect().top - canvas().clientTop;
+      await resizedAsync(width, AppearanceFixture.toPixels(30) + (63 / 64 - mapTop() % 1 + 1) % 1);
       const areas = new ContentAreaRecordFixture(canvas());
       instance().fit();
       await RenderedFrameFixture.nextAsync();
       const fraction = canvas().getBoundingClientRect().width - canvas().offsetWidth;
-      const gap = map().getBoundingClientRect().top - (areas.last?.bottom ?? Number.NaN);
+      const [gap = Number.NaN] = areas.gapsAbove(map().getBoundingClientRect().top, areas.count - 1);
 
-      expect([fraction > 0.3, fraction < 0.5, getComputedStyle(map()).visibility]).toEqual([true, true, "visible"]);
+      expect([fraction > 0.3, fraction < 0.5, mapTop() % 1 > 0.95, getComputedStyle(map()).visibility]).toEqual([true, true, true, "visible"]);
       expect([gap >= space - 0.03125, gap < space + 1]).toEqual([true, true]);
     });
 
@@ -485,21 +488,21 @@ describe("CanvasComponent", () => {
     host.cards.set([1, 2]);
     fixture.detectChanges();
     await measuredAsync(2);
-    const gapOf = (area: DOMRectReadOnly | undefined): number => map().getBoundingClientRect().top - (area?.bottom ?? Number.NaN) - AppearanceFixture.measureLook("space-2");
+    const space = AppearanceFixture.measureLook("space-2");
     await ChangeSignalFixture.untilAsync(() => {
-      const gap = gapOf(areas.last);
+      const [gap = Number.NaN] = areas.gapsAbove(map().getBoundingClientRect().top, areas.count - 1);
 
-      expect([gap >= -0.03125, gap < 1]).toEqual([true, true]);
+      expect([gap >= space - 0.03125, gap < space + 1]).toEqual([true, true]);
     }, recheck => {
       canvas().addEventListener("nol-content-moved", recheck);
 
       return () => canvas().removeEventListener("nol-content-moved", recheck);
     });
-    const gaps = areas.since(start).map(gapOf);
+    const gaps = areas.gapsAbove(map().getBoundingClientRect().top, start);
 
     expect(map().getBoundingClientRect().height).toBeLessThan(tall);
     expect(gaps.length).toBeGreaterThan(0);
-    expect(gaps.filter(t => t < -0.03125 || t >= 1)).toEqual([]);
+    expect(gaps.filter(t => t < space - 0.03125 || t >= space + 1)).toEqual([]);
   });
 
   for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
@@ -532,14 +535,13 @@ describe("CanvasComponent", () => {
         await room.shrinkAsync(placement);
         instance().fit();
         await RenderedFrameFixture.nextAsync();
-        const edges = (area: DOMRectReadOnly | undefined): readonly number[] => Object.isUndefined(area) ? [] : [area.left, area.top, area.width, area.height];
-        const roomless = [edges(areas.last), view()];
+        const roomless = [areas.lastEdges(), view()];
         button("map-toggle").click();
         await DomChangeFixture.untilAsync(() => expect(DomFixture.maybe(canvas(), "nol-canvas-map")).toBeNull());
         instance().fit();
         await RenderedFrameFixture.nextAsync();
 
-        expect(roomless).toEqual([edges(areas.last), view()]);
+        expect(roomless).toEqual([areas.lastEdges(), view()]);
       });
     });
 
