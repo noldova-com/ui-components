@@ -469,7 +469,7 @@ describe("CanvasComponent", () => {
       const width = Math.ceil(widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * (space + border)) + 0.4;
       await resizedAsync(width, AppearanceFixture.toPixels(30));
       const mapTop = (): number => map().getBoundingClientRect().top - canvas().getBoundingClientRect().top - canvas().clientTop;
-      await resizedAsync(width, AppearanceFixture.toPixels(30) + (63 / 64 - mapTop() % 1 + 1) % 1);
+      await resizedAsync(width, AppearanceFixture.toPixels(30) + 1 + (63 / 64 - mapTop() % 1 + 1) % 1);
       const areas = new ContentAreaRecordFixture(canvas());
       instance().fit();
       await RenderedFrameFixture.nextAsync();
