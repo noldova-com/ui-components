@@ -38,6 +38,7 @@ export class SiteFooterComponent {
   public readonly homeLabel = input<string | null>(null);
   public readonly icon = input<string | null>(null);
   public readonly iconDark = input<string | null>(null);
+  public readonly iconRatio = input<number>(1);
   public readonly wordmarkSize = input<SiteWordmarkSize>(SiteWordmarkSize.Small);
   public readonly line = input<string | null>(null);
   public readonly groups = input<readonly SiteLinkGroup[]>([]);

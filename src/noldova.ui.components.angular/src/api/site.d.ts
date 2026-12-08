@@ -281,7 +281,7 @@ export declare class SiteFooterComponent {
   public readonly homeLabel: InputSignal<string | null>;
 
   /**
-   * The product's icon, drawn before the wordmark as in the header's lockup, as high as the wordmark and as wide as its file's proportions make it, a square until it loads, and 0.75rem from it; none when not bound. The image is decorative, so the link's name stays the product's home.
+   * The product's icon, drawn before the wordmark as in the header's lockup, as high as the wordmark and as wide as its file's proportions make it, in `iconRatio`'s proportions until it loads, and 0.75rem from it; none when not bound. The image is decorative, so the link's name stays the product's home.
    */
   public readonly icon: InputSignal<string | null>;
 
@@ -289,6 +289,11 @@ export declare class SiteFooterComponent {
    * The icon to draw in dark mode in place of `icon`; `icon` in both modes when not bound.
    */
   public readonly iconDark: InputSignal<string | null>;
+
+  /**
+   * The icon file's width over its height, from its viewBox, which reserves the icon's width before the file loads so the wordmark and everything after it don't move; 1, a square, when not bound. A site that passes a wide icon passes its file's ratio.
+   */
+  public readonly iconRatio: InputSignal<number>;
 
   /**
    * The wordmark's size, as in the header: `SiteWordmarkSize.Small`, the
@@ -439,7 +444,7 @@ export declare class SiteHeaderComponent {
   public readonly wordmarkSize: InputSignal<SiteWordmarkSize>;
 
   /**
-   * The product's icon, drawn in its own colors before the wordmark, as high as the wordmark and as wide as its file's proportions make it, a square until it loads, and 0.75rem from it; none when not bound. The image is decorative, so the link's name stays the product's home.
+   * The product's icon, drawn in its own colors before the wordmark, as high as the wordmark and as wide as its file's proportions make it, in `iconRatio`'s proportions until it loads, and 0.75rem from it; none when not bound. The image is decorative, so the link's name stays the product's home.
    */
   public readonly icon: InputSignal<string | null>;
 
@@ -447,6 +452,11 @@ export declare class SiteHeaderComponent {
    * The icon to draw in dark mode in place of `icon`; `icon` in both modes when not bound.
    */
   public readonly iconDark: InputSignal<string | null>;
+
+  /**
+   * The icon file's width over its height, from its viewBox, which reserves the icon's width before the file loads so the wordmark and everything after it don't move; 1, a square, when not bound. A site that passes a wide icon passes its file's ratio.
+   */
+  public readonly iconRatio: InputSignal<number>;
 
   /**
    * A version drawn after the wordmark in small muted text, such as

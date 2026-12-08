@@ -34,7 +34,7 @@ const wideIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
 @Component({
   imports: [SiteHeaderComponent, SiteSearchDirective],
   template: `
-    <nol-site-header [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [icon]="productIcon()" [iconDark]="productIconDark()" [name]="name()" [version]="version()" [versionHref]="versionHref()" [links]="links()" [social]="social()"
+    <nol-site-header [wordmark]="wordmark()" [wordmarkRatio]="wordmarkRatio()" [icon]="productIcon()" [iconDark]="productIconDark()" [iconRatio]="iconRatio()" [name]="name()" [version]="version()" [versionHref]="versionHref()" [links]="links()" [social]="social()"
       [downloadHref]="downloadHref()" [downloadLabel]="downloadLabel()" [wide]="wide()" [contentId]="contentId()" [(menuOpen)]="menuOpen" [(searchOpen)]="searchOpen">
       @if (hasSearch()) {
         <input nolSiteSearch type="search" aria-label="Search" />
@@ -48,6 +48,7 @@ class SiteHeaderHostComponent {
   public readonly wordmarkRatio = signal(20 / 3);
   public readonly productIcon = signal<string | null>(null);
   public readonly productIconDark = signal<string | null>(null);
+  public readonly iconRatio = signal(1);
   public readonly name = signal<string | null>("Example");
   public readonly version = signal<string | null>(null);
   public readonly versionHref = signal<string | null>(null);
@@ -546,6 +547,28 @@ describe("SiteHeaderComponent", () => {
 
     AppearanceFixture.expectPixels(box(".nol-site-lockup-icon-dark").width, size * 29 / 20);
     AppearanceFixture.expectPixels(box(".nol-site-wordmark").left - box(".nol-site-lockup-icon-dark").right, AppearanceFixture.measureLook("space-3"));
+  });
+
+  it("reserves the icon's width from the ratio the site passes before its file loads, so the wordmark and the links don't move when it does", async () => {
+    await page.viewport(1280, 800);
+    await renderAsync(t => {
+      t.productIcon.set(unreadable);
+      t.iconRatio.set(29 / 20);
+    });
+    const size = AppearanceFixture.measureLook("site-wordmark");
+    const image = DomFixture.oneOf(header(), "img.nol-site-lockup-icon", HTMLImageElement);
+    const isUnloaded = image.naturalWidth === 0;
+    const read = (): readonly number[] => [box(".nol-site-lockup-icon").width, box(".nol-site-wordmark").left, ...all(".nol-site-nav-link").map(t => t.getBoundingClientRect().left)];
+    const before = read();
+    host.productIcon.set(wideIcon);
+    fixture.detectChanges();
+    await image.decode();
+    await wideIconAsync(".nol-site-lockup-icon");
+    const after = read();
+
+    expect([isUnloaded, image.naturalWidth > 0, after.length]).toEqual([true, true, 5]);
+    AppearanceFixture.expectPixels(before[0] ?? 0, size * 29 / 20);
+    after.forEach((t, i) => AppearanceFixture.expectPixels(t, before[i] ?? 0));
   });
 
   it("draws a square icon square again when the site passes one in place of a wide one, and holds a square box for an icon that doesn't load", async () => {
