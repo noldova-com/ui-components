@@ -7857,9 +7857,10 @@ export declare class LinkReferenceWorkItemState {
  * message whose line holds only the item's link. It shows the same parts in
  * the same order: the place with its number, the title, the state badge, the
  * author with the item's age, and the change and comment pills, on the
- * raised surface, 27.5rem wide and never wider than its container's width
- * less `--nol-space-4`, so the app gives its column `container-type:
- * inline-size` to keep it inside.
+ * raised surface, 27.5rem wide. It is never wider than its nearest
+ * container's width less `--nol-space-4` only when the app gives the column
+ * it sits in `container-type: inline-size`; with no such container it is
+ * held to the viewport's width instead, and may overflow a narrower column.
  *
  * The app binds the reference and its state, and handles each link the
  * person opens in the card, as it handles the chip's.
@@ -7882,8 +7883,8 @@ export declare class LinkReferenceWorkItemState {
  *   protected readonly reference: LinkReference = new LinkReference("example/app#12", "Pull request",
  *     new LinkReferenceImage("assets/pull-request.svg"), { title: "Keep a reply's links readable while it streams", state: this.state });
  *
- *   protected open(t: LinkOpenEvent): void {
- *     window.open(t.url, "_blank", "noopener");
+ *   protected open(event: LinkOpenEvent): void {
+ *     window.open(event.url, "_blank", "noopener");
  *   }
  * }
  * ```
@@ -7895,7 +7896,7 @@ export declare class LinkReferenceCardComponent {
    *
    * @example
    * ```ts
-   * import { Component, input } from "@angular/core";
+   * import { Component, input, type InputSignal } from "@angular/core";
    * import { LinkReference, LinkReferenceCardComponent, LinkReferenceState } from "@noldova/ui.components.angular";
    *
    * @Component({
@@ -7904,8 +7905,8 @@ export declare class LinkReferenceCardComponent {
    *   template: `<nol-link-reference-card [reference]="issue()" [state]="state()" />`
    * })
    * export class IssueCardComponent {
-   *   public readonly issue = input.required<LinkReference>();
-   *   public readonly state = input.required<LinkReferenceState>();
+   *   public readonly issue: InputSignal<LinkReference> = input.required<LinkReference>();
+   *   public readonly state: InputSignal<LinkReferenceState> = input.required<LinkReferenceState>();
    * }
    * ```
    */

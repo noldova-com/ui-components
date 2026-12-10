@@ -20,6 +20,6 @@ export class LinkReferenceCardPageResources {
   public static readonly roles: readonly string[] = [
     "The card's parts that have an address are links of their own, such as its title and its place.",
     "The comments pill's glyph is hidden from assistive technology; its count is read.",
-    "The app handles each link the card emits; the card draws itself on the raised surface, never wider than its container."
+    "The app handles each link the card emits; it fits a column the app makes a size container."
   ];
 }

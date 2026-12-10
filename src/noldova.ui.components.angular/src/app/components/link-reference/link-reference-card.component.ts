@@ -7,7 +7,7 @@
  */
 
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, DestroyRef, LOCALE_ID, type Signal, computed, inject, input, output } from "@angular/core";
+import { Component, DestroyRef, type InputSignal, LOCALE_ID, type OutputEmitterRef, type Signal, computed, inject, input, output } from "@angular/core";
 
 import "@noldova/context.core";
 
@@ -73,10 +73,10 @@ export class LinkReferenceCardComponent {
       return { name: location, number: null };
     return { name: location.slice(0, space), number };
   });
-  public readonly reference = input.required<LinkReference>();
-  public readonly state = input.required<LinkReferenceState>();
-  public readonly linkActivate = output<LinkOpenEvent>();
-  public readonly linkMenu = output<LinkMenuEvent>();
+  public readonly reference: InputSignal<LinkReference> = input.required<LinkReference>();
+  public readonly state: InputSignal<LinkReferenceState> = input.required<LinkReferenceState>();
+  public readonly linkActivate: OutputEmitterRef<LinkOpenEvent> = output<LinkOpenEvent>();
+  public readonly linkMenu: OutputEmitterRef<LinkMenuEvent> = output<LinkMenuEvent>();
 
   public constructor() {
     inject(DestroyRef).onDestroy(this.clock.watch());
