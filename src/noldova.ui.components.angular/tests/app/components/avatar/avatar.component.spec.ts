@@ -8,6 +8,7 @@
 
 import { Component, LOCALE_ID, PLATFORM_ID, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { AvatarComponent } from "../../../../src/app/components/avatar/avatar.component";
@@ -21,7 +22,9 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
+import { HoldingResizeObserversFixture } from "../../../fixtures/holding-resize-observers.fixture";
 import { NoCanvasContextsFixture } from "../../../fixtures/no-canvas-contexts.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
 @Component({
   imports: [AvatarComponent],
@@ -201,11 +204,13 @@ describe("AvatarComponent", () => {
     host = fixture.componentInstance;
     change(host);
     await fixture.whenStable();
+    await RenderedFrameFixture.nextAsync();
   }
 
   async function changeAsync(change: () => void): Promise<void> {
     change();
     await fixture.whenStable();
+    await RenderedFrameFixture.nextAsync();
   }
 
   afterEach(() => AppearanceFixture.reset());
@@ -520,6 +525,20 @@ describe("AvatarComponent", () => {
     await renderAsync(t => t.initials.set("MW"));
 
     expect([shown(), observers.count]).toEqual(["MW", 0]);
+  });
+
+  it("reads no layout while it renders, and fits its initials once its resize observer hears the browser laid them out", async () => {
+    AppearanceFixture.apply();
+    await document.fonts.ready;
+    const observers = new HoldingResizeObserversFixture();
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: observers }] });
+    const reads = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    await renderAsync(t => t.initials.set("MW"));
+    const rendering = [reads.mock.calls.length, drawnScale()];
+    reads.mockRestore();
+    observers.release();
+
+    expect([...rendering, drawnScale() !== ""]).toEqual([0, "", true]);
   });
 
   it("fits its initials again when its text grows after it is drawn, and lets them back to their own size when the text shrinks again", async () => {
