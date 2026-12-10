@@ -5602,6 +5602,9 @@ export declare class DiffHunk {
    * the old length, one each, in order, and whose new numbers do the same.
    * @param section The heading of the code it is in; none when left out or
    * null.
+   * @param isNumbered Whether its lines' numbers are their real places in
+   * the file; true when left out. {@link DiffHunk.unnumbered} makes a hunk
+   * that isn't.
    * @throws DiffException synchronously when the id is empty, a start or a
    * length is not a whole number of 0 or more, or the lines' numbers don't
    * match the ranges.
@@ -5616,14 +5619,43 @@ export declare class DiffHunk {
    * ], "function count()");
    * ```
    */
-  public constructor(id: string, oldStart: number, oldLength: number, newStart: number, newLength: number, lines: readonly DiffLine[], section?: string | null);
+  public constructor(id: string, oldStart: number, oldLength: number, newStart: number, newLength: number, lines: readonly DiffLine[], section?: string | null,
+    isNumbered?: boolean);
 
   /**
    * Whether its lines' numbers are their real places in the file, which
-   * {@link DiffViewComponent} shows; true for every hunk but a
-   * {@link DiffUnnumberedHunk}.
+   * {@link DiffViewComponent} shows; false for a hunk
+   * {@link DiffHunk.unnumbered} makes.
    */
-  public get isNumbered(): boolean;
+  public readonly isNumbered: boolean;
+
+  /**
+   * Makes a hunk whose place in the file is unknown, such as an edit that
+   * carries only its old and new text. {@link DiffViewComponent} shows its
+   * section without a range and its lines without numbers, names each line by
+   * its kind alone, such as "Added line", and offers no comment, no opening of
+   * the file at its lines and no Show lines above or below it; its lines pair,
+   * color and wrap as a numbered hunk's do. Its lines count from 1 on each
+   * side, in order, so that they pair; those numbers are never shown, and a
+   * side with no lines starts at 0.
+   *
+   * @param id Its stable id, which must not be empty.
+   * @param lines Its lines, in order.
+   * @param section The heading of the code it is in; none when left out or
+   * null.
+   * @returns The hunk, whose {@link DiffHunk.isNumbered} is false.
+   * @throws DiffException synchronously when the id is empty.
+   * @example
+   * ```ts
+   * import { DiffHunk, DiffLineKind, DiffUnnumberedLine } from "@noldova/ui.components.angular";
+   *
+   * export const hunk: DiffHunk = DiffHunk.unnumbered("h1", [
+   *   new DiffUnnumberedLine(DiffLineKind.Removed, "total += 1;"),
+   *   new DiffUnnumberedLine(DiffLineKind.Added, "total += step;")
+   * ]);
+   * ```
+   */
+  public static unnumbered(id: string, lines: readonly DiffUnnumberedLine[], section?: string | null): DiffHunk;
 }
 
 /**
@@ -5845,45 +5877,8 @@ export declare class DiffRemovedLine extends DiffLine {
 }
 
 /**
- * A hunk whose place in the file is unknown, such as an edit that carries
- * only its old and new text. {@link DiffViewComponent} shows its section
- * without a range and its lines without numbers, names each line by its kind
- * alone, such as "Added line", and offers no comment, no opening of the file
- * at its lines and no Show lines above or below it; its lines pair, color
- * and wrap as a numbered hunk's do.
- */
-export declare class DiffUnnumberedHunk extends DiffHunk {
-  /**
-   * Creates the hunk. Its lines count from 1 on each side, in order, so that
-   * they pair; those numbers are never shown, and a side with no lines starts
-   * at 0.
-   *
-   * @param id Its stable id, which must not be empty.
-   * @param lines Its lines, in order.
-   * @param section The heading of the code it is in; none when left out or
-   * null.
-   * @throws DiffException synchronously when the id is empty.
-   * @example
-   * ```ts
-   * import { DiffLineKind, DiffUnnumberedHunk, DiffUnnumberedLine } from "@noldova/ui.components.angular";
-   *
-   * export const hunk: DiffUnnumberedHunk = new DiffUnnumberedHunk("h1", [
-   *   new DiffUnnumberedLine(DiffLineKind.Removed, "total += 1;"),
-   *   new DiffUnnumberedLine(DiffLineKind.Added, "total += step;")
-   * ]);
-   * ```
-   */
-  public constructor(id: string, lines: readonly DiffUnnumberedLine[], section?: string | null);
-
-  /**
-   * False.
-   */
-  public override get isNumbered(): boolean;
-}
-
-/**
- * A line of a {@link DiffUnnumberedHunk}: its kind and its text, without a
- * number.
+ * A line of an unnumbered hunk, one {@link DiffHunk.unnumbered} makes: its
+ * kind and its text, without a number.
  */
 export declare class DiffUnnumberedLine {
   /**

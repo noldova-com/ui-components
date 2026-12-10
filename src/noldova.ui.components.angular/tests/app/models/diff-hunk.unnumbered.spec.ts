@@ -11,13 +11,13 @@ import { DiffSide } from "../../../src/app/enums/diff-side";
 import { DiffException } from "../../../src/app/exceptions/diff.exception";
 import { DiffAddedLine } from "../../../src/app/models/diff-added-line";
 import { DiffContextLine } from "../../../src/app/models/diff-context-line";
+import { DiffHunk } from "../../../src/app/models/diff-hunk";
 import { DiffRemovedLine } from "../../../src/app/models/diff-removed-line";
-import { DiffUnnumberedHunk } from "../../../src/app/models/diff-unnumbered-hunk";
 import { DiffUnnumberedLine } from "../../../src/app/models/diff-unnumbered-line";
 
-describe("DiffUnnumberedHunk", () => {
+describe("DiffHunk.unnumbered", () => {
   it("is not numbered, and counts its lines from 1 on each side, in order, so they pair and color as a numbered hunk's do", () => {
-    const hunk = new DiffUnnumberedHunk("h1", [new DiffUnnumberedLine(DiffLineKind.Context, "a"), new DiffUnnumberedLine(DiffLineKind.Removed, "bb"),
+    const hunk = DiffHunk.unnumbered("h1", [new DiffUnnumberedLine(DiffLineKind.Context, "a"), new DiffUnnumberedLine(DiffLineKind.Removed, "bb"),
       new DiffUnnumberedLine(DiffLineKind.Added, "ccc"), new DiffUnnumberedLine(DiffLineKind.Added, "dddd")], "function read()");
 
     expect([hunk.isNumbered, hunk.id, hunk.oldStart, hunk.oldLength, hunk.newStart, hunk.newLength, hunk.section]).toEqual([false, "h1", 1, 2, 1, 3, "function read()"]);
@@ -27,9 +27,9 @@ describe("DiffUnnumberedHunk", () => {
   });
 
   it("starts an empty side at 0, as an added file's old side, and has no section by default", () => {
-    const added = new DiffUnnumberedHunk("h1", [new DiffUnnumberedLine(DiffLineKind.Added, "a")]);
-    const removed = new DiffUnnumberedHunk("h2", [new DiffUnnumberedLine(DiffLineKind.Removed, "a")]);
-    const empty = new DiffUnnumberedHunk("h3", []);
+    const added = DiffHunk.unnumbered("h1", [new DiffUnnumberedLine(DiffLineKind.Added, "a")]);
+    const removed = DiffHunk.unnumbered("h2", [new DiffUnnumberedLine(DiffLineKind.Removed, "a")]);
+    const empty = DiffHunk.unnumbered("h3", []);
 
     expect([added.oldStart, added.oldLength, added.newStart, added.newLength, added.section]).toEqual([0, 0, 1, 1, null]);
     expect([removed.oldStart, removed.oldLength, removed.newStart, removed.newLength]).toEqual([1, 1, 0, 0]);
@@ -37,6 +37,6 @@ describe("DiffUnnumberedHunk", () => {
   });
 
   it("refuses an empty id, as a numbered hunk does", () => {
-    expect(() => new DiffUnnumberedHunk(" ", [])).toThrow(new DiffException("A hunk's id must not be empty."));
+    expect(() => DiffHunk.unnumbered(" ", [])).toThrow(new DiffException("A hunk's id must not be empty."));
   });
 });
