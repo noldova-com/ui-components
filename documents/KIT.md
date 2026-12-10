@@ -241,7 +241,7 @@ Until the first public release has shipped, that fill is a stated exception of t
 The text on it keeps at least 4.5:1, and forced colors give it the Highlight fill.
 Where muted text loses contrast on any other surface, that surface uses another token that keeps it.
 
-A terminal's text is `--nol-text-terminal`, 0.8125rem, the panel size: like every rem size it follows the panel size setting, which sets the root's size, and the code size setting doesn't change it; code elsewhere is `--nol-text-code`, 0.75rem by default.
+A terminal's text is `--nol-text-terminal`, 0.75rem, 12px at the default panel size, the terminal's own default size: like every rem size it follows the panel size setting, which sets the root's size, and the code size setting doesn't change it; code elsewhere is `--nol-text-code`, 0.75rem by default.
 Its rows are xterm's at `--nol-line-terminal`, 1.3, the terminal's line height: the font's ascent and descent, rounded up to a device pixel, times 1.3, rounded down to one.
 
 Text is Regular, 400, and emphasis, such as names, headings, titles, badges and matches, is `--nol-weight-emphasis`, Medium, 500; no control hard-codes an emphasis weight.

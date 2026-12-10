@@ -158,8 +158,8 @@ describe("TerminalOutputComponent", () => {
       const first = spanOf("FAIL").getBoundingClientRect();
 
       expect(style.fontFamily).toBe(mono);
-      AppearanceFixture.expectRem(style.fontSize, 0.8125);
-      expect(lineHeight(), "the row, against 13 × 1.3").toBeGreaterThan(AppearanceFixture.toPixels(0.8125) * 1.3);
+      AppearanceFixture.expectRem(style.fontSize, 0.75);
+      expect(lineHeight(), "the row, against 12 × 1.3").toBeGreaterThan(AppearanceFixture.toPixels(0.75) * 1.3);
       AppearanceFixture.expectPixels(lineHeight(), xtermRow());
       AppearanceFixture.expectPixels(contentHeight(), lineHeight() * colored.length);
       AppearanceFixture.expectPixels(first.left - box.left, AppearanceFixture.toPixels(0.5));

@@ -12,7 +12,7 @@
   --nol-text-panel: 0.8125rem;
   --nol-text-message: 0.8125rem;
   --nol-text-code: 0.75rem;
-  --nol-text-terminal: 0.8125rem;
+  --nol-text-terminal: 0.75rem;
   --nol-text-label: max(12px, calc(var(--nol-text-panel) - 0.0625rem));
   --nol-text-small: max(12px, 0.75rem);
   --nol-text-title: calc(var(--nol-text-panel) + 0.125rem);

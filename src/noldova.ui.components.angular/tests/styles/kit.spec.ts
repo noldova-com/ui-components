@@ -110,7 +110,7 @@ describe("kit styles", () => {
     expect([document.body, panel].map(t => getComputedStyle(t).getPropertyValue("-webkit-font-smoothing"))).toEqual(["antialiased", "antialiased"]);
   });
 
-  it("give the terminal 0.8125rem of its own, which follows the panel size as every rem size does and not the code size", () => {
+  it("give the terminal 0.75rem of its own, 12px at the default panel size, which follows the panel size as every rem size does and not the code size", () => {
     const root = document.documentElement;
     const probe = document.body.appendChild(document.createElement("span"));
     probe.style.fontSize = "var(--nol-text-terminal)";
@@ -121,8 +121,8 @@ describe("kit styles", () => {
     TypographyPainter.erase(root);
     probe.remove();
 
-    expect(before).toEqual(["0.8125rem", 13]);
-    expect(painted).toBeCloseTo(16, 3);
+    expect(before).toEqual(["0.75rem", 12]);
+    expect(painted).toBeCloseTo(16 * 0.75 / 0.8125, 3);
   });
 
   it("hide the live announcer's region from sight before any dialog has opened, so a long announcement neither shows nor makes the page scroll", async () => {

@@ -11,7 +11,7 @@ It grows with its lines, up to the `maxHeight` its owner gives in rem, then scro
 
 ## Text role
 
-`--nol-font-mono` at `--nol-text-terminal`, 0.8125rem, the terminal's own font and size, in the terminal pane's rows: xterm's row, the font's ascent and descent measured as xterm measures them and rounded up to a device pixel, times `--nol-line-terminal`, 1.3, rounded down to one.
+`--nol-font-mono` at `--nol-text-terminal`, 0.75rem, 12px at the default panel size, the terminal's own font and default size, in the terminal pane's rows: xterm's row, the font's ascent and descent measured as xterm measures them and rounded up to a device pixel, times `--nol-line-terminal`, 1.3, rounded down to one.
 The view measures the row again as a font loads and as the device pixel ratio changes; until it has, the line height alone stands.
 
 ## Surface and behavior
