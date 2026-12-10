@@ -18,6 +18,7 @@ import { CodeTokenKind } from "../../../../src/app/enums/code-token-kind";
 import { DiffExpandDirection } from "../../../../src/app/enums/diff-expand-direction";
 import { DiffFileStatus } from "../../../../src/app/enums/diff-file-status";
 import { DiffLayout } from "../../../../src/app/enums/diff-layout";
+import { DiffLineKind } from "../../../../src/app/enums/diff-line-kind";
 import { DiffReviewState } from "../../../../src/app/enums/diff-review-state";
 import { DiffSide } from "../../../../src/app/enums/diff-side";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
@@ -36,10 +37,11 @@ import { DiffFileReview } from "../../../../src/app/models/diff-file-review";
 import { DiffHunk } from "../../../../src/app/models/diff-hunk";
 import { DiffHunks } from "../../../../src/app/models/diff-hunks";
 import { DiffLinePairs } from "../../../../src/app/models/diff-line-pairs";
-import type { DiffLineReference } from "../../../../src/app/models/diff-line-reference";
+import { DiffLineReference } from "../../../../src/app/models/diff-line-reference";
 import { DiffPending } from "../../../../src/app/models/diff-pending";
 import { DiffRemovedLine } from "../../../../src/app/models/diff-removed-line";
 import type { DiffReviewRequest } from "../../../../src/app/models/diff-review-request";
+import { DiffUnnumberedLine } from "../../../../src/app/models/diff-unnumbered-line";
 import { Announcer } from "../../../../src/app/services/announcer";
 import { CodeHighlighter } from "../../../../src/app/services/code-highlighter";
 import { provideCodeHighlighting } from "../../../../src/app/services/provide-code-highlighting";
@@ -69,6 +71,12 @@ const addedImage = new DiffFile("b2", "assets/icon.png", null, DiffFileStatus.Ad
   new DiffBinary("icon.png is a binary file, so there's no text to compare.", "binary, added", "Size: 48.2 KB."));
 const deletedImage = new DiffFile("b3", "assets/old.png", null, DiffFileStatus.Deleted, 0, 0, null,
   new DiffBinary("old.png is a binary file, so there's no text to compare.", "binary, deleted"));
+const unnumbered = new DiffFile("u1", "src/notes.ts", null, DiffFileStatus.Modified, 2, 1, "TypeScript", new DiffHunks([DiffHunk.unnumbered("u1h", [
+  new DiffUnnumberedLine(DiffLineKind.Context, "const a = 1;"),
+  new DiffUnnumberedLine(DiffLineKind.Removed, "const b = 1;"),
+  new DiffUnnumberedLine(DiffLineKind.Added, "const b = 2;"),
+  new DiffUnnumberedLine(DiffLineKind.Added, "const c = 3;")
+], "function read()")]));
 const lazy = (content: DiffContent): DiffFile => new DiffFile("f4", "src/lazy.ts", null, DiffFileStatus.Modified, 1, 0, null, content);
 
 class FileMoveCase {
@@ -82,6 +90,52 @@ class FileMoveCase {
     this.key = key;
     this.to = to;
     this.isHandled = isHandled;
+  }
+}
+
+class UnnumberedCellLook {
+  public readonly numbers: readonly string[];
+  public readonly comments: number;
+  public readonly name: string;
+
+  public constructor(numbers: readonly string[], comments: number, name: string) {
+    this.numbers = numbers;
+    this.comments = comments;
+    this.name = name;
+  }
+
+  public static of(cell: HTMLElement): UnnumberedCellLook {
+    const numbers = [...cell.querySelectorAll(".nol-diff-number")].map(t => UnnumberedCellLook.textOf(t));
+    const name = UnnumberedCellLook.textOf(DomFixture.one(cell, ".nol-diff-text"));
+    return new UnnumberedCellLook(numbers, cell.querySelectorAll(".nol-diff-comment").length, name);
+  }
+
+  private static textOf(element: Element): string {
+    return (element.textContent ?? "").replace(/\s+/g, " ").trim();
+  }
+}
+
+class SignLook {
+  public readonly text: string;
+  public readonly color: string;
+  public readonly visibility: string;
+
+  public constructor(text: string, color: string, visibility: string) {
+    this.text = text;
+    this.color = color;
+    this.visibility = visibility;
+  }
+}
+
+class LookCase {
+  public readonly name: string;
+  public readonly mode: ThemeMode;
+  public readonly isForcedColors: boolean;
+
+  public constructor(name: string, mode: ThemeMode, isForcedColors: boolean) {
+    this.name = name;
+    this.mode = mode;
+    this.isForcedColors = isForcedColors;
   }
 }
 
@@ -305,6 +359,67 @@ describe("DiffViewComponent", () => {
     expect(lines.map(t => text(find(".nol-diff-sign", t)))).toEqual(["", "-", "+", "+", ""]);
     expect(lines.map(t => text(find(".nol-diff-text", t)))).toEqual(["Line 10 const a = 1;", "Removed line 11 const b = 1;", "Added line 11 const b = 2;", "Added line 12 const c = 3;", "Line 13 return a;"]);
   });
+
+  it("shows an unnumbered hunk's section alone, empty number columns, no comment target or Show lines, and names each line by its kind", async () => {
+    await renderAsync(t => t.files.set([unnumbered]));
+    const [hunk] = hunks();
+    const unified = cells().map(t => UnnumberedCellLook.of(t));
+
+    await changeAsync(() => host.layout.set(DiffLayout.SideBySide));
+    const sideBySide = cells().map(t => UnnumberedCellLook.of(t));
+
+    expect([hunk?.getAttribute("aria-label"), text(find(".nol-diff-hunk-range", hunk)), all(".nol-diff-expand").length])
+      .toEqual(["Change 1 of 1", "function read()", 0]);
+    expect(unified).toEqual(["Line const a = 1;", "Removed line const b = 1;", "Added line const b = 2;", "Added line const c = 3;"]
+      .map(t => new UnnumberedCellLook(["", ""], 0, t)));
+    expect(sideBySide).toEqual(["Line const a = 1;", "Line const a = 1;", "Removed line const b = 1;", "Added line const b = 2;", "Added line const c = 3;"]
+      .map(t => new UnnumberedCellLook([""], 0, t)));
+  });
+
+  it("shows an empty range for an unnumbered hunk with no section", async () => {
+    const bare = new DiffFile("u3", "src/bare.ts", null, DiffFileStatus.Modified, 1, 0, null,
+      new DiffHunks([DiffHunk.unnumbered("u3h", [new DiffUnnumberedLine(DiffLineKind.Added, "const d = 4;")])]));
+    await renderAsync(t => t.files.set([bare]));
+
+    expect(hunks().map(t => text(find(".nol-diff-hunk-range", t)))).toEqual([""]);
+  });
+
+  it("asks nothing on Enter in an unnumbered hunk's line, and opens its file at its first numbered hunk's first line, or at line 1", async () => {
+    const mixed = new DiffFile("u2", "src/mixed.ts", null, DiffFileStatus.Modified, 3, 2, null, new DiffHunks([...unnumbered.content.hunks, secondHunk]));
+    await renderAsync(t => t.files.set([unnumbered, mixed]));
+    const removed = item(cells(item(hunks(), 0)), 1);
+
+    expect([press(removed, "Enter").defaultPrevented, press(removed, "Enter", { shiftKey: true }).defaultPrevented])
+      .toEqual([false, false]);
+    find(".nol-diff-file-open", files()[0]).click();
+    find(".nol-diff-file-open", files()[1]).click();
+
+    expect(host.comments).toEqual([]);
+    expect(host.opened).toEqual([new DiffLineReference("u1", 1, DiffSide.New), new DiffLineReference("u2", 40, DiffSide.Old)]);
+  });
+
+  const looks: readonly LookCase[] = [
+    new LookCase("light", ThemeMode.Light, false), new LookCase("dark", ThemeMode.Dark, false), new LookCase("forced colors", ThemeMode.Light, true)
+  ];
+  for (const look of looks)
+    it(`draws an unnumbered hunk's lines as tall as a numbered hunk's, with their signs and their code after the same gutter, in ${look.name}`, async () => {
+      AppearanceFixture.apply(AppearanceFixture.themes[0], look.mode);
+      await renderAsync(t => t.files.set([unnumbered, modified]));
+      if (look.isForcedColors)
+        await ForcedColorsFixture.activateAsync();
+      const plain = item(cells(item(hunks(), 0)), 1);
+      const numbered = item(cells(item(hunks(), 1)), 1);
+      const plainRow = plain.getBoundingClientRect();
+      const plainSign = find(".nol-diff-sign", plain);
+      const numberedSign = find(".nol-diff-sign", numbered);
+      const shown = [plainSign, numberedSign].map(t => new SignLook(text(t), getComputedStyle(t).color, getComputedStyle(t).visibility));
+
+      AppearanceFixture.expectPixels(plainRow.height, numbered.getBoundingClientRect().height);
+      AppearanceFixture.expectPixels(plainRow.height, AppearanceFixture.measureLook("text-code") * 1.5);
+      expect(shown[0]).toEqual(shown[1]);
+      expect(getComputedStyle(plain).backgroundColor).toBe(getComputedStyle(numbered).backgroundColor);
+      expect(plainSign.getBoundingClientRect().left - plainRow.left).toBeGreaterThanOrEqual(AppearanceFixture.toPixels(1.5) - 0.5);
+    });
 
   it("shows each line's sign and code, its changed lines marked, and throws nothing, in a browser without the CSS Highlight API", async () => {
     CodeHighlightsFixture.withoutHighlightApi();

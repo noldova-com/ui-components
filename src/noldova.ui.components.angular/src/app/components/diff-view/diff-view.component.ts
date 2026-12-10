@@ -249,8 +249,15 @@ export class DiffViewComponent {
     return DiffViewResources.diffLineSigns[line.kind];
   }
 
-  protected nameOf(line: DiffLine, side: DiffSide): string {
-    return DiffViewResources.formatDiffLineName(DiffViewResources.diffLineNames[line.kind], line.numberOn(side));
+  protected nameOf(hunk: DiffHunk, line: DiffLine, side: DiffSide): string {
+    const name = DiffViewResources.diffLineNames[line.kind];
+    return hunk.isNumbered ? DiffViewResources.formatDiffLineName(name, line.numberOn(side)) : name;
+  }
+
+  protected rangeOf(hunk: DiffHunk): string {
+    if (!hunk.isNumbered)
+      return hunk.section ?? String.empty;
+    return `${DiffViewResources.formatDiffHunkRange(hunk.oldStart, hunk.oldLength, hunk.newStart, hunk.newLength)} ${hunk.section ?? String.empty}`;
   }
 
   protected kindClassOf(line: DiffLine): string {
@@ -299,7 +306,7 @@ export class DiffViewComponent {
   }
 
   protected openFile(file: DiffFile): void {
-    const [line] = file.content.hunks.flatMap(t => t.lines);
+    const [line] = file.content.hunks.filter(t => t.isNumbered).flatMap(t => t.lines);
     this.fileOpenRequested.emit(Object.isUndefined(line) ? new DiffLineReference(file.id, 1, DiffSide.New) : new DiffLineReference(file.id, line.numberOn(line.side), line.side));
   }
 
@@ -323,11 +330,11 @@ export class DiffViewComponent {
     (event.currentTarget as HTMLElement).tabIndex = 0;
   }
 
-  protected handleCellKey(event: KeyboardEvent, lines: HTMLElement, file: DiffFile, line: DiffLine, side: DiffSide): void {
+  protected handleCellKey(event: KeyboardEvent, lines: HTMLElement, file: DiffFile, hunk: DiffHunk, line: DiffLine, side: DiffSide): void {
     if (event.altKey || event.ctrlKey || event.metaKey)
       return;
     if (event.key === Resources.enterKey) {
-      if (!event.shiftKey && !this.canOpenFiles())
+      if (!hunk.isNumbered || (!event.shiftKey && !this.canOpenFiles()))
         return;
       event.preventDefault();
       if (event.shiftKey)

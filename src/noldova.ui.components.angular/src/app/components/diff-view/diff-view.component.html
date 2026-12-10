@@ -64,9 +64,12 @@ LICENSE file in the root directory of this source tree.
             @let hunkState = reviewOf(file).hunkState(hunk.id);
             <div class="nol-diff-hunk" role="group" [attr.aria-label]="hunkLabel">
               <div class="nol-diff-hunk-header">
-                <button type="button" nol-icon-button class="nol-diff-expand" data-nol-resizes-row="later" [icon]="partResources.diffExpandGlyphs[directions.Up]" [label]="partResources.diffExpandLabels[directions.Up]"
-                  [nolTooltip]="partResources.diffExpandLabels[directions.Up]" (click)="expand(file, hunk, directions.Up)"></button>
-                <span class="nol-diff-hunk-range" aria-hidden="true">{{ partResources.formatDiffHunkRange(hunk.oldStart, hunk.oldLength, hunk.newStart, hunk.newLength) }} {{ hunk.section }}</span>
+                @if (hunk.isNumbered) {
+                  <button type="button" nol-icon-button class="nol-diff-expand" data-nol-resizes-row="later"
+                    [icon]="partResources.diffExpandGlyphs[directions.Up]" [label]="partResources.diffExpandLabels[directions.Up]"
+                    [nolTooltip]="partResources.diffExpandLabels[directions.Up]" (click)="expand(file, hunk, directions.Up)"></button>
+                }
+                <span class="nol-diff-hunk-range" aria-hidden="true">{{ rangeOf(hunk) }}</span>
                 @if (hunkState !== undecided) {
                   <span class="nol-diff-review">{{ partResources.diffReviewTexts[hunkState] }}</span>
                 }
@@ -96,7 +99,7 @@ LICENSE file in the root directory of this source tree.
                   }
                 }
               </div>
-              @if (isLast) {
+              @if (isLast && hunk.isNumbered) {
                 <button type="button" nol-icon-button class="nol-diff-expand nol-diff-expand-down" data-nol-resizes-row="later" [icon]="partResources.diffExpandGlyphs[directions.Down]"
                   [label]="partResources.diffExpandLabels[directions.Down]" [nolTooltip]="partResources.diffExpandLabels[directions.Down]" (click)="expand(file, hunk, directions.Down)"></button>
               }
@@ -121,10 +124,19 @@ LICENSE file in the root directory of this source tree.
 
 <ng-template #cell let-line let-side="side" let-file="file" let-hunk="hunk" let-lines="lines">
   <div class="nol-diff-cell" [class]="kindClassOf(line)" [class.nol-diff-cell-changed]="line.kind !== contextKind"
-    (focusin)="activate($event, lines)" (keydown)="handleCellKey($event, lines, file, line, side)">
-    <button type="button" class="nol-diff-comment material-symbols-rounded" tabindex="-1" aria-hidden="true" [nolTooltip]="partResources.diffCommentLabel"
-      (click)="comment(file, line, side)"><span>{{ partResources.diffCommentGlyph }}</span></button>
-    @if (isSideBySide()) {
+    (focusin)="activate($event, lines)" (keydown)="handleCellKey($event, lines, file, hunk, line, side)">
+    @if (hunk.isNumbered) {
+      <button type="button" class="nol-diff-comment material-symbols-rounded" tabindex="-1" aria-hidden="true" [nolTooltip]="partResources.diffCommentLabel"
+        (click)="comment(file, line, side)"><span>{{ partResources.diffCommentGlyph }}</span></button>
+    } @else {
+      <span aria-hidden="true"></span>
+    }
+    @if (!hunk.isNumbered) {
+      @if (!isSideBySide()) {
+        <span class="nol-diff-number" aria-hidden="true"></span>
+      }
+      <span class="nol-diff-number" aria-hidden="true"></span>
+    } @else if (isSideBySide()) {
       <span class="nol-diff-number" aria-hidden="true" (click)="openLine(file, line, side)">{{ line.numberOn(side) }}</span>
     } @else {
       @for (numberSide of numberSides; track numberSide) {
@@ -136,6 +148,6 @@ LICENSE file in the root directory of this source tree.
       }
     }
     <span class="nol-diff-sign" aria-hidden="true">{{ signOf(line) }}</span>
-    <span class="nol-diff-text"><span class="nol-diff-hidden">{{ nameOf(line, side) }} </span><span class="nol-diff-code" [nolDiffCode]="tokensOf(line, side)" [nolDiffCodeText]="line.text" [nolDiffCodeChanges]="changesOf(hunk, line)"></span></span>
+    <span class="nol-diff-text"><span class="nol-diff-hidden">{{ nameOf(hunk, line, side) }} </span><span class="nol-diff-code" [nolDiffCode]="tokensOf(line, side)" [nolDiffCodeText]="line.text" [nolDiffCodeChanges]="changesOf(hunk, line)"></span></span>
   </div>
 </ng-template>
