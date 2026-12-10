@@ -4,6 +4,18 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.71
+
+- `@noldova/ui.components.angular`: an avatar measures its initials only in its resize observer's callback, once the browser has laid them out, when they first show and after each change, so a page that renders many avatars at once forces no layout for them. The fitted size is unchanged (#485).
+- `@noldova/ui.components.angular`: `--nol-text-terminal` is 0.75rem in place of 0.8125rem, so `nol-terminal-output` draws at 12px at the default panel size, the terminal's own new default (#489).
+- **Visible change**: a chat's terminal output is one pixel smaller at the default panel size, 12px where it was 13px, and its rows are shorter to match.
+- `@noldova/ui.components.angular`: `nol-diff-view` shows a `DiffUnnumberedHunk`, made of `DiffUnnumberedLine`s that have only a kind and a text: its header shows its section without a range, its number columns stay empty, and it has no comment target and no Show lines above or below. `DiffHunk.isNumbered` is false only for such a hunk (#482).
+- `@noldova/ui.components.angular`: the site lockup, header and footer take `iconRatio`, the icon file's width over its height, 1 by default, and keep that box before the icon loads, so a wide icon no longer moves the wordmark and the header's links when it arrives (#471).
+- `@noldova/ui.components.angular`: a canvas's Fit keeps clear only the map as it is drawn, an inset above its top, rather than its full 7rem band, so content that draws the map short gets the room the map doesn't take (#469).
+- `@noldova/ui.components.angular`: a virtual list that follows a feed goes back to its end after the browser clamps its scroll to content that then grows back before the list sees the change, where it could stop short of its end while still following (#474).
+- `@noldova/ui.components.angular`: the kit's Angular peers and `@angular/cdk` are 22.3.3, Angular's newest, and its build tools 22.3.1 (#483).
+- Internal, with no change to the packages: the workflows' pins on `.github` move to v2.63.4, v2.63.5 and then v2.64.0 (#473, #478, #487); `actions/setup-node` moves to 7.2.0 (#435).
+
 ## 0.0.70
 
 - `@noldova/ui.components.angular`: `VirtualListComponent.isSettled`, a signal that is true from the frame in which the list has measured every row it renders, none of them moved a row, it has drawn each row's item or its failed read and no row's image is still decoding, and false from any change until then, so a host, or its tests, waits on it rather than on animation frames (#465).
