@@ -13,7 +13,7 @@ import { expect } from "vitest";
 import { TerminalOutputComponent } from "../../src/app/components/terminal-output/terminal-output.component";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../src/app/models/default-theme";
-import type { TerminalOutputLine } from "../../src/app/models/terminal-output-line";
+import { TerminalOutputLine } from "../../src/app/models/terminal-output-line";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "./dom-change.fixture";
 import { DomFixture } from "./dom.fixture";
@@ -55,6 +55,14 @@ export class TerminalOutputViewFixture {
       });
     }
     return rendered;
+  }
+
+  public static squeezed(texts: readonly string[]): string {
+    return texts.join(String.empty).replaceAll(/\s/g, String.empty);
+  }
+
+  public static numberedLines(count: number): TerminalOutputLine[] {
+    return Array.from({ length: count }, (_, i) => new TerminalOutputLine(`line ${String(i)}`));
   }
 
   public host(): HTMLElement {

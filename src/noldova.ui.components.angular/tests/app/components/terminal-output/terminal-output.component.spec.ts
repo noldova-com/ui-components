@@ -65,12 +65,11 @@ describe("TerminalOutputComponent", () => {
 
   it("reads to assistive technology as its text, with no element of its own for a run", async () => {
     const terminal = await TerminalOutputViewFixture.renderAsync(colored);
-    const squeezed = (texts: readonly string[]): string => texts.join(String.empty).replaceAll(/\s/g, String.empty);
-    const coloredTexts = squeezed(await AccessibilityFixture.namesAsync("StaticText"));
+    const coloredTexts = TerminalOutputViewFixture.squeezed(await AccessibilityFixture.namesAsync("StaticText"));
     const coloredGenerics = (await AccessibilityFixture.namesAsync("generic")).length;
     terminal.change(colored.map(t => new TerminalOutputLine(t.text, t.wraps)));
-    const plainTexts = squeezed(await AccessibilityFixture.namesAsync("StaticText"));
-    const whole = squeezed([coloredText]);
+    const plainTexts = TerminalOutputViewFixture.squeezed(await AccessibilityFixture.namesAsync("StaticText"));
+    const whole = TerminalOutputViewFixture.squeezed([coloredText]);
 
     expect([coloredTexts, plainTexts]).toEqual([whole, whole]);
     expect((await AccessibilityFixture.namesAsync("generic")).length).toBe(coloredGenerics);
@@ -114,20 +113,23 @@ describe("TerminalOutputComponent", () => {
   for (const mode of AppearanceFixture.modes)
     it(`draws on the terminal's background in its foreground, every run's text at least 4.5:1 against what it draws on, a color that keeps it as it is, an inverse run in the swapped defaults, a bold run bold, and selected text in the terminal's selection colors, in ${mode} mode`, async () => {
       const terminal = await TerminalOutputViewFixture.renderAsync(colored, mode);
-      const read = (key: string): string => AppearanceFixture.readColor(DefaultTheme.theme, mode, key);
       const low = terminal.spans().filter(t => t.textContent.trim().length > 0 && terminal.contrastOf(t) < 4.5).map(t => t.textContent);
       const inverse = getComputedStyle(terminal.spanOf("inverse"));
       const keptWord = mode === ThemeMode.Light ? "blue" : "green";
       const keptToken = mode === ThemeMode.Light ? "terminal-ansi-blue" : "terminal-ansi-green";
       const style = getComputedStyle(terminal.body());
+      const background = AppearanceFixture.readColor(DefaultTheme.theme, mode, "terminal-background");
+      const foreground = AppearanceFixture.readColor(DefaultTheme.theme, mode, "terminal-foreground");
+      const selection = [AppearanceFixture.readColor(DefaultTheme.theme, mode, "terminal-selection"),
+        AppearanceFixture.readColor(DefaultTheme.theme, mode, "terminal-selection-foreground")];
 
-      expect([style.backgroundColor, style.color]).toEqual([read("terminal-background"), read("terminal-foreground")]);
+      expect([style.backgroundColor, style.color]).toEqual([background, foreground]);
       expect(low, "the runs under 4.5:1").toEqual([]);
-      expect(getComputedStyle(terminal.spanOf(keptWord)).color).toBe(read(keptToken));
-      expect([inverse.color, inverse.backgroundColor]).toEqual([read("terminal-background"), read("terminal-foreground")]);
+      expect(getComputedStyle(terminal.spanOf(keptWord)).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, keptToken));
+      expect([inverse.color, inverse.backgroundColor]).toEqual([background, foreground]);
       expect(getComputedStyle(terminal.spanOf("FAIL")).fontWeight).toBe("700");
       expect([terminal.body(), terminal.spanOf("cube")].map(t => getComputedStyle(t, "::selection")).map(t => [t.backgroundColor, t.color]))
-        .toEqual([terminal.body(), terminal.spanOf("cube")].map(() => [read("terminal-selection"), read("terminal-selection-foreground")]));
+        .toEqual([terminal.body(), terminal.spanOf("cube")].map(() => selection));
     });
 
   it("lifts its runs' text again for the theme's new colors when the theme changes", async () => {
@@ -207,13 +209,12 @@ describe("TerminalOutputComponent", () => {
 
   it("follows new lines while scrolled to its end, and stays where its reader scrolled up to", async () => {
     const terminal = await TerminalOutputViewFixture.renderAsync(colored);
-    const lines = (count: number): TerminalOutputLine[] => Array.from({ length: count }, (_, i) => new TerminalOutputLine(`line ${String(i)}`));
-    terminal.change(lines(40), 6);
-    terminal.change(lines(50), 6);
+    terminal.change(TerminalOutputViewFixture.numberedLines(40), 6);
+    terminal.change(TerminalOutputViewFixture.numberedLines(50), 6);
     const followed = terminal.isAtEnd();
     terminal.body().scrollTop = 0;
     terminal.body().dispatchEvent(new Event("scroll"));
-    terminal.change(lines(60), 6);
+    terminal.change(TerminalOutputViewFixture.numberedLines(60), 6);
 
     expect([followed, terminal.body().scrollTop]).toEqual([true, 0]);
   });
