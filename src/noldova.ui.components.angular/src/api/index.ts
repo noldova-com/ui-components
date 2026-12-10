@@ -203,6 +203,8 @@ export { DiffReadFailure } from "../app/models/diff-read-failure.js";
 export { DiffRemovedLine } from "../app/models/diff-removed-line.js";
 export { DiffReviewRequest } from "../app/models/diff-review-request.js";
 export { DiffShortcut } from "../app/models/diff-shortcut.js";
+export { DiffUnnumberedHunk } from "../app/models/diff-unnumbered-hunk.js";
+export { DiffUnnumberedLine } from "../app/models/diff-unnumbered-line.js";
 export { DragGesture } from "../app/models/drag-gesture.js";
 export { CanvasBox } from "../app/models/canvas-box.js";
 export { CanvasPoint } from "../app/models/canvas-point.js";

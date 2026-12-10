@@ -45,6 +45,10 @@ export class DiffHunk {
     this.characterCount = lines.reduce((total, t) => total + t.text.length, 0);
   }
 
+  public get isNumbered(): boolean {
+    return true;
+  }
+
   private static checkNumbering(id: string, side: DiffSide, start: number, length: number, numbers: readonly number[]): void {
     if (numbers.length !== length || numbers.some((t, index) => t !== start + index))
       throw new DiffException(Resources.formatDiffHunkNumbering(id, Resources.diffSideNames[side], start, length));

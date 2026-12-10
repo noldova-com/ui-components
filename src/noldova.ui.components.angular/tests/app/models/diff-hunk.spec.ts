@@ -26,6 +26,7 @@ describe("DiffHunk", () => {
     expect([hunk.id, hunk.oldStart, hunk.oldLength, hunk.newStart, hunk.newLength, hunk.lines, hunk.section]).toEqual(["h1", 10, 3, 10, 4, lines, "function read()"]);
     expect([hunk.changedLineCount, hunk.characterCount]).toEqual([3, 11]);
     expect(new DiffHunk("h2", 10, 3, 10, 4, lines).section).toBeNull();
+    expect(hunk.isNumbered).toBe(true);
   });
 
   it("takes a side with a length of 0, such as a new file's old side", () => {

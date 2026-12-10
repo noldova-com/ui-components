@@ -5617,6 +5617,13 @@ export declare class DiffHunk {
    * ```
    */
   public constructor(id: string, oldStart: number, oldLength: number, newStart: number, newLength: number, lines: readonly DiffLine[], section?: string | null);
+
+  /**
+   * Whether its lines' numbers are their real places in the file, which
+   * {@link DiffViewComponent} shows; true for every hunk but a
+   * {@link DiffUnnumberedHunk}.
+   */
+  public get isNumbered(): boolean;
 }
 
 /**
@@ -5835,6 +5842,73 @@ export declare class DiffRemovedLine extends DiffLine {
    * {@link DiffSide.Old}.
    */
   public get side(): DiffSide;
+}
+
+/**
+ * A hunk whose place in the file is unknown, such as an edit that carries
+ * only its old and new text. {@link DiffViewComponent} shows its section
+ * without a range and its lines without numbers, names each line by its kind
+ * alone, such as "Added line", and offers no comment, no opening of the file
+ * at its lines and no Show lines above or below it; its lines pair, color
+ * and wrap as a numbered hunk's do.
+ */
+export declare class DiffUnnumberedHunk extends DiffHunk {
+  /**
+   * Creates the hunk. Its lines count from 1 on each side, in order, so that
+   * they pair; those numbers are never shown, and a side with no lines starts
+   * at 0.
+   *
+   * @param id Its stable id, which must not be empty.
+   * @param lines Its lines, in order.
+   * @param section The heading of the code it is in; none when left out or
+   * null.
+   * @throws DiffException synchronously when the id is empty.
+   * @example
+   * ```ts
+   * import { DiffLineKind, DiffUnnumberedHunk, DiffUnnumberedLine } from "@noldova/ui.components.angular";
+   *
+   * export const hunk: DiffUnnumberedHunk = new DiffUnnumberedHunk("h1", [
+   *   new DiffUnnumberedLine(DiffLineKind.Removed, "total += 1;"),
+   *   new DiffUnnumberedLine(DiffLineKind.Added, "total += step;")
+   * ]);
+   * ```
+   */
+  public constructor(id: string, lines: readonly DiffUnnumberedLine[], section?: string | null);
+
+  /**
+   * False.
+   */
+  public override get isNumbered(): boolean;
+}
+
+/**
+ * A line of a {@link DiffUnnumberedHunk}: its kind and its text, without a
+ * number.
+ */
+export declare class DiffUnnumberedLine {
+  /**
+   * Whether it is a context, an added or a removed line.
+   */
+  public readonly kind: DiffLineKind;
+
+  /**
+   * Its text, without its line break.
+   */
+  public readonly text: string;
+
+  /**
+   * Creates the line.
+   *
+   * @param kind Whether it is a context, an added or a removed line.
+   * @param text Its text, without its line break.
+   * @example
+   * ```ts
+   * import { DiffLineKind, DiffUnnumberedLine } from "@noldova/ui.components.angular";
+   *
+   * export const added: DiffUnnumberedLine = new DiffUnnumberedLine(DiffLineKind.Added, "const limit = 10;");
+   * ```
+   */
+  public constructor(kind: DiffLineKind, text: string);
 }
 
 /**
