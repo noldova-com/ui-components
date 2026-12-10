@@ -109,6 +109,17 @@ LICENSE file in the root directory of this source tree.
       </nol-message>
     </div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.messageGutter">
+    <div class="nol-gallery-message">
+      <nol-message [author]="person" [time]="time" [blocks]="continued" [layout]="layouts.Gutter" [timeFormat]="timeFormats.Clock" />
+      <nol-message [author]="assistant" [time]="time" [blocks]="columnBlocks" [layout]="layouts.Gutter" [timeFormat]="timeFormats.Clock" [mentions]="mentions">
+        <nol-chip nolMessageHeader [kind]="chipKinds.Status">{{ text.messageColumnStatus }}</nol-chip>
+        <button type="button" nol-icon-button nolMessageAction [icon]="text.messageRewindGlyph" [label]="text.messageRewind"></button>
+      </nol-message>
+      <nol-message nolGalleryHover=".nol-message-main" [author]="assistant" [time]="time" [blocks]="continued" [layout]="layouts.Gutter" [timeFormat]="timeFormats.Clock"
+        [continuation]="true" />
+    </div>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.messageFooterEnd">
     <div class="nol-gallery-message">
       <nol-message [author]="assistant" [time]="time" [blocks]="continued" [layout]="layouts.Column">

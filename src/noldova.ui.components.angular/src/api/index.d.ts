@@ -698,7 +698,21 @@ export declare enum MessageLayout {
    * shows whole, without Show more; and the message shows no status row of
    * its own, so the app shows its state in its header parts and slots.
    */
-  Column = "Column"
+  Column = "Column",
+
+  /**
+   * A conversation that groups each sender's messages: the author's avatar,
+   * at its normal size, in a gutter 0.75rem before the text, and beside it a
+   * name line of the author's name, the parts the app projects with
+   * `nolMessageHeader` and the time, then the content. A continuation has no
+   * avatar or name line, and shows its time in the gutter on hover or focus.
+   * The app's actions, Copy and its footer-end items stand at the message's
+   * top end, as in {@link MessageLayout.Row}, and the message fills with the
+   * hover color on hover. The person's message is drawn like any other, with
+   * no bubble; a `System` author's gutter is empty; and, as in a column, the
+   * message shows no status row of its own and never collapses.
+   */
+  Gutter = "Gutter"
 }
 
 /**
@@ -9326,7 +9340,8 @@ export declare class MessageCode extends MessageBlock {
  * and then its time, shown as the Copy action is. A conversation whose
  * text lines up with its column takes {@link MessageLayout.Column}, whose
  * header holds the parts the app projects with `nolMessageHeader`, such as
- * a model name or a {@link ChipKind.Status} chip. In every layout the app
+ * a model name or a {@link ChipKind.Status} chip; a conversation that groups each
+ * sender's messages takes {@link MessageLayout.Gutter}. In every layout the app
  * adds its own actions before Copy with {@link MessageActionDirective}.
  *
  * Its blocks follow in their order. Text is Markdown once the app adds

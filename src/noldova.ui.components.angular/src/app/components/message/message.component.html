@@ -41,6 +41,14 @@ LICENSE file in the root directory of this source tree.
       <ng-container *ngTemplateOutlet="avatarTemplate" />
     }
   </div>
+} @else if (isGutter()) {
+  <div class="nol-message-gutter">
+    @if (continuation()) {
+      <ng-container *ngTemplateOutlet="timeTemplate" />
+    } @else if (author().kind !== authorKinds.System) {
+      <ng-container *ngTemplateOutlet="avatarTemplate" />
+    }
+  </div>
 }
 <div class="nol-message-main">
   <span class="nol-message-label" hidden [attr.id]="labelId()">{{ label() }}</span>
@@ -50,15 +58,17 @@ LICENSE file in the root directory of this source tree.
         [nolTooltip]="author().name" [nolTooltipDescription]="authorDescription()" [nolTooltipDisabled]="!authorDescription()">{{ author().name }}</span>
       <ng-container *ngTemplateOutlet="timeTemplate" />
     </div>
-  } @else if (isColumn() && !isBubble() && !isHeadless()) {
+  } @else if ((isColumn() || isGutter()) && !isBubble() && !isHeadless()) {
     <div class="nol-message-header">
-      @if (author().kind !== authorKinds.System) {
+      @if (isColumn() && author().kind !== authorKinds.System) {
         <ng-container *ngTemplateOutlet="avatarTemplate" />
       }
       <span class="nol-message-author" [class.nol-message-author-unavailable]="author().unavailable" data-truncates [attr.tabindex]="authorDescription() ? 0 : null"
         [nolTooltip]="author().name" [nolTooltipDescription]="authorDescription()" [nolTooltipDisabled]="!authorDescription()">{{ author().name }}</span>
       <ng-content select="[nolMessageHeader]" />
-      @if (!hasFooter()) {
+      @if (isGutter()) {
+        <ng-container *ngTemplateOutlet="timeTemplate" />
+      } @else if (!hasFooter()) {
         <ng-container *ngTemplateOutlet="actionsTemplate" />
       }
     </div>
@@ -74,7 +84,7 @@ LICENSE file in the root directory of this source tree.
       @for (part of parts(); track part.key) {
         <div class="nol-message-part" [class.nol-message-part-attached]="isAttached(part)">
           @if (part.isRun) {
-            <nol-message-run [blocks]="part.blocks" [streaming]="isStreaming()" [revealBurst]="revealBurst()" [collapsible]="!isColumn()" [entering]="entering()" [mentions]="mentions()"
+            <nol-message-run [blocks]="part.blocks" [streaming]="isStreaming()" [revealBurst]="revealBurst()" [collapsible]="!isColumn() && !isGutter()" [entering]="entering()" [mentions]="mentions()"
               [mentionNames]="mentionNames()" [fileLinks]="fileLinks()" [folderLinks]="folderLinks()" [references]="references()" [linkSchemes]="linkSchemes()" [shellRuns]="shellRuns()" [math]="math()" (linkActivate)="linkActivate.emit($event)" (linkOpen)="linkOpen.emit($event)" (linkMenu)="linkMenu.emit($event)"
               (fileActivate)="fileActivate.emit($event)" (shellRun)="shellRun.emit($event)" />
           } @else {
@@ -110,7 +120,7 @@ LICENSE file in the root directory of this source tree.
   @if (isBubble() && hasFooter()) {
     <ng-container *ngTemplateOutlet="footerTemplate" />
   }
-  @if (!isColumn()) {
+  @if (!isColumn() && !isGutter()) {
     @switch (status()) {
       @case (statuses.Streaming) {
         <div class="nol-message-status">
@@ -139,7 +149,7 @@ LICENSE file in the root directory of this source tree.
     @if (hasFooter()) {
       <ng-container *ngTemplateOutlet="footerTemplate" />
     }
-  } @else if (isRow()) {
+  } @else if (isRow() || isGutter()) {
     @if (hasFooterEnd()) {
       <div #tools class="nol-message-tools">
         <ng-container *ngTemplateOutlet="actionsTemplate" />
