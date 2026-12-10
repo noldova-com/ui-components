@@ -331,6 +331,14 @@ describe("DiffViewComponent", () => {
       [[""], 0, "Added line const b = 2;"], [[""], 0, "Added line const c = 3;"]]);
   });
 
+  it("shows an empty range for an unnumbered hunk with no section", async () => {
+    const bare = new DiffFile("u3", "src/bare.ts", null, DiffFileStatus.Modified, 1, 0, null,
+      new DiffHunks([new DiffUnnumberedHunk("u3h", [new DiffUnnumberedLine(DiffLineKind.Added, "const d = 4;")])]));
+    await renderAsync(t => t.files.set([bare]));
+
+    expect(hunks().map(t => text(find(".nol-diff-hunk-range", t)))).toEqual([""]);
+  });
+
   it("asks nothing on Enter in an unnumbered hunk's line, and opens its file at its first numbered hunk's first line, or at line 1", async () => {
     const mixed = new DiffFile("u2", "src/mixed.ts", null, DiffFileStatus.Modified, 3, 2, null, new DiffHunks([...unnumbered.content.hunks, secondHunk]));
     await renderAsync(t => t.files.set([unnumbered, mixed]));
