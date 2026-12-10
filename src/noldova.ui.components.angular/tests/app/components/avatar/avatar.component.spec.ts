@@ -8,6 +8,7 @@
 
 import { Component, LOCALE_ID, PLATFORM_ID, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { AvatarComponent } from "../../../../src/app/components/avatar/avatar.component";
@@ -21,7 +22,9 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
+import { HoldingResizeObserversFixture } from "../../../fixtures/holding-resize-observers.fixture";
 import { NoCanvasContextsFixture } from "../../../fixtures/no-canvas-contexts.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
 @Component({
   imports: [AvatarComponent],
@@ -83,6 +86,16 @@ class PairRoom {
     this.pair = pair;
     this.room = room;
     this.advance = advance;
+  }
+}
+
+class FittedInitials {
+  public readonly isScaled: boolean;
+  public readonly isInside: boolean;
+
+  public constructor(isScaled: boolean, isInside: boolean) {
+    this.isScaled = isScaled;
+    this.isInside = isInside;
   }
 }
 
@@ -452,6 +465,7 @@ describe("AvatarComponent", () => {
               t.initials.set(pair);
               t.size.set(size);
             });
+            await RenderedFrameFixture.nextAsync();
             rooms.push(new PairRoom(size, pair, room(), advance()));
           }
 
@@ -470,6 +484,7 @@ describe("AvatarComponent", () => {
         t.initials.set("MW");
         t.size.set(AvatarSize.IconButton);
       });
+      await RenderedFrameFixture.nextAsync();
 
       expect([getComputedStyle(avatar()).fontSize, drawnScale(), room() < 1]).toEqual([GalleryFixture.colorOf(document.body, "font-size", "var(--nol-text-small)"), "", true]);
     } finally {
@@ -491,6 +506,7 @@ describe("AvatarComponent", () => {
             t.initials.set("RV");
             t.size.set(size);
           });
+          await RenderedFrameFixture.nextAsync();
           drawn.push(new DrawnInitials(size, shown() ?? "", drawnScale(), room() >= 1));
           rooms.push(new InitialsRoom(room(), advance()));
         }
@@ -509,6 +525,7 @@ describe("AvatarComponent", () => {
     await document.fonts.ready;
     TestBed.overrideProvider(DocumentTokens.canvasContexts, { useValue: new NoCanvasContextsFixture() });
     await renderAsync(t => t.initials.set("MW"));
+    await RenderedFrameFixture.nextAsync();
     const fitted = [drawnScale() !== "", textRoom() >= 1];
 
     expect(fitted).toEqual([true, true]);
@@ -522,10 +539,61 @@ describe("AvatarComponent", () => {
     expect([shown(), observers.count]).toEqual(["MW", 0]);
   });
 
+  it("reads no layout while it renders, and fits its initials once its resize observer hears the browser laid them out", async () => {
+    AppearanceFixture.apply();
+    await document.fonts.ready;
+    const observers = new HoldingResizeObserversFixture();
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: observers }] });
+    const reads = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    let layoutReads = -1;
+    let drawnWhileHeld = "unread";
+    try {
+      await renderAsync(t => t.initials.set("MW"));
+      await RenderedFrameFixture.nextAsync();
+      layoutReads = reads.mock.calls.length;
+      drawnWhileHeld = drawnScale();
+    } finally {
+      reads.mockRestore();
+      observers.release();
+    }
+
+    expect(layoutReads, "the layout reads while it renders").toBe(0);
+    expect(drawnWhileHeld, "the scale drawn before the observer is heard").toBe("");
+    expect(drawnScale(), "the scale drawn once the observer is heard").not.toBe("");
+  });
+
+  it("fits a shown avatar's initials again when they or its size change, and when new initials keep the same box, as its observer reports anew", async () => {
+    AppearanceFixture.apply();
+    await document.fonts.ready;
+    const observers = new HoldingResizeObserversFixture();
+    observers.isHolding = false;
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: observers }] });
+    await renderAsync(t => t.initials.set("RV"));
+    await RenderedFrameFixture.nextAsync();
+    const ordinary = drawnScale();
+    await changeAsync(() => host.initials.set("MW"));
+    await RenderedFrameFixture.nextAsync();
+    const wide = new FittedInitials(drawnScale() !== "", room() >= 1);
+    await changeAsync(() => host.size.set(AvatarSize.Byline));
+    await RenderedFrameFixture.nextAsync();
+    const byline = new FittedInitials(drawnScale() !== "", room() >= 1);
+    observers.isHolding = true;
+    await changeAsync(() => host.initials.set("WM"));
+    await RenderedFrameFixture.nextAsync();
+    const reportsAnew = observers.held.length > 0;
+    observers.release();
+
+    expect(ordinary, "the scale drawn for RV").toBe("");
+    expect([wide, byline], "MW at the normal size, then at the byline size").toEqual([new FittedInitials(true, true), new FittedInitials(true, true)]);
+    expect(reportsAnew, "the observer's report once WM replaces MW in the same box").toBe(true);
+    expect(room(), "the room between WM's letters and the circle").toBeGreaterThanOrEqual(1);
+  });
+
   it("fits its initials again when its text grows after it is drawn, and lets them back to their own size when the text shrinks again", async () => {
     AppearanceFixture.apply();
     await document.fonts.ready;
     await renderAsync(t => t.initials.set("AP"));
+    await RenderedFrameFixture.nextAsync();
     const letters = DomFixture.one(avatar(), ".nol-avatar-initials");
     const drawn = drawnScale();
     avatar().style.fontSize = "2rem";

@@ -90,18 +90,12 @@ export class AvatarComponent {
 
   public constructor() {
     afterRenderEffect({
-      earlyRead: (): readonly [HTMLElement, number] | null => {
+      write: onCleanup => {
         const letters = this.letters()?.nativeElement;
         this.shownInitials();
         this.size();
-        return Object.isUndefined(letters) ? null : [letters, this.fitter.measure(this.host, letters)];
-      },
-      write: (measured, onCleanup) => {
-        const fit = measured();
-        if (Object.isNull(fit))
+        if (Object.isUndefined(letters))
           return;
-        const [letters, scale] = fit;
-        this.fitter.apply(letters, scale);
         this.fitter.watch(this.host, letters);
         onCleanup(() => this.fitter.unwatch(this.host, letters));
       }
