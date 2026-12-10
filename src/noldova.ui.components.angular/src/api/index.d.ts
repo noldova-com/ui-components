@@ -5602,9 +5602,6 @@ export declare class DiffHunk {
    * the old length, one each, in order, and whose new numbers do the same.
    * @param section The heading of the code it is in; none when left out or
    * null.
-   * @param isNumbered Whether its lines' numbers are their real places in
-   * the file; true when left out. {@link DiffHunk.unnumbered} makes a hunk
-   * that isn't.
    * @throws DiffException synchronously when the id is empty, a start or a
    * length is not a whole number of 0 or more, or the lines' numbers don't
    * match the ranges.
@@ -5619,15 +5616,14 @@ export declare class DiffHunk {
    * ], "function count()");
    * ```
    */
-  public constructor(id: string, oldStart: number, oldLength: number, newStart: number, newLength: number, lines: readonly DiffLine[], section?: string | null,
-    isNumbered?: boolean);
+  public constructor(id: string, oldStart: number, oldLength: number, newStart: number, newLength: number, lines: readonly DiffLine[], section?: string | null);
 
   /**
    * Whether its lines' numbers are their real places in the file, which
    * {@link DiffViewComponent} shows; false for a hunk
-   * {@link DiffHunk.unnumbered} makes.
+   * {@link DiffHunk.unnumbered} makes, the only way to make one.
    */
-  public readonly isNumbered: boolean;
+  public get isNumbered(): boolean;
 
   /**
    * Makes a hunk whose place in the file is unknown, such as an edit that

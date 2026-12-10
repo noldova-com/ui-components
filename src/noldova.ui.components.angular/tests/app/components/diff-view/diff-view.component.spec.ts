@@ -103,6 +103,16 @@ class UnnumberedCellLook {
     this.comments = comments;
     this.name = name;
   }
+
+  public static of(cell: HTMLElement): UnnumberedCellLook {
+    const numbers = [...cell.querySelectorAll(".nol-diff-number")].map(t => UnnumberedCellLook.textOf(t));
+    const name = UnnumberedCellLook.textOf(DomFixture.one(cell, ".nol-diff-text"));
+    return new UnnumberedCellLook(numbers, cell.querySelectorAll(".nol-diff-comment").length, name);
+  }
+
+  private static textOf(element: Element): string {
+    return (element.textContent ?? "").replace(/\s+/g, " ").trim();
+  }
 }
 
 class SignLook {
@@ -353,13 +363,10 @@ describe("DiffViewComponent", () => {
   it("shows an unnumbered hunk's section alone, empty number columns, no comment target or Show lines, and names each line by its kind", async () => {
     await renderAsync(t => t.files.set([unnumbered]));
     const [hunk] = hunks();
-    const looksOf = (): UnnumberedCellLook[] =>
-      cells().map(t => new UnnumberedCellLook(all(".nol-diff-number", t).map(n => text(n)), all(".nol-diff-comment", t).length,
-        text(find(".nol-diff-text", t))));
-    const unified = looksOf();
+    const unified = cells().map(t => UnnumberedCellLook.of(t));
 
     await changeAsync(() => host.layout.set(DiffLayout.SideBySide));
-    const sideBySide = looksOf();
+    const sideBySide = cells().map(t => UnnumberedCellLook.of(t));
 
     expect([hunk?.getAttribute("aria-label"), text(find(".nol-diff-hunk-range", hunk)), all(".nol-diff-expand").length])
       .toEqual(["Change 1 of 1", "function read()", 0]);
