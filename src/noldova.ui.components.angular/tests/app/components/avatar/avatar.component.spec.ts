@@ -204,13 +204,16 @@ describe("AvatarComponent", () => {
     host = fixture.componentInstance;
     change(host);
     await fixture.whenStable();
+  }
+
+  async function renderFittedAsync(change: (host: AvatarHostComponent) => void): Promise<void> {
+    await renderAsync(change);
     await RenderedFrameFixture.nextAsync();
   }
 
   async function changeAsync(change: () => void): Promise<void> {
     change();
     await fixture.whenStable();
-    await RenderedFrameFixture.nextAsync();
   }
 
   afterEach(() => AppearanceFixture.reset());
@@ -453,7 +456,7 @@ describe("AvatarComponent", () => {
         await document.fonts.ready;
         for (const size of [AvatarSize.Normal, AvatarSize.Small, ...forced ? [] : [AvatarSize.IconButton], AvatarSize.Byline])
           for (const pair of ["MW", "WW"]) {
-            await renderAsync(t => {
+            await renderFittedAsync(t => {
               t.initials.set(pair);
               t.size.set(size);
             });
@@ -471,7 +474,7 @@ describe("AvatarComponent", () => {
     await ForcedColorsFixture.activateAsync();
     try {
       await document.fonts.ready;
-      await renderAsync(t => {
+      await renderFittedAsync(t => {
         t.initials.set("MW");
         t.size.set(AvatarSize.IconButton);
       });
@@ -492,7 +495,7 @@ describe("AvatarComponent", () => {
         const rooms: InitialsRoom[] = [];
         await document.fonts.ready;
         for (const size of [AvatarSize.Normal, AvatarSize.Small, AvatarSize.IconButton, AvatarSize.Icon, AvatarSize.Byline]) {
-          await renderAsync(t => {
+          await renderFittedAsync(t => {
             t.initials.set("RV");
             t.size.set(size);
           });
@@ -513,7 +516,7 @@ describe("AvatarComponent", () => {
     AppearanceFixture.apply();
     await document.fonts.ready;
     TestBed.overrideProvider(DocumentTokens.canvasContexts, { useValue: new NoCanvasContextsFixture() });
-    await renderAsync(t => t.initials.set("MW"));
+    await renderFittedAsync(t => t.initials.set("MW"));
     const fitted = [drawnScale() !== "", textRoom() >= 1];
 
     expect(fitted).toEqual([true, true]);
@@ -533,7 +536,7 @@ describe("AvatarComponent", () => {
     const observers = new HoldingResizeObserversFixture();
     TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: observers }] });
     const reads = vi.spyOn(Element.prototype, "getBoundingClientRect");
-    await renderAsync(t => t.initials.set("MW"));
+    await renderFittedAsync(t => t.initials.set("MW"));
     const rendering = [reads.mock.calls.length, drawnScale()];
     reads.mockRestore();
     observers.release();
@@ -544,7 +547,7 @@ describe("AvatarComponent", () => {
   it("fits its initials again when its text grows after it is drawn, and lets them back to their own size when the text shrinks again", async () => {
     AppearanceFixture.apply();
     await document.fonts.ready;
-    await renderAsync(t => t.initials.set("AP"));
+    await renderFittedAsync(t => t.initials.set("AP"));
     const letters = DomFixture.one(avatar(), ".nol-avatar-initials");
     const drawn = drawnScale();
     avatar().style.fontSize = "2rem";
