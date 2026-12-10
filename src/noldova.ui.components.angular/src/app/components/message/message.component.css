@@ -95,8 +95,13 @@
   padding-top: var(--nol-space-1);
 }
 
-.nol-message-guttered:is(:hover, :has([data-nol-state="Hover"])):not(.nol-message-selected) {
+.nol-message-guttered:is(:hover, [data-nol-state="Hover"], :has([data-nol-state="Hover"])):not(.nol-message-selected) {
   background-color: var(--nol-hover);
+
+  @media (forced-colors: active) {
+    outline: var(--nol-border-width) dashed Highlight;
+    outline-offset: calc(var(--nol-border-width) * -1);
+  }
 }
 
 .nol-message-guttered.nol-message-selected {
@@ -505,7 +510,7 @@
   opacity: 0;
 }
 
-.nol-message:is(:hover, :focus-within, :has([data-nol-state="Hover"], [data-nol-state="Focus"])) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time),
+.nol-message:is(:hover, [data-nol-state="Hover"], :focus-within, :has([data-nol-state="Hover"], [data-nol-state="Focus"])) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time),
 .nol-message:has(:is(.nol-message-actions, .nol-message-footer, .nol-message-tools) [aria-expanded="true"]) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time),
 :is(:focus-within, [data-nol-state="Focus"]) > .nol-message :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time) {
   opacity: 1;
@@ -547,6 +552,7 @@
   }
 
   .nol-message-column.nol-message-selected,
+  .nol-message-guttered.nol-message-selected,
   .nol-message-selected.nol-message-raised-selection {
     outline: calc(var(--nol-border-width) * 2) solid Highlight;
     outline-offset: calc(var(--nol-border-width) * -2);
@@ -591,7 +597,7 @@
     }
   }
 
-  .nol-message-flashing:not(.nol-message-bubble, .nol-message-column)::after {
+  .nol-message-flashing:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered)::after {
     inset-inline-start: calc(var(--nol-border-width) * -3);
   }
 

@@ -21,20 +21,24 @@ import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind
 import { MessageLayout } from "../../../../src/app/enums/message-layout";
 import { MessageStatus } from "../../../../src/app/enums/message-status";
 import { MessageTimeFormat } from "../../../../src/app/enums/message-time-format";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageText } from "../../../../src/app/models/message-text";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
 import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture";
 
 @Component({
   imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective],
   template: `
-    <div class="article" role="article" tabindex="-1" style="width: 40rem">
-      <nol-message [layout]="layout" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()" [timeFormat]="clock" labelId="label">
+    <div class="article" role="article" tabindex="-1" style="width: 40rem" [attr.dir]="direction()">
+      <nol-message [layout]="layout" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
+        [flashStart]="flashStart()" [timeFormat]="clock" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (stats()) {
@@ -56,135 +60,224 @@ class GutterHostComponent {
   public readonly selected: WritableSignal<boolean> = signal(false);
   public readonly header: WritableSignal<boolean> = signal(true);
   public readonly stats: WritableSignal<boolean> = signal(false);
+  public readonly flashStart: WritableSignal<Date | null> = signal(null);
+  public readonly direction: WritableSignal<string | null> = signal(null);
+}
+
+class GutterMessageFixture {
+  public readonly fixture: ComponentFixture<GutterHostComponent>;
+  public readonly host: GutterHostComponent;
+
+  private constructor(fixture: ComponentFixture<GutterHostComponent>) {
+    this.fixture = fixture;
+    this.host = fixture.componentInstance;
+  }
+
+  public static async renderAsync(change: (host: GutterHostComponent) => void = GutterMessageFixture.keep): Promise<GutterMessageFixture> {
+    const shown = new GutterMessageFixture(TestBed.createComponent(GutterHostComponent));
+    change(shown.host);
+    await shown.fixture.whenStable();
+    return shown;
+  }
+
+  public static nameOf(element: Element): string {
+    return element.classList[0] ?? element.localName;
+  }
+
+  public static colorOf(value: string): string {
+    return GalleryFixture.colorOf(document.body, "background-color", value);
+  }
+
+  public static async leavePointerAsync(): Promise<void> {
+    (await AppearanceFixture.parkPointerAsync()).remove();
+  }
+
+  private static keep(): void {
+    return undefined;
+  }
+
+  public async changeAsync(change: (host: GutterHostComponent) => void): Promise<void> {
+    change(this.host);
+    await this.fixture.whenStable();
+  }
+
+  public find(selector: string): HTMLElement {
+    return DomFixture.one(DomFixture.host(this.fixture), selector);
+  }
+
+  public all(selector: string): HTMLElement[] {
+    return [...DomFixture.host(this.fixture).querySelectorAll<HTMLElement>(selector)];
+  }
+
+  public rect(selector: string): DOMRect {
+    return this.find(selector).getBoundingClientRect();
+  }
+
+  public childNames(selector: string): string[] {
+    return [...this.find(selector).children].map(t => GutterMessageFixture.nameOf(t));
+  }
 }
 
 describe("MessageComponent in a gutter", () => {
-  let fixture: ComponentFixture<GutterHostComponent>;
-  let host: GutterHostComponent;
-
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideMarkdown()] }));
 
-  afterEach(() => AppearanceFixture.reset());
-
-  async function renderAsync(change: (host: GutterHostComponent) => void = () => undefined): Promise<void> {
-    fixture = TestBed.createComponent(GutterHostComponent);
-    host = fixture.componentInstance;
-    change(host);
-    await fixture.whenStable();
-  }
-
-  async function changeAsync(change: () => void): Promise<void> {
-    change();
-    await fixture.whenStable();
-  }
-
-  const find = (selector: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), selector);
-  const all = (selector: string): HTMLElement[] => [...DomFixture.host(fixture).querySelectorAll<HTMLElement>(selector)];
-  const rect = (selector: string): DOMRect => find(selector).getBoundingClientRect();
-  const nameOf = (element: Element): string => element.classList[0] ?? element.localName;
-  const colorOf = (value: string): string => GalleryFixture.colorOf(document.body, "background-color", value);
+  afterEach(async () => {
+    AppearanceFixture.reset();
+    await ForcedColorsFixture.resetAsync();
+  });
 
   it("lays out a message as its normal avatar in a gutter, then a name line of its name, the app's header content and the time, then its blocks, with its actions at its top end and no footer", async () => {
-    await renderAsync();
-    const shown = [...find(".nol-message-main").children].filter(t => !t.hasAttribute("hidden")).map(nameOf);
+    const shown = await GutterMessageFixture.renderAsync();
+    const main = [...shown.find(".nol-message-main").children].filter(t => !t.hasAttribute("hidden")).map(t => GutterMessageFixture.nameOf(t));
 
-    expect([[...find("nol-message").children].map(nameOf), [...find(".nol-message-gutter").children].map(t => t.localName), find("nol-avatar").classList.contains("nol-avatar-small"), shown,
-      [...find(".nol-message-header").children].map(t => t.localName), all(".nol-message-footer").length,
-      [...find(".nol-message-actions").children].map(t => t.classList.contains("rewind") ? "rewind" : t.classList.contains("nol-message-copy") ? "copy" : t.localName),
-      find("nol-message").classList.contains("nol-message-guttered"), find("nol-message").classList.contains("nol-message-column")])
+    expect([shown.childNames("nol-message"), [...shown.find(".nol-message-gutter").children].map(t => t.localName), shown.find("nol-avatar").classList.contains("nol-avatar-small"), main,
+      [...shown.find(".nol-message-header").children].map(t => t.localName), shown.all(".nol-message-footer").length,
+      [...shown.find(".nol-message-actions").children].map(t => t.classList.contains("rewind") ? "rewind" : t.classList.contains("nol-message-copy") ? "copy" : t.localName),
+      shown.find("nol-message").classList.contains("nol-message-guttered"), shown.find("nol-message").classList.contains("nol-message-column")])
       .toEqual([["nol-message-gutter", "nol-message-main"], ["nol-avatar"], false, ["nol-message-header", "nol-message-content", "nol-message-actions"], ["span", "nol-chip", "time"], 0,
         ["rewind", "copy"], true, false]);
   });
 
   it("draws the person's message like any other, with its avatar and name line and no bubble", async () => {
-    await renderAsync(t => t.author.set(new MessageAuthor("me", "You", MessageAuthorKind.Person)));
+    const shown = await GutterMessageFixture.renderAsync(t => t.author.set(new MessageAuthor("me", "You", MessageAuthorKind.Person)));
 
-    expect([find("nol-message").classList.contains("nol-message-bubble"), all(".nol-message-gutter nol-avatar").length, find(".nol-message-author").textContent?.trim()]).toEqual([false, 1, "You"]);
+    expect([shown.find("nol-message").classList.contains("nol-message-bubble"), shown.all(".nol-message-gutter nol-avatar").length, shown.find(".nol-message-author").textContent?.trim()])
+      .toEqual([false, 1, "You"]);
   });
 
   it("leaves the gutter of an app's own message empty, keeping its name line", async () => {
-    await renderAsync(t => t.author.set(new MessageAuthor("app", "App", MessageAuthorKind.System)));
+    const shown = await GutterMessageFixture.renderAsync(t => t.author.set(new MessageAuthor("app", "App", MessageAuthorKind.System)));
 
-    expect([find(".nol-message-gutter").children.length, find(".nol-message-author").textContent?.trim()]).toEqual([0, "App"]);
+    expect([shown.find(".nol-message-gutter").children.length, shown.find(".nol-message-author").textContent?.trim()]).toEqual([0, "App"]);
   });
 
   it("starts 1rem down with a name line at least the avatar's height and the text 0.75rem after the gutter, and a continuation starts 0.25rem down with no name line or avatar", async () => {
     AppearanceFixture.apply();
-    await renderAsync();
-    const top = rect(".nol-message-main").top - rect("nol-message").top;
-    const headerHeight = rect(".nol-message-header").height;
-    const gap = rect(".nol-message-main").left - rect(".nol-message-gutter").right;
-    const gutterWidth = rect(".nol-message-gutter").width;
-    await changeAsync(() => host.continuation.set(true));
+    const shown = await GutterMessageFixture.renderAsync();
+    const top = shown.rect(".nol-message-main").top - shown.rect("nol-message").top;
+    const headerHeight = shown.rect(".nol-message-header").height;
+    const gap = shown.rect(".nol-message-main").left - shown.rect(".nol-message-gutter").right;
+    const gutterWidth = shown.rect(".nol-message-gutter").width;
+    await shown.changeAsync(t => t.continuation.set(true));
 
     AppearanceFixture.expectPixels(top, AppearanceFixture.measureLook("space-4"));
     expect(headerHeight).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("avatar") - 0.5);
     AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("space-3"));
     AppearanceFixture.expectPixels(gutterWidth, AppearanceFixture.measureLook("avatar"));
-    AppearanceFixture.expectPixels(rect(".nol-message-main").top - rect("nol-message").top, AppearanceFixture.measureLook("space-1"));
-    expect([all(".nol-message-header").length, all("nol-avatar").length, find("nol-message").classList.contains("nol-message-headless")]).toEqual([0, 0, true]);
+    AppearanceFixture.expectPixels(shown.rect(".nol-message-main").top - shown.rect("nol-message").top, AppearanceFixture.measureLook("space-1"));
+    expect([shown.all(".nol-message-header").length, shown.all("nol-avatar").length, shown.find("nol-message").classList.contains("nol-message-headless")]).toEqual([0, 0, true]);
   });
 
-  it("shows a continuation's time in its gutter, centered on the first line, only on hover or focus", async () => {
+  it("shows a continuation's time in its gutter, on one line centered on the gutter and the first line, only on hover or focus", async () => {
     AppearanceFixture.apply();
-    await renderAsync(t => t.continuation.set(true));
-    const time = (): Element => find(".nol-message-gutter > time");
+    const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(true));
+    const time = (): Element => shown.find(".nol-message-gutter > time");
     const park = await AppearanceFixture.parkPointerAsync();
     const resting = await RestingOpacityFixture.atAsync(time, "0");
-    find(".article").focus();
+    shown.find(".article").focus();
     const focused = await RestingOpacityFixture.atAsync(time, "1");
-    find(".article").blur();
+    shown.find(".article").blur();
     park.remove();
-    await userEvent.hover(find(".nol-message-content"));
-    const firstLine = find(".nol-message-content p").getBoundingClientRect();
-    const shown = rect(".nol-message-gutter > time");
+    await userEvent.hover(shown.find(".nol-message-content"));
+    const hovered = await RestingOpacityFixture.atAsync(time, "1");
+    const firstLine = shown.find(".nol-message-content p").getBoundingClientRect();
+    const box = shown.rect(".nol-message-gutter > time");
+    const gutter = shown.rect(".nol-message-gutter");
+    await GutterMessageFixture.leavePointerAsync();
 
-    const gutter = rect(".nol-message-gutter");
-
-    expect([resting, focused, await RestingOpacityFixture.atAsync(time, "1")]).toEqual(["0", "1", "1"]);
-    AppearanceFixture.expectPixels(shown.top + shown.height / 2, firstLine.top + firstLine.height / 2);
-    AppearanceFixture.expectPixels(shown.left + shown.width / 2, gutter.left + gutter.width / 2);
+    expect([resting, focused, hovered]).toEqual(["0", "1", "1"]);
+    AppearanceFixture.expectPixels(box.top + box.height / 2, firstLine.top + firstLine.height / 2);
+    AppearanceFixture.expectPixels(box.left + box.width / 2, gutter.left + gutter.width / 2);
   });
 
   it("starts without a name line but with its avatar when the app turns its header off", async () => {
-    await renderAsync(t => t.header.set(false));
+    const shown = await GutterMessageFixture.renderAsync(t => t.header.set(false));
 
-    expect([all(".nol-message-header").length, all(".nol-message-gutter nol-avatar").length, all(".nol-message-gutter > time").length]).toEqual([0, 1, 0]);
+    expect([shown.all(".nol-message-header").length, shown.all(".nol-message-gutter nol-avatar").length, shown.all(".nol-message-gutter > time").length]).toEqual([0, 1, 0]);
   });
 
   it("shows no status row while it streams, is cancelled or fails, and never folds a long message behind Show more", async () => {
-    await renderAsync(t => t.blocks.set([new MessageText(Array.from({ length: 200 }, (_, i) => `Line ${i}.`).join("\n\n"))]));
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText(Array.from({ length: 200 }, (_, i) => `Line ${i}.`).join("\n\n"))]));
     const rows: number[] = [];
     for (const status of [MessageStatus.Streaming, MessageStatus.Cancelled, MessageStatus.Error]) {
-      await changeAsync(() => host.status.set(status));
-      rows.push(all(".nol-message-status, .nol-message-error").length);
+      await shown.changeAsync(t => t.status.set(status));
+      rows.push(shown.all(".nol-message-status, .nol-message-error").length);
     }
 
-    expect([rows, all(".nol-message-more").length]).toEqual([[0, 0, 0], 0]);
+    expect([rows, shown.all(".nol-message-more").length]).toEqual([[0, 0, 0], 0]);
   });
 
-  it("fills with the hover color on hover, while a selected message keeps the selected fill and a 3px accent bar inside its start edge", async () => {
+  it("fills with the hover color on hover, while a selected message keeps the selected fill and a 3px accent bar inside its start edge, also in right to left", async () => {
     AppearanceFixture.apply();
-    await renderAsync();
+    const shown = await GutterMessageFixture.renderAsync();
     const park = await AppearanceFixture.parkPointerAsync();
-    const resting = getComputedStyle(find("nol-message")).backgroundColor;
+    const resting = getComputedStyle(shown.find("nol-message")).backgroundColor;
     park.remove();
-    await userEvent.hover(find(".nol-message-content"));
-    const hovered = getComputedStyle(find("nol-message")).backgroundColor;
-    await changeAsync(() => host.selected.set(true));
-    const selected = getComputedStyle(find("nol-message"));
+    await userEvent.hover(shown.find(".nol-message-content"));
+    const hovered = getComputedStyle(shown.find("nol-message")).backgroundColor;
+    await shown.changeAsync(t => t.selected.set(true));
+    const selected = getComputedStyle(shown.find("nol-message"));
+    const fill = selected.backgroundColor;
+    const ltr = selected.boxShadow;
+    await shown.changeAsync(t => t.direction.set("rtl"));
+    const rtl = getComputedStyle(shown.find("nol-message")).boxShadow;
+    await GutterMessageFixture.leavePointerAsync();
+    const bar = AppearanceFixture.measureLook("border-width") * 3;
+    const accent = AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "accent");
 
-    expect([resting, hovered, selected.backgroundColor, selected.boxShadow.includes("3px 0px 0px 0px inset")])
-      .toEqual([colorOf("transparent"), colorOf("var(--nol-hover)"), colorOf("var(--nol-selected)"), true]);
+    expect([resting, hovered, fill, ltr, rtl]).toEqual([GutterMessageFixture.colorOf("transparent"), GutterMessageFixture.colorOf("var(--nol-hover)"),
+      GutterMessageFixture.colorOf("var(--nol-selected)"), `${accent} ${bar}px 0px 0px 0px inset`, `${accent} -${bar}px 0px 0px 0px inset`]);
+  });
+
+  it("outlines a selected message 2px in Highlight inside its edges under forced colors, where its accent bar is dropped", async () => {
+    AppearanceFixture.apply();
+    await ForcedColorsFixture.activateAsync();
+    const shown = await GutterMessageFixture.renderAsync(t => t.selected.set(true));
+    const style = getComputedStyle(shown.find("nol-message"));
+    const width = AppearanceFixture.measureLook("border-width") * 2;
+
+    expect([style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset]).toEqual(["solid", `${width}px`, ForcedColorsFixture.resolve("Highlight"), `-${width}px`]);
+  });
+
+  it("outlines a hovered message 1px dashed in Highlight inside its edges under forced colors, where its hover fill is dropped", async () => {
+    AppearanceFixture.apply();
+    await ForcedColorsFixture.activateAsync();
+    const shown = await GutterMessageFixture.renderAsync();
+    await userEvent.hover(shown.find(".nol-message-content"));
+    const style = getComputedStyle(shown.find("nol-message"));
+    const found = [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset];
+    await GutterMessageFixture.leavePointerAsync();
+    const width = AppearanceFixture.measureLook("border-width");
+
+    expect(found).toEqual(["dashed", `${width}px`, ForcedColorsFixture.resolve("Highlight"), `-${width}px`]);
+  });
+
+  it("flashes a Highlight outline on its own box under forced colors, from its start edge in either direction", async () => {
+    AppearanceFixture.apply();
+    await ForcedColorsFixture.activateAsync();
+    const found: unknown[] = [];
+    for (const direction of [null, "rtl"]) {
+      const shown = await GutterMessageFixture.renderAsync(t => {
+        t.direction.set(direction);
+        t.flashStart.set(new Date());
+      });
+      const box = shown.rect("nol-message");
+      const style = getComputedStyle(shown.find("nol-message"), "::after");
+
+      AppearanceFixture.expectPixels(Number.parseFloat(style.width), box.width);
+      found.push([style.insetInlineStart, style.outlineStyle, style.outlineColor]);
+    }
+
+    expect(found).toEqual([["0px", "solid", ForcedColorsFixture.resolve("Highlight")], ["0px", "solid", ForcedColorsFixture.resolve("Highlight")]]);
   });
 
   it("holds the app's footer-end items with its actions in one box at its top end", async () => {
     AppearanceFixture.apply();
-    await renderAsync(t => t.stats.set(true));
-    const message = rect("nol-message");
-    const tools = rect(".nol-message-tools");
+    const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));
+    const message = shown.rect("nol-message");
+    const tools = shown.rect(".nol-message-tools");
 
-    expect([[...find(".nol-message-tools").children].map(nameOf), find(".nol-message-footer-end .stats").getAttribute("aria-label"), all(".nol-message-footer").length])
+    expect([shown.childNames(".nol-message-tools"), shown.find(".nol-message-footer-end .stats").getAttribute("aria-label"), shown.all(".nol-message-footer").length])
       .toEqual([["nol-message-actions", "nol-message-footer-end"], "Show stats", 0]);
     AppearanceFixture.expectPixels(tools.top - message.top, AppearanceFixture.measureLook("space-1"));
     AppearanceFixture.expectPixels(message.right - tools.right, AppearanceFixture.measureLook("space-2"));
