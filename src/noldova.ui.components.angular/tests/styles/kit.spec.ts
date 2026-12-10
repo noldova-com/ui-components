@@ -116,13 +116,14 @@ describe("kit styles", () => {
     probe.style.fontSize = "var(--nol-text-terminal)";
     const size = (): number => Number.parseFloat(getComputedStyle(probe).fontSize);
     const before = [getComputedStyle(root).getPropertyValue("--nol-text-terminal"), size()];
-    TypographyPainter.paint(root, new Typography(16, 13, 12));
+    const larger = new Typography(16, 13, 12);
+    TypographyPainter.paint(root, larger);
     const painted = size();
     TypographyPainter.erase(root);
     probe.remove();
 
     expect(before).toEqual(["0.75rem", 12]);
-    expect(painted).toBeCloseTo(16 * 0.75 / 0.8125, 3);
+    expect(painted).toBeCloseTo(larger.rootSize * 0.75, 3);
   });
 
   it("hide the live announcer's region from sight before any dialog has opened, so a long announcement neither shows nor makes the page scroll", async () => {
