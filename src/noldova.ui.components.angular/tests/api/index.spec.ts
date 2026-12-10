@@ -7,6 +7,7 @@
  */
 
 import * as kit from "../../src/api/index";
+import { LinkReferenceCardComponent } from "../../src/app/components/link-reference/link-reference-card.component";
 import { LinkReferenceChipComponent } from "../../src/app/components/link-reference/link-reference-chip.component";
 import { LinkReferenceWorkItemStateComponent } from "../../src/app/components/link-reference/link-reference-work-item-state.component";
 import { LinkGesture } from "../../src/app/enums/link-gesture";
@@ -78,5 +79,9 @@ describe("the kit's entry", () => {
 
   it("publishes the link reference chip and a work item's state, so an app shows a reference outside a Markdown view", () => {
     expect([kit.LinkReferenceChipComponent, kit.LinkReferenceWorkItemStateComponent]).toEqual([LinkReferenceChipComponent, LinkReferenceWorkItemStateComponent]);
+  });
+
+  it("publishes the link reference card, so an app shows an item's card open, such as under a message", () => {
+    expect(kit.LinkReferenceCardComponent).toBe(LinkReferenceCardComponent);
   });
 });
