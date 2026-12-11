@@ -6,8 +6,8 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<ng-template #timeTemplate let-shown let-side="side">
-  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()" [nolTooltipSide]="side ?? aboveSide">{{ shown }}</time>
+<ng-template #timeTemplate let-shown let-side="side" let-unfocused="unfocused">
+  <time class="nol-message-time" [attr.tabindex]="unfocused ? null : 0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()" [nolTooltipSide]="side ?? aboveSide">{{ shown }}</time>
 </ng-template>
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
@@ -47,7 +47,7 @@ LICENSE file in the root directory of this source tree.
 } @else if (isGutter() && hanging()) {
   <div class="nol-message-gutter">
     @if (continuation()) {
-      <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: gutterTime() }" />
+      <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: gutterTime(), unfocused: true }" />
     } @else if (author().kind !== authorKinds.System) {
       <ng-container *ngTemplateOutlet="avatarTemplate" />
     }

@@ -193,7 +193,7 @@ describe("MessageComponent in a gutter", () => {
     expect([shown.all(".nol-message-header").length, shown.all("nol-avatar").length, shown.find("nol-message").classList.contains("nol-message-headless")]).toEqual([0, 0, true]);
   });
 
-  it("never shows a continuation's time, at rest, on hover or with the focus inside, keeping it inside the lane for its tooltip", async () => {
+  it("never shows a continuation's time, at rest, on hover or with the focus inside, keeping it inside the lane for its tooltip and out of the tab order", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(true));
     const park = await AppearanceFixture.parkPointerAsync();
@@ -208,7 +208,10 @@ describe("MessageComponent in a gutter", () => {
     const gutter = shown.rect(".nol-message-gutter");
     await GutterMessageFixture.leavePointerAsync();
 
-    expect([resting, focused, hovered, box.left >= gutter.left - 0.5, box.right <= gutter.right + 0.5]).toEqual(["0", "0", "0", true, true]);
+    const time = shown.find(".nol-message-gutter > time");
+
+    expect([resting, focused, hovered, box.left >= gutter.left - 0.5, box.right <= gutter.right + 0.5, time.hasAttribute("tabindex"), time.tabIndex, time.getAttribute("aria-label") === time.textContent?.trim()])
+      .toEqual(["0", "0", "0", true, true, false, -1, false]);
   });
 
   it("drops a 12-hour clock's day period from a continuation's gutter time, and keeps it with the date in the time's tooltip and accessible name and on a name line", async () => {
@@ -406,5 +409,14 @@ describe("MessageComponent in a gutter", () => {
     await GutterMessageFixture.leavePointerAsync();
 
     expect([scrolling, moved]).toEqual(["0", "1"]);
+  });
+
+  it("keeps its footer line where the pointer can't hover while a virtual list scrolls, by a rule only for a pointer that hovers", async () => {
+    await GutterMessageFixture.renderAsync();
+    const rules = [...document.styleSheets].flatMap(t => [...t.cssRules]).filter((t): t is CSSStyleRule => t instanceof CSSStyleRule && t.selectorText.includes(".nol-virtual-list-scrolling .nol-message"));
+    const media = [...document.styleSheets].flatMap(t => [...t.cssRules]).filter((t): t is CSSMediaRule => t instanceof CSSMediaRule)
+      .filter(t => [...t.cssRules].some(r => r instanceof CSSStyleRule && r.selectorText.includes(".nol-virtual-list-scrolling .nol-message")));
+
+    expect([rules.length, media.map(t => t.conditionText)]).toEqual([0, ["(hover: hover)"]]);
   });
 });

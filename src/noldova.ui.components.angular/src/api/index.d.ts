@@ -691,15 +691,17 @@ export declare enum MessageLayout {
    * a conversation whose text lines up with the column's edge: 1.5rem above
    * each message, a muted header at the panel size of a small avatar, the
    * name and the parts the app projects with `nolMessageHeader`, then the
-   * content at line height 1.6, and under it the app's actions, Copy and the
-   * time at the panel size, shown on hover or focus. Every message has its
+   * content at line height 1.6, and under it the parts the app projects with
+   * `nolMessageFooterStart`, the app's actions, Copy and the time at the
+   * panel size, shown on hover or focus. Every message has its
    * header, even a continuation; a message by a `System` author, the app
    * itself, has no avatar and keeps its text in the text color; a long one
    * shows whole, without Show more; and the message shows no status row of
    * its own, so the app shows its state in its header parts and slots.
    * A `Person` author's message is a bubble at the end side, as in
-   * {@link MessageLayout.Bubble}, with a footer line under it: its actions,
-   * Copy and then its time, shown on hover or focus.
+   * {@link MessageLayout.Bubble}, with a footer line under it: the parts the
+   * app projects with `nolMessageFooterStart`, its actions, Copy and then its
+   * time, shown on hover or focus.
    */
   Column = "Column",
 
@@ -715,13 +717,15 @@ export declare enum MessageLayout {
    * line. Hover changes no fill: it only shows the footer line. With
    * {@link MessageComponent.hanging}, the avatar, at its normal size, hangs
    * in a lane twice its width 0.75rem before the text, where a continuation
-   * shows its time on hover or focus, so the host must leave that room
+   * keeps its time transparent and out of the tab order, its full date and
+   * time in its tooltip and accessible name, so the host must leave that room
    * beside the message. Without it, a small avatar leads the name line. The
    * person's message is drawn like any other, with no bubble; a `System`
    * author has no avatar; and, as in a column, the message shows no status
    * row of its own and never collapses. Inside a
-   * {@link VirtualListComponent}, the footer line doesn't show on hover from
-   * the moment the list scrolls until the pointer moves again.
+   * {@link VirtualListComponent}, on a device that can hover, the footer
+   * line doesn't show on hover from the moment the list scrolls until the
+   * pointer moves again.
    */
   Gutter = "Gutter"
 }

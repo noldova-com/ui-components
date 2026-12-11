@@ -52,6 +52,9 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
           <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         }
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
+        @if (work()) {
+          <span nolMessageFooterStart class="work">Worked for 30s</span>
+        }
       </nol-message>
     </div>
   `
@@ -60,6 +63,7 @@ class ColumnHostComponent {
   public readonly layout: WritableSignal<MessageLayout> = signal(MessageLayout.Column);
   public readonly chipKind: ChipKind = ChipKind.Status;
   public readonly chip: WritableSignal<boolean> = signal(true);
+  public readonly work: WritableSignal<boolean> = signal(false);
   public readonly time: Date = new Date(Date.now() - 120_000);
   public readonly mentions: readonly MentionCandidate[] = [new MentionCandidate("ada", "Ada")];
   public readonly mentionNames: WritableSignal<boolean> = signal(true);
@@ -222,6 +226,20 @@ describe("MessageComponent in a column", () => {
     AppearanceFixture.expectPixels(copy.top + inset - long.bottom, AppearanceFixture.measureLook("space-half"));
     AppearanceFixture.expectPixels(copy.left - rewind.right, 0);
     AppearanceFixture.expectPixels(time.left - copy.right, AppearanceFixture.measureLook("space-3"));
+  });
+
+  it("starts its footer with the app's footer-start content, before its actions, 0.25rem from them in a column and 0.5rem from them under a person's bubble", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(t => t.work.set(true));
+    const columnParts = [...find(".nol-message-footer").children].map(nameOf);
+    const columnGap = rect(".nol-message-actions").left - rect(".work").right;
+    await changeAsync(() => host.author.set(new MessageAuthor("me", "Me", MessageAuthorKind.Person)));
+    const bubbleParts = [...find(".nol-message-footer").children].map(nameOf);
+    const bubbleGap = rect(".nol-message-actions").left - rect(".work").right;
+
+    expect([columnParts, bubbleParts]).toEqual([["work", "nol-message-actions", "nol-message-time"], ["work", "nol-message-actions", "nol-message-time"]]);
+    AppearanceFixture.expectPixels(columnGap, AppearanceFixture.measureLook("space-1"));
+    AppearanceFixture.expectPixels(bubbleGap, AppearanceFixture.measureLook("space-2"));
   });
 
   it("stacks each line of a person's message written with Shift+Enter, each from the bubble's text start", async () => {
