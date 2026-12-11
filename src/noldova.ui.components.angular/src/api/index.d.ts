@@ -14180,6 +14180,19 @@ export declare class TabComponent {
   public readonly leadingSpinner: InputSignal<boolean>;
 
   /**
+   * Whether the tab shows a status dot for its work, 0.5rem in the icon's
+   * 1rem box, in place of the spinner and the waiting hand: pulsing in
+   * `--nol-status-ok` while working and still in `--nol-warning` while
+   * waiting, in the text color under forced colors and still under reduced
+   * motion. The dot stands where the spinner would, before the title with
+   * {@link TabComponent.leadingSpinner}, waiting too, or where the close
+   * button is otherwise, which takes its place on hover and focus. The
+   * accessible name and the busy mark stay as they are; false when not
+   * bound, which keeps the spinner and the hand.
+   */
+  public readonly workDot: InputSignal<boolean>;
+
+  /**
    * A glyph before everything else, in the accent color, with its own
    * tooltip, whose label the accessible name includes after the status's
    * description; null

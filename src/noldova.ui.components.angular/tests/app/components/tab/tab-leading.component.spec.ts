@@ -33,7 +33,7 @@ const broken = "data:image/png;base64,AAAA";
   template: `
     <div role="tablist">
       <nol-tab [label]="label()" [icon]="icon()" [selected]="selected()" [working]="working()" [waiting]="waiting()" [closable]="closable()" [badge]="badge()" [image]="image()" [imageGlyph]="imageGlyph()"
-        [status]="status()" [leadingSpinner]="leadingSpinner()" [marker]="marker()" [underline]="underline()" />
+        [status]="status()" [leadingSpinner]="leadingSpinner()" [workDot]="workDot()" [marker]="marker()" [underline]="underline()" />
       <nol-tab label="Plain" />
     </div>
   `
@@ -50,6 +50,7 @@ class TabHostComponent {
   public readonly imageGlyph = signal<IconName | null>(null);
   public readonly status = signal<TabStatus | null>(null);
   public readonly leadingSpinner = signal(false);
+  public readonly workDot = signal(false);
   public readonly marker = signal<TabMarker | null>(null);
   public readonly underline = signal<string | null>(null);
 }
@@ -379,4 +380,74 @@ describe("TabComponent's leading parts", () => {
       expect([unselected, sides(), getComputedStyle(part(".nol-tab-pill")).backgroundColor])
         .toEqual([["none", highlight, highlight, gray, gray], ["none", text, text, text, text], highlight]);
     });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`draws the work dot first in the icon's 1rem box, 0.5rem, centred and pulsing in the ok color while working, still in the warning color while waiting, in place of the spinner and the hand, keeping the title in place and Close at the end, in ${mode} mode`, () => {
+      render(t => {
+        t.icon.set("description");
+        t.selected.set(true);
+      }, mode);
+      const icon = part(".nol-tab-icon").getBoundingClientRect();
+      const iconLabel = part(".nol-tab-label").getBoundingClientRect().left;
+      update(() => {
+        host.working.set(true);
+        host.leadingSpinner.set(true);
+        host.workDot.set(true);
+      });
+      const dot = part(".nol-tab-leading.nol-tab-work-dot");
+      const box = dot.getBoundingClientRect();
+      const circle = getComputedStyle(dot, "::before");
+      const working = [box.width, box.height, circle.width, circle.height, circle.borderTopLeftRadius, getComputedStyle(dot).color, circle.animationName, maybe(".nol-tab-icon"),
+        maybe("nol-spinner"), isShown(part(".nol-tab-close")), tab().getAttribute("aria-busy"), tab().classList.contains("nol-tab-working")];
+      AppearanceFixture.expectPixels(box.left, icon.left);
+      AppearanceFixture.expectPixels(part(".nol-tab-label").getBoundingClientRect().left, iconLabel);
+      AppearanceFixture.expectPixels(middle(dot), middle(part(".nol-tab-label")));
+      update(() => host.waiting.set(true));
+      const still = getComputedStyle(part(".nol-tab-leading.nol-tab-work-dot"), "::before");
+      const waiting = [getComputedStyle(part(".nol-tab-leading.nol-tab-work-dot")).color, still.animationName, maybe(".nol-tab-waiting-glyph"), maybe(".nol-tab-action .nol-tab-work-dot"),
+        isShown(part(".nol-tab-close")), tab().getAttribute("aria-busy"), tab().getAttribute("aria-label")];
+      update(() => {
+        host.waiting.set(false);
+        host.working.set(false);
+      });
+
+      expect(working).toEqual([pixels(1), pixels(1), `${pixels(0.5)}px`, `${pixels(0.5)}px`, "50%", color(mode, "status-ok"), "nol-tab-work-fade", null, null, true, "true", false]);
+      expect(waiting).toEqual([color(mode, "warning"), "none", null, null, true, null, "Plans and pricing, waiting for your answer"]);
+      expect([maybe(".nol-tab-work-dot"), part(".nol-tab-icon").textContent]).toEqual([null, "description"]);
+    });
+
+  it("draws the work dot in the action slot without a leading spinner, in place of the spinner and the hand, with Close taking its place on hover", () => {
+    render(t => {
+      t.working.set(true);
+      t.workDot.set(true);
+    });
+    const dot = (): HTMLElement => part(".nol-tab-action .nol-tab-work-dot");
+    const working = [dot().classList.contains("nol-tab-work-dot-waiting"), maybe("nol-spinner"), maybe(".nol-tab-leading"), isShown(part(".nol-tab-close")), isShown(dot())];
+    update(() => host.waiting.set(true));
+    const waiting = [dot().classList.contains("nol-tab-work-dot-waiting"), maybe(".nol-tab-waiting-glyph"), isShown(part(".nol-tab-close"))];
+    tab().setAttribute("data-nol-state", "Hover");
+    const hovered = [isShown(dot()), isShown(part(".nol-tab-close"))];
+    tab().removeAttribute("data-nol-state");
+    update(() => host.closable.set(false));
+
+    expect([working, waiting, hovered]).toEqual([[false, null, null, false, true], [true, null, false], [false, true]]);
+    expect(isShown(dot())).toBe(true);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const selected of [false, true])
+      it(`draws the work dot in the text color, still under reduced motion, under forced colors, ${selected ? "selected" : "not selected"}, in ${mode} mode`, async () => {
+        render(t => {
+          t.working.set(true);
+          t.leadingSpinner.set(true);
+          t.workDot.set(true);
+          t.selected.set(selected);
+        }, mode);
+        await MotionFixture.reduceForTestAsync();
+        await ForcedColorsFixture.activateAsync();
+        const dot = part(".nol-tab-work-dot");
+
+        expect([getComputedStyle(dot, "::before").borderTopColor, getComputedStyle(dot, "::before").animationName])
+          .toEqual([getComputedStyle(part(".nol-tab-pill")).color, "none"]);
+      });
 });
