@@ -7,5 +7,5 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <p>The fix is ready for review:</p>
-<nol-link-reference-card [reference]="streaming" [state]="open" (linkActivate)="show($event)" />
+<nol-link-reference-card [reference]="streaming" [state]="open" [isInMessage]="true" (linkActivate)="show($event)" />
 <p class="nol-docs-link-reference-card-opened">{{ opened() }}</p>

@@ -38,6 +38,7 @@ import { LinkReferenceWorkItemStateComponent } from "./link-reference-work-item-
   styleUrl: "./link-reference-card.component.css",
   host: {
     "class": "nol-link-reference-card",
+    "[class.nol-link-reference-card-in-message]": "isInMessage()",
     "[style.--nol-link-reference-state]": "stateColor()",
     "[style.--nol-link-reference-state-background]": "stateBackground()"
   }
@@ -72,11 +73,13 @@ export class LinkReferenceCardComponent {
     const space = location.lastIndexOf(LinkReferenceCardResources.linkReferenceLocationSeparator);
     const number = location.slice(space + 1);
     if (space <= 0 || !LinkReferenceCardResources.linkReferenceNumberPattern.test(number))
-      return new LinkReferencePlace(location, null);
-    return new LinkReferencePlace(location.slice(0, space), number);
+      return new LinkReferencePlace(location, null, LinkReferenceCardComponent.wordsOf(location));
+    const name = location.slice(0, space);
+    return new LinkReferencePlace(name, number, LinkReferenceCardComponent.wordsOf(name));
   });
   public readonly reference: InputSignal<LinkReference> = input.required<LinkReference>();
   public readonly state: InputSignal<LinkReferenceState> = input.required<LinkReferenceState>();
+  public readonly isInMessage: InputSignal<boolean> = input<boolean>(false);
   public readonly linkActivate: OutputEmitterRef<LinkOpenEvent> = output<LinkOpenEvent>();
   public readonly linkMenu: OutputEmitterRef<LinkMenuEvent> = output<LinkMenuEvent>();
 
@@ -106,5 +109,9 @@ export class LinkReferenceCardComponent {
   protected activateAuxiliary(event: MouseEvent, href: string): void {
     if (event.button === Resources.middleButton)
       this.activate(event, href);
+  }
+
+  private static wordsOf(name: string): readonly (readonly string[])[] {
+    return name.split(LinkReferenceCardResources.linkReferenceWordPattern).map(t => t.split(LinkReferenceCardResources.linkReferencePathPattern));
   }
 }

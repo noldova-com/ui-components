@@ -339,7 +339,7 @@ describe("ComponentPageComponent", () => {
         "nol-link-reference-card a.nol-link-reference-card-link[href=\"https://code.example/app\"]",
         "nol-link-reference-card .nol-link-reference-card-glyph[aria-hidden=\"true\"]"],
       keys: ["Tab", "Enter", "Shift+F10"],
-      inputs: ["reference", "state"],
+      inputs: ["reference", "state", "isInMessage"],
       outputs: ["linkActivate", "linkMenu"]
     },
     LinkReferenceChipComponent: {
