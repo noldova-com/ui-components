@@ -39,4 +39,10 @@ describe("SelectOption", () => {
 
     expect([option.icon, option.iconColor]).toEqual(["groups", "cyan"]);
   });
+
+  it("holds the tooltip it shows in place of its title, when given one, and none otherwise", () => {
+    const options = [new SelectOption("/models/Qwen3.gguf", "Qwen3", null, false, null, null, "/models/Qwen3.gguf"), new SelectOption("dark", "Dark")];
+
+    expect(options.map(t => t.tooltip)).toEqual(["/models/Qwen3.gguf", null]);
+  });
 });

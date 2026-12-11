@@ -25,8 +25,8 @@ LICENSE file in the root directory of this source tree.
           <div class="nol-select-group-label" aria-hidden="true" [id]="section.labelId">{{ section.label }}</div>
         }
         @for (option of section.options; track option.value) {
-          <div class="nol-select-option" [cdkOption]="option.value" [cdkOptionTypeaheadLabel]="option.title" [cdkOptionDisabled]="option.isDisabled" [attr.data-value]="option.value" [nolTooltip]="option.title"
-            [nolTooltipSide]="optionTooltipSide" [nolTooltipBeside]="partResources.selectListSelector" [nolTooltipTruncated]="true"
+          <div class="nol-select-option" [cdkOption]="option.value" [cdkOptionTypeaheadLabel]="option.title" [cdkOptionDisabled]="option.isDisabled" [attr.data-value]="option.value" [nolTooltip]="option.tooltip ?? option.title"
+            [nolTooltipSide]="optionTooltipSide" [nolTooltipBeside]="partResources.selectListSelector" [nolTooltipTruncated]="option.tooltip === null"
             (click)="closeOnCurrent(option.value, button)">
             @if (option.icon; as glyph) {
               <span class="nol-select-option-icon material-symbols-rounded" aria-hidden="true" [style.--nol-select-icon-color]="iconColorOf(option)">{{ glyph }}</span>
