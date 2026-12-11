@@ -7865,6 +7865,94 @@ export declare class LinkReferenceWorkItemState {
 }
 
 /**
+ * A link reference card, `nol-link-reference-card`: the card a
+ * {@link LinkReferenceChipComponent} opens on hover, drawn open where the app
+ * puts it, for an app that shows an item at full size, such as under a
+ * message whose line holds only the item's link. It shows the same parts in
+ * the same order: the place with its number, the title, the state badge, the
+ * author with the item's age, and the change and comment pills, on the
+ * raised surface, 27.5rem wide. It is never wider than its nearest
+ * container's width less `--nol-space-4` only when the app gives the column
+ * it sits in `container-type: inline-size`; with no such container it is
+ * held to the viewport's width instead, and may overflow a narrower column.
+ *
+ * The app binds the reference and its state, and handles each link the
+ * person opens in the card, as it handles the chip's.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { LinkOpenEvent, LinkReference, LinkReferenceCardComponent, LinkReferenceColor, LinkReferenceImage, LinkReferenceState }
+ *   from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-message-reference",
+ *   imports: [LinkReferenceCardComponent],
+ *   template: `<nol-link-reference-card [reference]="reference" [state]="state" (linkActivate)="open($event)" />`
+ * })
+ * export class MessageReferenceComponent {
+ *   protected readonly state: LinkReferenceState = new LinkReferenceState("Open",
+ *     new LinkReferenceColor("#1A7F37", "color-mix(in srgb, #1A7F37 14%, transparent)"),
+ *     new LinkReferenceColor("#3FB950", "color-mix(in srgb, #3FB950 18%, transparent)"));
+ *   protected readonly reference: LinkReference = new LinkReference("example/app#12", "Pull request",
+ *     new LinkReferenceImage("assets/pull-request.svg"), { title: "Keep a reply's links readable while it streams", state: this.state });
+ *
+ *   protected open(event: LinkOpenEvent): void {
+ *     window.open(event.url, "_blank", "noopener");
+ *   }
+ * }
+ * ```
+ */
+export declare class LinkReferenceCardComponent {
+  /**
+   * Creates the card, which Angular does for each `nol-link-reference-card`
+   * element.
+   *
+   * @example
+   * ```ts
+   * import { Component, input, type InputSignal } from "@angular/core";
+   * import { LinkReference, LinkReferenceCardComponent, LinkReferenceState } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-issue-card",
+   *   imports: [LinkReferenceCardComponent],
+   *   template: `<nol-link-reference-card [reference]="issue()" [state]="state()" />`
+   * })
+   * export class IssueCardComponent {
+   *   public readonly issue: InputSignal<LinkReference> = input.required<LinkReference>();
+   *   public readonly state: InputSignal<LinkReferenceState> = input.required<LinkReferenceState>();
+   * }
+   * ```
+   */
+  public constructor();
+
+  /**
+   * The item the card draws, with its title and the parts the card shows.
+   */
+  public readonly reference: InputSignal<LinkReference>;
+
+  /**
+   * The item's state, whose icon, badge and colors the card shows, such as
+   * the reference's own `state` once the app has read it.
+   */
+  public readonly state: InputSignal<LinkReferenceState>;
+
+  /**
+   * Emits each link the person opens in the card, such as the item's place
+   * or its author: its address, how it was opened and the event, as the
+   * Markdown view's `linkOpen` says.
+   */
+  public readonly linkActivate: OutputEmitterRef<LinkOpenEvent>;
+
+  /**
+   * Emits each link in the card the person asks the menu of, by a
+   * right-click, the ContextMenu key or Shift+F10, as the Markdown view's
+   * `linkMenu` says.
+   */
+  public readonly linkMenu: OutputEmitterRef<LinkMenuEvent>;
+}
+
+/**
  * A link reference chip, `a[nol-link-reference-chip]`: a link to an item on
  * a code host drawn as the item, as a Markdown view draws a link its
  * {@link ILinkReferenceSource} knows, for an app that shows a reference

@@ -332,6 +332,16 @@ describe("ComponentPageComponent", () => {
       inputs: ["fileName", "isFolder"],
       outputs: []
     },
+    LinkReferenceCardComponent: {
+      specimen: "Reference chips",
+      controls: "nol-link-reference-card",
+      roles: ["nol-link-reference-card .nol-link-reference-card-title a.nol-link-reference-card-link[href=\"https://code.example/app/pull/12\"]",
+        "nol-link-reference-card a.nol-link-reference-card-link[href=\"https://code.example/app\"]",
+        "nol-link-reference-card .nol-link-reference-card-glyph[aria-hidden=\"true\"]"],
+      keys: ["Tab", "Enter", "Shift+F10"],
+      inputs: ["reference", "state"],
+      outputs: ["linkActivate", "linkMenu"]
+    },
     LinkReferenceChipComponent: {
       specimen: "Reference chips",
       controls: "a.nol-link-reference-chip",
@@ -918,6 +928,18 @@ describe("ComponentPageComponent", () => {
       expect(rows.find(t => t[0] === "variant")?.slice(1, 3)).toEqual(["ButtonVariant", "ButtonVariant.Primary"]);
       expect(rows.find(t => t[0] === "busy")?.slice(1, 3)).toEqual(["boolean", "false"]);
       expect(section(host, "API").textContent).toContain("button[nol-button], a[nol-button]");
+    });
+  });
+
+  describe("the Link reference card page", () => {
+    it("says which link a click in its card opened, in place of following it", async () => {
+      const host = await renderAsync(expectPage("LinkReferenceCardComponent"));
+      const examples = section(host, "Examples");
+      const title = DocsFixture.one(examples, "nol-link-reference-card .nol-link-reference-card-title a[href=\"https://code.example/app/pull/12\"]");
+
+      expect(examples.textContent).toContain("No link opened yet");
+      expect(title.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))).toBe(false);
+      await DomChangeFixture.untilAsync(() => expect(examples.textContent).toContain("Opened https://code.example/app/pull/12"));
     });
   });
 
