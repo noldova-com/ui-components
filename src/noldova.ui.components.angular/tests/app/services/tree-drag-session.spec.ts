@@ -268,6 +268,34 @@ describe("TreeDragSession", () => {
     expect(moves()).toEqual([["d", null, 2]]);
   });
 
+  it("finds no row for a pointer beyond the last row's reach, nor beside a lone row, and drops nothing there", async () => {
+    await renderAsync();
+    await dragAsync("Notes", "Trash", 0.5, false);
+    const farBelow = row("Trash").getBoundingClientRect().bottom + gap() * 8;
+    pointer("pointermove", root(), farBelow);
+    await fixture.whenStable();
+    const belowAll = [line(), row("Trash").classList.contains("nol-tree-row-drop")];
+    pointer("pointerup", root(), farBelow);
+    await fixture.whenStable();
+    host.nodes.set([new TreeNode("only", "Only")]);
+    DomFixture.one(root(), ".frame").style.paddingBlock = "2rem";
+    await fixture.whenStable();
+    const only = row("Only").getBoundingClientRect();
+
+    pointer("pointerdown", row("Only"), yAt("Only", 0.5));
+    pointer("pointermove", row("Only"), yAt("Only", 0.5) + DragGesture.threshold + 1);
+    pointer("pointermove", root(), only.top - 2);
+    await fixture.whenStable();
+    const aboveLone = line();
+    pointer("pointermove", root(), only.bottom + 2);
+    await fixture.whenStable();
+    const belowLone = line();
+    pointer("pointerup", root(), only.bottom + 2);
+    await fixture.whenStable();
+
+    expect([belowAll, aboveLone, belowLone, moves()]).toEqual([[null, false], null, null, []]);
+  });
+
   it("does nothing when the drag ended before the branch the pointer rested on had opened", async () => {
     const source = await renderOnSourceAsync();
 
