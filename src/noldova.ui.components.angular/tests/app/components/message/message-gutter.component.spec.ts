@@ -26,8 +26,12 @@ import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageText } from "../../../../src/app/models/message-text";
+import { TimeFormats } from "../../../../src/app/models/time-formats";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
+import { provideTimeFormats } from "../../../../src/app/services/provide-time-formats";
+import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
@@ -190,6 +194,29 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(box.left + box.width / 2, gutter.left + gutter.width / 2);
   });
 
+  it("drops a 12-hour clock's day period from a continuation's gutter time, and keeps it with the date in the time's tooltip and accessible name and on a name line", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(true));
+    const label = shown.gutterTime().getAttribute("aria-label") ?? String.empty;
+    const gutter = shown.gutterTime().textContent.trim();
+    await shown.changeAsync(t => t.continuation.set(false));
+    const named = shown.find(".nol-message-header time").textContent.trim();
+
+    expect([/^\d{1,2}:\d{2}$/u.test(gutter), /^\d{1,2}:\d{2}\s[AP]M$/u.test(named), named.startsWith(gutter), label.includes(named), label.includes(String(shown.host.time.getFullYear()))])
+      .toEqual([true, true, true, true, true]);
+  });
+
+  it("shows an app's own clock in a continuation's gutter as the app writes it, its day period included, and the app's full date and time as the time's tooltip and accessible name", async () => {
+    const full = "Thursday, December 10, 2026 at 1:06 PM";
+    TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce, provideTimeFormats(() => signal(new TimeFormats(() => "1:06 PM", () => full)))] });
+    const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(true));
+    const time = shown.gutterTime();
+
+    await userEvent.hover(time);
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim()).toBe(full));
+    expect([time.textContent.trim(), time.getAttribute("aria-label")]).toEqual(["1:06 PM", full]);
+    await GutterMessageFixture.leavePointerAsync();
+  });
+
   it("starts without a name line but with its avatar when the app turns its header off", async () => {
     const shown = await GutterMessageFixture.renderAsync(t => t.header.set(false));
 
@@ -207,7 +234,7 @@ describe("MessageComponent in a gutter", () => {
     expect([rows, shown.all(".nol-message-more").length]).toEqual([[0, 0, 0], 0]);
   });
 
-  it("fills with the hover color on hover, while a selected message keeps the selected fill and a 3px accent bar inside its start edge, also in right to left", async () => {
+  it("fills with the see-through toolbar hover fill on hover, while a selected message keeps the selected fill and a 3px accent bar inside its start edge, also in right to left", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync();
     const park = await AppearanceFixture.parkPointerAsync();
@@ -225,7 +252,7 @@ describe("MessageComponent in a gutter", () => {
     const bar = AppearanceFixture.measureLook("border-width") * 3;
     const accent = AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "accent");
 
-    expect([resting, hovered, fill, ltr, rtl]).toEqual([GutterMessageFixture.colorOf("transparent"), GutterMessageFixture.colorOf("var(--nol-hover)"),
+    expect([resting, hovered, fill, ltr, rtl]).toEqual([GutterMessageFixture.colorOf("transparent"), GutterMessageFixture.colorOf("var(--nol-toolbar-hover)"),
       GutterMessageFixture.colorOf("var(--nol-selected)"), `${accent} ${bar}px 0px 0px 0px inset`, `${accent} -${bar}px 0px 0px 0px inset`]);
   });
 

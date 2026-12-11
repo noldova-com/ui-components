@@ -42,6 +42,13 @@ describe("MessageTime", () => {
     expect([english.clockOf(time).replace(/\s/gu, " "), MessageTime.of("de", false).clockOf(time)]).toEqual(["2:05 PM", "14:05"]);
   });
 
+  it("gives a short time of day for a gutter, a 12-hour clock's hour and minute without its day period wherever the locale puts it, and a 24-hour clock's as it is", () => {
+    const time = new Date(2026, 9, 11, 14, 5);
+
+    expect([english.shortClockOf(time), MessageTime.of("ko", false).shortClockOf(time), MessageTime.of("de", false).shortClockOf(time), MessageTime.of("en-US", true).shortClockOf(time)])
+      .toEqual(["2:05", "2:05", "14:05", "14:05"]);
+  });
+
   it("gives the time of day on a 24-hour clock whatever the locale's clock when asked, in a time's date and time too, and makes one for each clock", () => {
     const time = new Date(2026, 9, 11, 9, 5);
     const later = new Date(2026, 9, 11, 16, 1);

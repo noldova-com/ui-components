@@ -154,6 +154,8 @@ export class MessageComponent {
   protected readonly hasFooterEnd: Signal<boolean> = computed(() => this.footerEnds().length > 0);
   protected readonly shownTime: Signal<string> = computed(() =>
     this.timeFormat() === MessageTimeFormat.Clock ? this.formats().clock?.(this.time()) ?? this.times().clockOf(this.time()) : this.times().relativeOf(this.time(), this.clock.now()));
+  protected readonly gutterTime: Signal<string> = computed(() =>
+    this.timeFormat() === MessageTimeFormat.Clock && Object.isNull(this.formats().clock) ? this.times().shortClockOf(this.time()) : this.shownTime());
   protected readonly absoluteTime: Signal<string> = computed(() => this.formats().full?.(this.time()) ?? this.times().absoluteOf(this.time()));
   protected readonly isoTime: Signal<string> = computed(() => this.time().toISOString());
   protected readonly label: Signal<string> = computed(() => MessageResources.formatMessageLabel(this.author().name, this.absoluteTime(), this.selected()));

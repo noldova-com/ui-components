@@ -96,7 +96,7 @@
 }
 
 .nol-message-guttered:is(:hover, [data-nol-state="Hover"], :has([data-nol-state="Hover"])):not(.nol-message-selected) {
-  background-color: var(--nol-hover);
+  background-color: var(--nol-toolbar-hover);
 
   @media (forced-colors: active) {
     outline: var(--nol-border-width) dashed Highlight;

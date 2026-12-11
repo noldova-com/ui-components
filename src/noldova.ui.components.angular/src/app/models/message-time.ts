@@ -49,6 +49,10 @@ export class MessageTime {
     return this.clock.format(time);
   }
 
+  public shortClockOf(time: Date): string {
+    return this.clock.formatToParts(time).filter(t => t.type !== "dayPeriod").map(t => t.value).join(String.empty).trim();
+  }
+
   public absoluteOf(time: Date): string {
     return this.absolute.format(time);
   }
