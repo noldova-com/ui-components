@@ -100,10 +100,17 @@ class StackTimers {
     return () => undefined;
   };
 
+  // Half the suite's limit, a guard against a tool that never writes its file rather than a pass condition.
+  private static readonly WRITE_LIMIT: number = 15_000;
+
   // Ends the tool whose timer was set last once it has written the given file, and gives the file's text.
   public async endOnceWrittenAsync(file: string): Promise<string> {
-    while (!await access(file).then(() => true, () => false))
+    const started = performance.now();
+    while (!await access(file).then(() => true, () => false)) {
+      if (performance.now() - started > StackTimers.WRITE_LIMIT)
+        throw new Error(`the stack tool didn't write ${file} within ${StackTimers.WRITE_LIMIT} ms`);
       await new Promise<void>(resolve => setTimeout(resolve, 10));
+    }
     this.ends.at(-1)?.();
     return await readFile(file, "utf8");
   }

@@ -23,15 +23,24 @@ import StuckTestReporter from "../../scripts/angular/stuck-test-reporter.ts";
 import type { ProcessResult } from "../../scripts/process-result.ts";
 import { ProcessRunner } from "../../scripts/processes/process-runner.ts";
 
-const vitest = fileURLToPath(new URL("../../../../node_modules/vitest/vitest.mjs", import.meta.url));
-const fixture = fileURLToPath(new URL("../fixtures/stuck-test/", import.meta.url));
-// Far past the fixture's limits, so a reporter that never fires fails the test rather than hang it.
-const runLimit = 120_000;
+// Vitest's browser mode run on tests/fixtures/stuck-test/, with the reporter from its plugin and short limits.
+class StuckFixture {
+  public static readonly ARMED_EARLY: Readonly<Record<string, string>> = { NOLDOVA_STUCK_ARM_EARLY: "1" };
 
-const runFixtureAsync = async (name: string, settings: Readonly<Record<string, string>> = {}): Promise<ProcessResult> => await new ProcessRunner().captureAsync(
-  process.execPath, [vitest, "run", "--config", "vitest.config.mts"], fixture, runLimit, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
-const armedEarly: Readonly<Record<string, string>> = { NOLDOVA_STUCK_ARM_EARLY: "1" };
-const linesOf = (run: ProcessResult): readonly string[] => run.text.split(/\r?\n/u);
+  private static readonly VITEST: string = fileURLToPath(new URL("../../../../node_modules/vitest/vitest.mjs", import.meta.url));
+  private static readonly FOLDER: string = fileURLToPath(new URL("../fixtures/stuck-test/", import.meta.url));
+  // Far past the fixture's limits, so a reporter that never fires fails the test rather than hang it.
+  private static readonly RUN_LIMIT: number = 120_000;
+
+  public static async runAsync(name: string, settings: Readonly<Record<string, string>> = {}): Promise<ProcessResult> {
+    return await new ProcessRunner().captureAsync(process.execPath, [StuckFixture.VITEST, "run", "--config", "vitest.config.mts"], StuckFixture.FOLDER,
+      StuckFixture.RUN_LIMIT, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
+  }
+
+  public static linesOf(run: ProcessResult): readonly string[] {
+    return run.text.split(/\r?\n/u);
+  }
+}
 
 // Chromium's processes as a read that never settles or one that fails makes them, the first noting when it starts.
 class StalledProcesses extends ChromiumProcesses {
@@ -69,24 +78,35 @@ class LimitedReporter extends StuckTestReporter {
   }
 }
 
-// Stops a run of the given reporter on a file that never starts, and gives the exit code it set and the lines it wrote after the first.
-const stopAsync = async (t: TestContext, reporter: StuckTestReporter): Promise<readonly unknown[]> => {
-  const project: IVitestTestProject = { config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 } };
-  let exited: () => void = () => undefined;
-  const exiting = new Promise<void>(resolve => {
-    exited = resolve;
-  });
-  const written: string[] = [];
-  t.mock.method(console, "error", (text: string) => {
-    written.push(text);
-  });
-  reporter.onInit({ config: { root: "/repository", reporters: [] }, exit: async () => exited() });
-  reporter.onTestRunStart([{ moduleId: "/repository/waiting.spec.ts", project }]);
-  await exiting;
-  const exitCode = process.exitCode;
-  process.exitCode = undefined;
-  return [exitCode, written.join("\n").split("\n").slice(1)];
-};
+// The exit code a stopped run set and the lines its reporter wrote after the first.
+class StoppedRun {
+  public readonly exitCode: typeof process.exitCode;
+  public readonly lines: readonly string[];
+
+  public constructor(exitCode: typeof process.exitCode, lines: readonly string[]) {
+    this.exitCode = exitCode;
+    this.lines = lines;
+  }
+
+  // Stops a run of the given reporter on a file that never starts.
+  public static async ofAsync(t: TestContext, reporter: StuckTestReporter): Promise<StoppedRun> {
+    const project: IVitestTestProject = { config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 } };
+    let exited: () => void = () => undefined;
+    const exiting = new Promise<void>(resolve => {
+      exited = resolve;
+    });
+    const written: string[] = [];
+    t.mock.method(console, "error", (text: string) => {
+      written.push(text);
+    });
+    reporter.onInit({ config: { root: "/repository", reporters: [] }, exit: async () => exited() });
+    reporter.onTestRunStart([{ moduleId: "/repository/waiting.spec.ts", project }]);
+    await exiting;
+    const exitCode = process.exitCode;
+    process.exitCode = undefined;
+    return new StoppedRun(exitCode, written.join("\n").split("\n").slice(1));
+  }
+}
 
 // A page's Chrome DevTools Protocol session as the debugger's own replies make it: one that names its script once its debugger is on, then answers
 // the pause and sends the stack or nothing, or one that never answers it.
@@ -285,32 +305,32 @@ describe("StuckTestReporter", () => {
   it("names a read of Chromium's processes that runs past its limit, and stops the run all the same", async t => {
     const processes = new StalledProcesses(null);
 
-    assert.deepEqual(await stopAsync(t, new LimitedReporter(processes, processes.started)), [1, [
-      "  waiting.spec.ts",
-      "Chromium's processes: not read within 60000 ms"
-    ]]);
+    const run = await StoppedRun.ofAsync(t, new LimitedReporter(processes, processes.started));
+
+    assert.equal(run.exitCode, 1);
+    assert.deepEqual(run.lines, ["  waiting.spec.ts", "Chromium's processes: not read within 60000 ms"]);
   });
 
   it("names a read of Chromium's processes that fails, and stops the run all the same", async t => {
     const processes = new StalledProcesses(new Error("EACCES: permission denied, scandir '/proc'"));
 
-    assert.deepEqual(await stopAsync(t, new LimitedReporter(processes, new Promise<void>(() => undefined))), [1, [
-      "  waiting.spec.ts",
-      "Chromium's processes: not read, Error: EACCES: permission denied, scandir '/proc'"
-    ]]);
+    const run = await StoppedRun.ofAsync(t, new LimitedReporter(processes, new Promise<void>(() => undefined)));
+
+    assert.equal(run.exitCode, 1);
+    assert.deepEqual(run.lines, ["  waiting.spec.ts", "Chromium's processes: not read, Error: EACCES: permission denied, scandir '/proc'"]);
   });
 
   it("names a page that never yields as unread when its debugger turns on only once the run stops, as it does by default", async () => {
-    const run = await runFixtureAsync("busy");
-    const lines = linesOf(run);
+    const run = await StuckFixture.runAsync("busy");
+    const lines = StuckFixture.linesOf(run);
 
     assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts"),
       lines.some(t => t.startsWith("  page: unread: its debugger wasn't on within 5000 ms, as its main thread didn't answer"))], [1, true, true], run.text);
   });
 
   it("shows, on Linux, the busy page's renderer's main thread running, and says it reads the processes on Linux only elsewhere", async () => {
-    const run = await runFixtureAsync("busy");
-    const lines = linesOf(run);
+    const run = await StuckFixture.runAsync("busy");
+    const lines = StuckFixture.linesOf(run);
     const renderer = lines.findIndex(t => /^ {2}renderer \d+:$/u.test(t));
     const running = lines.slice(renderer + 1).find(t => /^ {4}main thread .+ \d+: R, /u.test(t));
     const elsewhere = lines.includes("Chromium's processes: read from /proc on Linux only");
@@ -320,8 +340,8 @@ describe("StuckTestReporter", () => {
   });
 
   it("names the file of a test whose page never yields, with the page's stack when its debugger is on early, which names the test's line, and stops the run with exit code 1", async () => {
-    const run = await runFixtureAsync("busy", armedEarly);
-    const lines = linesOf(run);
+    const run = await StuckFixture.runAsync("busy", StuckFixture.ARMED_EARLY);
+    const lines = StuckFixture.linesOf(run);
 
     // The browser sends a file's tests to Vitest's main process as they run, so a file whose first test stops its page is named alone. Vite serves the
     // file with a query after its path.
@@ -330,14 +350,14 @@ describe("StuckTestReporter", () => {
   });
 
   it("names a file whose import never settles, alone, once its load limit passes, and stops the run with exit code 1", async () => {
-    const run = await runFixtureAsync("loading", { NOLDOVA_STUCK_LOAD: "3000" });
-    const lines = linesOf(run);
+    const run = await StuckFixture.runAsync("loading", { NOLDOVA_STUCK_LOAD: "3000" });
+    const lines = StuckFixture.linesOf(run);
 
     assert.deepEqual([run.exitCode, lines.includes("  loading.fixture.ts"), lines.some(t => t.startsWith("  loading.fixture.ts > "))], [1, true, false], run.text);
   });
 
   it("leaves a page whose debugger it turned on running past a debugger statement", async () => {
-    const run = await runFixtureAsync("debugger", armedEarly);
+    const run = await StuckFixture.runAsync("debugger", StuckFixture.ARMED_EARLY);
 
     assert.equal(run.exitCode, 0, run.text);
   });
