@@ -543,6 +543,7 @@ export class FixtureTheme {
     ["number-field-width", "6rem"],
     ["setting-marker", "0.75rem"],
     ["tree-row-height", "1.875rem"],
+    ["tree-row-gap", "0.375rem"],
     ["tree-indent", "2rem"],
     ["nested-row-indent", "2.5rem"],
     ["row-gap", "calc(var(--nol-tab-inset) * 2)"],

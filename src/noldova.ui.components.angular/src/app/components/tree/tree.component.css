@@ -14,7 +14,7 @@
 .nol-tree {
   display: flex;
   flex-direction: column;
-  gap: var(--nol-row-gap);
+  gap: var(--nol-tree-row-gap);
 }
 
 .nol-tree-row {

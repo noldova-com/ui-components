@@ -368,6 +368,7 @@
   --nol-number-field-width: 5rem;
   --nol-setting-marker: 0.625rem;
   --nol-tree-row-height: 1.625rem;
+  --nol-tree-row-gap: var(--nol-row-gap);
   --nol-tree-indent: 1.75rem;
   --nol-nested-row-indent: 2.25rem;
   --nol-row-gap: calc(2 * var(--nol-tab-inset));

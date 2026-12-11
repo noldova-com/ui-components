@@ -50,6 +50,17 @@ describe("TreeComponent's look", () => {
       DefaultTheme.theme, "space-2", "width");
   });
 
+  it("keeps its rows the shared row gap apart by default, twice the tab's side inset, as two tabs' pills stand", async () => {
+    await renderAsync();
+    row("Project").click();
+    await fixture.whenStable();
+
+    const gap = row("Trash").getBoundingClientRect().top - row("Notes").getBoundingClientRect().bottom;
+
+    AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("row-gap"));
+    AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("tab-inset") * 2);
+  });
+
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
       it(`takes its geometry and colors from the ${theme.id} theme in ${mode} mode`, async () => {
@@ -67,10 +78,9 @@ describe("TreeComponent's look", () => {
         AppearanceFixture.expectLook(project.columnGap, theme, "space-2", "column-gap");
         AppearanceFixture.expectLook(`${icon.getBoundingClientRect().width}px`, theme, "icon", "width");
         AppearanceFixture.expectLook(project.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
-        AppearanceFixture.expectLook(getComputedStyle(tree("nested")).rowGap, theme, "row-gap", "row-gap");
+        AppearanceFixture.expectLook(getComputedStyle(tree("nested")).rowGap, theme, "tree-row-gap", "row-gap");
         const gap = row("Trash").getBoundingClientRect().top - row("Notes").getBoundingClientRect().bottom;
-        AppearanceFixture.expectLook(`${gap}px`, theme, "row-gap", "height");
-        AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("tab-inset") * 2);
+        AppearanceFixture.expectLook(`${gap}px`, theme, "tree-row-gap", "height");
         expect(getComputedStyle(icon).color).toBe(AppearanceFixture.readColor(theme, mode, "icon-color"));
         expect(project.color).toBe(AppearanceFixture.readColor(theme, mode, "text"));
         expect(getComputedStyle(row("Notes")).backgroundColor).toBe(AppearanceFixture.readColor(theme, mode, "selected"));

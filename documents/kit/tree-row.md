@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.625rem minimum high; 0.5rem text inset; 1rem icon; 0.5rem icon gap; small radius; rows `--nol-row-gap` apart, 0.25rem, twice the tab's side inset, so a hovered row and a current row beside it stand apart as two tabs' pills do; child indentation 1.75rem.
+1.625rem minimum high; 0.5rem text inset; 1rem icon; 0.5rem icon gap; small radius; rows `--nol-tree-row-gap` apart, by default `--nol-row-gap`, 0.25rem, twice the tab's side inset, so a hovered row and a current row beside it stand apart as two tabs' pills do; a window that wants denser trees sets `--nol-tree-row-height` and `--nol-tree-row-gap` on them, and a theme can change both as its `tree-row-height` and `tree-row-gap` keys; child indentation 1.75rem.
 
 ## Text role
 
