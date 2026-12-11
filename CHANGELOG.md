@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.74
+
+- `@noldova/ui.components.angular`: `TabComponent`'s `workDot` input shows a 0.5rem status dot in the icon's 1rem box in place of a working tab's spinner and its waiting hand: pulsing in `status-ok` while working and still in `warning` while waiting, in the text color under forced colors and still under reduced motion; it stands before the title with `leadingSpinner`, or in the close button's place otherwise, which Close takes on hover and focus; the tab's accessible name and busy mark stay as they are (#505).
+
 ## 0.0.73
 
 - `@noldova/ui.components.angular`: `LinkReferenceCardComponent`'s `isInMessage` input, the class `nol-link-reference-card-in-message`, draws the card open under a message: as wide as the message's text column, with `space-3` inside it, `space-2` between its rows, the medium radius, a 1px `card-border` border and no shadow; the chip's card keeps its look (#501).
