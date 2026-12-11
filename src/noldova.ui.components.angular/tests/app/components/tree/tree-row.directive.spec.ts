@@ -9,6 +9,7 @@
 import { TestBed } from "@angular/core/testing";
 
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import { TreeMove } from "../../../../src/app/models/tree-move";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { MovableTreeHostComponent } from "../../../fixtures/movable-tree-host.component";
 import { TreeHarness } from "../../../fixtures/tree-harness.fixture";
@@ -30,6 +31,6 @@ describe("TreeRowDirective", () => {
     tree.press(tree.row("Notes"), "ArrowUp");
 
     expect([closed.length, closed.every(Boolean), opened.length, opened.every(Boolean)]).toEqual([5, true, 6, true]);
-    expect(tree.moves).toEqual([["notes", null, 0]]);
+    expect(tree.moves).toEqual([new TreeMove("notes", null, 0)]);
   });
 });

@@ -173,10 +173,20 @@ export class TreeDragSession {
     if (!Object.isUndefined(hit))
       return hit;
     const rows = [...this.host.querySelectorAll<HTMLElement>(TreeDragSessionResources.treeItemSelector)];
-    const above = rows.findLast(t => t.getBoundingClientRect().bottom <= this.pointerY);
-    const below = rows.find(t => t.getBoundingClientRect().top >= this.pointerY);
-    return (Object.isUndefined(above) ? undefined : this.rowAt(this.pointerY - this.gapAfter(above)))
-      ?? (Object.isUndefined(below) ? undefined : this.rowAt(this.pointerY + this.gapBefore(below)));
+    const owner = rows.find((t, i) => this.reaches(t, i === 0, i === rows.length - 1));
+    return Object.isUndefined(owner) ? undefined : this.rowAt(this.middleOf(owner)) === owner ? owner : undefined;
+  }
+
+  private reaches(row: HTMLElement, isFirst: boolean, isLast: boolean): boolean {
+    const box = row.getBoundingClientRect();
+    const start = box.top - this.gapBefore(row) / (isFirst ? 1 : 2);
+    const end = box.bottom + this.gapAfter(row) / (isLast ? 1 : 2);
+    return this.pointerY >= start && this.pointerY < end;
+  }
+
+  private middleOf(row: HTMLElement): number {
+    const box = row.getBoundingClientRect();
+    return box.top + box.height / 2;
   }
 
   private rowAt(y: number): HTMLElement | undefined {

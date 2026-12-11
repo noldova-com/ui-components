@@ -229,14 +229,17 @@ export class TreeComponent {
     this.refocus = null;
     if (this.nodes() === before)
       return;
-    const next = this.seats().map(t => [t.node.data.id, t.element, t.element.getBoundingClientRect().top] as const);
+    const shifts: ReadonlyMap<HTMLElement, number> = new Map(this.seats().map(t => [t.element, this.shiftOf(t, tops)]));
     if (!matchMedia(Resources.reducedMotionQuery).matches)
-      for (const [id, element, top] of next) {
-        const shift = (tops?.get(id) ?? top) - top;
+      for (const [element, shift] of shifts)
         if (shift !== 0)
           element.animate({ translate: [`0 ${shift}px`, "0 0"] }, { duration: TreeResources.treeShiftDuration, easing: TreeResources.treeShiftEasing });
-      }
     this.rowOf(refocus)?.focus();
+  }
+
+  private shiftOf(seat: TreeRowDirective, tops: ReadonlyMap<string, number> | null): number {
+    const top = seat.element.getBoundingClientRect().top;
+    return (tops?.get(seat.node.data.id) ?? top) - top;
   }
 
   private elementOf(node: TreeNode): HTMLElement | undefined {

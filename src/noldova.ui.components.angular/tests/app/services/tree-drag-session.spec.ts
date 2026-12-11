@@ -11,6 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { ThemeMode } from "../../../src/app/enums/theme-mode";
 import { ClockTokens } from "../../../src/app/models/clock-tokens";
 import { DragGesture } from "../../../src/app/models/drag-gesture";
+import { TreeMove } from "../../../src/app/models/tree-move";
 import { TreeNode } from "../../../src/app/models/tree.node";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../fixtures/dom.fixture";
@@ -44,7 +45,7 @@ describe("TreeDragSession", () => {
   const line = (): HTMLElement | null => tree.line;
   const ghost = (): HTMLElement | null => tree.ghost;
   const gap = (): number => tree.gap;
-  const moves = (): (string | number | null)[][] => tree.moves;
+  const moves = (): readonly TreeMove[] => tree.moves;
   const yAt = (label: string, fraction: number): number => tree.yAt(label, fraction);
   const pointer = (type: string, target: EventTarget, y: number, button: number = 0): void => tree.pointer(type, target, y, button);
   const dragAsync = (from: string, to: string, fraction: number, release: boolean = true): Promise<void> => tree.dragAsync(from, to, fraction, release);
@@ -61,7 +62,7 @@ describe("TreeDragSession", () => {
     const beforeThreshold = [ghost(), row("Notes").classList.contains("nol-tree-row-dragging")];
 
     await dragAsync("Notes", "Trash", 0.9, false);
-    const after = [ghost()?.querySelector(".nol-tree-label")?.textContent, line() !== null, row("Notes").classList.contains("nol-tree-row-dragging")];
+    const after = [ghost()?.querySelector(".nol-tree-label")?.textContent, !Object.isNull(line()), row("Notes").classList.contains("nol-tree-row-dragging")];
     pointer("pointermove", row("Readme"), yAt("Readme", 0.5));
     await fixture.whenStable();
     const into = [line(), row("Readme").classList.contains("nol-tree-row-drop")];
@@ -75,9 +76,10 @@ describe("TreeDragSession", () => {
 
     expect(beforeThreshold).toEqual([null, false]);
     expect(after).toEqual(["Notes", true, true]);
-    expect([into[0] !== null, into[1]]).toEqual([true, false]);
+    expect([!Object.isNull(into[0]), into[1]]).toEqual([true, false]);
     expect([intoBranch[0], intoBranch[1]]).toEqual([null, true]);
-    expect([moves(), ghost(), line(), row("Notes").classList.contains("nol-tree-row-dragging")]).toEqual([[["notes", "project", 1]], null, null, false]);
+    expect([moves(), ghost(), line(), row("Notes").classList.contains("nol-tree-row-dragging")])
+      .toEqual([[new TreeMove("notes", "project", 1)], null, null, false]);
   });
 
   it("shows no line or outline where a row would land on itself or its own descendants, and drops nothing there", async () => {
@@ -105,7 +107,7 @@ describe("TreeDragSession", () => {
 
     await dragAsync("Notes", "Trash", 0.9, false);
     const other = document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true }));
-    const stillDragging = ghost() !== null;
+    const stillDragging = !Object.isNull(ghost());
     const escaped = escape();
     const afterEscape = await shownAsync();
     await dragAsync("Notes", "Trash", 0.9, false);
@@ -123,7 +125,7 @@ describe("TreeDragSession", () => {
     await dragAsync("Notes", "Trash", 0.9, false);
     const below = root().getBoundingClientRect().bottom + 20;
     pointer("pointermove", document.body, below);
-    const outside = (await shownAsync()).map(t => t !== null);
+    const outside = (await shownAsync()).map(t => !Object.isNull(t));
     pointer("pointerup", document.body, below);
     const afterRelease = await shownAsync();
     const idleEscape = escape();
@@ -230,7 +232,7 @@ describe("TreeDragSession", () => {
     await fixture.whenStable();
 
     expect([early, opened, row("Source").getAttribute("aria-expanded")]).toEqual(["false", "true", "false"]);
-    expect(dropped).toEqual([["notes", "source", 0]]);
+    expect(dropped).toEqual([new TreeMove("notes", "source", 0)]);
     expect(landing.top + landing.height / 2).toBeCloseTo(row("Source").getBoundingClientRect().bottom + gap() / 2, 0);
   });
 
@@ -265,7 +267,42 @@ describe("TreeDragSession", () => {
     expect(beforeC).toBeCloseTo(afterWide, 0);
     expect(beforeB).toBeCloseTo(row("A").getBoundingClientRect().bottom + narrow / 2, 0);
     expect(inWideGap).toBeCloseTo(afterWide, 0);
-    expect(moves()).toEqual([["d", null, 2]]);
+    expect(moves()).toEqual([new TreeMove("d", null, 2)]);
+  });
+
+  it("takes a pointer in a gap taller than its rows to the nearer of the gap's two rows, and finds no row for a pointer beside the tree", async () => {
+    await renderAsync();
+    host.nodes.set([new TreeNode("a", "A"), new TreeNode("b", "B").withSpacing(null, "3rem"), new TreeNode("c", "C"), new TreeNode("d", "D")]);
+    const frame = DomFixture.one(root(), ".frame");
+    frame.style.width = "12rem";
+    await fixture.whenStable();
+    function lineMiddle(): number {
+      const box = tree.shownLine().getBoundingClientRect();
+      return box.top + box.height / 2;
+    }
+    const wide = tree.gapBelow("B");
+    const middle = row("B").getBoundingClientRect().bottom + wide / 2;
+
+    await dragAsync("D", "A", 0.5, false);
+    pointer("pointermove", root(), row("B").getBoundingClientRect().bottom + 2);
+    await fixture.whenStable();
+    const justBelowB = lineMiddle();
+    const besideX = frame.getBoundingClientRect().right + 16;
+    root().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, buttons: 1, pointerId: 1, clientX: besideX, clientY: middle }));
+    await fixture.whenStable();
+    const beside = line();
+    const justAboveC = row("C").getBoundingClientRect().top - 2;
+    pointer("pointermove", root(), justAboveC);
+    await fixture.whenStable();
+    const aboveC = lineMiddle();
+    pointer("pointerup", root(), justAboveC);
+    await fixture.whenStable();
+
+    expect(wide).toBeGreaterThan(row("B").getBoundingClientRect().height);
+    expect(justBelowB).toBeCloseTo(middle, 0);
+    expect(beside).toBeNull();
+    expect(aboveC).toBeCloseTo(middle, 0);
+    expect(moves()).toEqual([new TreeMove("d", null, 2)]);
   });
 
   it("finds no row for a pointer beyond the last row's reach, nor beside a lone row, and drops nothing there", async () => {
@@ -344,7 +381,7 @@ describe("TreeDragSession", () => {
 
     await dragAsync("Notes", "Source", 0.5);
 
-    expect(moves()).toEqual([["notes", "source", 1]]);
+    expect(moves()).toEqual([new TreeMove("notes", "source", 1)]);
     expect([row("Source").getAttribute("aria-expanded"), document.activeElement === row("Notes")]).toEqual(["true", true]);
   });
 
@@ -405,7 +442,7 @@ describe("TreeDragSession", () => {
       it(`draws the ghost, the dimmed row, the drop line and the outline from the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
         await dragAsync("Notes", "Trash", 0.9, false);
-        const dragged = ghost() as HTMLElement;
+        const dragged = tree.shownGhost();
         const ghostStyle = getComputedStyle(dragged);
         const lineStyle = getComputedStyle(tree.shownLine());
         const lineLook = [lineStyle.backgroundColor, Number.parseFloat(lineStyle.height)];

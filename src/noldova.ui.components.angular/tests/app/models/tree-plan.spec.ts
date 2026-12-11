@@ -9,6 +9,7 @@
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { ThemeMode } from "../../../src/app/enums/theme-mode";
+import { TreeMove } from "../../../src/app/models/tree-move";
 import { TreeNode } from "../../../src/app/models/tree.node";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { MovableTreeHostComponent } from "../../fixtures/movable-tree-host.component";
@@ -39,7 +40,8 @@ describe("TreePlan", () => {
     tree.press(tree.row("Source"), "ArrowRight");
     tree.press(tree.row("Notes"), "ArrowRight");
 
-    expect(tree.moves).toEqual([["styles", "source", 0], ["app", "source", 1], ["source", null, 1], ["app", "project", 1], ["notes", "project", 2]]);
+    expect(tree.moves).toEqual([new TreeMove("styles", "source", 0), new TreeMove("app", "source", 1), new TreeMove("source", null, 1),
+      new TreeMove("app", "project", 1), new TreeMove("notes", "project", 2)]);
   });
 
   it("drops a row at the start of an open branch, counting from its first child, and refuses a row already there", async () => {
@@ -52,6 +54,6 @@ describe("TreePlan", () => {
     const first = tree.moves;
     await tree.dragAsync("Source", "Project", 0.9);
 
-    expect([first, tree.moves.length]).toEqual([[["notes", "project", 0]], 1]);
+    expect([first, tree.moves.length]).toEqual([[new TreeMove("notes", "project", 0)], 1]);
   });
 });

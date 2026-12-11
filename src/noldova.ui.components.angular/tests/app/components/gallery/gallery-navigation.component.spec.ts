@@ -62,12 +62,13 @@ describe("GalleryNavigationComponent's specimens", () => {
     fixture = await GalleryFixture.showSectionAsync(GalleryVirtualListComponent);
     const list = (caption: string): HTMLElement | null => DomFixture.host(fixture).querySelector(
       `.nol-gallery-specimen[aria-label="Virtual list"] nol-gallery-cell[aria-label="${caption}"] nol-virtual-list`);
-    await DomChangeFixture.untilAsync(() => expect([list("Default")?.querySelector("[role=option]") !== null, list("Loading")?.querySelector("[role=listbox]")?.getAttribute("aria-busy"),
-      list("Error")?.querySelector(".nol-virtual-list-failure") !== null]).toEqual([true, "true", true]));
+    await DomChangeFixture.untilAsync(() => expect([!Object.isNullOrUndefined(list("Default")?.querySelector("[role=option]")),
+      list("Loading")?.querySelector("[role=listbox]")?.getAttribute("aria-busy"),
+      !Object.isNullOrUndefined(list("Error")?.querySelector(".nol-virtual-list-failure"))]).toEqual([true, "true", true]));
     time.advance(Resources.virtualListSlowRead);
     await fixture.whenStable();
     const [items, loading, failing] = [list("Default"), list("Loading"), list("Error")];
-    const options = [...(items as HTMLElement).querySelectorAll("[role=option]")];
+    const options = [...DomFixture.present(items).querySelectorAll("[role=option]")];
 
     expect([options[0]?.textContent, options[0]?.getAttribute("aria-setsize"), options.length < 60, options[2]?.getAttribute("aria-selected")]).toEqual(["Item 1", "10000", true, "true"]);
     expect([loading?.querySelector(".nol-virtual-list-status")?.textContent?.trim(), loading?.querySelector("[role=listbox]")?.getAttribute("aria-label")]).toEqual(["Loading…", "Gallery items"]);

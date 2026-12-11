@@ -9,6 +9,7 @@
 import type { ComponentFixture } from "@angular/core/testing";
 
 import { DragGesture } from "../../src/app/models/drag-gesture";
+import type { TreeMove } from "../../src/app/models/tree-move";
 import { DomFixture } from "./dom.fixture";
 import type { MovableTreeHostComponent } from "./movable-tree-host.component";
 
@@ -49,8 +50,8 @@ export class TreeHarness {
     return below.getBoundingClientRect().top - row.getBoundingClientRect().bottom;
   }
 
-  public get moves(): (string | number | null)[][] {
-    return this.fixture.componentInstance.moves.map(t => [t.id, t.parentId, t.index]);
+  public get moves(): readonly TreeMove[] {
+    return [...this.fixture.componentInstance.moves];
   }
 
   public items(): HTMLElement[] {
