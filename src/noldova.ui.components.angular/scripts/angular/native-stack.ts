@@ -30,10 +30,14 @@ export class NativeStack {
 
   private readonly tools: readonly (readonly string[])[];
   private readonly limit: number;
+  private readonly startTimer: (end: () => void, milliseconds: number) => () => void;
 
-  public constructor(tools: readonly (readonly string[])[] = NativeStack.TOOLS, limit: number = 10_000) {
+  // The timer that ends each tool at its limit is set by the given operation, which returns what clears it, so a test sets when it fires.
+  public constructor(tools: readonly (readonly string[])[] = NativeStack.TOOLS, limit: number = 10_000,
+    startTimer: (end: () => void, milliseconds: number) => () => void = NativeStack.startTimer) {
     this.tools = tools;
     this.limit = limit;
+    this.startTimer = startTimer;
   }
 
   public async readAsync(id: number): Promise<readonly string[]> {
@@ -58,7 +62,7 @@ export class NativeStack {
       const output: Buffer[] = [];
       const errorOutput: Buffer[] = [];
       let size = 0;
-      const timer = setTimeout(() => {
+      const clearTimer = this.startTimer(() => {
         child.kill("SIGKILL");
         child.stdout.destroy();
         child.stderr.destroy();
@@ -71,14 +75,19 @@ export class NativeStack {
       });
       child.stderr.on("data", (t: Buffer) => errorOutput.push(t));
       child.on("error", () => {
-        clearTimeout(timer);
+        clearTimer();
         resolve(`"${command}" could not start.`);
       });
       child.on("close", code => {
-        clearTimeout(timer);
+        clearTimer();
         resolve(NativeStack.readOutput(code, Buffer.concat(output).toString("utf8"), Buffer.concat(errorOutput).toString("utf8")));
       });
     });
+  }
+
+  private static startTimer(end: () => void, milliseconds: number): () => void {
+    const timer = setTimeout(end, milliseconds);
+    return () => clearTimeout(timer);
   }
 
   private static readOutput(exitCode: number | null, output: string, errorOutput: string): readonly string[] | string {

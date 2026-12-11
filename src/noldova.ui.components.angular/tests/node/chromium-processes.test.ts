@@ -8,7 +8,7 @@
 
 import "@noldova/context.core";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -80,6 +80,40 @@ class NodeTool {
   public static of(script: string): readonly string[] {
     return [process.execPath, "-e", script, "%d"];
   }
+
+  // A tool that writes the given text, run as a script, to a file once it has started, in a whole, then runs the script.
+  public static startedOf(file: string, text: string, script: string): readonly string[] {
+    const written = `const fs = require('node:fs'); fs.writeFileSync(${JSON.stringify(`${file}.part`)}, String(${text})); `
+      + `fs.renameSync(${JSON.stringify(`${file}.part`)}, ${JSON.stringify(file)})`;
+    return NodeTool.of(`${script}; ${written}`);
+  }
+}
+
+// Native stack timers that fire only when the test says: each tool's end is kept, and the timer never fires on its own.
+class StackTimers {
+  public static readonly NEVER: (end: () => void, milliseconds: number) => () => void = () => () => undefined;
+
+  public readonly ends: (() => void)[] = [];
+
+  public readonly start: (end: () => void, milliseconds: number) => () => void = end => {
+    this.ends.push(end);
+    return () => undefined;
+  };
+
+  // Half the suite's limit, a guard against a tool that never writes its file rather than a pass condition.
+  private static readonly WRITE_LIMIT: number = 15_000;
+
+  // Ends the tool whose timer was set last once it has written the given file, and gives the file's text.
+  public async endOnceWrittenAsync(file: string): Promise<string> {
+    const started = performance.now();
+    while (!await access(file).then(() => true, () => false)) {
+      if (performance.now() - started > StackTimers.WRITE_LIMIT)
+        throw new Error(`the stack tool didn't write ${file} within ${StackTimers.WRITE_LIMIT} ms`);
+      await new Promise<void>(resolve => setTimeout(resolve, 10));
+    }
+    this.ends.at(-1)?.();
+    return await readFile(file, "utf8");
+  }
 }
 
 describe("ChromiumProcesses", () => {
@@ -146,22 +180,36 @@ describe("ChromiumProcesses", () => {
 });
 
 describe("NativeStack", () => {
+  let folder: string = "";
+
+  before(async () => {
+    folder = await mkdtemp(path.join(tmpdir(), "native-stack-"));
+  });
+
+  after(async () => {
+    await rm(folder, { recursive: true, force: true });
+  });
+
   it("gives the first tool's stack that attaches, with the process id in its arguments", async () => {
-    const stack = new NativeStack([[], NodeTool.of("process.exit(1)"), NodeTool.of("console.log('#0 poll of ' + process.argv[1])")]);
+    const stack = new NativeStack([[], NodeTool.of("process.exit(1)"), NodeTool.of("console.log('#0 poll of ' + process.argv[1])")], 10_000, StackTimers.NEVER);
 
     assert.deepEqual(await stack.readAsync(300), ["#0 poll of 300"]);
   });
 
   it("says why each tool gave no stack: it didn't start, failed with or without a reason, wrote nothing or ran past its limit", async () => {
+    const started = path.join(folder, "started");
+    const timers = new StackTimers();
     const stack = new NativeStack([
       ["no-such-stack-tool-51", "-p", "%d"],
       NodeTool.of("console.error('\\nptrace: Operation not permitted.'); process.exit(1)"),
       NodeTool.of("process.exit(2)"),
       NodeTool.of("console.log('  ')"),
-      NodeTool.of("setInterval(() => undefined, 1000)")
-    ], 2_000);
+      NodeTool.startedOf(started, "process.pid", "setInterval(() => undefined, 1000)")
+    ], 2_000, timers.start);
 
-    const lines = await stack.readAsync(300);
+    const read = stack.readAsync(300);
+    await timers.endOnceWrittenAsync(started);
+    const lines = await read;
 
     assert.deepEqual(lines, [[
       "no native stack: no-such-stack-tool-51: \"no-such-stack-tool-51\" could not start.",
@@ -173,25 +221,29 @@ describe("NativeStack", () => {
   });
 
   it("kills a tool that ignores SIGTERM at its limit and doesn't wait for the pipes a process it started holds open", async () => {
-    const holder = "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => undefined, 8000)'], { stdio: 'inherit' })";
-    const stack = new NativeStack([NodeTool.of(`${holder}; process.on('SIGTERM', () => undefined); setInterval(() => undefined, 1000)`)], 500);
-    const started = performance.now();
+    const holder = path.join(folder, "holder");
+    const holding = "const holder = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => undefined, 1000)'], { stdio: 'inherit' })";
+    const ignoring = "process.on('SIGTERM', () => undefined); setInterval(() => undefined, 1000)";
+    const timers = new StackTimers();
+    const stack = new NativeStack([NodeTool.startedOf(holder, "holder.pid", `${holding}; ${ignoring}`)], 500, timers.start);
 
-    const lines = await stack.readAsync(300);
-
-    assert.deepEqual([lines, performance.now() - started < 5_000], [[
-      `no native stack: ${process.execPath}: "${process.execPath}" did not finish within 500 ms, so it was killed.`
-    ], true]);
+    const read = stack.readAsync(300);
+    const holderId = Number(await timers.endOnceWrittenAsync(holder));
+    try {
+      assert.deepEqual(await read, [`no native stack: ${process.execPath}: "${process.execPath}" did not finish within 500 ms, so it was killed.`]);
+    } finally {
+      process.kill(holderId);
+    }
   });
 
   it("leaves out a stack's lines past its limit, saying how many", async () => {
-    const lines = await new NativeStack([NodeTool.of("for (let i = 0; i < 405; i++) console.log('#' + i)")]).readAsync(300);
+    const lines = await new NativeStack([NodeTool.of("for (let i = 0; i < 405; i++) console.log('#' + i)")], 10_000, StackTimers.NEVER).readAsync(300);
 
     assert.deepEqual([lines.length, lines[0], lines[399], lines[400]], [401, "#0", "#399", "... the rest of the stack, 5 lines, is left out"]);
   });
 
   it("keeps no more than 4 MiB of a tool's output", async () => {
-    const lines = await new NativeStack([NodeTool.of("process.stdout.write('#'.repeat(6 * 1024 * 1024) + '\\n')")]).readAsync(300);
+    const lines = await new NativeStack([NodeTool.of("process.stdout.write('#'.repeat(6 * 1024 * 1024) + '\\n')")], 10_000, StackTimers.NEVER).readAsync(300);
 
     assert.deepEqual([lines.length, lines.join("").length <= 4 * 1024 * 1024], [1, true]);
   });
