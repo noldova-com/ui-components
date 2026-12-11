@@ -14,7 +14,7 @@ A continuation starts 0.25rem down, with no avatar and no name line, and shows i
 There a 12-hour clock drops its day period, such as AM, and the time's tooltip and accessible name keep the full time and date.
 An app's own `clock` format from `provideTimeFormats` shows in the gutter as the app gives it, its day period, such as AM, included.
 The app's actions, Copy and its footer-end items stand at the message's top end, as in the row layout, and the name line ends clear of them.
-On hover the message fills with the hover color, and under forced colors, which drop that fill, takes a 1px dashed `Highlight` outline inside its edges; a selected one keeps the selected fill and a 3px accent bar inside its start edge, and under forced colors a 2px `Highlight` outline inside its edges instead; its flash is the row's, on the message's own box with its corners.
+On hover the message fills with `toolbar-hover`, a see-through fill that stands out on the window and panel surfaces alike, and under forced colors, which drop that fill, takes a 1px dashed `Highlight` outline inside its edges; a selected one keeps the selected fill and a 3px accent bar inside its start edge, and under forced colors a 2px `Highlight` outline inside its edges instead; its flash is the row's, on the message's own box with its corners.
 The person's message is drawn like any other, with no bubble, and a `System` author's gutter is empty.
 As in a column, a gutter message shows no status row of its own and never collapses behind Show more; with `header` off it keeps its avatar and has no name line.
 
