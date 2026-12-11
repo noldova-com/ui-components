@@ -9,4 +9,6 @@
 export class LinkReferenceCardResources {
   public static readonly linkReferenceNumberPattern: RegExp = /^[#!]\d+$/u;
   public static readonly linkReferenceLocationSeparator: string = " ";
+  public static readonly linkReferenceWordPattern: RegExp = /\s+/u;
+  public static readonly linkReferencePathPattern: RegExp = /(?<=\/)(?=.)/u;
 }

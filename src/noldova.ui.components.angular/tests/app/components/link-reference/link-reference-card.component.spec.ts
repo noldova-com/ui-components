@@ -1,0 +1,150 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Component, type WritableSignal, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { LinkReferenceCardComponent } from "../../../../src/app/components/link-reference/link-reference-card.component";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import { ClockTokens } from "../../../../src/app/models/clock-tokens";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { LinkReference } from "../../../../src/app/models/link-reference";
+import { LinkReferenceAuthor } from "../../../../src/app/models/link-reference-author";
+import { LinkReferenceColor } from "../../../../src/app/models/link-reference-color";
+import { LinkReferenceDiff } from "../../../../src/app/models/link-reference-diff";
+import { LinkReferenceImage } from "../../../../src/app/models/link-reference-image";
+import { LinkReferenceState } from "../../../../src/app/models/link-reference-state";
+import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomFixture } from "../../../fixtures/dom.fixture";
+import { TestTimeSource } from "../../../fixtures/test-time-source";
+
+const square = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16'/%3E%3C/svg%3E";
+const open = new LinkReferenceState("Open", new LinkReferenceColor("#1A7F37", "color-mix(in srgb, #1A7F37 14%, transparent)"),
+  new LinkReferenceColor("#3FB950", "color-mix(in srgb, #3FB950 18%, transparent)"));
+
+function itemOf(location: string, author: string = "octo-e2e"): LinkReference {
+  return new LinkReference("octocat/hello-world#42", "Pull request", new LinkReferenceImage(square), {
+    state: open, title: "Fix the greeting", location, author: new LinkReferenceAuthor(author), time: new Date(Date.UTC(2026, 11, 9, 15, 30, 0)),
+    diff: new LinkReferenceDiff(12, 3, 2), comments: 2, itemHref: "https://code.example/octocat/hello-world/pull/42",
+    locationHref: "https://code.example/octocat/hello-world"
+  });
+}
+
+@Component({
+  imports: [LinkReferenceCardComponent],
+  template: `<div class="column" [style.width.px]="width()"><p>The fix is ready:</p>
+    <nol-link-reference-card [reference]="reference()" [state]="state" [isInMessage]="true" /></div>`,
+  styles: [".column { margin: 2rem; }"]
+})
+class CardInMessageHostComponent {
+  public readonly reference: WritableSignal<LinkReference> = signal(itemOf("octocat/hello-world #42"));
+  public readonly width: WritableSignal<number> = signal(640);
+  public readonly state: LinkReferenceState = open;
+}
+
+describe("LinkReferenceCardComponent", () => {
+  let fixture: ComponentFixture<CardInMessageHostComponent>;
+
+  function card(): HTMLElement {
+    return DomFixture.one(DomFixture.host(fixture), "nol-link-reference-card");
+  }
+
+  function placeParts(): HTMLElement[] {
+    return DomFixture.all(card(), ".nol-link-reference-card-place-part");
+  }
+
+  function placePart(index: number): HTMLElement {
+    const part = placeParts().at(index);
+    if (Object.isUndefined(part))
+      throw new Error(`The place has no part ${index}.`);
+    return part;
+  }
+
+  function lastPill(): HTMLElement {
+    const pill = DomFixture.all(card(), ".nol-link-reference-card-pill").at(-1);
+    if (Object.isUndefined(pill))
+      throw new Error("The card has no pills.");
+    return pill;
+  }
+
+  function pixels(rem: number): number {
+    return AppearanceFixture.toPixels(rem);
+  }
+
+  async function renderAsync(width: number, item: LinkReference | null = null, mode: ThemeMode = ThemeMode.Light): Promise<void> {
+    AppearanceFixture.apply(DefaultTheme.theme, mode);
+    fixture = TestBed.createComponent(CardInMessageHostComponent);
+    fixture.componentInstance.width.set(width);
+    if (!Object.isNull(item))
+      fixture.componentInstance.reference.set(item);
+    await fixture.whenStable();
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`draws a card in a message across the message's width, card border, medium corners, 0.75rem inside, no shadow, in ${mode} mode`, async () => {
+      await renderAsync(640, null, mode);
+      const box = card().getBoundingClientRect();
+      const style = getComputedStyle(card());
+      const top = DomFixture.one(card(), ".nol-link-reference-card-top").getBoundingClientRect();
+      const title = DomFixture.one(card(), ".nol-link-reference-card-title").getBoundingClientRect();
+
+      AppearanceFixture.expectPixels(box.width, 640);
+      expect([style.paddingTop, style.paddingLeft, style.borderTopLeftRadius, style.borderTopWidth, style.borderTopColor, style.backgroundColor,
+        style.boxShadow])
+        .toEqual([`${pixels(0.75)}px`, `${pixels(0.75)}px`, `${pixels(0.375)}px`, "1px", AppearanceFixture.readColor(DefaultTheme.theme, mode, "card-border"),
+          AppearanceFixture.readColor(DefaultTheme.theme, mode, "raised"), "none"]);
+      AppearanceFixture.expectPixels(title.top - top.bottom, pixels(0.5));
+    });
+
+  it("keeps each part of a place whole, wrapping it only after a slash or at a space", async () => {
+    await renderAsync(260);
+    const ownerBox = placePart(0).getBoundingClientRect();
+    const nameBox = placePart(1).getBoundingClientRect();
+
+    expect(placeParts().map(t => t.textContent)).toEqual(["octocat/", "hello-world"]);
+    expect(nameBox.top > ownerBox.top).toBe(true);
+    for (const part of [ownerBox, nameBox])
+      AppearanceFixture.expectPixels(part.height, pixels(1.125));
+    expect(placeParts().map(t => t.scrollWidth > t.clientWidth)).toEqual([false, false]);
+    expect(DomFixture.one(card(), ".nol-link-reference-card-location").textContent).toBe("octocat/hello-world #42");
+  });
+
+  it("cuts a part of a place wider than its row with an ellipsis, on one line", async () => {
+    await renderAsync(260, itemOf(`octocat/${"a-very-long-repository-name-".repeat(3)}end #42`));
+    const long = placePart(1);
+
+    expect([long.scrollWidth > long.clientWidth, getComputedStyle(long).textOverflow]).toEqual([true, "ellipsis"]);
+    AppearanceFixture.expectPixels(long.getBoundingClientRect().height, pixels(1.125));
+  });
+
+  it("keeps the author's whole name and moves the pills that don't fit beside it to the next row", async () => {
+    await renderAsync(260, itemOf("octocat/hello-world #42", "a-contributor-name"));
+    const author = DomFixture.one(card(), ".nol-link-reference-card-author");
+    const byline = DomFixture.one(card(), ".nol-link-reference-card-byline").getBoundingClientRect();
+    const pill = lastPill().getBoundingClientRect();
+
+    expect([author.textContent, author.scrollWidth > author.clientWidth, pill.top >= byline.bottom]).toEqual(["a-contributor-name", false, true]);
+  });
+
+  it("cuts an author's name wider than the whole card with an ellipsis", async () => {
+    await renderAsync(260, itemOf("octocat/hello-world #42", "a-contributor-whose-name-runs-far-past-the-card"));
+    const author = DomFixture.one(card(), ".nol-link-reference-card-author");
+
+    expect([author.scrollWidth > author.clientWidth, getComputedStyle(author).textOverflow]).toEqual([true, "ellipsis"]);
+    expect(DomFixture.one(card(), ".nol-link-reference-card-byline").getBoundingClientRect().right <= card().getBoundingClientRect().right).toBe(true);
+  });
+});

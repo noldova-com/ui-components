@@ -23,6 +23,16 @@
   line-height: max(var(--nol-line-panel), calc(var(--nol-text-message) + 0.3125rem));
 }
 
+:host(.nol-link-reference-card-in-message) {
+  gap: var(--nol-space-2);
+  width: 100%;
+  max-width: 100%;
+  padding: var(--nol-space-3);
+  border-color: var(--nol-card-border);
+  border-radius: var(--nol-radius-medium);
+  box-shadow: none;
+}
+
 .nol-link-reference-card-top,
 .nol-link-reference-card-foot {
   display: flex;
@@ -36,6 +46,7 @@
 }
 
 .nol-link-reference-card-foot {
+  flex-wrap: wrap;
   gap: var(--nol-space-2);
 }
 
@@ -63,7 +74,19 @@
 
 .nol-link-reference-card-location {
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+.nol-link-reference-card-place-part {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.nol-link-reference-card-text-link:is(:hover, [data-nol-state="Hover"]) .nol-link-reference-card-place-part {
+  text-decoration: underline;
 }
 
 .nol-link-reference-card-author {
@@ -137,11 +160,12 @@
   text-decoration: underline;
 }
 
-.nol-link-reference-card-author-link {
+.nol-link-reference-card-byline {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--nol-space-2);
-  min-width: 0;
+  max-width: 100%;
 }
 
 .nol-link-reference-card-added {

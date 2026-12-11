@@ -13,8 +13,9 @@ A workflow run or a job is a chip of the same shape: the run, then its outcome o
 
 The card is 27.5rem wide, `reference-card-width`, or the window's width less 1rem; its padding is 1rem by 1.125rem, `reference-card-padding`, its corners 0.75rem, `reference-card-radius`, with 0.75rem, `space-3`, between its rows, and it opens below the chip, at its start.
 Its top row has 0.625rem, `reference-card-top-gap`, between the state's badge, the item's place and its age, which keeps to the row's end; a place too long for the row wraps, and the badge and the age stay centred on it.
+A place wraps only after a slash or at a space, so each part of it, such as `octocat/` or `hello-world`, stays whole; a part wider than the row is cut with an ellipsis.
 The badge is 1.625rem tall, `reference-badge-height`, with fully round ends, 0.75rem, `space-3`, inside each end and 0.375rem, `reference-item-gap`, between its icon and its label.
-The foot row has 0.5rem, `space-2`, between the author's round 1.25rem face, `avatar-byline`, the author's name and the pills at the row's end; each pill is 1.75rem tall, `reference-pill-height`, with 0.625rem, `reference-pill-padding`, inside each end, the medium radius, and 0.375rem, `reference-item-gap`, between its parts.
+The foot row has 0.5rem, `space-2`, between the author's round 1.25rem face, `avatar-byline`, the author's name and the pills at the row's end, and wraps the pills that don't fit beside the whole name onto the next row; a name wider than the card is cut with an ellipsis; each pill is 1.75rem tall, `reference-pill-height`, with 0.625rem, `reference-pill-padding`, inside each end, the medium radius, and 0.375rem, `reference-item-gap`, between its parts.
 A pull request's pills are the lines it adds and removes, then its files; an issue's, its comments; a workflow run's or a job's, how long it took, such as "9m 12s", then the app's action, such as "Open in Pipelines", after a 1rem glyph the app gives, `open_in_new` by default.
 A duration is a finite number of seconds, 0 or more, and an action has a label, an address and a glyph that aren't empty; the constructors throw a `LinkReferenceException` for any other.
 A card may also have the app's statuses, each a pill before the changes and comments, such as "Build succeeded" with a 1rem icon, `icon`, in the status's tone, or "1 of 2 approved" as text alone; a status's icon with no tone is the pill's muted text. A monochrome icon is drawn as one shape from its opaque parts, so a mark inside it, such as the check in a disc, must be see-through to show; an opaque white check fills in.
@@ -30,6 +31,12 @@ Every part the app gives is checked when the reference is made: an empty status,
 It flows as text in the line, so the line's "…" cuts inside the chip's text as the line narrows, and its mark and icon stay whole and centred on the line while they fit.
 While it fits, it looks as the default chip does: the same mark, icon and text, 0.25rem, `space-1`, between its parts, and the mark and icon centred on the line.
 It isn't held to 27.5rem; the line's width alone cuts it.
+
+## In-message variant
+
+`[isInMessage]="true"`, the class `nol-link-reference-card-in-message`, is a card the app draws open under a message, such as under a message that is only the item's link.
+It sits in the message's text column rather than over it: it is as wide as the column, with 0.75rem, `space-3`, inside it, 0.5rem, `space-2`, between its rows, the medium radius, a 1px border in `card-border` and no shadow.
+Its rows, colors and text are the default card's.
 
 ## Text role
 

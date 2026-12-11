@@ -9,9 +9,11 @@
 export class LinkReferencePlace {
   public readonly name: string;
   public readonly number: string | null;
+  public readonly words: readonly (readonly string[])[];
 
-  public constructor(name: string, number: string | null) {
+  public constructor(name: string, number: string | null, words: readonly (readonly string[])[]) {
     this.name = name;
     this.number = number;
+    this.words = words;
   }
 }

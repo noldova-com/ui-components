@@ -7938,6 +7938,14 @@ export declare class LinkReferenceCardComponent {
   public readonly state: InputSignal<LinkReferenceState>;
 
   /**
+   * Whether the card sits open under a message, such as under a message that
+   * is only the item's link, rather than over the page as the chip's card: it
+   * is then as wide as the message's text column, with the card border, the
+   * medium radius and no shadow. False when not bound.
+   */
+  public readonly isInMessage: InputSignal<boolean>;
+
+  /**
    * Emits each link the person opens in the card, such as the item's place
    * or its author: its address, how it was opened and the event, as the
    * Markdown view's `linkOpen` says.
