@@ -9,5 +9,6 @@
 export enum MessageLayout {
   Row = "Row",
   Bubble = "Bubble",
-  Column = "Column"
+  Column = "Column",
+  Gutter = "Gutter"
 }
