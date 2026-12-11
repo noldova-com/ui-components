@@ -334,7 +334,7 @@
   visibility: hidden;
 }
 
-.nol-tab:is(.nol-tab-working, .nol-tab-waiting):is(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-action:has(> .nol-tab-close) > :is(.nol-tab-spinner, .nol-tab-waiting-glyph) {
+.nol-tab:is(.nol-tab-working, .nol-tab-waiting):is(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-action:has(> .nol-tab-close) > :is(.nol-tab-spinner, .nol-tab-waiting-glyph, .nol-tab-work-dot) {
   visibility: hidden;
 }
 
@@ -353,4 +353,58 @@
 .nol-tab .nol-tab-spinner {
   width: var(--nol-icon);
   height: var(--nol-icon);
+}
+
+.nol-tab .nol-tab-work-dot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--nol-icon);
+  height: var(--nol-icon);
+  color: var(--nol-status-ok);
+
+  @media (forced-colors: active) {
+    color: inherit;
+  }
+}
+
+.nol-tab .nol-tab-work-dot::before {
+  box-sizing: border-box;
+  width: var(--nol-tab-dot);
+  height: var(--nol-tab-dot);
+  border: calc(var(--nol-tab-dot) / 2) solid currentColor;
+  border-radius: 50%;
+  content: "";
+  animation: nol-tab-work-fade 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.nol-tab .nol-tab-work-dot-waiting {
+  color: var(--nol-warning);
+
+  @media (forced-colors: active) {
+    color: inherit;
+  }
+}
+
+.nol-tab .nol-tab-work-dot-waiting::before {
+  animation: none;
+}
+
+.nol-tab .nol-tab-leading.nol-tab-work-dot {
+  margin-inline-end: var(--nol-space-1);
+}
+
+@keyframes nol-tab-work-fade {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
 }

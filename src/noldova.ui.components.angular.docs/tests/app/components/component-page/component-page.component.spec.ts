@@ -450,7 +450,7 @@ describe("ComponentPageComponent", () => {
         "nol-tab[aria-label=\"Build\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Deploy, waiting for your answer\"]:not([aria-busy])", "nol-tab[aria-label=\"Inbox, 3 unread\"]",
         "nol-tab[aria-label=\"Draft\"][aria-description=\"Preview\"]", "nol-tab .nol-tab-icon[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Delete", "Escape"],
-      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "marker", "underline",
+      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "marker", "underline",
         "editing"],
       outputs: ["activate", "close", "labelKept", "labelCancelled"]
     },

@@ -13,6 +13,8 @@ LICENSE file in the root directory of this source tree.
   }
   @if (hasLeadingSpinner()) {
     <nol-spinner class="nol-tab-leading nol-tab-leading-spinner" aria-hidden="true" />
+  } @else if (hasLeadingDot()) {
+    <span class="nol-tab-leading nol-tab-work-dot" [class.nol-tab-work-dot-waiting]="waiting()" aria-hidden="true"></span>
   } @else if (status(); as status) {
     <span class="nol-tab-leading nol-tab-status nol-tab-glyph material-symbols-rounded" aria-hidden="true" [attr.data-nol-tone]="status.tone">{{ status.glyph }}</span>
   } @else if (hasImage()) {
@@ -32,11 +34,13 @@ LICENSE file in the root directory of this source tree.
   @if (badge() !== null) {
     <nol-view-badge class="nol-tab-badge" [count]="badgeCount()" />
   }
-  @if (closable() || waiting() || working() && !hasLeadingSpinner() || closeMarker() !== null) {
+  @if (closable() || (waiting() || working()) && !hasLeadingMark() || closeMarker() !== null) {
     <span class="nol-tab-action">
-      @if (waiting()) {
+      @if (hasWorkDot() && !hasLeadingDot()) {
+        <span class="nol-tab-work-dot" [class.nol-tab-work-dot-waiting]="waiting()" aria-hidden="true"></span>
+      } @else if (waiting() && !hasLeadingMark()) {
         <span class="nol-tab-waiting-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.tabWaitingGlyph }}</span>
-      } @else if (working() && !hasLeadingSpinner()) {
+      } @else if (working() && !hasLeadingMark()) {
         <nol-spinner class="nol-tab-spinner" aria-hidden="true" />
       } @else if (closeMarker(); as marker) {
         <span class="nol-tab-marker nol-tab-close-marker" [class]="marker.glyph === null ? 'nol-tab-dot' : 'nol-tab-glyph material-symbols-rounded'" aria-hidden="true"

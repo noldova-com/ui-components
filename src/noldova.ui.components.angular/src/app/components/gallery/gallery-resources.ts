@@ -405,6 +405,7 @@ export class GalleryResources {
     tabImageCaption: "Image and its glyph",
     tabStatusCaption: "Status",
     tabLoadingCaption: "Loading, spinner first",
+    tabWorkDotCaption: "Working and waiting, status dots first",
     tabMarkerCaption: "Marker and underline",
     tabUnsavedCaption: "Unsaved, a dot in the close place",
     tabPage: "Plans and pricing",

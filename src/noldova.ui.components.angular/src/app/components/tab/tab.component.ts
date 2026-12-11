@@ -41,10 +41,10 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
     "[attr.tabindex]": "selected() ? 0 : -1",
     "[class.nol-tab-selected]": "selected()",
     "[class.nol-tab-preview]": "preview()",
-    "[class.nol-tab-working]": "working() && !hasLeadingSpinner()",
+    "[class.nol-tab-working]": "working() && !hasLeadingMark()",
     "[class.nol-tab-close-marked]": "closeMarker() !== null",
     "[class.nol-tab-underlined]": "underline() !== null",
-    "[class.nol-tab-waiting]": "waiting()",
+    "[class.nol-tab-waiting]": "waiting() && !hasLeadingMark()",
     "[class.nol-tab-editing]": "editing()",
     "(click)": "activate.emit()",
     "(keydown.enter)": "activate.emit()",
@@ -66,7 +66,10 @@ export class TabComponent {
   });
   protected readonly accessibleName: Signal<string> = computed(() => [this.status()?.description, this.marker()?.label, this.underline(), this.badge(),
     this.waiting() ? TabResources.tabWaitingDescription : null].reduce<string>((name, part) => Object.isNullOrUndefined(part) ? name : TabResources.formatBadged(name, part), this.label()));
-  protected readonly hasLeadingSpinner: Signal<boolean> = computed(() => this.leadingSpinner() && this.working() && !this.waiting());
+  protected readonly hasWorkDot: Signal<boolean> = computed(() => this.workDot() && (this.working() || this.waiting()));
+  protected readonly hasLeadingSpinner: Signal<boolean> = computed(() => this.leadingSpinner() && this.working() && !this.waiting() && !this.workDot());
+  protected readonly hasLeadingDot: Signal<boolean> = computed(() => this.leadingSpinner() && this.hasWorkDot());
+  protected readonly hasLeadingMark: Signal<boolean> = computed(() => this.hasLeadingSpinner() || this.hasLeadingDot());
   protected readonly hasImage: Signal<boolean> = computed(() => !Object.isNull(this.image()) || !Object.isNull(this.imageGlyph()));
   protected readonly shownImageGlyph: Signal<string | null> = computed(() => this.imageGlyph() ?? (Object.isNull(this.image()) ? null : TabResources.tabImageGlyph));
   protected readonly isImageLoaded: WritableSignal<boolean> = linkedSignal({ source: () => this.image(), computation: () => false });
@@ -84,6 +87,7 @@ export class TabComponent {
   public readonly imageGlyph = input<IconName | null>(null);
   public readonly status = input<TabStatus | null>(null);
   public readonly leadingSpinner = input<boolean>(false);
+  public readonly workDot = input<boolean>(false);
   public readonly marker = input<TabMarker | null>(null);
   public readonly underline = input<string | null>(null);
   public readonly editing = input<boolean>(false);
