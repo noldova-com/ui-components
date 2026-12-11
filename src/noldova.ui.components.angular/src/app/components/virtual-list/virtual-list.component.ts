@@ -88,6 +88,8 @@ export class VirtualListComponent<T> {
   private readonly focusIndex: WritableSignal<number | null> = signal(null);
   private readonly partIndex: WritableSignal<number | null> = signal(null);
   private readonly isFocused: WritableSignal<boolean> = signal(false);
+  // Content moving under a still pointer is not the person pointing at it: rows show no hover until the pointer moves again.
+  protected readonly isScrolling: WritableSignal<boolean> = signal(false);
   private readonly isFailing: Signal<boolean> = computed(() => this.gap()?.isFailed === true);
   private readonly isFocusWaiting: Signal<boolean> = computed(() => {
     const { cache } = this.state();
@@ -362,6 +364,7 @@ export class VirtualListComponent<T> {
   }
 
   protected onScroll(): void {
+    this.isScrolling.set(true);
     const viewport = this.viewport().nativeElement;
     this.keepClamp(viewport);
     const top = viewport.scrollTop;
@@ -418,6 +421,11 @@ export class VirtualListComponent<T> {
   protected enter(index: number): void {
     this.focusIndex.set(index);
     this.isFocused.set(true);
+  }
+
+  protected movePointer(event: PointerEvent): void {
+    if (event.movementX !== 0 || event.movementY !== 0)
+      this.isScrolling.set(false);
   }
 
   protected point(event: PointerEvent): void {

@@ -96,7 +96,7 @@ describe("GalleryMessageComponent", () => {
     expect([columnApp?.querySelector("nol-avatar"), textOf(columnApp, ".nol-message-author"), textOf(columnApp, ".nol-message-header nol-chip")]).toEqual([null, "App", "Failed"]);
     expect([gutterPerson, gutter, gutterHovered].map(t => [t?.classList.contains("nol-message-guttered"), t?.classList.contains("nol-message-bubble"), t?.querySelectorAll(".nol-message-gutter nol-avatar").length,
       textOf(t, ".nol-message-header nol-chip"), t?.querySelectorAll(".nol-message-gutter > time").length])).toEqual([[true, false, 1, undefined, 0], [true, false, 1, "Reviewing", 0], [true, false, 0, undefined, 1]]);
-    expect(await RestingOpacityFixture.atAsync(() => DomFixture.one(DomFixture.present(gutterHovered), ".nol-message-gutter > time"), "1")).toBe("1");
+    expect(await RestingOpacityFixture.atAsync(() => DomFixture.one(DomFixture.present(gutterHovered), ".nol-message-gutter > time"), "0")).toBe("0");
     const shown = DomFixture.present(placed);
     const box = shown.getBoundingClientRect();
     const actions = DomFixture.one(shown, ".nol-message-actions").getBoundingClientRect();
