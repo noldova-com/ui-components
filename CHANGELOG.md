@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.73
+
+- `@noldova/ui.components.angular`: `LinkReferenceCardComponent`'s `isInMessage` input, the class `nol-link-reference-card-in-message`, draws the card open under a message: as wide as the message's text column, with `space-3` inside it, `space-2` between its rows, the medium radius, a 1px `card-border` border and no shadow; the chip's card keeps its look (#501).
+- `@noldova/ui.components.angular`: a link reference card's place wraps only after a slash or at a space, so each part of it, such as `octocat/` or `hello-world`, stays whole; a part wider than the row is cut with an ellipsis (#501).
+- `@noldova/ui.components.angular`: a link reference card's author line keeps the author's whole name and wraps the pills that don't fit beside it onto the next row; only a name wider than the whole card is cut with an ellipsis (#501).
+
 ## 0.0.72
 
 - `@noldova/ui.components.angular`: `MessageLayout.Gutter`, a message layout for a conversation that groups each sender's messages: the avatar at its normal size in a gutter before the text, a name line of the author's name, the app's header content and the time, and the actions and footer-end items at the message's top end; a continuation drops the avatar and the name line and shows its time in the gutter on hover or focus; a hovered message fills with `toolbar-hover`, a selected one keeps the selected fill with a 3px accent bar inside its start edge, and under forced colors both take a `Highlight` outline (#494, #496).
