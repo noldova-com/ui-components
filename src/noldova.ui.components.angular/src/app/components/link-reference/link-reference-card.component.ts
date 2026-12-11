@@ -13,6 +13,8 @@ import "@noldova/context.core";
 
 import { AvatarSize } from "../../enums/avatar-size.js";
 import type { LinkReference } from "../../models/link-reference.js";
+import { LinkReferenceAge } from "../../models/link-reference-age.js";
+import { LinkReferencePlace } from "../../models/link-reference-place.js";
 import type { LinkReferenceState } from "../../models/link-reference-state.js";
 import type { LinkReferenceStatus } from "../../models/link-reference-status.js";
 import { LinkMenuEvent } from "../../models/link-menu-event.js";
@@ -50,12 +52,12 @@ export class LinkReferenceCardComponent {
   protected readonly avatarSizes: typeof AvatarSize = AvatarSize;
   protected readonly stateColor: Signal<string> = computed(() => Resources.formatLightDark(this.state().light.color, this.state().dark.color));
   protected readonly stateBackground: Signal<string> = computed(() => Resources.formatLightDark(this.state().light.background, this.state().dark.background));
-  protected readonly age: Signal<{ readonly short: string; readonly full: string } | null> = computed(() => {
+  protected readonly age: Signal<LinkReferenceAge | null> = computed(() => {
     const time = this.reference().time;
     if (Object.isNull(time))
       return null;
     const times = MessageTime.of(this.locale, false);
-    return { short: times.shortRelativeOf(time, this.clock.now()), full: this.formats().full?.(time) ?? times.absoluteOf(time) };
+    return new LinkReferenceAge(times.shortRelativeOf(time, this.clock.now()), this.formats().full?.(time) ?? times.absoluteOf(time));
   });
   protected readonly hasFoot: Signal<boolean> = computed(() => {
     const { author, diff, comments, duration, action, statuses, footnote, workItemState } = this.reference();
@@ -63,15 +65,15 @@ export class LinkReferenceCardComponent {
       || !Object.isNull(footnote) || !Object.isNull(workItemState);
   });
 
-  protected readonly place: Signal<{ readonly name: string; readonly number: string | null } | null> = computed(() => {
+  protected readonly place: Signal<LinkReferencePlace | null> = computed(() => {
     const location = this.reference().location;
     if (Object.isNull(location))
       return null;
     const space = location.lastIndexOf(LinkReferenceCardResources.linkReferenceLocationSeparator);
     const number = location.slice(space + 1);
     if (space <= 0 || !LinkReferenceCardResources.linkReferenceNumberPattern.test(number))
-      return { name: location, number: null };
-    return { name: location.slice(0, space), number };
+      return new LinkReferencePlace(location, null);
+    return new LinkReferencePlace(location.slice(0, space), number);
   });
   public readonly reference: InputSignal<LinkReference> = input.required<LinkReference>();
   public readonly state: InputSignal<LinkReferenceState> = input.required<LinkReferenceState>();
