@@ -7,6 +7,7 @@
  */
 
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import "@noldova/context.core";
 
@@ -37,6 +38,10 @@ export default class StuckTestReporter {
   private static readonly PENDING: "pending" = "pending";
   private static readonly MODULE: "module" = "module";
   private static readonly SEPARATOR: string = "/";
+  // A renderer's native stack tools run one after another, each for at most 10 s, and the renderers are read together.
+  private static readonly PROCESSES_LIMIT: number = 60_000;
+  private static readonly PROCESSES_LATE: string = "Chromium's processes: not read within %d ms";
+  private static readonly PROCESSES_FAILED: string = "Chromium's processes: not read, ";
 
   private readonly limits: StuckTestLimits;
   private readonly isArmedEarly: boolean;
@@ -53,7 +58,7 @@ export default class StuckTestReporter {
   // A page's debugger costs the run time while it is on, so by default it is turned on only once the run stops, when a busy page no longer answers;
   // early arming turns each on before its session's first command, which reads a busy page's JavaScript stack too. Chromium's processes are read
   // once the pages' report is written, so a native stack tool that stops a renderer doesn't hold a page's debugger, and the report stands even if
-  // reading them never ends.
+  // reading them never ends; a read that fails or runs past its limit is named in one line, and the run stops all the same.
   public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false, processes: ChromiumProcesses = new ChromiumProcesses()) {
     this.limits = limits;
     this.isArmedEarly = isArmedEarly;
@@ -206,8 +211,25 @@ export default class StuckTestReporter {
       ...described.flat()
     ].join("\n"));
     process.exitCode = StuckTestReporter.FAILURE_EXIT_CODE;
-    console.error((await this.processes.describeAsync(process.pid)).join("\n"));
+    console.error((await this.describeProcessesAsync()).join("\n"));
     await vitest.exit(true);
+  }
+
+  // Waits out the limit on reading Chromium's processes, or ends once the given signal aborts.
+  protected async processesLimitAsync(signal: AbortSignal): Promise<void> {
+    await delay(StuckTestReporter.PROCESSES_LIMIT, undefined, { signal });
+  }
+
+  private async describeProcessesAsync(): Promise<readonly string[]> {
+    const read = new AbortController();
+    const late = [StuckTestReporter.PROCESSES_LATE.replace("%d", String(StuckTestReporter.PROCESSES_LIMIT))];
+    try {
+      return await Promise.race([this.processes.describeAsync(process.pid), this.processesLimitAsync(read.signal).then(() => late)]);
+    } catch (error) {
+      return [`${StuckTestReporter.PROCESSES_FAILED}${String(error)}`];
+    } finally {
+      read.abort();
+    }
   }
 
   // A browser session's running commands and what its page's main thread does.

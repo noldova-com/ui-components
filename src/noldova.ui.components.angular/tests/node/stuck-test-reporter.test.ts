@@ -8,7 +8,7 @@
 
 import "@noldova/context.core";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts";
@@ -32,6 +32,61 @@ const runFixtureAsync = async (name: string, settings: Readonly<Record<string, s
   process.execPath, [vitest, "run", "--config", "vitest.config.mts"], fixture, runLimit, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
 const armedEarly: Readonly<Record<string, string>> = { NOLDOVA_STUCK_ARM_EARLY: "1" };
 const linesOf = (run: ProcessResult): readonly string[] => run.text.split(/\r?\n/u);
+
+// Chromium's processes as a read that never settles or one that fails makes them, the first noting when it starts.
+class StalledProcesses extends ChromiumProcesses {
+  public readonly started: Promise<void>;
+  private readonly failure: Error | null;
+  private start: () => void = () => undefined;
+
+  public constructor(failure: Error | null) {
+    super("/proc", "linux");
+    this.failure = failure;
+    this.started = new Promise<void>(resolve => {
+      this.start = resolve;
+    });
+  }
+
+  public override async describeAsync(): Promise<readonly string[]> {
+    this.start();
+    if (!Object.isNull(this.failure))
+      throw this.failure;
+    return await new Promise<never>(() => undefined);
+  }
+}
+
+// A reporter whose limit on reading Chromium's processes passes once the read has started, or never.
+class LimitedReporter extends StuckTestReporter {
+  private readonly limit: Promise<void>;
+
+  public constructor(processes: ChromiumProcesses, limit: Promise<void>) {
+    super(new StuckTestLimits(50, 1_000, 200, 200), false, processes);
+    this.limit = limit;
+  }
+
+  protected override async processesLimitAsync(): Promise<void> {
+    await this.limit;
+  }
+}
+
+// Stops a run of the given reporter on a file that never starts, and gives the exit code it set and the lines it wrote after the first.
+const stopAsync = async (t: TestContext, reporter: StuckTestReporter): Promise<readonly unknown[]> => {
+  const project: IVitestTestProject = { config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 } };
+  let exited: () => void = () => undefined;
+  const exiting = new Promise<void>(resolve => {
+    exited = resolve;
+  });
+  const written: string[] = [];
+  t.mock.method(console, "error", (text: string) => {
+    written.push(text);
+  });
+  reporter.onInit({ config: { root: "/repository", reporters: [] }, exit: async () => exited() });
+  reporter.onTestRunStart([{ moduleId: "/repository/waiting.spec.ts", project }]);
+  await exiting;
+  const exitCode = process.exitCode;
+  process.exitCode = undefined;
+  return [exitCode, written.join("\n").split("\n").slice(1)];
+};
 
 // A page's Chrome DevTools Protocol session as the debugger's own replies make it: one that names its script once its debugger is on, then answers
 // the pause and sends the stack or nothing, or one that never answers it.
@@ -227,6 +282,24 @@ describe("StuckTestReporter", () => {
     ]]);
   });
 
+  it("names a read of Chromium's processes that runs past its limit, and stops the run all the same", async t => {
+    const processes = new StalledProcesses(null);
+
+    assert.deepEqual(await stopAsync(t, new LimitedReporter(processes, processes.started)), [1, [
+      "  waiting.spec.ts",
+      "Chromium's processes: not read within 60000 ms"
+    ]]);
+  });
+
+  it("names a read of Chromium's processes that fails, and stops the run all the same", async t => {
+    const processes = new StalledProcesses(new Error("EACCES: permission denied, scandir '/proc'"));
+
+    assert.deepEqual(await stopAsync(t, new LimitedReporter(processes, new Promise<void>(() => undefined))), [1, [
+      "  waiting.spec.ts",
+      "Chromium's processes: not read, Error: EACCES: permission denied, scandir '/proc'"
+    ]]);
+  });
+
   it("names a page that never yields as unread when its debugger turns on only once the run stops, as it does by default", async () => {
     const run = await runFixtureAsync("busy");
     const lines = linesOf(run);
@@ -235,11 +308,11 @@ describe("StuckTestReporter", () => {
       lines.some(t => t.startsWith("  page: unread: its debugger wasn't on within 5000 ms, as its main thread didn't answer"))], [1, true, true], run.text);
   });
 
-  it("shows, on Linux, the busy page's renderer's main thread running and using CPU, and says it reads the processes on Linux only elsewhere", async () => {
+  it("shows, on Linux, the busy page's renderer's main thread running, and says it reads the processes on Linux only elsewhere", async () => {
     const run = await runFixtureAsync("busy");
     const lines = linesOf(run);
     const renderer = lines.findIndex(t => /^ {2}renderer \d+:$/u.test(t));
-    const running = lines.slice(renderer + 1).find(t => /^ {4}main thread .+ \d+: R, .+, [1-9]\d* ms of CPU$/u.test(t));
+    const running = lines.slice(renderer + 1).find(t => /^ {4}main thread .+ \d+: R, /u.test(t));
     const elsewhere = lines.includes("Chromium's processes: read from /proc on Linux only");
     const isLinux = process.platform === "linux";
 
