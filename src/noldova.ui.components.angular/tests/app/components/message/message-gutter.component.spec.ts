@@ -67,6 +67,7 @@ class GutterHostComponent {
 class GutterMessageFixture {
   public readonly fixture: ComponentFixture<GutterHostComponent>;
   public readonly host: GutterHostComponent;
+  public readonly gutterTime = (): Element => this.find(".nol-message-gutter > time");
 
   private constructor(fixture: ComponentFixture<GutterHostComponent>) {
     this.fixture = fixture;
@@ -171,15 +172,14 @@ describe("MessageComponent in a gutter", () => {
   it("shows a continuation's time in its gutter, on one line centered on the gutter and the first line, only on hover or focus", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(true));
-    const time = (): Element => shown.find(".nol-message-gutter > time");
     const park = await AppearanceFixture.parkPointerAsync();
-    const resting = await RestingOpacityFixture.atAsync(time, "0");
+    const resting = await RestingOpacityFixture.atAsync(shown.gutterTime, "0");
     shown.find(".article").focus();
-    const focused = await RestingOpacityFixture.atAsync(time, "1");
+    const focused = await RestingOpacityFixture.atAsync(shown.gutterTime, "1");
     shown.find(".article").blur();
     park.remove();
     await userEvent.hover(shown.find(".nol-message-content"));
-    const hovered = await RestingOpacityFixture.atAsync(time, "1");
+    const hovered = await RestingOpacityFixture.atAsync(shown.gutterTime, "1");
     const firstLine = shown.find(".nol-message-content p").getBoundingClientRect();
     const box = shown.rect(".nol-message-gutter > time");
     const gutter = shown.rect(".nol-message-gutter");
