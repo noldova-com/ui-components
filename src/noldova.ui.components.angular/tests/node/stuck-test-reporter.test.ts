@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts";
+import { ChromiumProcesses } from "../../scripts/angular/chromium-processes.ts";
 import type { IDebuggerPausedEvent } from "../../scripts/angular/interfaces/i-debugger-paused-event.ts";
 import type { IDebuggerScriptParsedEvent } from "../../scripts/angular/interfaces/i-debugger-script-parsed-event.ts";
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
@@ -189,7 +190,7 @@ describe("StuckTestReporter", () => {
   it("turns a page's debugger on only once the run stops, by default, and reads a page that answers then", async t => {
     const page = new FakePageDebugger(true, null);
     const opened: string[] = [];
-    const reporter = new StuckTestReporter(new StuckTestLimits(50, 1_000, 200, 200));
+    const reporter = new StuckTestReporter(new StuckTestLimits(50, 1_000, 200, 200), false, new ChromiumProcesses("/proc", "win32"));
     const project: IVitestTestProject = {
       config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 },
       browser: {
@@ -221,7 +222,8 @@ describe("StuckTestReporter", () => {
       "  waiting.spec.ts",
       "Browser session session:",
       "  no command running",
-      "  page: idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it"
+      "  page: idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it",
+      "Chromium's processes: read from /proc on Linux only"
     ]]);
   });
 
@@ -231,6 +233,17 @@ describe("StuckTestReporter", () => {
 
     assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts"),
       lines.some(t => t.startsWith("  page: unread: its debugger wasn't on within 5000 ms, as its main thread didn't answer"))], [1, true, true], run.text);
+  });
+
+  it("shows, on Linux, the busy page's renderer's main thread running and using CPU, and says it reads the processes on Linux only elsewhere", async () => {
+    const run = await runFixtureAsync("busy");
+    const lines = linesOf(run);
+    const renderer = lines.findIndex(t => /^ {2}renderer \d+:$/u.test(t));
+    const running = lines.slice(renderer + 1).find(t => /^ {4}main thread .+ \d+: R, .+, [1-9]\d* ms of CPU$/u.test(t));
+    const elsewhere = lines.includes("Chromium's processes: read from /proc on Linux only");
+    const isLinux = process.platform === "linux";
+
+    assert.deepEqual([renderer > 0, !Object.isUndefined(running), elsewhere], [isLinux, isLinux, !isLinux], run.text);
   });
 
   it("names the file of a test whose page never yields, with the page's stack when its debugger is on early, which names the test's line, and stops the run with exit code 1", async () => {

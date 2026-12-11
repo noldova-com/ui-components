@@ -11,6 +11,7 @@ import path from "node:path";
 import "@noldova/context.core";
 
 import { BrowserCommandLog } from "./browser-command-log.ts";
+import { ChromiumProcesses } from "./chromium-processes.ts";
 import { HeardModule } from "./heard-module.ts";
 import type { IVitestBrowser } from "./interfaces/i-vitest-browser.ts";
 import type { IVitestCommandContext } from "./interfaces/i-vitest-command-context.ts";
@@ -44,16 +45,19 @@ export default class StuckTestReporter {
   private readonly unfinished: Map<string, IVitestTestSpecification> = new Map();
   private readonly commands: BrowserCommandLog = new BrowserCommandLog();
   private readonly stack: PageStack;
+  private readonly processes: ChromiumProcesses;
   private heard: number = performance.now();
   private vitest: IVitestInstance | null = null;
   private timer: NodeJS.Timeout | null = null;
 
   // A page's debugger costs the run time while it is on, so by default it is turned on only once the run stops, when a busy page no longer answers;
-  // early arming turns each on before its session's first command, which reads a busy page's JavaScript stack too.
-  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false) {
+  // early arming turns each on before its session's first command, which reads a busy page's JavaScript stack too. Chromium's processes are read
+  // once the pages are, so a native stack tool that stops a renderer doesn't hold a page's debugger.
+  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false, processes: ChromiumProcesses = new ChromiumProcesses()) {
     this.limits = limits;
     this.isArmedEarly = isArmedEarly;
     this.stack = new PageStack(this.limits.pause);
+    this.processes = processes;
   }
 
   public onInit(vitest: IVitestInstance): void {
@@ -195,10 +199,12 @@ export default class StuckTestReporter {
     const now = performance.now();
     const sessions = [...new Set([...this.browsers.keys(), ...this.stack.sessions(), ...this.commands.sessions()])];
     const described = await Promise.all(sessions.map(t => this.describeSessionAsync(vitest, t, now)));
+    const processes = await this.processes.describeAsync(process.pid);
     console.error([
       `No word for ${this.limits.margin} ms past a test's or hook's time limit, or for ${this.limits.load} ms while the run starts or a file loads, so the run stops; each file with its first unfinished test:`,
       ...stuck.map(t => `  ${t}`),
-      ...described.flat()
+      ...described.flat(),
+      ...processes
     ].join("\n"));
     process.exitCode = StuckTestReporter.FAILURE_EXIT_CODE;
     await vitest.exit(true);
