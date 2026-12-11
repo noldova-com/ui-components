@@ -9,6 +9,9 @@ LICENSE file in the root directory of this source tree.
 <ng-template #timeTemplate>
   <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()">{{ shownTime() }}</time>
 </ng-template>
+<ng-template #gutterTimeTemplate>
+  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()">{{ gutterTime() }}</time>
+</ng-template>
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
     <ng-content select="[nolMessageAction]" />
@@ -44,7 +47,7 @@ LICENSE file in the root directory of this source tree.
 } @else if (isGutter()) {
   <div class="nol-message-gutter">
     @if (continuation()) {
-      <ng-container *ngTemplateOutlet="timeTemplate" />
+      <ng-container *ngTemplateOutlet="gutterTimeTemplate" />
     } @else if (author().kind !== authorKinds.System) {
       <ng-container *ngTemplateOutlet="avatarTemplate" />
     }

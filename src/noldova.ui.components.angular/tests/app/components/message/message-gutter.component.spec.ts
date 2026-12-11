@@ -190,6 +190,17 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(box.left + box.width / 2, gutter.left + gutter.width / 2);
   });
 
+  it("drops a 12-hour clock's day period from a continuation's gutter time, and keeps it with the date in the time's tooltip and accessible name and on a name line", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(true));
+    const label = shown.gutterTime().getAttribute("aria-label") ?? String.empty;
+    const gutter = shown.gutterTime().textContent.trim();
+    await shown.changeAsync(t => t.continuation.set(false));
+    const named = shown.find(".nol-message-header time").textContent.trim();
+
+    expect([/^\d{1,2}:\d{2}$/u.test(gutter), /^\d{1,2}:\d{2}\s[AP]M$/u.test(named), named.startsWith(gutter), label.includes(named), label.includes(String(shown.host.time.getFullYear()))])
+      .toEqual([true, true, true, true, true]);
+  });
+
   it("starts without a name line but with its avatar when the app turns its header off", async () => {
     const shown = await GutterMessageFixture.renderAsync(t => t.header.set(false));
 
