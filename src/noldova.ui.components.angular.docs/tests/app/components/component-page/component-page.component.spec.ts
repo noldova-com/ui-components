@@ -507,6 +507,34 @@ describe("ComponentPageComponent", () => {
         "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates", "shellRunOutputs", "math", "revealBurst"],
       outputs: ["copied", "retry", "attachmentOpen", "linkActivate", "linkOpen", "linkMenu", "fileActivate", "filePathsChange", "shellRun", "contextMenuRequest"]
     },
+    MarkdownDocumentComponent: {
+      specimen: "Markdown document",
+      controls: "nol-markdown-document",
+      roles: ["nol-markdown-document[role=\"region\"][aria-label=\"Notes\"]", "nol-markdown-document [role=\"toolbar\"][aria-label=\"Markdown actions\"]",
+        "nol-markdown-document button.nol-markdown-document-view[aria-label=\"Show preview\"]:not([aria-pressed])"],
+      keys: ["Tab", "Enter, Space"],
+      inputs: ["text", "label", "view", "maxHeight", "markFrom", "variables"],
+      outputs: []
+    },
+    MarkdownEditorComponent: {
+      specimen: "Markdown document",
+      controls: "nol-markdown-editor",
+      roles: ["nol-markdown-editor .nol-markdown-editor-box[role=\"group\"][aria-label=\"Notes\"]",
+        "nol-markdown-editor textarea[aria-label=\"Notes, Markdown\"]",
+        "nol-markdown-editor button.nol-markdown-document-view[aria-label=\"Show preview\"]:not([aria-pressed])"],
+      keys: ["Ctrl+Enter, Cmd+Enter", "Escape", "Tab"],
+      inputs: ["text", "label", "view", "maxHeight", "variables", "required", "error", "saveKeys"],
+      outputs: ["save", "cancel"]
+    },
+    MarkdownCompareComponent: {
+      specimen: "Markdown document",
+      controls: "nol-markdown-compare",
+      roles: ["nol-markdown-compare nol-markdown-document[role=\"region\"][aria-label=\"Your text\"]",
+        "nol-markdown-compare nol-markdown-document[role=\"region\"][aria-label=\"New default, changes marked\"]"],
+      keys: ["Tab"],
+      inputs: ["before", "after", "beforeTitle", "afterTitle", "markFrom", "maxHeight", "variables"],
+      outputs: []
+    },
     MarkdownViewComponent: {
       specimen: "Markdown view",
       controls: "nol-markdown-view",
@@ -1002,6 +1030,33 @@ describe("ComponentPageComponent", () => {
       await DomChangeFixture.untilAsync(() => expect(document.querySelector("[role=\"menu\"]")).toBeNull());
       expect(document.activeElement).toBe(arrow);
       expect(arrow.getAttribute("aria-expanded")).toBe("false");
+    });
+  });
+
+  describe("the Markdown document page", () => {
+    it("says which view its document shows, and follows its view button", async () => {
+      const host = await renderAsync(expectPage("MarkdownDocumentComponent"));
+      const examples = section(host, "Examples");
+
+      expect(examples.textContent).toContain("Showing the source");
+      await userEvent.click(DocsFixture.one(examples, "button.nol-markdown-document-view"));
+      await DomChangeFixture.untilAsync(() => expect(examples.textContent).toContain("Showing the preview"));
+    });
+  });
+
+  describe("the Markdown editor page", () => {
+    it("keeps the text on Save, and puts the kept text back on Escape", async () => {
+      const host = await renderAsync(expectPage("MarkdownEditorComponent"));
+      const examples = section(host, "Examples");
+      const field = DocsFixture.one(examples, "textarea.nol-markdown-editor-field");
+
+      await userEvent.fill(field, "Keep the notes in {notes folder}.");
+      await userEvent.click(DocsFixture.one(examples, "button.nol-markdown-editor-save"));
+      await DomChangeFixture.untilAsync(() => expect(examples.textContent).toContain("Saved: Keep the notes in {notes folder}."));
+
+      await userEvent.fill(field, "Draft");
+      await userEvent.keyboard("{Escape}");
+      await DomChangeFixture.untilAsync(() => expect(examples.querySelector("textarea")?.value).toBe("Keep the notes in {notes folder}."));
     });
   });
 

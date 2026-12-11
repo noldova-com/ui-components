@@ -47,4 +47,11 @@ describe("DiffWordChanges", () => {
     expect(changed(`${limit} b;`, `${limit} c;`)).toEqual([["b"], ["c"]]);
     expect(DiffWordChanges.of(`${limit}  b;`, `${limit} c;`)).toBe(DiffWordChanges.none);
   });
+
+  it("takes a caller's own limit in place of 500 characters", () => {
+    const long = "a".repeat(600);
+
+    expect([DiffWordChanges.of(`${long} b;`, `${long} c;`, 603).newChanges.length, DiffWordChanges.of(`${long} b;`, `${long} c;`, 602)])
+      .toEqual([1, DiffWordChanges.none]);
+  });
 });

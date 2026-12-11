@@ -1,0 +1,29 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<div class="nol-code-block-header">
+  <span class="nol-code-block-language" data-truncates>{{ shownLabel() }}</span>
+  <div class="nol-code-block-actions" nolToolbar [nolToolbarLabel]="partResources.markdownActionsLabel">
+    <button type="button" nol-icon-button nolToolbarItem class="nol-code-block-copy" [class.nol-code-block-copied]="code.isCopied()" [icon]="code.copyGlyph()"
+      [label]="code.copyLabel()" [nolTooltip]="code.copyLabel()" (click)="code.copy()"></button>
+    <button type="button" nol-icon-button nolToolbarItem class="nol-markdown-document-view" [icon]="viewGlyph()" [label]="viewLabel()"
+      [nolTooltip]="viewLabel()"
+      (click)="toggle()"></button>
+  </div>
+</div>
+<pre #body class="nol-code-block-body" [hidden]="isPreview()" (scroll)="code.follow(body)">@if (code.isInBrowser) {<code #text></code>} @else {<code
+  >@for (line of code.serverLines(); track $index) {<span [class]="code.lineResources.codeLineClass">{{ line }}</span>}</code>}</pre>
+<div #preview class="nol-markdown-document-preview" [hidden]="!isPreview()">
+  @if (isPreview()) {
+    <nol-markdown-view [text]="text()" [math]="false" />
+  }
+</div>
+<span class="nol-code-block-advance" aria-hidden="true"
+  ><span #advanceOne [attr.data-sample]="code.partResources.codeAdvanceCharacter"></span
+  ><span #advanceRun [attr.data-sample]="code.partResources.codeAdvanceSample"></span
+></span>

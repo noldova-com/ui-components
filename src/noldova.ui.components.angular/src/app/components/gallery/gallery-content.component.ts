@@ -14,6 +14,7 @@ import { GalleryCodeBlockComponent } from "./gallery-code-block.component.js";
 import { GalleryDiffViewComponent } from "./gallery-diff-view.component.js";
 import { GalleryFileBadgeComponent } from "./gallery-file-badge.component.js";
 import { GalleryInlineCodeComponent } from "./gallery-inline-code.component.js";
+import { GalleryMarkdownDocumentComponent } from "./gallery-markdown-document.component.js";
 import { GalleryMarkdownViewComponent } from "./gallery-markdown-view.component.js";
 import { GalleryPermissionCardComponent } from "./gallery-permission-card.component.js";
 import { GalleryPlanComponent } from "./gallery-plan.component.js";
@@ -24,9 +25,9 @@ import { GalleryToolCallComponent } from "./gallery-tool-call.component.js";
 
 @Component({
   selector: "nol-gallery-content",
-  imports: [GalleryAvatarComponent, GalleryCardComponent, GalleryCodeBlockComponent, GalleryDiffViewComponent, GalleryFileBadgeComponent, GalleryInlineCodeComponent,
-    GalleryMarkdownViewComponent, GalleryPermissionCardComponent, GalleryPlanComponent, GalleryStatusColorsComponent, GalleryTerminalColorsComponent, GalleryTerminalOutputComponent,
-    GalleryToolCallComponent],
+  imports: [GalleryAvatarComponent, GalleryCardComponent, GalleryCodeBlockComponent, GalleryDiffViewComponent, GalleryFileBadgeComponent,
+    GalleryInlineCodeComponent, GalleryMarkdownDocumentComponent, GalleryMarkdownViewComponent, GalleryPermissionCardComponent, GalleryPlanComponent,
+    GalleryStatusColorsComponent, GalleryTerminalColorsComponent, GalleryTerminalOutputComponent, GalleryToolCallComponent],
   templateUrl: "./gallery-content.component.html",
   styleUrl: "./gallery-content.component.css"
 })

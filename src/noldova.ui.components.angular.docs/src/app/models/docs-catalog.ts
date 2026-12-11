@@ -38,6 +38,9 @@ import { InlineCodePage } from "./pages/inline-code-page.js";
 import { LinkReferenceCardPage } from "./pages/link-reference-card-page.js";
 import { LinkReferenceChipPage } from "./pages/link-reference-chip-page.js";
 import { LinkReferenceWorkItemStatePage } from "./pages/link-reference-work-item-state-page.js";
+import { MarkdownComparePage } from "./pages/markdown-compare-page.js";
+import { MarkdownDocumentPage } from "./pages/markdown-document-page.js";
+import { MarkdownEditorPage } from "./pages/markdown-editor-page.js";
 import { MarkdownViewPage } from "./pages/markdown-view-page.js";
 import { MenuBarItemPage } from "./pages/menu-bar-item-page.js";
 import { MenuBarPage } from "./pages/menu-bar-page.js";
@@ -139,6 +142,9 @@ export class DocsCatalog {
     DocsCatalog.componentPage(ConfigurationTablePage.content, "configuration-table", DocsGroup.Layout),
     DocsCatalog.componentPage(MessagePage.content, "message", DocsGroup.Content),
     DocsCatalog.componentPage(MarkdownViewPage.content, "markdown-view", DocsGroup.Content),
+    DocsCatalog.componentPage(MarkdownDocumentPage.content, "markdown-document", DocsGroup.Content),
+    DocsCatalog.componentPage(MarkdownEditorPage.content, "markdown-editor", DocsGroup.Content),
+    DocsCatalog.componentPage(MarkdownComparePage.content, "markdown-compare", DocsGroup.Content),
     DocsCatalog.componentPage(SiteStripPage.content, "site-strip", DocsGroup.Site),
     DocsCatalog.componentPage(SiteRepositoryPage.content, "site-repository", DocsGroup.Site),
     DocsCatalog.componentPage(SiteQuestionsPage.content, "site-questions", DocsGroup.Site),

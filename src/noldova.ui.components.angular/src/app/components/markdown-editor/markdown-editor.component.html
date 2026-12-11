@@ -1,0 +1,39 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<div class="nol-code-block nol-code-block-wrapped nol-markdown-document nol-markdown-editor-box" role="group" [attr.aria-label]="label()"
+  [style.--nol-markdown-document-max-height.rem]="maxHeight()">
+  <div class="nol-code-block-header">
+    <span class="nol-code-block-language" data-truncates>{{ shownLabel() }}</span>
+    <div class="nol-code-block-actions" nolToolbar [nolToolbarLabel]="documentResources.markdownActionsLabel">
+      <button type="button" nol-icon-button nolToolbarItem class="nol-markdown-document-view" [icon]="viewGlyph()" [label]="viewLabel()"
+        [nolTooltip]="viewLabel()"
+        (click)="toggle()"></button>
+    </div>
+  </div>
+  <textarea #field class="nol-markdown-editor-field" spellcheck="false" [hidden]="isPreview()" [value]="text()" [attr.aria-label]="fieldLabel()"
+    [attr.aria-invalid]="message() === null ? null : true" [attr.aria-describedby]="message() === null ? null : messageId"
+    (input)="edit(field.value)"></textarea>
+  <div #preview class="nol-markdown-document-preview" [hidden]="!isPreview()">
+    @if (isPreview()) {
+      <nol-markdown-view [text]="text()" [math]="false" />
+    }
+  </div>
+</div>
+@if (message(); as message) {
+  <nol-field-message [id]="messageId">{{ message }}</nol-field-message>
+}
+<div class="nol-markdown-editor-actions">
+  <button type="button" nol-button class="nol-markdown-editor-save" [disabled]="missing().length > 0" (click)="requestSave()">
+    {{ partResources.saveLabel }}
+  </button>
+  <button type="button" nol-button class="nol-markdown-editor-cancel" [variant]="variants.Secondary" (click)="cancel.emit()">
+    {{ partResources.cancelLabel }}
+  </button>
+  <span class="nol-markdown-editor-keys">{{ keysHint() }}</span>
+</div>

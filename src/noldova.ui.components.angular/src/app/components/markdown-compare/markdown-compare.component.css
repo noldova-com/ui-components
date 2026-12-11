@@ -1,0 +1,34 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/* Two documents side by side, each under its title, as tall as the taller one up to their maximum height, each scrolling on its own;
+   below two columns of 16rem they stack. */
+.nol-markdown-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--nol-space-3);
+  min-width: 0;
+}
+
+.nol-markdown-compare-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nol-markdown-compare-side > .nol-markdown-document {
+  flex: 1 1 auto;
+}
+
+.nol-markdown-compare-title {
+  margin: 0 0 var(--nol-space-1);
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-label);
+  font-weight: var(--nol-weight-emphasis);
+  line-height: var(--nol-line-label);
+}

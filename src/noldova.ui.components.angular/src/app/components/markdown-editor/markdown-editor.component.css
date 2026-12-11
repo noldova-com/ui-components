@@ -1,0 +1,58 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/* The editor: the document's box with a field for its source in place of the code, the message under it, and its buttons. */
+.nol-markdown-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nol-space-2);
+  min-width: 0;
+}
+
+.nol-markdown-editor-box:focus-within {
+  border-color: var(--nol-accent);
+}
+
+.nol-markdown-editor-field {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 9rem;
+  max-height: var(--nol-markdown-document-max-height);
+  margin: 0;
+  padding: var(--nol-markdown-document-padding);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background-color: var(--nol-code);
+  color: var(--nol-text);
+  font-family: var(--nol-font-mono);
+  font-size: var(--nol-text-code);
+  line-height: var(--nol-line-code);
+  resize: vertical;
+}
+
+.nol-markdown-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nol-space-2);
+}
+
+.nol-markdown-editor-keys {
+  margin-inline-start: auto;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-label);
+  line-height: var(--nol-line-label);
+}
+
+@media (forced-colors: active) {
+  .nol-markdown-editor-box:focus-within {
+    border-color: Highlight;
+  }
+}

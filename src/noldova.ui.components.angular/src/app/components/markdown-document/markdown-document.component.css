@@ -1,0 +1,46 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/* A Markdown document is a code block with one view at a time: its body, the code or the preview, grows with its text up to the
+   document's maximum height, then scrolls inside, and takes the room a taller box gives it, as each side of a compare does. */
+.nol-markdown-document {
+  --nol-markdown-document-padding: 0.875rem;
+}
+
+.nol-markdown-document > :is(.nol-code-block-body, .nol-markdown-document-preview) {
+  flex: 1 1 auto;
+  max-height: var(--nol-markdown-document-max-height);
+  overflow: auto;
+}
+
+.nol-markdown-document > [hidden] {
+  display: none;
+}
+
+.nol-markdown-document-preview {
+  box-sizing: border-box;
+  padding: var(--nol-markdown-document-padding);
+  background-color: var(--nol-code);
+}
+
+.nol-markdown-document ::highlight(nol-markdown-change) {
+  background-color: var(--nol-added-background);
+}
+
+.nol-markdown-document ::highlight(nol-markdown-variable) {
+  background-color: var(--nol-selected);
+  color: var(--nol-text-strong);
+}
+
+@media (forced-colors: active) {
+  .nol-markdown-document ::highlight(nol-markdown-change),
+  .nol-markdown-document ::highlight(nol-markdown-variable) {
+    background-color: Mark;
+    color: MarkText;
+  }
+}

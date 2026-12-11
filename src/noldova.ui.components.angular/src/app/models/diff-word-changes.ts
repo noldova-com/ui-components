@@ -23,8 +23,8 @@ export class DiffWordChanges {
     this.newChanges = newChanges;
   }
 
-  public static of(oldText: string, newText: string): DiffWordChanges {
-    if (Math.max(oldText.length, newText.length) > DiffWordChangesResources.diffWordLengthLimit)
+  public static of(oldText: string, newText: string, lengthLimit: number = DiffWordChangesResources.diffWordLengthLimit): DiffWordChanges {
+    if (Math.max(oldText.length, newText.length) > lengthLimit)
       return DiffWordChanges.none;
     const oldWords = [...oldText.matchAll(DiffWordChangesResources.diffWordPattern)];
     const newWords = [...newText.matchAll(DiffWordChangesResources.diffWordPattern)];
