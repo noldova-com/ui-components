@@ -42,7 +42,8 @@ LICENSE file in the root directory of this source tree.
           }
           @else if (referenceOf(node); as reference) {
             <a class="nol-markdown-link" nol-link-reference-chip [reference]="reference" [href]="node.href" draggable="false" (click)="activate($event, node.href)"
-              (auxclick)="activateAuxiliary($event, node.href)" (keydown)="activateKey($event, node.href)" (contextmenu)="openMenu($event, node.href)" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></a>
+              (auxclick)="activateAuxiliary($event, node.href)" (keydown)="activateKey($event, node.href)" (contextmenu)="openReferenceMenu($event, node.href)"
+              (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></a>
             @if (reference.workItemState; as workItemState) {
               {{ ' ' }}<nol-link-reference-work-item-state [state]="workItemState" />
             }

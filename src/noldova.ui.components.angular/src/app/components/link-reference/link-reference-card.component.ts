@@ -107,7 +107,7 @@ export class LinkReferenceCardComponent {
   }
 
   protected openMenu(event: MouseEvent, href: string): void {
-    this.linkMenu.emit(new LinkMenuEvent(href, event));
+    this.linkMenu.emit(new LinkMenuEvent(href, event, true));
   }
 
   protected activateAuxiliary(event: MouseEvent, href: string): void {

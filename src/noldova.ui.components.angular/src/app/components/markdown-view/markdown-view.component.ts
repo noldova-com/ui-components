@@ -171,7 +171,7 @@ export class MarkdownViewComponent {
   }
 
   protected openMenu(menu: LinkMenuEvent): void {
-    if (Object.isNull(MarkdownLink.fileOf(menu.url)))
+    if (menu.isReference || Object.isNull(MarkdownLink.fileOf(menu.url)))
       this.linkMenu.emit(menu);
   }
 }

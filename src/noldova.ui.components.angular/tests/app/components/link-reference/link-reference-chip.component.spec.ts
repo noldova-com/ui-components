@@ -910,7 +910,21 @@ describe("LinkReferenceChipComponent", () => {
     chip().dispatchEvent(new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: Resources.middleButton }));
 
     expect([host.opens.map(t => [t.url, t.gesture]), host.activated]).toEqual([[[authorUrl, LinkGesture.Modified], [url, LinkGesture.Middle]], [authorUrl, url]]);
-    expect([host.menus.map(t => [t.url, t.event]), isKept, linkMenu.defaultPrevented, chipMenu.defaultPrevented]).toEqual([[[locationUrl, linkMenu], [url, chipMenu]], true, false, false]);
+    expect([host.menus.map(t => [t.url, t.event, t.isReference]), isKept, linkMenu.defaultPrevented, chipMenu.defaultPrevented])
+      .toEqual([[[locationUrl, linkMenu, true], [url, chipMenu, true]], true, false, false]);
+  });
+
+  it("tells the app of a right-click on a file's chip or its card's place link as a reference's menu", async () => {
+    const file = "docs/notes.md";
+    await renderAsync(null, "Nothing yet.");
+    references.items.set(file, signal(linkedOf({ itemHref: file, locationHref: "/work/docs" })));
+    await changeAsync(() => host.text.set(`See [notes](${file}).`));
+    await DomChangeFixture.untilAsync(() => expect(view().querySelectorAll("a.nol-link-reference-chip").length).toBe(1));
+    chip().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: Resources.secondaryButton }));
+    await hoverAsync();
+    cardLink(1).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: Resources.secondaryButton }));
+
+    expect(host.menus.map(t => [t.url, t.isReference])).toEqual([[file, true], ["/work/docs", true]]);
   });
 
   it("opens a card link the pointer presses after an earlier link put focus back on the chip, keeping the card while focus moves into it", async () => {

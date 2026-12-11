@@ -7293,8 +7293,10 @@ export declare class LinkOpenEvent {
 /**
  * A link whose menu the person asks for, by a right-click or the menu key,
  * on a link in a Markdown view's text, a reference's chip or a link in its
- * card; the view emits it from `linkMenu`, never for a link to a file. The
- * kit leaves the browser's default alone: an app that shows its own menu
+ * card; the view emits it from `linkMenu`, never for a link to a file in
+ * the text, while a reference's chip or a link in its card is emitted even
+ * when it is a file, with {@link LinkMenuEvent.isReference} set. The kit
+ * leaves the browser's default alone: an app that shows its own menu
  * cancels it in its handler, before the handler returns, and a
  * {@link MessageComponent} then asks for no menu of its own.
  */
@@ -7311,10 +7313,18 @@ export declare class LinkMenuEvent {
   public readonly event: MouseEvent;
 
   /**
+   * Whether the menu is a reference's: its chip or a link in its card,
+   * which the app tells from a link in the text, a file's too.
+   */
+  public readonly isReference: boolean;
+
+  /**
    * Creates the event.
    *
    * @param url The link's address.
    * @param event The right-click or the menu key's event.
+   * @param isReference Whether the menu is a reference's chip or a link in
+   * its card; false when left out.
    * @example
    * ```ts
    * import { LinkMenuEvent } from "@noldova/ui.components.angular";
@@ -7322,7 +7332,7 @@ export declare class LinkMenuEvent {
    * export const asked: LinkMenuEvent = new LinkMenuEvent("https://example.com/", new MouseEvent("contextmenu"));
    * ```
    */
-  public constructor(url: string, event: MouseEvent);
+  public constructor(url: string, event: MouseEvent, isReference?: boolean);
 }
 
 /**

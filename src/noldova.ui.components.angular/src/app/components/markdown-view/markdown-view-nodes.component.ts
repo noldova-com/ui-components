@@ -123,6 +123,10 @@ export class MarkdownViewNodesComponent {
     this.linkMenu.emit(new LinkMenuEvent(href, event));
   }
 
+  protected openReferenceMenu(event: MouseEvent, href: string): void {
+    this.linkMenu.emit(new LinkMenuEvent(href, event, true));
+  }
+
   protected activateAuxiliary(event: MouseEvent, href: string): void {
     if (event.button === Resources.middleButton)
       this.activate(event, href);
