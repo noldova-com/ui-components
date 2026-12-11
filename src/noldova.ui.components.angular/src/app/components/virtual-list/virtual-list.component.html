@@ -6,9 +6,9 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<div #viewport class="nol-virtual-list-viewport" [class.nol-virtual-list-pointer-focus]="isPointerFocused()" [attr.role]="isFeed() ? 'feed' : null"
+<div #viewport class="nol-virtual-list-viewport" [class.nol-virtual-list-pointer-focus]="isPointerFocused()" [class.nol-virtual-list-scrolling]="isScrolling()" [attr.role]="isFeed() ? 'feed' : null"
   [attr.aria-label]="isFeed() ? label() : null" [attr.aria-busy]="isFeed() ? isBusy() : null" [attr.tabindex]="isFeed() ? 0 : null" (scroll)="onScroll()" (scrollend)="endScroll()"
-  (pointerdown)="point($event)" (focusin)="enterFeed($event)" (keydown)="pressInFeed($event)">
+  (pointerdown)="point($event)" (pointermove)="movePointer($event)" (focusin)="enterFeed($event)" (keydown)="pressInFeed($event)">
   <div #list class="nol-virtual-list-rows" [attr.role]="isFeed() ? null : 'listbox'" [attr.aria-label]="isFeed() ? null : label()" [attr.aria-busy]="isFeed() ? null : isBusy()"
     [class.nol-virtual-list-rows-held]="heldHeight() !== null" [style.height.px]="heldHeight()"
     [style.padding-bottom.px]="heldHeight() === null ? range().bottom : 0" (focusout)="leave($event)">

@@ -33,6 +33,12 @@
   max-width: 100%;
 }
 
+.nol-gallery-hanging {
+  box-sizing: border-box;
+  width: 40rem;
+  padding-inline-start: 5rem;
+}
+
 .nol-gallery-message-slot {
   margin: 0;
   color: var(--nol-text-muted);

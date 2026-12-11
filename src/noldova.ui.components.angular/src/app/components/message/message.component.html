@@ -6,14 +6,14 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<ng-template #timeTemplate let-shown>
-  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()">{{ shown }}</time>
+<ng-template #timeTemplate let-shown let-side="side">
+  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()" [nolTooltipSide]="side ?? aboveSide">{{ shown }}</time>
 </ng-template>
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
     <ng-content select="[nolMessageAction]" />
     <button type="button" nol-icon-button nolToolbarItem class="nol-message-copy" [class.nol-message-copied]="isCopied()" [attr.aria-busy]="isCopyWaiting() ? 'true' : null" [icon]="copyGlyph()" [label]="copyLabel()"
-      [nolTooltip]="copyLabel()" (click)="copy()"></button>
+      [nolTooltip]="copyLabel()" [nolTooltipSide]="footerTooltipSide()" (click)="copy()"></button>
   </div>
 </ng-template>
 <ng-template #footerEndTemplate>
@@ -23,8 +23,11 @@ LICENSE file in the root directory of this source tree.
 </ng-template>
 <ng-template #footerTemplate>
   <div class="nol-message-footer">
+    <ng-content select="[nolMessageFooterStart]" />
     <ng-container *ngTemplateOutlet="actionsTemplate" />
-    <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: shownTime() }" />
+    @if (!isGutter()) {
+      <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: shownTime(), side: footerTooltipSide() }" />
+    }
     @if (hasFooterEnd()) {
       <ng-container *ngTemplateOutlet="footerEndTemplate" />
     }
@@ -32,7 +35,7 @@ LICENSE file in the root directory of this source tree.
 </ng-template>
 <ng-template #avatarTemplate>
   <nol-avatar class="nol-message-avatar" [name]="author().name" [image]="author().avatar" [initials]="author().initials" [color]="author().accent" [decorative]="true"
-    [size]="isColumn() ? avatarSizes.Small : avatarSizes.Normal" [filledColor]="author().avatarColor" [unavailable]="author().unavailable"
+    [size]="isColumn() || isInlineGutter() ? avatarSizes.Small : avatarSizes.Normal" [filledColor]="author().avatarColor" [unavailable]="author().unavailable"
     [nolTooltip]="author().name" [nolTooltipDescription]="authorDescription()" [nolTooltipDisabled]="!authorDescription()" />
 </ng-template>
 @if (isRow()) {
@@ -41,7 +44,7 @@ LICENSE file in the root directory of this source tree.
       <ng-container *ngTemplateOutlet="avatarTemplate" />
     }
   </div>
-} @else if (isGutter()) {
+} @else if (isGutter() && hanging()) {
   <div class="nol-message-gutter">
     @if (continuation()) {
       <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: gutterTime() }" />
@@ -60,7 +63,7 @@ LICENSE file in the root directory of this source tree.
     </div>
   } @else if ((isColumn() || isGutter()) && !isBubble() && !isHeadless()) {
     <div class="nol-message-header">
-      @if (isColumn() && author().kind !== authorKinds.System) {
+      @if ((isColumn() || isInlineGutter()) && author().kind !== authorKinds.System) {
         <ng-container *ngTemplateOutlet="avatarTemplate" />
       }
       <span class="nol-message-author" [class.nol-message-author-unavailable]="author().unavailable" data-truncates [attr.tabindex]="authorDescription() ? 0 : null"
@@ -145,11 +148,11 @@ LICENSE file in the root directory of this source tree.
       }
     }
   }
-  @if (isColumn() && !isBubble()) {
+  @if ((isColumn() || isGutter()) && !isBubble()) {
     @if (hasFooter()) {
       <ng-container *ngTemplateOutlet="footerTemplate" />
     }
-  } @else if (isRow() || isGutter()) {
+  } @else if (isRow()) {
     @if (hasFooterEnd()) {
       <div #tools class="nol-message-tools">
         <ng-container *ngTemplateOutlet="actionsTemplate" />

@@ -404,6 +404,20 @@ describe("VirtualListComponent", () => {
     expect([options().length, thousand < 40]).toEqual([thousand, true]);
   });
 
+  it("marks its view as scrolling from a scroll until the pointer moves, and not for a pointer event that doesn't move", async () => {
+    await renderAsync();
+    const before = viewport().classList.contains("nol-virtual-list-scrolling");
+    await scrollAsync(300);
+    const scrolled = viewport().classList.contains("nol-virtual-list-scrolling");
+    viewport().dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+    fixture.detectChanges();
+    const still = viewport().classList.contains("nol-virtual-list-scrolling");
+    viewport().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, movementY: 2 }));
+    fixture.detectChanges();
+
+    expect([before, scrolled, still, viewport().classList.contains("nol-virtual-list-scrolling")]).toEqual([false, true, true, false]);
+  });
+
   it("measures each row it renders, gives its template that height, and keeps the estimate for rows it never rendered", async () => {
     await renderAsync(new ArrayVirtualListSource([`${"long ".repeat(40)}item`, ...Array.from({ length: 999 }, (_, t) => `item ${t + 1}`)], t => t, 100));
     const slots = options().map(t => t.parentElement as HTMLElement);

@@ -697,20 +697,31 @@ export declare enum MessageLayout {
    * itself, has no avatar and keeps its text in the text color; a long one
    * shows whole, without Show more; and the message shows no status row of
    * its own, so the app shows its state in its header parts and slots.
+   * A `Person` author's message is a bubble at the end side, as in
+   * {@link MessageLayout.Bubble}, with a footer line under it: its actions,
+   * Copy and then its time, shown on hover or focus.
    */
   Column = "Column",
 
   /**
-   * A conversation that groups each sender's messages: the author's avatar,
-   * at its normal size, in a gutter 0.75rem before the text, and beside it a
-   * name line of the author's name, the parts the app projects with
-   * `nolMessageHeader` and the time, then the content. A continuation has no
-   * avatar or name line, and shows its time in the gutter on hover or focus.
-   * The app's actions, Copy and its footer-end items stand at the message's
-   * top end, as in {@link MessageLayout.Row}, and the message fills with the
-   * hover color on hover. The person's message is drawn like any other, with
-   * no bubble; a `System` author's gutter is empty; and, as in a column, the
-   * message shows no status row of its own and never collapses.
+   * A conversation that groups each sender's messages: a name line of the
+   * author's name, the parts the app projects with `nolMessageHeader` and the
+   * time, then the content, with the text on the message's own edges, then a
+   * footer line of the parts the app projects with `nolMessageFooterStart`,
+   * the app's actions, Copy and its footer-end items. The footer line keeps
+   * its space whether it shows or not, and is the space between one message
+   * and a continuation under it; a message with a name line starts
+   * `--nol-message-sender-gap` down. A continuation has no avatar or name
+   * line. Hover changes no fill: it only shows the footer line. With
+   * {@link MessageComponent.hanging}, the avatar, at its normal size, hangs
+   * in a lane twice its width 0.75rem before the text, where a continuation
+   * shows its time on hover or focus, so the host must leave that room
+   * beside the message. Without it, a small avatar leads the name line. The
+   * person's message is drawn like any other, with no bubble; a `System`
+   * author has no avatar; and, as in a column, the message shows no status
+   * row of its own and never collapses. Inside a
+   * {@link VirtualListComponent}, the footer line doesn't show on hover from
+   * the moment the list scrolls until the pointer moves again.
    */
   Gutter = "Gutter"
 }
@@ -9696,6 +9707,14 @@ export declare class MessageComponent {
    * {@link MessageComponent.continuation} only drops its top padding.
    */
   public readonly layout: InputSignal<MessageLayout>;
+
+  /**
+   * Whether a {@link MessageLayout.Gutter} message hangs its avatar, and a
+   * continuation's time, in the margin before its text, for a host with room
+   * there; false when not bound, when a small avatar leads the name line.
+   * Other layouts ignore it.
+   */
+  public readonly hanging: InputSignal<boolean>;
 
   /**
    * How the message writes its time, how long ago or the time of day, in

@@ -34,6 +34,8 @@
   --nol-letter-spacing-caps: 0.05em;
   --nol-letter-spacing-display: 0.12em;
   --nol-pointer-target: 24px;
+  --nol-message-block-gap: var(--nol-space-2);
+  --nol-message-sender-gap: var(--nol-space-2);
 }
 
 :root,

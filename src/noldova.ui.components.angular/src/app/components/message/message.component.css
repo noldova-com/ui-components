@@ -86,22 +86,18 @@
 }
 
 .nol-message-guttered {
-  padding: var(--nol-space-4) var(--nol-space-2) 0;
+  padding: var(--nol-message-sender-gap) 0 0;
   border-inline-start-width: 0;
   border-radius: var(--nol-radius-medium);
 }
 
-.nol-message-guttered.nol-message-continuation {
-  padding-top: var(--nol-space-1);
+.nol-message-guttered.nol-message-continuation,
+.nol-message-column.nol-message-bubble.nol-message-continuation {
+  padding-top: 0;
 }
 
-.nol-message-guttered:is(:hover, [data-nol-state="Hover"], :has([data-nol-state="Hover"])):not(.nol-message-selected) {
-  background-color: var(--nol-toolbar-hover);
-
-  @media (forced-colors: active) {
-    outline: var(--nol-border-width) dashed Highlight;
-    outline-offset: calc(var(--nol-border-width) * -1);
-  }
+.nol-message-column.nol-message-bubble {
+  padding-top: var(--nol-message-sender-gap);
 }
 
 .nol-message-guttered.nol-message-selected {
@@ -125,6 +121,11 @@
 
 .nol-message-guttered .nol-message-author {
   font-size: var(--nol-text-panel);
+  line-height: var(--nol-line-panel);
+}
+
+.nol-message .nol-markdown-list {
+  gap: var(--nol-message-block-gap);
 }
 
 .nol-message-guttered .nol-message-time {
@@ -141,8 +142,62 @@
   opacity: 0;
 }
 
-.nol-message-guttered .nol-message-content {
-  padding-bottom: var(--nol-space-1);
+.nol-message-guttered .nol-message-actions {
+  --nol-message-actions-end: 0px;
+}
+
+.nol-message-hanging .nol-message-gutter {
+  position: absolute;
+  top: calc(var(--nol-message-sender-gap) + (var(--nol-pointer-target) - var(--nol-avatar)) / 2);
+  inset-inline-end: calc(100% + var(--nol-space-3));
+  align-items: flex-end;
+  width: calc(var(--nol-avatar) * 2);
+}
+
+.nol-message-hanging.nol-message-continuation .nol-message-gutter {
+  top: 0;
+}
+
+.nol-message-hanging .nol-message-gutter > .nol-message-time {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.nol-message-guttered .nol-message-header {
+  min-height: var(--nol-pointer-target);
+  margin-bottom: calc(var(--nol-message-block-gap) - (var(--nol-pointer-target) - var(--nol-line-panel)) / 2);
+  padding-inline-end: 0;
+}
+
+.nol-message-guttered .nol-message-footer,
+.nol-message-column.nol-message-bubble .nol-message-footer {
+  height: var(--nol-icon-button-target);
+  gap: 0;
+  margin-top: calc(var(--nol-space-half) - (var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer :is(.nol-message-actions, .nol-message-footer-end) {
+  gap: 0;
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer > .nol-message-actions:not(:first-child) {
+  margin-inline-start: var(--nol-space-2);
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer > .nol-message-time {
+  margin-inline-start: var(--nol-space-3);
+}
+
+.nol-message-guttered .nol-message-footer > .nol-message-actions:first-child {
+  margin-inline-start: calc((var(--nol-icon-button) - var(--nol-icon-button-target)) / 2);
+}
+
+.nol-message-column.nol-message-bubble .nol-message-main {
+  gap: 0;
+}
+
+.nol-virtual-list-scrolling .nol-message:not(:focus-within, .nol-message-actions-shown, :has([aria-expanded="true"])) :is(.nol-message-actions, :is(.nol-message-footer, .nol-message-tools):not(:has(> .nol-message-footer-end > [data-nol-placement="End"]))) {
+  opacity: 0;
 }
 
 .nol-message-author-unavailable {
@@ -355,7 +410,7 @@
 .nol-message-part {
   display: flex;
   flex-direction: column;
-  gap: var(--nol-space-2);
+  gap: var(--nol-message-block-gap);
   min-width: 0;
 }
 
@@ -364,7 +419,7 @@
 }
 
 .nol-message-part:not(:empty) ~ .nol-message-part {
-  margin-block-start: var(--nol-space-2);
+  margin-block-start: var(--nol-message-block-gap);
 }
 
 .nol-message-part:not(:empty) ~ .nol-message-part-attached {
@@ -510,9 +565,9 @@
   opacity: 0;
 }
 
-.nol-message:is(:hover, [data-nol-state="Hover"], :focus-within, :has([data-nol-state="Hover"], [data-nol-state="Focus"])) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time),
-.nol-message:has(:is(.nol-message-actions, .nol-message-footer, .nol-message-tools) [aria-expanded="true"]) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time),
-:is(:focus-within, [data-nol-state="Focus"]) > .nol-message :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time) {
+.nol-message:is(:hover, [data-nol-state="Hover"], :focus-within, :has([data-nol-state="Hover"], [data-nol-state="Focus"])) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools),
+.nol-message:has(:is(.nol-message-actions, .nol-message-footer, .nol-message-tools) [aria-expanded="true"]) :is(.nol-message-actions, .nol-message-footer, .nol-message-tools),
+:is(:focus-within, [data-nol-state="Focus"]) > .nol-message :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) {
   opacity: 1;
 }
 
@@ -520,7 +575,7 @@
   opacity: 1;
 }
 
-.nol-message-actions-shown :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time) {
+.nol-message-actions-shown :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) {
   opacity: 1;
 }
 
@@ -533,7 +588,7 @@
 }
 
 @media (hover: none) {
-  :is(.nol-message-actions, .nol-message-footer, .nol-message-tools, .nol-message-gutter > .nol-message-time) {
+  :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) {
     opacity: 1;
   }
 }
@@ -605,4 +660,24 @@
   .nol-message-flashing.nol-message-column.nol-message-selected.nol-message-raised-selection:not(.nol-message-bubble)::after {
     outline-offset: calc(var(--nol-border-width) * -4);
   }
+}
+
+.nol-message {
+  --nol-message-icon-color: var(--nol-icon-color);
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer {
+  color: var(--nol-text-faint);
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer .nol-message-time {
+  color: var(--nol-text-faint);
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer .nol-icon-button {
+  --nol-icon-color: var(--nol-text-faint);
+}
+
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"]) {
+  --nol-icon-color: var(--nol-message-icon-color);
 }

@@ -37,6 +37,7 @@ import { MarkdownImages } from "../../models/markdown-images.js";
 import { MarkdownViewTokens } from "../../models/markdown-view-tokens.js";
 import { MarkdownLinkSchemes } from "../../models/markdown-link-schemes.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
+import { OverlaySide } from "../../models/overlay-side.js";
 import type { ShellRun } from "../../models/shell-run.js";
 import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
 import { MessageAttachment } from "../../models/message-attachment.js";
@@ -86,6 +87,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[class.nol-message-bubble]": "isBubble()",
     "[class.nol-message-column]": "isColumn()",
     "[class.nol-message-guttered]": "isGutter()",
+    "[class.nol-message-hanging]": "isGutter() && hanging()",
     "[class.nol-message-headless]": "isHeadless()",
     "[class.nol-message-continuation]": "continuation()",
     "[class.nol-message-selected]": "selected()",
@@ -145,7 +147,10 @@ export class MessageComponent {
   protected readonly isBubble: Signal<boolean> = computed(() => this.layout() === MessageLayout.Bubble || (this.isColumn() && this.author().kind === MessageAuthorKind.Person));
   protected readonly isGutter: Signal<boolean> = computed(() => this.layout() === MessageLayout.Gutter);
   protected readonly isColumn: Signal<boolean> = computed(() => this.layout() === MessageLayout.Column);
+  protected readonly isInlineGutter: Signal<boolean> = computed(() => this.isGutter() && !this.hanging());
   protected readonly isRow: Signal<boolean> = computed(() => this.layout() === MessageLayout.Row);
+  protected readonly footerTooltipSide: Signal<OverlaySide> = computed(() => this.isRow() ? OverlaySide.above : OverlaySide.below);
+  protected readonly aboveSide: OverlaySide = OverlaySide.above;
   protected readonly isRaisedSelection: Signal<boolean> = computed(() => this.selectionLook() === MessageSelectionLook.Raised);
   protected readonly hasFooter: Signal<boolean> = computed(() => this.footer() || !this.isColumn());
   protected readonly isHeadless: Signal<boolean> = computed(() => (this.isColumn() || this.isGutter()) && (!this.header() || this.continuation()));
@@ -189,6 +194,7 @@ export class MessageComponent {
   public readonly labelId = input<string | null>(null);
   public readonly collapsedHeight = input<number | null>(null);
   public readonly layout = input<MessageLayout>(MessageLayout.Row);
+  public readonly hanging = input<boolean>(false);
   public readonly timeFormat = input<MessageTimeFormat>(MessageTimeFormat.Relative);
   public readonly twentyFourHour = input<boolean>(false);
   public readonly mentions = input<readonly MentionCandidate[]>([]);

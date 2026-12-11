@@ -26,7 +26,7 @@
 
 .nol-virtual-list-slot {
   box-sizing: border-box;
-  padding-block-end: var(--nol-space-1);
+  padding-block-end: var(--nol-virtual-list-slot-gap, var(--nol-space-1));
 }
 
 .nol-virtual-list-rows[role="listbox"] > .nol-virtual-list-slot {

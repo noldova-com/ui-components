@@ -484,7 +484,7 @@ export class GalleryResources {
     messageErrorRetry: "Error with Retry",
     messageColumn: "Column",
     messageColumnPerson: "Column, person",
-    messageGutter: "Gutter, grouped, the continuation hovered",
+    messageGutter: "Gutter hanging in the margins, grouped, the continuation hovered",
     messageColumnApp: "Column, the app's own",
     messageFooterEnd: "Column, after the time and at the end",
     messageStats: "Show stats",

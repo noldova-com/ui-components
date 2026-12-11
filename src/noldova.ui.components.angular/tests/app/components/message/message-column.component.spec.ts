@@ -206,18 +206,22 @@ describe("MessageComponent in a column", () => {
       AppearanceFixture.expectPixels(rect(".nol-message-content").left, rect("nol-message").left);
     });
 
-  it("sets a person's message as the bubble, at most 70% of its width at its end, with its actions and time under it at the end", async () => {
+  it("sets a person's message as the bubble, at most 70% of its width at its end, with a footer line under it at the end: its actions touching, 0.125rem below it, then the time 0.75rem after them", async () => {
     AppearanceFixture.apply();
     await renderAsync(t => t.author.set(new MessageAuthor("me", "Me", MessageAuthorKind.Person)));
     const [message, bubble] = ["nol-message", ".nol-message-content"].map(rect) as [DOMRect, DOMRect];
     await changeAsync(() => host.blocks.set([new MessageText("A line long enough to wrap. ".repeat(20))]));
-    const [long, footer] = [rect(".nol-message-content"), rect(".nol-message-footer")];
+    const [long, footer, rewind, copy, time] = [rect(".nol-message-content"), rect(".nol-message-footer"), rect(".rewind"), rect(".nol-message-copy"), rect(".nol-message-footer .nol-message-time")];
+    const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
 
-    expect([find("nol-message").classList.contains("nol-message-bubble"), all(".nol-message-header").length, all(".nol-message-actions .rewind").length]).toEqual([true, 0, 1]);
+    expect([find("nol-message").classList.contains("nol-message-bubble"), all(".nol-message-header").length, all(".nol-message-footer .nol-message-actions .rewind").length]).toEqual([true, 0, 1]);
     AppearanceFixture.expectPixels(bubble.right, message.right);
     AppearanceFixture.expectPixels(long.width, message.width * 0.7);
     AppearanceFixture.expectPixels(footer.right, message.right);
-    AppearanceFixture.expectPixels(footer.top - long.bottom, AppearanceFixture.measureLook("space-1"));
+    AppearanceFixture.expectPixels(footer.height, AppearanceFixture.measureLook("icon-button-target"));
+    AppearanceFixture.expectPixels(copy.top + inset - long.bottom, AppearanceFixture.measureLook("space-half"));
+    AppearanceFixture.expectPixels(copy.left - rewind.right, 0);
+    AppearanceFixture.expectPixels(time.left - copy.right, AppearanceFixture.measureLook("space-3"));
   });
 
   it("stacks each line of a person's message written with Shift+Enter, each from the bubble's text start", async () => {
@@ -246,7 +250,7 @@ describe("MessageComponent in a column", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`sizes an app's action as Copy, 0.25rem before it and centred with it, in an agent's column, a person's bubble and a row, from the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`sizes an app's action as Copy and centres it with it, 0.25rem before it in an agent's column, a bubble and a row and touching it under a person's bubble in a column, from the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await renderAsync();
         const person = new MessageAuthor("me", "Me", MessageAuthorKind.Person);
@@ -260,7 +264,7 @@ describe("MessageComponent in a column", () => {
 
           AppearanceFixture.expectPixels(action.width, copy.width);
           AppearanceFixture.expectPixels(action.height, copy.height);
-          AppearanceFixture.expectPixels(copy.left - action.right, AppearanceFixture.measureLook("space-1"));
+          AppearanceFixture.expectPixels(copy.left - action.right, layout === MessageLayout.Column && author === person ? 0 : AppearanceFixture.measureLook("space-1"));
           AppearanceFixture.expectPixels(middle(action), middle(copy));
         }
       });
@@ -694,7 +698,7 @@ describe("MessageComponent in a column", () => {
 
       expect([systemBare, agent, all(".nol-message-header").length]).toEqual([system, agentBare, 0]);
       AppearanceFixture.expectPixels(system.headerHeight, AppearanceFixture.measureLook("chip"));
-      AppearanceFixture.expectPixels(bubble, AppearanceFixture.measureLook("space-6"));
+      AppearanceFixture.expectPixels(bubble, AppearanceFixture.measureLook("message-sender-gap"));
       AppearanceFixture.expectPixels(ColumnReading.contentTopOf(find("nol-message")), bubble);
     });
 
