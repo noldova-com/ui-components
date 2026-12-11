@@ -1630,6 +1630,13 @@ export interface ILinkReferenceOptions {
   readonly locationHref?: string | null;
 
   /**
+   * The tooltip of the place's link, such as "Show in Explorer" for a
+   * folder the app shows in its file manager; it needs
+   * {@link ILinkReferenceOptions.locationHref}. None when left out.
+   */
+  readonly locationTooltip?: string | null;
+
+  /**
    * The author's profile, which the card's author, the avatar and the name
    * as one link, opens.
    */
@@ -1651,7 +1658,8 @@ export interface ILinkReferenceOptions {
    * chip the design gives no card, such as a branch or a server. A
    * reference with no card can't have the parts only the card shows: a
    * place, an author, a time, changes, comments, a duration, an action,
-   * statuses, a footnote, details, an excerpt or any of the card's addresses.
+   * statuses, a footnote, details, an excerpt, a place's tooltip or any of
+   * the card's addresses.
    */
   readonly hasCard?: boolean;
 }
@@ -7445,6 +7453,12 @@ export declare class LinkReference {
    * {@link ILinkReferenceOptions.locationHref}.
    */
   public readonly locationHref: string | null;
+
+  /**
+   * The tooltip of the place's link, or null; see
+   * {@link ILinkReferenceOptions.locationTooltip}.
+   */
+  public readonly locationTooltip: string | null;
 
   /**
    * The author's profile, or null; see

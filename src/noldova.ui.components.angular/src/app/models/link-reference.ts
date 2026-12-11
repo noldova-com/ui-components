@@ -39,6 +39,7 @@ export class LinkReference {
   public readonly statuses: readonly LinkReferenceStatus[];
   public readonly footnote: string | null;
   public readonly excerpt: string | null;
+  public readonly locationTooltip: string | null;
   public readonly details: readonly LinkReferenceDetail[];
   public readonly workItemState: LinkReferenceWorkItemState | null;
   public readonly itemHref: string | null;
@@ -58,6 +59,11 @@ export class LinkReference {
     const excerpt = options.excerpt ?? null;
     if (!Object.isNull(excerpt) && excerpt.trim().length === 0)
       throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceExcerptSubject));
+    const locationTooltip = options.locationTooltip ?? null;
+    if (!Object.isNull(locationTooltip) && locationTooltip.trim().length === 0)
+      throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceLocationTooltipSubject));
+    if (!Object.isNull(locationTooltip) && Object.isNull(options.locationHref ?? null))
+      throw new LinkReferenceException(LinkReferenceResources.linkReferenceLocationTooltipUnlinked);
     const statuses = options.statuses ?? [];
     const details = options.details ?? [];
     const hasCard = options.hasCard ?? true;
@@ -88,6 +94,7 @@ export class LinkReference {
       new LinkReferenceCardPart(LinkReferenceResources.linkReferenceFootnotePart, !Object.isNull(footnote)),
       new LinkReferenceCardPart(LinkReferenceResources.linkReferenceDetailsPart, details.length > 0),
       new LinkReferenceCardPart(LinkReferenceResources.linkReferenceExcerptPart, !Object.isNull(excerpt)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceLocationTooltipPart, !Object.isNull(locationTooltip)),
       ...addresses.map(t => new LinkReferenceCardPart(t.part, !Object.isNull(t.href)))
     ];
     const cardPart = hasCard ? undefined : cardParts.find(t => t.isGiven);
@@ -111,6 +118,7 @@ export class LinkReference {
     this.statuses = statuses;
     this.footnote = footnote;
     this.excerpt = excerpt;
+    this.locationTooltip = locationTooltip;
     this.details = details;
     this.workItemState = options.workItemState ?? null;
     this.itemHref = options.itemHref ?? null;

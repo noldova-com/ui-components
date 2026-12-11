@@ -24,7 +24,9 @@ A footnote, such as "Read from the local repository", takes the author's place a
 An excerpt, such as a file's first lines, sits between the details and the foot in the code font at `text-code` and `line-code`, on the `code` background with a 1px `card-border` border, the small radius and 0.5rem, `space-2`, by 0.75rem, `space-3`, inside it; its lines never wrap, a line wider than the card is cut with an ellipsis, and past the fourth line the block is cut.
 A work item's state is a round 0.4375rem dot, `reference-dot`, in the app's tone, 0.3rem, `reference-dot-gap`, before its label in the muted text: after the chip, a space apart, outside its link, and first in the card's foot, which then puts the author at the foot's end.
 Merge requests, work items, commits and branches are chips of the same shape, with the kind, icon and state the app gives; a chip the app gives no card, `hasCard: false`, such as a branch or a server, shows none, and can't have the parts only a card shows.
-Every part the app gives is checked when the reference is made: an empty status, detail, footnote, excerpt or work item label, or, in a browser, a tone or state color it doesn't accept as a color, throws a `LinkReferenceException`.
+The place's link can have a tooltip, such as "Show in Explorer" for a folder the app shows in its file manager, given with `locationTooltip`, which needs `locationHref`.
+
+Every part the app gives is checked when the reference is made: an empty status, detail, footnote, excerpt, place tooltip or work item label, a place tooltip with no place address, or, in a browser, a tone or state color it doesn't accept as a color, throws a `LinkReferenceException`.
 
 ## In-line variant
 

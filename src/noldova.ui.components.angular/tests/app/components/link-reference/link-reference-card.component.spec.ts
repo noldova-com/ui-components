@@ -20,7 +20,9 @@ import { LinkReferenceColor } from "../../../../src/app/models/link-reference-co
 import { LinkReferenceDiff } from "../../../../src/app/models/link-reference-diff";
 import { LinkReferenceImage } from "../../../../src/app/models/link-reference-image";
 import { LinkReferenceState } from "../../../../src/app/models/link-reference-state";
+import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
@@ -52,6 +54,12 @@ class CardInMessageFixture {
     return new LinkReference("README.md", "File", new LinkReferenceImage(square), {
       state: CardInMessageFixture.file, title: "README.md", location: "documents", time: new Date(Date.UTC(2026, 11, 9, 15, 30, 0)), excerpt,
       footnote: "In the chat's folder"
+    });
+  }
+
+  public static folderLinkedOf(tooltip: string | null): LinkReference {
+    return new LinkReference("README.md", "File", new LinkReferenceImage(square), {
+      state: CardInMessageFixture.file, title: "README.md", location: "site/documents", locationHref: "/work/site/documents", locationTooltip: tooltip
     });
   }
 
@@ -116,7 +124,7 @@ class CardInMessageHostComponent {
 
 describe("LinkReferenceCardComponent", () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }, TooltipFixture.atOnce] });
   });
 
   afterEach(async () => {
@@ -217,6 +225,28 @@ describe("LinkReferenceCardComponent", () => {
 
     expect([author.scrollWidth > author.clientWidth, getComputedStyle(author).textOverflow]).toEqual([true, "ellipsis"]);
     expect(card.find(".nol-link-reference-card-byline").getBoundingClientRect().right <= card.card().getBoundingClientRect().right).toBe(true);
+  });
+
+  it("describes the place's link by its tooltip and shows the tooltip on the link's focus by Tab, and neither on a place link without one", async () => {
+    const shown: (string | number | boolean)[] = [];
+    for (const tooltip of ["Show in Explorer", null]) {
+      const card = await CardInMessageFixture.renderAsync(260, CardInMessageFixture.folderLinkedOf(tooltip));
+      const link = card.find(".nol-link-reference-card-location a");
+      const ids = String(link.getAttribute("aria-describedby")).split(" ");
+      const described = Array.from(document.querySelectorAll<HTMLElement>("[id]")).filter(t => ids.includes(t.id));
+      document.body.focus();
+      await userEvent.tab();
+      if (Object.isNull(tooltip))
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      else
+        await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")).not.toBeNull());
+      shown.push(document.activeElement === link, link.tabIndex, described.map(t => t.textContent.trim()).join("|"),
+        Array.from(document.querySelectorAll(".cdk-overlay-container nol-tooltip")).map(t => t.textContent.trim()).join("|"));
+      CardInMessageFixture.destroyAll();
+      await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")).toBeNull());
+    }
+
+    expect(shown).toEqual([true, 0, "Show in Explorer", "Show in Explorer", true, 0, "", ""]);
   });
 
   it("underlines every part of the place while the pointer is on its link or the link shows the hover state, and none at rest", async () => {
