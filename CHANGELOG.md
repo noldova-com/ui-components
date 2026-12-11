@@ -4,6 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.75
+
+- `@noldova/ui.components.angular`: a link reference's `excerpt` option, kept as `LinkReference.excerpt`, shows a few lines of text, such as a file's first lines, on its card between the details and the foot: monospace in a bordered block on `code`, at most four lines, each cut with an ellipsis rather than wrapped, left to right in a right-to-left page; an empty or blank excerpt is refused, and a reference with no card can't have one (#515).
+- `@noldova/ui.components.angular`: a link reference's `locationTooltip` option, kept as `LinkReference.locationTooltip`, gives the card's place link a tooltip that also describes it to a screen reader; it needs `locationHref`, a blank one is refused, and a reference with no card can't have one (#515).
+- `@noldova/ui.components.angular`: a Markdown view now sends `linkMenu` for a right-click on a reference's chip or a link in its card even when the link is to a file, with the new `LinkMenuEvent.isReference` set; a file link in the text still sends none (#515).
+- `@noldova/ui.components.angular`: a link reference card's short age reads "now" for a time less than 45 seconds before or after the clock, where it read "in 0s", and an age for a time that isn't a valid date throws an `ArgumentOutOfRangeException` (#515).
+- `@noldova/ui.components.angular`: a finished message learns whether it has drawn any text by walking its rendered nodes up to the first counted character, rather than segmenting its whole text, which cut that work from about 190 ms to under 25 ms in TeamRun's drag-stress profile (#512).
+- Internal, with no change to the packages: when a browser test run stalls, the stall report shows Chromium's threads and native stacks (#508), and bounds its read of Chromium's processes (#513); a link reference's address and card-part checks read two small internal classes instead of tuple arrays (#515).
+
 ## 0.0.74
 
 - `@noldova/ui.components.angular`: `TabComponent`'s `workDot` input shows a 0.5rem status dot in the icon's 1rem box in place of a working tab's spinner and its waiting hand: pulsing in `status-ok` while working and still in `warning` while waiting, in the text color under forced colors and still under reduced motion; it stands before the title with `leadingSpinner`, or in the close button's place otherwise, which Close takes on hover and focus; the tab's accessible name and busy mark stay as they are (#505).
