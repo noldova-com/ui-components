@@ -53,7 +53,7 @@ export class MarkdownReveal {
     if (!Object.isNull(this.reveal))
       this.rendered(this.observer.takeRecords());
     else
-      this.isDrawn ||= this.text.count > 0;
+      this.isDrawn ||= !this.text.isEmpty;
   }
 
   public replace(): void {

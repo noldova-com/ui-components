@@ -40,6 +40,10 @@ export class RenderedText {
     return this.countOf(this.root);
   }
 
+  public get isEmpty(): boolean {
+    return !this.holdsText(this.root);
+  }
+
   public show(count: number): void {
     this.asked = count;
     if (this.isWithinStop(count))
@@ -88,8 +92,9 @@ export class RenderedText {
 
   private uncut(): void {
     for (const node of this.cut) {
-      if (RenderedText.written.get(node) === node.data)
-        RenderedText.writeAppendingGrowth(node, (RenderedText.originals.get(node) as GraphemeText).text);
+      const original = RenderedText.currentOriginal(node);
+      if (!Object.isUndefined(original))
+        RenderedText.writeAppendingGrowth(node, original.text);
       this.forget(node);
     }
     this.cut.clear();
@@ -149,6 +154,14 @@ export class RenderedText {
       this.counted.set(node, [last, total]);
 
     return total;
+  }
+
+  private holdsText(node: Node): boolean {
+    for (let child = node.firstChild; !Object.isNull(child); child = child.nextSibling)
+      if (child instanceof Text ? !RenderedText.isLayout(child) && RenderedText.textOf(child).length > 0
+        : this.isShown(child) && (RenderedText.isWhole(child) || this.holdsText(child)))
+        return true;
+    return false;
   }
 
   private fullCountOf(child: Node): number {
@@ -341,9 +354,14 @@ export class RenderedText {
     RenderedText.written.set(node, data);
   }
 
-  private static originalOf(node: Text): GraphemeText {
+  private static currentOriginal(node: Text): GraphemeText | undefined {
     const original = RenderedText.originals.get(node);
-    if (!Object.isUndefined(original) && RenderedText.written.get(node) === node.data)
+    return RenderedText.written.get(node) === node.data ? original : undefined;
+  }
+
+  private static originalOf(node: Text): GraphemeText {
+    const original = RenderedText.currentOriginal(node);
+    if (!Object.isUndefined(original))
       return original;
 
     const text = new GraphemeText(node.data);
@@ -352,8 +370,13 @@ export class RenderedText {
     return text;
   }
 
+  private static textOf(node: Text): string {
+    const original = RenderedText.currentOriginal(node);
+    return Object.isUndefined(original) ? node.data : original.text;
+  }
+
   private static isLayout(node: Text): boolean {
-    return RenderedTextResources.markdownLayoutWhitespacePattern.test(RenderedText.originalOf(node).text)
+    return RenderedTextResources.markdownLayoutWhitespacePattern.test(RenderedText.textOf(node))
       && Object.isNullOrUndefined(node.parentElement?.closest(RenderedTextResources.markdownPreformattedSelector));
   }
 }
