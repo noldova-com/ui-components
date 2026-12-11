@@ -9,6 +9,7 @@
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { ThemeMode } from "../../../src/app/enums/theme-mode";
+import { TreeMove } from "../../../src/app/models/tree-move";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { MovableTreeHostComponent } from "../../fixtures/movable-tree-host.component";
 import { TreeHarness } from "../../fixtures/tree-harness.fixture";
@@ -28,7 +29,7 @@ describe("TreeDragHooks", () => {
 
     await tree.dragAsync("Notes", "Source", 0.5);
 
-    expect(tree.moves).toEqual([["notes", "source", 1]]);
+    expect(tree.moves).toEqual([new TreeMove("notes", "source", 1)]);
     expect(tree.row("Source").getAttribute("aria-expanded")).toBe("true");
   });
 });

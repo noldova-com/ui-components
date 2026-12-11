@@ -453,6 +453,7 @@ export class GalleryResources {
     treeReadme: "Readme",
     treeNotes: "Notes",
     treeLong: "A file name that is far too long to fit the width of its tree",
+    treeSpacingCaption: "Spacing",
     virtualList: "Virtual list",
     virtualListLabel: "Gallery items",
     virtualListItem: "Item",

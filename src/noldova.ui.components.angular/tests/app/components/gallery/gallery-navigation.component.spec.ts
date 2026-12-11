@@ -43,18 +43,32 @@ describe("GalleryNavigationComponent's specimens", () => {
     expect([before.indexOf("Notes"), labels().indexOf("Notes")]).toEqual([3, 0]);
   });
 
+  it("shows the Gallery's tree spaced densely by its inputs, with a first row that keeps its own height and gap", async () => {
+    fixture = await GalleryFixture.showSectionAsync(GalleryTreeComponent);
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const cell = DomFixture.one(DomFixture.host(fixture), 'nol-gallery-cell[aria-label="Spacing"]');
+    const boxes = [...cell.querySelectorAll<HTMLElement>("[role=treeitem]")].map(t => t.getBoundingClientRect());
+    function inRem(pixels: number): number {
+      return Math.round(pixels / rem * 1000) / 1000;
+    }
+
+    expect(boxes.map(t => inRem(t.height))).toEqual([2, 1.5, 1.5]);
+    expect(boxes.slice(1).map((t, i) => inRem(t.top - (boxes[i]?.bottom ?? 0)))).toEqual([0.5, 0.125]);
+  });
+
   it("shows a list of 10,000 items that renders only the rows around its view, the same list with inset options, a list still loading and a list whose reads fail", async () => {
     const time = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
     fixture = await GalleryFixture.showSectionAsync(GalleryVirtualListComponent);
     const list = (caption: string): HTMLElement | null => DomFixture.host(fixture).querySelector(
       `.nol-gallery-specimen[aria-label="Virtual list"] nol-gallery-cell[aria-label="${caption}"] nol-virtual-list`);
-    await DomChangeFixture.untilAsync(() => expect([list("Default")?.querySelector("[role=option]") !== null, list("Loading")?.querySelector("[role=listbox]")?.getAttribute("aria-busy"),
-      list("Error")?.querySelector(".nol-virtual-list-failure") !== null]).toEqual([true, "true", true]));
+    await DomChangeFixture.untilAsync(() => expect([!Object.isNullOrUndefined(list("Default")?.querySelector("[role=option]")),
+      list("Loading")?.querySelector("[role=listbox]")?.getAttribute("aria-busy"),
+      !Object.isNullOrUndefined(list("Error")?.querySelector(".nol-virtual-list-failure"))]).toEqual([true, "true", true]));
     time.advance(Resources.virtualListSlowRead);
     await fixture.whenStable();
     const [items, loading, failing] = [list("Default"), list("Loading"), list("Error")];
-    const options = [...(items as HTMLElement).querySelectorAll("[role=option]")];
+    const options = [...DomFixture.present(items).querySelectorAll("[role=option]")];
 
     expect([options[0]?.textContent, options[0]?.getAttribute("aria-setsize"), options.length < 60, options[2]?.getAttribute("aria-selected")]).toEqual(["Item 1", "10000", true, "true"]);
     expect([loading?.querySelector(".nol-virtual-list-status")?.textContent?.trim(), loading?.querySelector("[role=listbox]")?.getAttribute("aria-label")]).toEqual(["Loading…", "Gallery items"]);

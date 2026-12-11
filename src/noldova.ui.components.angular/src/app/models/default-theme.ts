@@ -544,6 +544,7 @@ export class DefaultTheme {
       ["number-field-width", "5rem"],
       ["setting-marker", "0.625rem"],
       ["tree-row-height", "1.625rem"],
+      ["tree-row-gap", "var(--nol-row-gap)"],
       ["tree-indent", "1.75rem"],
       ["nested-row-indent", "2.25rem"],
       ["row-gap", "calc(2 * var(--nol-tab-inset))"],

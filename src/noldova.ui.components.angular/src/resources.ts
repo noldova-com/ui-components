@@ -205,6 +205,7 @@ export class Resources {
     "number-field-width",
     "setting-marker",
     "tree-row-height",
+    "tree-row-gap",
     "tree-indent",
     "nested-row-indent",
     "row-gap",

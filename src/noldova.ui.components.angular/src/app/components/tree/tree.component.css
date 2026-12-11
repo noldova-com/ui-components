@@ -14,7 +14,6 @@
 .nol-tree {
   display: flex;
   flex-direction: column;
-  gap: var(--nol-row-gap);
 }
 
 .nol-tree-row {
@@ -22,10 +21,15 @@
   align-items: center;
   gap: var(--nol-space-2);
   box-sizing: border-box;
-  min-height: var(--nol-tree-row-height);
+  min-height: var(--nol-tree-node-height, var(--nol-tree-row-height));
+  margin-block-end: var(--nol-tree-node-gap, var(--nol-tree-row-gap));
   padding-inline: calc(var(--nol-space-2) + var(--nol-tree-level) * var(--nol-tree-indent)) var(--nol-space-2);
   border-radius: var(--nol-radius-small);
   color: var(--nol-text);
+}
+
+.nol-tree-row:last-child {
+  margin-block-end: 0;
 }
 
 .nol-tree-row:is(:hover, [data-nol-state="Hover"]) {

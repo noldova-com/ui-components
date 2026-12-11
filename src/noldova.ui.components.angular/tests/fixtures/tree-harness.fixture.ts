@@ -9,6 +9,7 @@
 import type { ComponentFixture } from "@angular/core/testing";
 
 import { DragGesture } from "../../src/app/models/drag-gesture";
+import type { TreeMove } from "../../src/app/models/tree-move";
 import { DomFixture } from "./dom.fixture";
 import type { MovableTreeHostComponent } from "./movable-tree-host.component";
 
@@ -40,11 +41,17 @@ export class TreeHarness {
   }
 
   public get gap(): number {
-    return Number.parseFloat(getComputedStyle(this.shown(this.root.querySelector<HTMLElement>(".nol-tree"), "tree")).rowGap);
+    return Number.parseFloat(getComputedStyle(this.shown(this.root.querySelector<HTMLElement>("[role=treeitem]"), "row")).marginBlockEnd);
   }
 
-  public get moves(): (string | number | null)[][] {
-    return this.fixture.componentInstance.moves.map(t => [t.id, t.parentId, t.index]);
+  public gapBelow(label: string): number {
+    const row = this.row(label);
+    const below = this.shown(row.nextElementSibling instanceof HTMLElement ? row.nextElementSibling : null, "row below");
+    return below.getBoundingClientRect().top - row.getBoundingClientRect().bottom;
+  }
+
+  public get moves(): readonly TreeMove[] {
+    return [...this.fixture.componentInstance.moves];
   }
 
   public items(): HTMLElement[] {

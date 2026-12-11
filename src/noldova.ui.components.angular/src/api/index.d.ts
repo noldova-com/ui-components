@@ -16279,6 +16279,37 @@ export declare class TreeComponent {
   public readonly movable: InputSignal<boolean>;
 
   /**
+   * The minimum height of this tree's rows, a CSS length such as `1.5rem`,
+   * over the theme's `--nol-tree-row-height`; a node's own
+   * {@link TreeNode.rowHeight} is over it. Null, the default, keeps the
+   * theme's.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { TreeComponent, TreeNode } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-dense-files",
+   *   imports: [TreeComponent],
+   *   template: "<nol-tree label='Files' rowHeight='1.5rem' rowGap='0.125rem' [nodes]='nodes' />"
+   * })
+   * export class DenseFilesComponent {
+   *   protected readonly nodes: readonly TreeNode[] = [new TreeNode("readme", "Readme", "description"), new TreeNode("notes", "Notes", "description")];
+   * }
+   * ```
+   */
+  public readonly rowHeight: InputSignal<string | null>;
+
+  /**
+   * The gap below each of this tree's rows but the last, a CSS length such
+   * as `0.125rem`, over the theme's `--nol-tree-row-gap`; a node's own
+   * {@link TreeNode.gapAfter} is over it. Null, the default, keeps the
+   * theme's.
+   */
+  public readonly rowGap: InputSignal<string | null>;
+
+  /**
    * Emits the node the person activated; the owner usually makes it
    * {@link TreeComponent.current}.
    */
@@ -16493,6 +16524,19 @@ export declare class TreeNode {
   public readonly startsOpen: boolean;
 
   /**
+   * The row's own minimum height, a CSS length, over its tree's
+   * {@link TreeComponent.rowHeight}; null to take the tree's.
+   */
+  public readonly rowHeight: string | null;
+
+  /**
+   * The gap below the row, a CSS length, over its tree's
+   * {@link TreeComponent.rowGap}; null to take the tree's. The last row
+   * shown has no gap below it.
+   */
+  public readonly gapAfter: string | null;
+
+  /**
    * Creates the row.
    *
    * @param id The row's id, unique in its tree.
@@ -16502,6 +16546,10 @@ export declare class TreeNode {
    * copying; none when left out.
    * @param startsOpen Whether the tree first shows the branch expanded;
    * false when left out.
+   * @param rowHeight The row's own minimum height, a CSS length; the
+   * tree's when left out or null.
+   * @param gapAfter The gap below the row, a CSS length; the tree's when
+   * left out or null.
    * @example
    * ```ts
    * import { TreeNode } from "@noldova/ui.components.angular";
@@ -16512,7 +16560,8 @@ export declare class TreeNode {
    * ];
    * ```
    */
-  public constructor(id: string, label: string, icon?: IconName | null, children?: readonly TreeNode[], startsOpen?: boolean);
+  public constructor(id: string, label: string, icon?: IconName | null, children?: readonly TreeNode[], startsOpen?: boolean, rowHeight?: string | null,
+    gapAfter?: string | null);
 
   /**
    * Creates a row whose branch the tree first shows expanded.
@@ -16534,7 +16583,7 @@ export declare class TreeNode {
 
   /**
    * Creates a copy of the row with other children, keeping its id, label,
-   * icon and whether it starts open.
+   * icon, whether it starts open and its spacing.
    *
    * @param children The new child rows, in order.
    * @returns A new row; this one is left unchanged.
@@ -16548,6 +16597,27 @@ export declare class TreeNode {
    * ```
    */
   public withChildren(children: readonly TreeNode[]): TreeNode;
+
+  /**
+   * Creates a copy of the row with its own height and gap below it,
+   * keeping everything else.
+   *
+   * @param rowHeight The row's own minimum height, a CSS length, or null
+   * for the tree's.
+   * @param gapAfter The gap below the row, a CSS length, or null for the
+   * tree's.
+   * @returns A new row; this one is left unchanged.
+   * @example
+   * ```ts
+   * import { TreeNode } from "@noldova/ui.components.angular";
+   *
+   * export const rows: readonly TreeNode[] = [
+   *   new TreeNode("actions", "Actions").withSpacing("2rem", "0.5rem"),
+   *   new TreeNode("readme", "Readme", "description")
+   * ];
+   * ```
+   */
+  public withSpacing(rowHeight: string | null, gapAfter: string | null): TreeNode;
 
   /**
    * Tells whether a row is this one or one of its descendants.

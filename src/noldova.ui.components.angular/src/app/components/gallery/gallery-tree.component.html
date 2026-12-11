@@ -13,6 +13,9 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.focus">
     <nol-tree class="nol-gallery-tree" nolGalleryFocus="[role=treeitem]" [nodes]="recentRows" [label]="text.treeLabel" />
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.treeSpacingCaption">
+    <nol-tree class="nol-gallery-tree" rowHeight="1.5rem" rowGap="0.125rem" [nodes]="spacedRows" [label]="text.treeLabel" />
+  </nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">
     <nol-tree class="nol-gallery-tree nol-gallery-narrow" [nodes]="longRows" [label]="text.treeLabel" />
   </nol-gallery-cell>

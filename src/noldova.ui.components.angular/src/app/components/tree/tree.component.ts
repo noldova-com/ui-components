@@ -36,7 +36,10 @@ import { TreeResources } from "./tree.resources.js";
   templateUrl: "./tree.component.html",
   styleUrl: "./tree.component.css",
   providers: [ElementDirectionality.provide()],
-  host: { "[class.nol-tree-movable]": "movable()", "(focusin)": "follow()", "(focusout)": "leave($event)" }
+  host: {
+    "[class.nol-tree-movable]": "movable()", "[style.--nol-tree-row-height]": "rowHeight()", "[style.--nol-tree-row-gap]": "rowGap()",
+    "(focusin)": "follow()", "(focusout)": "leave($event)"
+  }
 })
 export class TreeComponent {
   private static count: number = 0;
@@ -46,7 +49,6 @@ export class TreeComponent {
   private readonly moveAnnouncement: IAnnouncementOptions = { group: `${TreeResources.treeMoveGroupPrefix}${TreeComponent.count++}` };
   private readonly injector: Injector = inject(Injector);
   private readonly tree: Signal<CdkTree<TreeNode, string>> = viewChild.required<CdkTree<TreeNode, string>>(CdkTree);
-  private readonly area: Signal<ElementRef<HTMLElement>> = viewChild.required(CdkTree, { read: ElementRef<HTMLElement> });
   private readonly seats: Signal<readonly TreeRowDirective[]> = viewChildren(TreeRowDirective);
   private readonly rows: Signal<readonly CdkTreeNode<TreeNode, string>[]> = computed(() => this.seats().map(t => t.node));
   private readonly opened: Set<string> = new Set();
@@ -62,13 +64,15 @@ export class TreeComponent {
   public readonly label = input.required<string>();
   public readonly current = input<string | null>(null);
   public readonly movable = input<boolean>(false);
+  public readonly rowHeight = input<string | null>(null);
+  public readonly rowGap = input<string | null>(null);
   public readonly activated = output<TreeNode>();
   public readonly moved = output<TreeMove>();
 
   protected readonly session: TreeDragSession = new TreeDragSession(inject(DOCUMENT), this.host, this.nodes, new TreeDragHooks(
     row => this.nodeOf(row),
     node => this.elementOf(node),
-    () => Number.parseFloat(getComputedStyle(this.area().nativeElement).rowGap),
+    row => Number.parseFloat(getComputedStyle(row).marginBlockEnd),
     node => this.tree().isExpanded(node),
     node => this.openBranch(node),
     move => this.commit(move)
@@ -225,14 +229,17 @@ export class TreeComponent {
     this.refocus = null;
     if (this.nodes() === before)
       return;
-    const next = this.seats().map(t => [t.node.data.id, t.element, t.element.getBoundingClientRect().top] as const);
+    const shifts: ReadonlyMap<HTMLElement, number> = new Map(this.seats().map(t => [t.element, this.shiftOf(t, tops)]));
     if (!matchMedia(Resources.reducedMotionQuery).matches)
-      for (const [id, element, top] of next) {
-        const shift = (tops?.get(id) ?? top) - top;
+      for (const [element, shift] of shifts)
         if (shift !== 0)
           element.animate({ translate: [`0 ${shift}px`, "0 0"] }, { duration: TreeResources.treeShiftDuration, easing: TreeResources.treeShiftEasing });
-      }
     this.rowOf(refocus)?.focus();
+  }
+
+  private shiftOf(seat: TreeRowDirective, tops: ReadonlyMap<string, number> | null): number {
+    const top = seat.element.getBoundingClientRect().top;
+    return (tops?.get(seat.node.data.id) ?? top) - top;
   }
 
   private elementOf(node: TreeNode): HTMLElement | undefined {

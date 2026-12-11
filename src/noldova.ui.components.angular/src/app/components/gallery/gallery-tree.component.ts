@@ -41,6 +41,11 @@ export class GalleryTreeComponent {
     new TreeNode(this.text.treeNotes, this.text.treeNotes, this.text.glyphDescription),
     new TreeNode(this.text.treeLong, this.text.treeLong, this.text.glyphDescription)
   ]);
+  protected readonly spacedRows: readonly TreeNode[] = [
+    new TreeNode(this.text.treeProject, this.text.treeProject, this.text.glyphFolder).withSpacing("2rem", "0.5rem"),
+    new TreeNode(this.text.treeReadme, this.text.treeReadme, this.text.glyphDescription),
+    new TreeNode(this.text.treeNotes, this.text.treeNotes, this.text.glyphDescription)
+  ];
   protected readonly longRows: readonly TreeNode[] = [new TreeNode(this.text.treeLong, this.text.treeLong, this.text.glyphDescription)];
   protected readonly treeCurrent: WritableSignal<string> = signal(GalleryResources.text.treeNotes);
 
