@@ -18,6 +18,12 @@ describe("MessageTime", () => {
       .toEqual(["now", "now", "1 minute ago", "44 minutes ago", "1 hour ago", "21 hours ago", "yesterday", "25 days ago", "last month", "10 months ago", "2 years ago", "in 2 minutes"]);
   });
 
+  it("reads a time under 45 seconds from now as now in the short form too, before or after the clock", () => {
+    const short = (seconds: number): string => english.shortRelativeOf(new Date(now - seconds * 1000), now);
+
+    expect([short(0), short(44), short(-3), short(-44), short(45), short(-120)]).toEqual(["now", "now", "now", "now", "1m ago", "in 2m"]);
+  });
+
   it("counts days by the calendar, so a time earlier today reads in hours and one late the day before yesterday reads as 2 days ago", () => {
     const between = (time: Date, at: Date): string => english.relativeOf(time, at.getTime());
 

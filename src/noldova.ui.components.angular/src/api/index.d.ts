@@ -1544,7 +1544,8 @@ export interface ILinkReferenceOptions {
 
   /**
    * When the item last changed, which the card's corner shows as an age,
-   * such as "2h ago", kept current, with the full time in a tooltip.
+   * such as "2h ago", or "now" for a time less than 45 seconds before or
+   * after the clock, kept current, with the full time in a tooltip.
    */
   readonly time?: Date | null;
 

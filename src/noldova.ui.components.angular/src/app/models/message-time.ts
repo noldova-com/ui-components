@@ -38,11 +38,11 @@ export class MessageTime {
   }
 
   public relativeOf(time: Date, now: number): string {
-    return MessageTime.formatRelative(this.relative, time, now);
+    return this.formatRelative(this.relative, time, now);
   }
 
   public shortRelativeOf(time: Date, now: number): string {
-    return MessageTime.formatRelative(this.shortRelative, time, now);
+    return this.formatRelative(this.shortRelative, time, now);
   }
 
   public clockOf(time: Date): string {
@@ -57,12 +57,12 @@ export class MessageTime {
     return this.absolute.format(time);
   }
 
-  private static formatRelative(format: Intl.RelativeTimeFormat, time: Date, now: number): string {
+  private formatRelative(format: Intl.RelativeTimeFormat, time: Date, now: number): string {
     const seconds = (time.getTime() - now) / Resources.millisecondsPerSecond;
     const distance = Math.abs(seconds);
     const step = MessageTimeResources.messageTimeSteps.find(t => Math.round(distance / t.seconds) < t.limit) as MessageTimeStep;
     if (step === MessageTimeResources.messageTimeSteps[0])
-      return format.format(0, step.unit);
+      return this.relative.format(0, step.unit);
     if (step === MessageTimeResources.messageTimeDayStep) {
       const days = MessageTime.calendarDaysBetween(now, time);
       if (days !== 0)
