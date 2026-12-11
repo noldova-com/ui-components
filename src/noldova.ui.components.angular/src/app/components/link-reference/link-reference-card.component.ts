@@ -38,6 +38,7 @@ import { LinkReferenceWorkItemStateComponent } from "./link-reference-work-item-
   styleUrl: "./link-reference-card.component.css",
   host: {
     "class": "nol-link-reference-card",
+    "(contextmenu)": "openCardMenu($event)",
     "[class.nol-link-reference-card-in-message]": "isInMessage()",
     "[style.--nol-link-reference-state]": "stateColor()",
     "[style.--nol-link-reference-state-background]": "stateBackground()"
@@ -47,6 +48,7 @@ export class LinkReferenceCardComponent {
   private readonly locale: string = inject(LOCALE_ID);
   private readonly clock: ClockTicker = inject(SharedClock).every(Resources.messageClockInterval);
   private readonly formats: Signal<TimeFormats> = inject(TimeFormatTokens.formats);
+  private linkMenuEvent: MouseEvent | null = null;
 
   protected readonly resources: typeof Resources = Resources;
   protected readonly partResources: typeof LinkReferenceCardResources = LinkReferenceCardResources;
@@ -107,7 +109,14 @@ export class LinkReferenceCardComponent {
   }
 
   protected openMenu(event: MouseEvent, href: string): void {
+    this.linkMenuEvent = event;
     this.linkMenu.emit(new LinkMenuEvent(href, event, true));
+  }
+
+  protected openCardMenu(event: MouseEvent): void {
+    const href = this.reference().itemHref;
+    if (event !== this.linkMenuEvent && !Object.isNull(href))
+      this.openMenu(event, href);
   }
 
   protected activateAuxiliary(event: MouseEvent, href: string): void {
