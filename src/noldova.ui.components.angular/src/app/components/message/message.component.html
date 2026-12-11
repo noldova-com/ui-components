@@ -6,11 +6,8 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<ng-template #timeTemplate>
-  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()">{{ shownTime() }}</time>
-</ng-template>
-<ng-template #gutterTimeTemplate>
-  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()">{{ gutterTime() }}</time>
+<ng-template #timeTemplate let-shown>
+  <time class="nol-message-time" tabindex="0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()">{{ shown }}</time>
 </ng-template>
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
@@ -27,7 +24,7 @@ LICENSE file in the root directory of this source tree.
 <ng-template #footerTemplate>
   <div class="nol-message-footer">
     <ng-container *ngTemplateOutlet="actionsTemplate" />
-    <ng-container *ngTemplateOutlet="timeTemplate" />
+    <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: shownTime() }" />
     @if (hasFooterEnd()) {
       <ng-container *ngTemplateOutlet="footerEndTemplate" />
     }
@@ -47,7 +44,7 @@ LICENSE file in the root directory of this source tree.
 } @else if (isGutter()) {
   <div class="nol-message-gutter">
     @if (continuation()) {
-      <ng-container *ngTemplateOutlet="gutterTimeTemplate" />
+      <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: gutterTime() }" />
     } @else if (author().kind !== authorKinds.System) {
       <ng-container *ngTemplateOutlet="avatarTemplate" />
     }
@@ -59,7 +56,7 @@ LICENSE file in the root directory of this source tree.
     <div class="nol-message-header">
       <span class="nol-message-author" [class.nol-message-author-unavailable]="author().unavailable" data-truncates [attr.tabindex]="authorDescription() ? 0 : null"
         [nolTooltip]="author().name" [nolTooltipDescription]="authorDescription()" [nolTooltipDisabled]="!authorDescription()">{{ author().name }}</span>
-      <ng-container *ngTemplateOutlet="timeTemplate" />
+      <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: shownTime() }" />
     </div>
   } @else if ((isColumn() || isGutter()) && !isBubble() && !isHeadless()) {
     <div class="nol-message-header">
@@ -70,7 +67,7 @@ LICENSE file in the root directory of this source tree.
         [nolTooltip]="author().name" [nolTooltipDescription]="authorDescription()" [nolTooltipDisabled]="!authorDescription()">{{ author().name }}</span>
       <ng-content select="[nolMessageHeader]" />
       @if (isGutter()) {
-        <ng-container *ngTemplateOutlet="timeTemplate" />
+        <ng-container *ngTemplateOutlet="timeTemplate; context: { $implicit: shownTime() }" />
       } @else if (!hasFooter()) {
         <ng-container *ngTemplateOutlet="actionsTemplate" />
       }
