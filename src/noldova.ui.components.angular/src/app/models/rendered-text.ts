@@ -92,8 +92,9 @@ export class RenderedText {
 
   private uncut(): void {
     for (const node of this.cut) {
-      if (RenderedText.written.get(node) === node.data)
-        RenderedText.writeAppendingGrowth(node, (RenderedText.originals.get(node) as GraphemeText).text);
+      const original = RenderedText.currentOriginal(node);
+      if (!Object.isUndefined(original))
+        RenderedText.writeAppendingGrowth(node, original.text);
       this.forget(node);
     }
     this.cut.clear();
@@ -353,9 +354,14 @@ export class RenderedText {
     RenderedText.written.set(node, data);
   }
 
-  private static originalOf(node: Text): GraphemeText {
+  private static currentOriginal(node: Text): GraphemeText | undefined {
     const original = RenderedText.originals.get(node);
-    if (!Object.isUndefined(original) && RenderedText.written.get(node) === node.data)
+    return RenderedText.written.get(node) === node.data ? original : undefined;
+  }
+
+  private static originalOf(node: Text): GraphemeText {
+    const original = RenderedText.currentOriginal(node);
+    if (!Object.isUndefined(original))
       return original;
 
     const text = new GraphemeText(node.data);
@@ -365,8 +371,8 @@ export class RenderedText {
   }
 
   private static textOf(node: Text): string {
-    const original = RenderedText.originals.get(node);
-    return !Object.isUndefined(original) && RenderedText.written.get(node) === node.data ? original.text : node.data;
+    const original = RenderedText.currentOriginal(node);
+    return Object.isUndefined(original) ? node.data : original.text;
   }
 
   private static isLayout(node: Text): boolean {

@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { CodeLinesResources } from "../../src/app/models/code-lines.resources";
 import { RenderedText } from "../../src/app/models/rendered-text";
 
 export class RenderedTextHostFixture {
@@ -15,5 +16,9 @@ export class RenderedTextHostFixture {
   public constructor(html: string) {
     this.root.innerHTML = html;
     this.text = new RenderedText(this.root);
+  }
+
+  public static codeOf(lines: readonly string[]): string {
+    return `<pre><code>${lines.map(t => `<span class="${CodeLinesResources.codeLineClass}">${t}</span>`).join(String.empty)}</code></pre>`;
   }
 }
