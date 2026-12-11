@@ -29,6 +29,7 @@ export interface ILinkReferenceOptions {
   readonly action?: LinkReferenceAction | null;
   readonly statuses?: readonly LinkReferenceStatus[];
   readonly footnote?: string | null;
+  readonly excerpt?: string | null;
   readonly details?: readonly LinkReferenceDetail[];
   readonly workItemState?: LinkReferenceWorkItemState | null;
   readonly itemHref?: string | null;

@@ -46,6 +46,9 @@ LICENSE file in the root directory of this source tree.
     }
   </dl>
 }
+@if (reference().excerpt; as excerpt) {
+  <pre class="nol-link-reference-card-excerpt"><span class="nol-link-reference-card-excerpt-text">{{ excerpt }}</span></pre>
+}
 @if (hasFoot()) {
   <div class="nol-link-reference-card-foot">
     @let workItemState = reference().workItemState;

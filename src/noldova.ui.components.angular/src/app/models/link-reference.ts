@@ -36,6 +36,7 @@ export class LinkReference {
   public readonly action: LinkReferenceAction | null;
   public readonly statuses: readonly LinkReferenceStatus[];
   public readonly footnote: string | null;
+  public readonly excerpt: string | null;
   public readonly details: readonly LinkReferenceDetail[];
   public readonly workItemState: LinkReferenceWorkItemState | null;
   public readonly itemHref: string | null;
@@ -52,6 +53,9 @@ export class LinkReference {
     const footnote = options.footnote ?? null;
     if (!Object.isNull(footnote) && footnote.trim().length === 0)
       throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceFootnoteSubject));
+    const excerpt = options.excerpt ?? null;
+    if (!Object.isNull(excerpt) && excerpt.trim().length === 0)
+      throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceExcerptSubject));
     const statuses = options.statuses ?? [];
     const details = options.details ?? [];
     const hasCard = options.hasCard ?? true;
@@ -71,6 +75,7 @@ export class LinkReference {
       [LinkReferenceResources.linkReferenceCommentsPart, !Object.isNull(options.comments ?? null)], [LinkReferenceResources.linkReferenceDurationPart, !Object.isNull(duration)],
       [LinkReferenceResources.linkReferenceActionPart, !Object.isNull(options.action ?? null)], [LinkReferenceResources.linkReferenceStatusesPart, statuses.length > 0],
       [LinkReferenceResources.linkReferenceFootnotePart, !Object.isNull(footnote)], [LinkReferenceResources.linkReferenceDetailsPart, details.length > 0],
+      [LinkReferenceResources.linkReferenceExcerptPart, !Object.isNull(excerpt)],
       ...addresses.map(([, part, href]) => [part, !Object.isNull(href)] as const)
     ];
     const cardPart = hasCard ? undefined : cardParts.find(([, isGiven]) => isGiven);
@@ -93,6 +98,7 @@ export class LinkReference {
     this.action = options.action ?? null;
     this.statuses = statuses;
     this.footnote = footnote;
+    this.excerpt = excerpt;
     this.details = details;
     this.workItemState = options.workItemState ?? null;
     this.itemHref = options.itemHref ?? null;

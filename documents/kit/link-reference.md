@@ -21,9 +21,10 @@ A duration is a finite number of seconds, 0 or more, and an action has a label, 
 A card may also have the app's statuses, each a pill before the changes and comments, such as "Build succeeded" with a 1rem icon, `icon`, in the status's tone, or "1 of 2 approved" as text alone; a status's icon with no tone is the pill's muted text. A monochrome icon is drawn as one shape from its opaque parts, so a mark inside it, such as the check in a disc, must be see-through to show; an opaque white check fills in.
 Under the title, the app's details are two columns 0.25rem, `space-1`, apart down and 0.75rem, `space-3`, across: a muted label, such as "Author" or "On", and its value in the text color, both a pixel under the message size, `text-message`, and never under 12px; a value wraps within the card.
 A footnote, such as "Read from the local repository", takes the author's place at the foot's start in the muted text, and wraps within the card.
+An excerpt, such as a file's first lines, sits between the details and the foot in the code font at `text-code` and `line-code`, on the `code` background with a 1px `card-border` border, the small radius and 0.5rem, `space-2`, by 0.75rem, `space-3`, inside it; its lines never wrap, a line wider than the card is cut with an ellipsis, and past the fourth line the block is cut.
 A work item's state is a round 0.4375rem dot, `reference-dot`, in the app's tone, 0.3rem, `reference-dot-gap`, before its label in the muted text: after the chip, a space apart, outside its link, and first in the card's foot, which then puts the author at the foot's end.
 Merge requests, work items, commits and branches are chips of the same shape, with the kind, icon and state the app gives; a chip the app gives no card, `hasCard: false`, such as a branch or a server, shows none, and can't have the parts only a card shows.
-Every part the app gives is checked when the reference is made: an empty status, detail, footnote or work item label, or, in a browser, a tone or state color it doesn't accept as a color, throws a `LinkReferenceException`.
+Every part the app gives is checked when the reference is made: an empty status, detail, footnote, excerpt or work item label, or, in a browser, a tone or state color it doesn't accept as a color, throws a `LinkReferenceException`.
 
 ## In-line variant
 

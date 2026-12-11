@@ -30,6 +30,9 @@ const open = new LinkReferenceState("Open", new LinkReferenceColor("#1A7F37", "c
 
 class CardInMessageFixture {
   private static readonly rendered: CardInMessageFixture[] = [];
+  private static readonly file: LinkReferenceState = new LinkReferenceState("File",
+    new LinkReferenceColor("#57606A", "color-mix(in srgb, #57606A 14%, transparent)"),
+    new LinkReferenceColor("#8B949E", "color-mix(in srgb, #8B949E 18%, transparent)"));
 
   public readonly fixture: ComponentFixture<CardInMessageHostComponent>;
 
@@ -42,6 +45,13 @@ class CardInMessageFixture {
       state: open, title: "Fix the greeting", location, author: new LinkReferenceAuthor(author), time: new Date(Date.UTC(2026, 11, 9, 15, 30, 0)),
       diff: new LinkReferenceDiff(12, 3, 2), comments: 2, itemHref: "https://code.example/octocat/hello-world/pull/42",
       locationHref: "https://code.example/octocat/hello-world"
+    });
+  }
+
+  public static fileOf(excerpt: string | null): LinkReference {
+    return new LinkReference("README.md", "File", new LinkReferenceImage(square), {
+      state: CardInMessageFixture.file, title: "README.md", location: "documents", time: new Date(Date.UTC(2026, 11, 9, 15, 30, 0)), excerpt,
+      footnote: "In the chat's folder"
     });
   }
 
@@ -131,6 +141,44 @@ describe("LinkReferenceCardComponent", () => {
           AppearanceFixture.readColor(DefaultTheme.theme, mode, "raised"), "none"]);
       AppearanceFixture.expectPixels(title.top - top.bottom, CardInMessageFixture.pixels(0.5));
     });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`draws an excerpt between the title and the foot in the code font on the code background, small corners, in ${mode} mode`, async () => {
+      const card = await CardInMessageFixture.renderAsync(640, CardInMessageFixture.fileOf("# Notes\n\n  Read me first."), mode);
+      const excerpt = card.find(".nol-link-reference-card-excerpt");
+      const style = getComputedStyle(excerpt);
+      const box = excerpt.getBoundingClientRect();
+      const lineHeight = CardInMessageFixture.pixels(0.75) * 1.5;
+
+      expect([excerpt.tagName, excerpt.textContent, style.fontFamily.startsWith("\"Noldova Mono\""), style.fontSize, style.whiteSpace, style.direction])
+        .toEqual(["PRE", "# Notes\n\n  Read me first.", true, `${CardInMessageFixture.pixels(0.75)}px`, "pre", "ltr"]);
+      expect([style.backgroundColor, style.color, style.borderTopColor, style.borderTopWidth, style.borderTopLeftRadius, style.paddingTop, style.paddingLeft])
+        .toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "code"), AppearanceFixture.readColor(DefaultTheme.theme, mode, "text"),
+          AppearanceFixture.readColor(DefaultTheme.theme, mode, "card-border"), "1px", `${CardInMessageFixture.pixels(0.25)}px`,
+          `${CardInMessageFixture.pixels(0.5)}px`, `${CardInMessageFixture.pixels(0.75)}px`]);
+      AppearanceFixture.expectPixels(box.height, lineHeight * 3 + CardInMessageFixture.pixels(0.5) * 2 + 2);
+      AppearanceFixture.expectPixels(box.top - card.find(".nol-link-reference-card-title").getBoundingClientRect().bottom, CardInMessageFixture.pixels(0.5));
+      AppearanceFixture.expectPixels(card.find(".nol-link-reference-card-foot").getBoundingClientRect().top - box.bottom, CardInMessageFixture.pixels(0.5));
+    });
+
+  it("cuts an excerpt past its fourth line, and cuts a line wider than the card with an ellipsis, never wrapping it", async () => {
+    const lines = ["one", "two", `three ${"wide ".repeat(60)}end`, "four", "five", "six"];
+    const card = await CardInMessageFixture.renderAsync(260, CardInMessageFixture.fileOf(lines.join("\n")));
+    const box = card.find(".nol-link-reference-card-excerpt").getBoundingClientRect();
+    const text = card.find(".nol-link-reference-card-excerpt-text");
+    const style = getComputedStyle(text);
+
+    AppearanceFixture.expectPixels(box.height, CardInMessageFixture.pixels(0.75) * 1.5 * 4 + CardInMessageFixture.pixels(0.5) * 2 + 2);
+    expect([text.scrollHeight > text.clientHeight, text.scrollWidth > text.clientWidth, style.overflow, style.textOverflow])
+      .toEqual([true, true, "hidden", "ellipsis"]);
+    expect(box.right <= card.card().getBoundingClientRect().right).toBe(true);
+  });
+
+  it("draws no excerpt for a reference the app gives none", async () => {
+    const card = await CardInMessageFixture.renderAsync(640, CardInMessageFixture.fileOf(null));
+
+    expect(DomFixture.all(card.card(), ".nol-link-reference-card-excerpt")).toEqual([]);
+  });
 
   it("keeps each part of a place whole, wrapping it only after a slash or at a space", async () => {
     const card = await CardInMessageFixture.renderAsync(260);
