@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { ArgumentOutOfRangeException } from "@noldova/context.exceptions";
+
 import { MessageTime } from "../../../src/app/models/message-time";
 
 describe("MessageTime", () => {
@@ -22,6 +24,14 @@ describe("MessageTime", () => {
     const short = (seconds: number): string => english.shortRelativeOf(new Date(now - seconds * 1000), now);
 
     expect([short(0), short(44), short(-3), short(-44), short(45), short(-120)]).toEqual(["now", "now", "now", "now", "1m ago", "in 2m"]);
+  });
+
+  it("refuses a time that isn't a valid date, in either form", () => {
+    const invalid = new Date(Number.NaN);
+    const refusal = new ArgumentOutOfRangeException("time", invalid, "A time must be a valid date for how long ago it was.");
+
+    expect(() => english.relativeOf(invalid, now)).toThrow(refusal);
+    expect(() => english.shortRelativeOf(invalid, now)).toThrow(refusal);
   });
 
   it("counts days by the calendar, so a time earlier today reads in hours and one late the day before yesterday reads as 2 days ago", () => {

@@ -7,8 +7,8 @@
  */
 
 import "@noldova/context.core";
+import { ArgumentOutOfRangeException } from "@noldova/context.exceptions";
 
-import type { MessageTimeStep } from "./message-time-step.js";
 import { Resources } from "../../resources.js";
 import { MessageTimeResources } from "./message-time.resources.js";
 
@@ -60,7 +60,9 @@ export class MessageTime {
   private formatRelative(format: Intl.RelativeTimeFormat, time: Date, now: number): string {
     const seconds = (time.getTime() - now) / Resources.millisecondsPerSecond;
     const distance = Math.abs(seconds);
-    const step = MessageTimeResources.messageTimeSteps.find(t => Math.round(distance / t.seconds) < t.limit) as MessageTimeStep;
+    const step = MessageTimeResources.messageTimeSteps.find(t => Math.round(distance / t.seconds) < t.limit);
+    if (Object.isUndefined(step))
+      throw new ArgumentOutOfRangeException(MessageTimeResources.messageTimeParameter, time, MessageTimeResources.messageTimeInvalid);
     if (step === MessageTimeResources.messageTimeSteps[0])
       return this.relative.format(0, step.unit);
     if (step === MessageTimeResources.messageTimeDayStep) {

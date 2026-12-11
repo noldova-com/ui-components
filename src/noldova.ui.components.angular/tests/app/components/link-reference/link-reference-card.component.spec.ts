@@ -237,7 +237,7 @@ describe("LinkReferenceCardComponent", () => {
       document.body.focus();
       await userEvent.tab();
       if (Object.isNull(tooltip))
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(link));
       else
         await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")).not.toBeNull());
       shown.push(document.activeElement === link, link.tabIndex, described.map(t => t.textContent.trim()).join("|"),
