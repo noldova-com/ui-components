@@ -29,6 +29,8 @@ const open = new LinkReferenceState("Open", new LinkReferenceColor("#1A7F37", "c
   new LinkReferenceColor("#3FB950", "color-mix(in srgb, #3FB950 18%, transparent)"));
 
 class CardInMessageFixture {
+  private static readonly rendered: CardInMessageFixture[] = [];
+
   public readonly fixture: ComponentFixture<CardInMessageHostComponent>;
 
   private constructor(fixture: ComponentFixture<CardInMessageHostComponent>) {
@@ -53,8 +55,14 @@ class CardInMessageFixture {
     shown.fixture.componentInstance.width.set(width);
     if (!Object.isNull(item))
       shown.fixture.componentInstance.reference.set(item);
+    CardInMessageFixture.rendered.push(shown);
     await shown.fixture.whenStable();
     return shown;
+  }
+
+  public static destroyAll(): void {
+    for (const shown of CardInMessageFixture.rendered.splice(0))
+      shown.fixture.destroy();
   }
 
   public card(): HTMLElement {
@@ -82,10 +90,6 @@ class CardInMessageFixture {
       throw new Error("The card has no pills.");
     return pill;
   }
-
-  public destroy(): void {
-    this.fixture.destroy();
-  }
 }
 
 @Component({
@@ -101,27 +105,19 @@ class CardInMessageHostComponent {
 }
 
 describe("LinkReferenceCardComponent", () => {
-  let shown: CardInMessageFixture | null = null;
-
-  async function renderAsync(width: number, item: LinkReference | null = null, mode: ThemeMode = ThemeMode.Light): Promise<CardInMessageFixture> {
-    shown = await CardInMessageFixture.renderAsync(width, item, mode);
-    return shown;
-  }
-
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
   });
 
   afterEach(async () => {
-    shown?.destroy();
-    shown = null;
+    CardInMessageFixture.destroyAll();
     (await AppearanceFixture.parkPointerAsync()).remove();
     AppearanceFixture.reset();
   });
 
   for (const mode of AppearanceFixture.modes)
     it(`draws a card in a message across the message's width, card border, medium corners, 0.75rem inside, no shadow, in ${mode} mode`, async () => {
-      const card = await renderAsync(640, null, mode);
+      const card = await CardInMessageFixture.renderAsync(640, null, mode);
       const box = card.card().getBoundingClientRect();
       const style = getComputedStyle(card.card());
       const top = card.find(".nol-link-reference-card-top").getBoundingClientRect();
@@ -137,7 +133,7 @@ describe("LinkReferenceCardComponent", () => {
     });
 
   it("keeps each part of a place whole, wrapping it only after a slash or at a space", async () => {
-    const card = await renderAsync(260);
+    const card = await CardInMessageFixture.renderAsync(260);
     const ownerBox = card.placePart(0).getBoundingClientRect();
     const nameBox = card.placePart(1).getBoundingClientRect();
 
@@ -150,7 +146,7 @@ describe("LinkReferenceCardComponent", () => {
   });
 
   it("cuts a part of a place wider than its row with an ellipsis, on one line", async () => {
-    const card = await renderAsync(260, CardInMessageFixture.itemOf(`octocat/${"a-very-long-repository-name-".repeat(3)}end #42`));
+    const card = await CardInMessageFixture.renderAsync(260, CardInMessageFixture.itemOf(`octocat/${"a-very-long-repository-name-".repeat(3)}end #42`));
     const long = card.placePart(1);
 
     expect([long.scrollWidth > long.clientWidth, getComputedStyle(long).textOverflow]).toEqual([true, "ellipsis"]);
@@ -158,7 +154,7 @@ describe("LinkReferenceCardComponent", () => {
   });
 
   it("keeps the author's whole name and moves the pills that don't fit beside it to the next row", async () => {
-    const card = await renderAsync(260, CardInMessageFixture.itemOf("octocat/hello-world #42", "a-contributor-name"));
+    const card = await CardInMessageFixture.renderAsync(260, CardInMessageFixture.itemOf("octocat/hello-world #42", "a-contributor-name"));
     const author = card.find(".nol-link-reference-card-author");
     const byline = card.find(".nol-link-reference-card-byline").getBoundingClientRect();
     const pill = card.lastPill().getBoundingClientRect();
@@ -167,7 +163,8 @@ describe("LinkReferenceCardComponent", () => {
   });
 
   it("cuts an author's name wider than the whole card with an ellipsis", async () => {
-    const card = await renderAsync(260, CardInMessageFixture.itemOf("octocat/hello-world #42", "a-contributor-whose-name-runs-far-past-the-card"));
+    const item = CardInMessageFixture.itemOf("octocat/hello-world #42", "a-contributor-whose-name-runs-far-past-the-card");
+    const card = await CardInMessageFixture.renderAsync(260, item);
     const author = card.find(".nol-link-reference-card-author");
 
     expect([author.scrollWidth > author.clientWidth, getComputedStyle(author).textOverflow]).toEqual([true, "ellipsis"]);
@@ -175,7 +172,7 @@ describe("LinkReferenceCardComponent", () => {
   });
 
   it("underlines every part of the place while the pointer is on its link or the link shows the hover state, and none at rest", async () => {
-    const card = await renderAsync(260);
+    const card = await CardInMessageFixture.renderAsync(260);
     const link = card.find(".nol-link-reference-card-location a");
     const resting = card.placeParts().map(t => getComputedStyle(t).textDecorationLine);
     await userEvent.hover(card.placePart(1));
