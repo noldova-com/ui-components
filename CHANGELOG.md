@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.76
+
+- `@noldova/ui.components.angular`: a tree's spacing is set at three levels, each over the one above: the theme's new `tree-row-gap` token, `--nol-tree-row-gap`, which defaults to the shared row gap, 0.25rem; the tree's `rowHeight` and `rowGap` inputs, which take a CSS length; and a row's own `TreeNode` `rowHeight` and `gapAfter`, with `withSpacing` to copy a row with other spacing. Rows are now spaced by each row's bottom margin, the last row having none, and a drop line sits in the middle of the gap it drops into; with no inputs a tree looks as before (#520).
+- `@noldova/ui.components.angular`: in `MessageLayout.Gutter`, a message's actions, footer-start and footer-end move from its top end to a 24px footer line 0.125rem under its text, in faint colors with each icon's own color on hover; the name line is 24px high and 0.5rem above the first block, a message's paragraphs, list items and code blocks are `--nol-message-block-gap`, 0.5rem, apart, and a new sender starts `--nol-message-sender-gap` after the previous footer. With `hanging` on, the avatar hangs in the margin, centered on the name line. A person's bubble in the column layout gets the same footer line (#522).
+- `@noldova/ui.components.angular`: a right-click on a link reference card outside its links, such as on its empty space, its age or its excerpt, sends `linkMenu` for the card's `itemHref` as a reference's menu, as a right-click on its title does; a card with no `itemHref` sends nothing (#525).
+- Internal, with no change to the packages: the workflows' pins move to the shared workflows' v2.66.0 (#510).
+
 ## 0.0.75
 
 - `@noldova/ui.components.angular`: a link reference's `excerpt` option, kept as `LinkReference.excerpt`, shows a few lines of text, such as a file's first lines, on its card between the details and the foot: monospace in a bordered block on `code`, at most four lines, each cut with an ellipsis rather than wrapped, left to right in a right-to-left page; an empty or blank excerpt is refused, and a reference with no card can't have one (#515).
