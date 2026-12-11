@@ -914,6 +914,21 @@ describe("LinkReferenceChipComponent", () => {
       .toEqual([[[locationUrl, linkMenu, true], [url, chipMenu, true]], true, false, false]);
   });
 
+  it("tells the app of a right-click anywhere on the card outside its links as the item's menu, once for a link,"
+    + " and of none without an item link", async () => {
+    await renderAsync(linkedOf());
+    await hoverAsync();
+    for (const target of [shownCard(), cardPart("age"), cardLink(1)])
+      target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: Resources.secondaryButton }));
+    const menus = host.menus.map(t => [t.url, t.isReference]);
+    fixture.destroy();
+    await renderAsync(linkedOf({ itemHref: null }));
+    await hoverAsync();
+    shownCard().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: Resources.secondaryButton }));
+
+    expect([menus, host.menus.length]).toEqual([[[url, true], [url, true], [locationUrl, true]], 0]);
+  });
+
   it("tells the app of a right-click on a file's chip or its card's place link as a reference's menu", async () => {
     const file = "docs/notes.md";
     await renderAsync(null, "Nothing yet.");

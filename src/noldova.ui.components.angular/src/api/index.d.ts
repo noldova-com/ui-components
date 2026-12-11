@@ -7993,7 +7993,9 @@ export declare class LinkReferenceCardComponent {
   /**
    * Emits each link in the card the person asks the menu of, by a
    * right-click, the ContextMenu key or Shift+F10, as the Markdown view's
-   * `linkMenu` says.
+   * `linkMenu` says. A right-click on the card outside its links emits the
+   * card's item, `LinkReference.itemHref`, as a reference's menu, and nothing
+   * for a card with no item link.
    */
   public readonly linkMenu: OutputEmitterRef<LinkMenuEvent>;
 }
