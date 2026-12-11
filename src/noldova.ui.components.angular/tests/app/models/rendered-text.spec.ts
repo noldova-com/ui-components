@@ -8,6 +8,7 @@
 
 import { Resources } from "../../../src/resources";
 import { CodeLinesResources } from "../../../src/app/models/code-lines.resources";
+import { RenderedTextResources } from "../../../src/app/models/rendered-text.resources";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../fixtures/forced-colors.fixture";
 import { RenderedTextHostFixture } from "../../fixtures/rendered-text-host.fixture";
@@ -145,6 +146,29 @@ describe("RenderedText's written text", () => {
     text.restore();
 
     expect([partway, whole, code(), visible(root)]).toEqual([["b", "a b"], "bcd", "bcd", "a bcd e"]);
+  });
+});
+
+describe("RenderedText's emptiness", () => {
+  it("is empty with nothing, only layout newlines, or text only in a hidden element or the code header", () => {
+    const empties = ["", "\n<ul>\n</ul>\n", "<p hidden>hidden</p>", `<div class="${Resources.codeBlockHeaderClass}">typescript</div>`]
+      .map(t => rendered(t).text.isEmpty);
+
+    expect(empties).toEqual([true, true, true, true]);
+  });
+
+  it("holds text with one character, a newline in a preformatted code block, or an image it counts whole", () => {
+    const held = ["<p>a</p>", "<pre><code>\n</code></pre>", `<p><span class="${RenderedTextResources.markdownImageClass}"></span></p>`]
+      .map(t => !rendered(t).text.isEmpty);
+
+    expect(held).toEqual([true, true, true]);
+  });
+
+  it("reads the whole text, not the part a reveal shows, as its count does", () => {
+    const { text } = rendered("<p>ab</p>");
+    text.show(0);
+
+    expect([text.isEmpty, text.count]).toEqual([false, 2]);
   });
 });
 

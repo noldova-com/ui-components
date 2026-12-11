@@ -40,6 +40,10 @@ export class RenderedText {
     return this.countOf(this.root);
   }
 
+  public get isEmpty(): boolean {
+    return !this.holdsText(this.root);
+  }
+
   public show(count: number): void {
     this.asked = count;
     if (this.isWithinStop(count))
@@ -149,6 +153,14 @@ export class RenderedText {
       this.counted.set(node, [last, total]);
 
     return total;
+  }
+
+  private holdsText(node: Node): boolean {
+    for (let child = node.firstChild; !Object.isNull(child); child = child.nextSibling)
+      if (child instanceof Text ? !RenderedText.isLayout(child) && RenderedText.textOf(child).length > 0
+        : this.isShown(child) && (RenderedText.isWhole(child) || this.holdsText(child)))
+        return true;
+    return false;
   }
 
   private fullCountOf(child: Node): number {
@@ -352,8 +364,13 @@ export class RenderedText {
     return text;
   }
 
+  private static textOf(node: Text): string {
+    const original = RenderedText.originals.get(node);
+    return !Object.isUndefined(original) && RenderedText.written.get(node) === node.data ? original.text : node.data;
+  }
+
   private static isLayout(node: Text): boolean {
-    return RenderedTextResources.markdownLayoutWhitespacePattern.test(RenderedText.originalOf(node).text)
+    return RenderedTextResources.markdownLayoutWhitespacePattern.test(RenderedText.textOf(node))
       && Object.isNullOrUndefined(node.parentElement?.closest(RenderedTextResources.markdownPreformattedSelector));
   }
 }
