@@ -15,8 +15,6 @@ import { after, before, describe, it } from "node:test";
 
 import { ChromiumProcesses } from "../../scripts/angular/chromium-processes.ts";
 import { NativeStack } from "../../scripts/angular/native-stack.ts";
-import type { ProcessResult } from "../../scripts/process-result.ts";
-import { ProcessRunner } from "../../scripts/processes/process-runner.ts";
 
 // A /proc tree in a temporary folder: each process's stat and command line, and each thread's stat and wait channel.
 class FakeProc {
@@ -81,12 +79,6 @@ class FakeStack extends NativeStack {
 class NodeTool {
   public static of(script: string): readonly string[] {
     return [process.execPath, "-e", script, "%d"];
-  }
-}
-
-class RefusingRunner extends ProcessRunner {
-  public override async captureAsync(): Promise<ProcessResult> {
-    return await Promise.reject("refused");
   }
 }
 
@@ -176,19 +168,31 @@ describe("NativeStack", () => {
       `${process.execPath}: exit code 1, ptrace: Operation not permitted.`,
       `${process.execPath}: exit code 2`,
       `${process.execPath}: exit code 0`,
-      `${process.execPath}: "${process.execPath}" did not finish within 2000 ms.`
+      `${process.execPath}: "${process.execPath}" did not finish within 2000 ms, so it was killed.`
     ].join("; ")]);
   });
 
-  it("says a tool threw something that isn't an Error", async () => {
-    assert.deepEqual(await new NativeStack([["eu-stack", "-p", "%d"]], 1_000, new RefusingRunner()).readAsync(300), [
-      "no native stack: eu-stack: a value that isn't an Error was thrown"
-    ]);
+  it("kills a tool that ignores SIGTERM at its limit and doesn't wait for the pipes a process it started holds open", async () => {
+    const holder = "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => undefined, 8000)'], { stdio: 'inherit' })";
+    const stack = new NativeStack([NodeTool.of(`${holder}; process.on('SIGTERM', () => undefined); setInterval(() => undefined, 1000)`)], 500);
+    const started = performance.now();
+
+    const lines = await stack.readAsync(300);
+
+    assert.deepEqual([lines, performance.now() - started < 5_000], [[
+      `no native stack: ${process.execPath}: "${process.execPath}" did not finish within 500 ms, so it was killed.`
+    ], true]);
   });
 
   it("leaves out a stack's lines past its limit, saying how many", async () => {
     const lines = await new NativeStack([NodeTool.of("for (let i = 0; i < 405; i++) console.log('#' + i)")]).readAsync(300);
 
     assert.deepEqual([lines.length, lines[0], lines[399], lines[400]], [401, "#0", "#399", "... the rest of the stack, 5 lines, is left out"]);
+  });
+
+  it("keeps no more than 4 MiB of a tool's output", async () => {
+    const lines = await new NativeStack([NodeTool.of("process.stdout.write('#'.repeat(6 * 1024 * 1024) + '\\n')")]).readAsync(300);
+
+    assert.deepEqual([lines.length, lines.join("").length <= 4 * 1024 * 1024], [1, true]);
   });
 });

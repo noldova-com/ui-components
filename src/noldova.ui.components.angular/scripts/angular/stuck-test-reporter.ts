@@ -52,7 +52,8 @@ export default class StuckTestReporter {
 
   // A page's debugger costs the run time while it is on, so by default it is turned on only once the run stops, when a busy page no longer answers;
   // early arming turns each on before its session's first command, which reads a busy page's JavaScript stack too. Chromium's processes are read
-  // once the pages are, so a native stack tool that stops a renderer doesn't hold a page's debugger.
+  // once the pages' report is written, so a native stack tool that stops a renderer doesn't hold a page's debugger, and the report stands even if
+  // reading them never ends.
   public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false, processes: ChromiumProcesses = new ChromiumProcesses()) {
     this.limits = limits;
     this.isArmedEarly = isArmedEarly;
@@ -199,14 +200,13 @@ export default class StuckTestReporter {
     const now = performance.now();
     const sessions = [...new Set([...this.browsers.keys(), ...this.stack.sessions(), ...this.commands.sessions()])];
     const described = await Promise.all(sessions.map(t => this.describeSessionAsync(vitest, t, now)));
-    const processes = await this.processes.describeAsync(process.pid);
     console.error([
       `No word for ${this.limits.margin} ms past a test's or hook's time limit, or for ${this.limits.load} ms while the run starts or a file loads, so the run stops; each file with its first unfinished test:`,
       ...stuck.map(t => `  ${t}`),
-      ...described.flat(),
-      ...processes
+      ...described.flat()
     ].join("\n"));
     process.exitCode = StuckTestReporter.FAILURE_EXIT_CODE;
+    console.error((await this.processes.describeAsync(process.pid)).join("\n"));
     await vitest.exit(true);
   }
 
