@@ -8,6 +8,7 @@
 
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { userEvent } from "vitest/browser";
 
 import { LinkReferenceCardComponent } from "../../../../src/app/components/link-reference/link-reference-card.component";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
@@ -27,12 +28,64 @@ const square = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 const open = new LinkReferenceState("Open", new LinkReferenceColor("#1A7F37", "color-mix(in srgb, #1A7F37 14%, transparent)"),
   new LinkReferenceColor("#3FB950", "color-mix(in srgb, #3FB950 18%, transparent)"));
 
-function itemOf(location: string, author: string = "octo-e2e"): LinkReference {
-  return new LinkReference("octocat/hello-world#42", "Pull request", new LinkReferenceImage(square), {
-    state: open, title: "Fix the greeting", location, author: new LinkReferenceAuthor(author), time: new Date(Date.UTC(2026, 11, 9, 15, 30, 0)),
-    diff: new LinkReferenceDiff(12, 3, 2), comments: 2, itemHref: "https://code.example/octocat/hello-world/pull/42",
-    locationHref: "https://code.example/octocat/hello-world"
-  });
+class CardInMessageFixture {
+  public readonly fixture: ComponentFixture<CardInMessageHostComponent>;
+
+  private constructor(fixture: ComponentFixture<CardInMessageHostComponent>) {
+    this.fixture = fixture;
+  }
+
+  public static itemOf(location: string, author: string = "octo-e2e"): LinkReference {
+    return new LinkReference("octocat/hello-world#42", "Pull request", new LinkReferenceImage(square), {
+      state: open, title: "Fix the greeting", location, author: new LinkReferenceAuthor(author), time: new Date(Date.UTC(2026, 11, 9, 15, 30, 0)),
+      diff: new LinkReferenceDiff(12, 3, 2), comments: 2, itemHref: "https://code.example/octocat/hello-world/pull/42",
+      locationHref: "https://code.example/octocat/hello-world"
+    });
+  }
+
+  public static pixels(rem: number): number {
+    return AppearanceFixture.toPixels(rem);
+  }
+
+  public static async renderAsync(width: number, item: LinkReference | null = null, mode: ThemeMode = ThemeMode.Light): Promise<CardInMessageFixture> {
+    AppearanceFixture.apply(DefaultTheme.theme, mode);
+    const shown = new CardInMessageFixture(TestBed.createComponent(CardInMessageHostComponent));
+    shown.fixture.componentInstance.width.set(width);
+    if (!Object.isNull(item))
+      shown.fixture.componentInstance.reference.set(item);
+    await shown.fixture.whenStable();
+    return shown;
+  }
+
+  public card(): HTMLElement {
+    return DomFixture.one(DomFixture.host(this.fixture), "nol-link-reference-card");
+  }
+
+  public find(selector: string): HTMLElement {
+    return DomFixture.one(this.card(), selector);
+  }
+
+  public placeParts(): HTMLElement[] {
+    return DomFixture.all(this.card(), ".nol-link-reference-card-place-part");
+  }
+
+  public placePart(index: number): HTMLElement {
+    const part = this.placeParts().at(index);
+    if (Object.isUndefined(part))
+      throw new Error(`The place has no part ${index}.`);
+    return part;
+  }
+
+  public lastPill(): HTMLElement {
+    const pill = DomFixture.all(this.card(), ".nol-link-reference-card-pill").at(-1);
+    if (Object.isUndefined(pill))
+      throw new Error("The card has no pills.");
+    return pill;
+  }
+
+  public destroy(): void {
+    this.fixture.destroy();
+  }
 }
 
 @Component({
@@ -42,109 +95,96 @@ function itemOf(location: string, author: string = "octo-e2e"): LinkReference {
   styles: [".column { margin: 2rem; }"]
 })
 class CardInMessageHostComponent {
-  public readonly reference: WritableSignal<LinkReference> = signal(itemOf("octocat/hello-world #42"));
+  public readonly reference: WritableSignal<LinkReference> = signal(CardInMessageFixture.itemOf("octocat/hello-world #42"));
   public readonly width: WritableSignal<number> = signal(640);
   public readonly state: LinkReferenceState = open;
 }
 
 describe("LinkReferenceCardComponent", () => {
-  let fixture: ComponentFixture<CardInMessageHostComponent>;
+  let shown: CardInMessageFixture | null = null;
 
-  function card(): HTMLElement {
-    return DomFixture.one(DomFixture.host(fixture), "nol-link-reference-card");
-  }
-
-  function placeParts(): HTMLElement[] {
-    return DomFixture.all(card(), ".nol-link-reference-card-place-part");
-  }
-
-  function placePart(index: number): HTMLElement {
-    const part = placeParts().at(index);
-    if (Object.isUndefined(part))
-      throw new Error(`The place has no part ${index}.`);
-    return part;
-  }
-
-  function lastPill(): HTMLElement {
-    const pill = DomFixture.all(card(), ".nol-link-reference-card-pill").at(-1);
-    if (Object.isUndefined(pill))
-      throw new Error("The card has no pills.");
-    return pill;
-  }
-
-  function pixels(rem: number): number {
-    return AppearanceFixture.toPixels(rem);
-  }
-
-  async function renderAsync(width: number, item: LinkReference | null = null, mode: ThemeMode = ThemeMode.Light): Promise<void> {
-    AppearanceFixture.apply(DefaultTheme.theme, mode);
-    fixture = TestBed.createComponent(CardInMessageHostComponent);
-    fixture.componentInstance.width.set(width);
-    if (!Object.isNull(item))
-      fixture.componentInstance.reference.set(item);
-    await fixture.whenStable();
+  async function renderAsync(width: number, item: LinkReference | null = null, mode: ThemeMode = ThemeMode.Light): Promise<CardInMessageFixture> {
+    shown = await CardInMessageFixture.renderAsync(width, item, mode);
+    return shown;
   }
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
   });
 
-  afterEach(() => {
-    fixture.destroy();
+  afterEach(async () => {
+    shown?.destroy();
+    shown = null;
+    (await AppearanceFixture.parkPointerAsync()).remove();
     AppearanceFixture.reset();
   });
 
   for (const mode of AppearanceFixture.modes)
     it(`draws a card in a message across the message's width, card border, medium corners, 0.75rem inside, no shadow, in ${mode} mode`, async () => {
-      await renderAsync(640, null, mode);
-      const box = card().getBoundingClientRect();
-      const style = getComputedStyle(card());
-      const top = DomFixture.one(card(), ".nol-link-reference-card-top").getBoundingClientRect();
-      const title = DomFixture.one(card(), ".nol-link-reference-card-title").getBoundingClientRect();
+      const card = await renderAsync(640, null, mode);
+      const box = card.card().getBoundingClientRect();
+      const style = getComputedStyle(card.card());
+      const top = card.find(".nol-link-reference-card-top").getBoundingClientRect();
+      const title = card.find(".nol-link-reference-card-title").getBoundingClientRect();
 
       AppearanceFixture.expectPixels(box.width, 640);
       expect([style.paddingTop, style.paddingLeft, style.borderTopLeftRadius, style.borderTopWidth, style.borderTopColor, style.backgroundColor,
         style.boxShadow])
-        .toEqual([`${pixels(0.75)}px`, `${pixels(0.75)}px`, `${pixels(0.375)}px`, "1px", AppearanceFixture.readColor(DefaultTheme.theme, mode, "card-border"),
+        .toEqual([`${CardInMessageFixture.pixels(0.75)}px`, `${CardInMessageFixture.pixels(0.75)}px`, `${CardInMessageFixture.pixels(0.375)}px`, "1px",
+          AppearanceFixture.readColor(DefaultTheme.theme, mode, "card-border"),
           AppearanceFixture.readColor(DefaultTheme.theme, mode, "raised"), "none"]);
-      AppearanceFixture.expectPixels(title.top - top.bottom, pixels(0.5));
+      AppearanceFixture.expectPixels(title.top - top.bottom, CardInMessageFixture.pixels(0.5));
     });
 
   it("keeps each part of a place whole, wrapping it only after a slash or at a space", async () => {
-    await renderAsync(260);
-    const ownerBox = placePart(0).getBoundingClientRect();
-    const nameBox = placePart(1).getBoundingClientRect();
+    const card = await renderAsync(260);
+    const ownerBox = card.placePart(0).getBoundingClientRect();
+    const nameBox = card.placePart(1).getBoundingClientRect();
 
-    expect(placeParts().map(t => t.textContent)).toEqual(["octocat/", "hello-world"]);
+    expect(card.placeParts().map(t => t.textContent)).toEqual(["octocat/", "hello-world"]);
     expect(nameBox.top > ownerBox.top).toBe(true);
     for (const part of [ownerBox, nameBox])
-      AppearanceFixture.expectPixels(part.height, pixels(1.125));
-    expect(placeParts().map(t => t.scrollWidth > t.clientWidth)).toEqual([false, false]);
-    expect(DomFixture.one(card(), ".nol-link-reference-card-location").textContent).toBe("octocat/hello-world #42");
+      AppearanceFixture.expectPixels(part.height, CardInMessageFixture.pixels(1.125));
+    expect(card.placeParts().map(t => t.scrollWidth > t.clientWidth)).toEqual([false, false]);
+    expect(card.find(".nol-link-reference-card-location").textContent).toBe("octocat/hello-world #42");
   });
 
   it("cuts a part of a place wider than its row with an ellipsis, on one line", async () => {
-    await renderAsync(260, itemOf(`octocat/${"a-very-long-repository-name-".repeat(3)}end #42`));
-    const long = placePart(1);
+    const card = await renderAsync(260, CardInMessageFixture.itemOf(`octocat/${"a-very-long-repository-name-".repeat(3)}end #42`));
+    const long = card.placePart(1);
 
     expect([long.scrollWidth > long.clientWidth, getComputedStyle(long).textOverflow]).toEqual([true, "ellipsis"]);
-    AppearanceFixture.expectPixels(long.getBoundingClientRect().height, pixels(1.125));
+    AppearanceFixture.expectPixels(long.getBoundingClientRect().height, CardInMessageFixture.pixels(1.125));
   });
 
   it("keeps the author's whole name and moves the pills that don't fit beside it to the next row", async () => {
-    await renderAsync(260, itemOf("octocat/hello-world #42", "a-contributor-name"));
-    const author = DomFixture.one(card(), ".nol-link-reference-card-author");
-    const byline = DomFixture.one(card(), ".nol-link-reference-card-byline").getBoundingClientRect();
-    const pill = lastPill().getBoundingClientRect();
+    const card = await renderAsync(260, CardInMessageFixture.itemOf("octocat/hello-world #42", "a-contributor-name"));
+    const author = card.find(".nol-link-reference-card-author");
+    const byline = card.find(".nol-link-reference-card-byline").getBoundingClientRect();
+    const pill = card.lastPill().getBoundingClientRect();
 
     expect([author.textContent, author.scrollWidth > author.clientWidth, pill.top >= byline.bottom]).toEqual(["a-contributor-name", false, true]);
   });
 
   it("cuts an author's name wider than the whole card with an ellipsis", async () => {
-    await renderAsync(260, itemOf("octocat/hello-world #42", "a-contributor-whose-name-runs-far-past-the-card"));
-    const author = DomFixture.one(card(), ".nol-link-reference-card-author");
+    const card = await renderAsync(260, CardInMessageFixture.itemOf("octocat/hello-world #42", "a-contributor-whose-name-runs-far-past-the-card"));
+    const author = card.find(".nol-link-reference-card-author");
 
     expect([author.scrollWidth > author.clientWidth, getComputedStyle(author).textOverflow]).toEqual([true, "ellipsis"]);
-    expect(DomFixture.one(card(), ".nol-link-reference-card-byline").getBoundingClientRect().right <= card().getBoundingClientRect().right).toBe(true);
+    expect(card.find(".nol-link-reference-card-byline").getBoundingClientRect().right <= card.card().getBoundingClientRect().right).toBe(true);
+  });
+
+  it("underlines every part of the place while the pointer is on its link or the link shows the hover state, and none at rest", async () => {
+    const card = await renderAsync(260);
+    const link = card.find(".nol-link-reference-card-location a");
+    const resting = card.placeParts().map(t => getComputedStyle(t).textDecorationLine);
+    await userEvent.hover(card.placePart(1));
+    const hovered = card.placeParts().map(t => getComputedStyle(t).textDecorationLine);
+    (await AppearanceFixture.parkPointerAsync()).remove();
+    const left = card.placeParts().map(t => getComputedStyle(t).textDecorationLine);
+    link.setAttribute("data-nol-state", "Hover");
+    const shownHover = card.placeParts().map(t => getComputedStyle(t).textDecorationLine);
+
+    expect([resting, hovered, left, shownHover]).toEqual([["none", "none"], ["underline", "underline"], ["none", "none"], ["underline", "underline"]]);
   });
 });
