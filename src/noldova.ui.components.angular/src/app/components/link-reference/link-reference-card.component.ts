@@ -60,6 +60,10 @@ export class LinkReferenceCardComponent {
     const times = MessageTime.of(this.locale, false);
     return new LinkReferenceAge(times.shortRelativeOf(time, this.clock.now()), this.formats().full?.(time) ?? times.absoluteOf(time));
   });
+  protected readonly locationTooltip: Signal<string> = computed(() => {
+    const tooltip = this.reference().locationTooltip;
+    return Object.isNull(tooltip) ? String.empty : tooltip;
+  });
   protected readonly hasFoot: Signal<boolean> = computed(() => {
     const { author, diff, comments, duration, action, statuses, footnote, workItemState } = this.reference();
     return !Object.isNull(author) || !Object.isNull(diff) || !Object.isNull(comments) || !Object.isNull(duration) || !Object.isNull(action) || statuses.length > 0
@@ -103,7 +107,7 @@ export class LinkReferenceCardComponent {
   }
 
   protected openMenu(event: MouseEvent, href: string): void {
-    this.linkMenu.emit(new LinkMenuEvent(href, event));
+    this.linkMenu.emit(new LinkMenuEvent(href, event, true));
   }
 
   protected activateAuxiliary(event: MouseEvent, href: string): void {

@@ -8,6 +8,9 @@
 
 export class LinkReferenceResources {
   public static readonly linkReferenceFootnoteSubject: string = "A reference's footnote";
+  public static readonly linkReferenceExcerptSubject: string = "A reference's excerpt";
+  public static readonly linkReferenceLocationTooltipSubject: string = "A place's tooltip";
+  public static readonly linkReferenceLocationTooltipUnlinked: string = "A place's tooltip needs the place's address.";
   public static readonly linkReferenceLocationPart: string = "a place";
   public static readonly linkReferenceAuthorPart: string = "an author";
   public static readonly linkReferenceTimePart: string = "a time";
@@ -18,6 +21,8 @@ export class LinkReferenceResources {
   public static readonly linkReferenceStatusesPart: string = "statuses";
   public static readonly linkReferenceFootnotePart: string = "a footnote";
   public static readonly linkReferenceDetailsPart: string = "details";
+  public static readonly linkReferenceExcerptPart: string = "an excerpt";
+  public static readonly linkReferenceLocationTooltipPart: string = "a place's tooltip";
   public static readonly linkReferenceItemHrefSubject: string = "An item's address";
   public static readonly linkReferenceLocationHrefSubject: string = "A place's address";
   public static readonly linkReferenceAuthorHrefSubject: string = "An author's address";

@@ -10,7 +10,9 @@ import { LinkReferenceException } from "../exceptions/link-reference.exception.j
 import type { ILinkReferenceOptions } from "../interfaces/i-link-reference-options.js";
 import { Resources } from "../../resources.js";
 import type { LinkReferenceAction } from "./link-reference-action.js";
+import { LinkReferenceAddressPart } from "./link-reference-address-part.js";
 import type { LinkReferenceAuthor } from "./link-reference-author.js";
+import { LinkReferenceCardPart } from "./link-reference-card-part.js";
 import type { LinkReferenceDetail } from "./link-reference-detail.js";
 import type { LinkReferenceDiff } from "./link-reference-diff.js";
 import type { LinkReferenceImage } from "./link-reference-image.js";
@@ -36,6 +38,8 @@ export class LinkReference {
   public readonly action: LinkReferenceAction | null;
   public readonly statuses: readonly LinkReferenceStatus[];
   public readonly footnote: string | null;
+  public readonly excerpt: string | null;
+  public readonly locationTooltip: string | null;
   public readonly details: readonly LinkReferenceDetail[];
   public readonly workItemState: LinkReferenceWorkItemState | null;
   public readonly itemHref: string | null;
@@ -52,30 +56,50 @@ export class LinkReference {
     const footnote = options.footnote ?? null;
     if (!Object.isNull(footnote) && footnote.trim().length === 0)
       throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceFootnoteSubject));
+    const excerpt = options.excerpt ?? null;
+    if (!Object.isNull(excerpt) && excerpt.trim().length === 0)
+      throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceExcerptSubject));
+    const locationTooltip = options.locationTooltip ?? null;
+    if (!Object.isNull(locationTooltip) && locationTooltip.trim().length === 0)
+      throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(LinkReferenceResources.linkReferenceLocationTooltipSubject));
+    if (!Object.isNull(locationTooltip) && Object.isNull(options.locationHref ?? null))
+      throw new LinkReferenceException(LinkReferenceResources.linkReferenceLocationTooltipUnlinked);
     const statuses = options.statuses ?? [];
     const details = options.details ?? [];
     const hasCard = options.hasCard ?? true;
-    const addresses: readonly (readonly [string, string, string | null])[] = [
-      [LinkReferenceResources.linkReferenceItemHrefSubject, LinkReferenceResources.linkReferenceItemHrefPart, options.itemHref ?? null],
-      [LinkReferenceResources.linkReferenceLocationHrefSubject, LinkReferenceResources.linkReferenceLocationHrefPart, options.locationHref ?? null],
-      [LinkReferenceResources.linkReferenceAuthorHrefSubject, LinkReferenceResources.linkReferenceAuthorHrefPart, options.authorHref ?? null],
-      [LinkReferenceResources.linkReferenceDiffHrefSubject, LinkReferenceResources.linkReferenceDiffHrefPart, options.diffHref ?? null],
-      [LinkReferenceResources.linkReferenceCommentsHrefSubject, LinkReferenceResources.linkReferenceCommentsHrefPart, options.commentsHref ?? null]
+    const addresses = [
+      new LinkReferenceAddressPart(LinkReferenceResources.linkReferenceItemHrefSubject,
+        LinkReferenceResources.linkReferenceItemHrefPart, options.itemHref ?? null),
+      new LinkReferenceAddressPart(LinkReferenceResources.linkReferenceLocationHrefSubject,
+        LinkReferenceResources.linkReferenceLocationHrefPart, options.locationHref ?? null),
+      new LinkReferenceAddressPart(LinkReferenceResources.linkReferenceAuthorHrefSubject,
+        LinkReferenceResources.linkReferenceAuthorHrefPart, options.authorHref ?? null),
+      new LinkReferenceAddressPart(LinkReferenceResources.linkReferenceDiffHrefSubject,
+        LinkReferenceResources.linkReferenceDiffHrefPart, options.diffHref ?? null),
+      new LinkReferenceAddressPart(LinkReferenceResources.linkReferenceCommentsHrefSubject,
+        LinkReferenceResources.linkReferenceCommentsHrefPart, options.commentsHref ?? null)
     ];
-    const empty = addresses.find(([, , href]) => !Object.isNull(href) && href.trim().length === 0);
+    const empty = addresses.find(t => !Object.isNull(t.href) && t.href.trim().length === 0);
     if (!Object.isUndefined(empty))
-      throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(empty[0]));
-    const cardParts: readonly (readonly [string, boolean])[] = [
-      [LinkReferenceResources.linkReferenceLocationPart, !Object.isNull(options.location ?? null)], [LinkReferenceResources.linkReferenceAuthorPart, !Object.isNull(options.author ?? null)],
-      [LinkReferenceResources.linkReferenceTimePart, !Object.isNull(options.time ?? null)], [LinkReferenceResources.linkReferenceDiffPart, !Object.isNull(options.diff ?? null)],
-      [LinkReferenceResources.linkReferenceCommentsPart, !Object.isNull(options.comments ?? null)], [LinkReferenceResources.linkReferenceDurationPart, !Object.isNull(duration)],
-      [LinkReferenceResources.linkReferenceActionPart, !Object.isNull(options.action ?? null)], [LinkReferenceResources.linkReferenceStatusesPart, statuses.length > 0],
-      [LinkReferenceResources.linkReferenceFootnotePart, !Object.isNull(footnote)], [LinkReferenceResources.linkReferenceDetailsPart, details.length > 0],
-      ...addresses.map(([, part, href]) => [part, !Object.isNull(href)] as const)
+      throw new LinkReferenceException(Resources.formatLinkReferenceTextEmpty(empty.subject));
+    const cardParts = [
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceLocationPart, !Object.isNull(options.location ?? null)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceAuthorPart, !Object.isNull(options.author ?? null)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceTimePart, !Object.isNull(options.time ?? null)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceDiffPart, !Object.isNull(options.diff ?? null)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceCommentsPart, !Object.isNull(options.comments ?? null)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceDurationPart, !Object.isNull(duration)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceActionPart, !Object.isNull(options.action ?? null)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceStatusesPart, statuses.length > 0),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceFootnotePart, !Object.isNull(footnote)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceDetailsPart, details.length > 0),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceExcerptPart, !Object.isNull(excerpt)),
+      new LinkReferenceCardPart(LinkReferenceResources.linkReferenceLocationTooltipPart, !Object.isNull(locationTooltip)),
+      ...addresses.map(t => new LinkReferenceCardPart(t.part, !Object.isNull(t.href)))
     ];
-    const cardPart = hasCard ? undefined : cardParts.find(([, isGiven]) => isGiven);
+    const cardPart = hasCard ? undefined : cardParts.find(t => t.isGiven);
     if (!Object.isUndefined(cardPart))
-      throw new LinkReferenceException(LinkReferenceResources.formatLinkReferenceCardless(cardPart[0]));
+      throw new LinkReferenceException(LinkReferenceResources.formatLinkReferenceCardless(cardPart.part));
 
     this.reference = reference;
     this.kind = kind;
@@ -93,6 +117,8 @@ export class LinkReference {
     this.action = options.action ?? null;
     this.statuses = statuses;
     this.footnote = footnote;
+    this.excerpt = excerpt;
+    this.locationTooltip = locationTooltip;
     this.details = details;
     this.workItemState = options.workItemState ?? null;
     this.itemHref = options.itemHref ?? null;

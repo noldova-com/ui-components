@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { ArgumentOutOfRangeException } from "@noldova/context.exceptions";
+
 import { MessageTime } from "../../../src/app/models/message-time";
 
 describe("MessageTime", () => {
@@ -16,6 +18,20 @@ describe("MessageTime", () => {
   it("says how long ago a time was, in the largest unit that reads well, and now for under 45 seconds", () => {
     expect([ago(0), ago(44), ago(45), ago(44 * 60), ago(45 * 60), ago(21 * 3600), ago(22 * 3600), ago(25 * 86_400), ago(26 * 86_400), ago(300 * 86_400), ago(800 * 86_400), ago(-120)])
       .toEqual(["now", "now", "1 minute ago", "44 minutes ago", "1 hour ago", "21 hours ago", "yesterday", "25 days ago", "last month", "10 months ago", "2 years ago", "in 2 minutes"]);
+  });
+
+  it("reads a time under 45 seconds from now as now in the short form too, before or after the clock", () => {
+    const short = (seconds: number): string => english.shortRelativeOf(new Date(now - seconds * 1000), now);
+
+    expect([short(0), short(44), short(-3), short(-44), short(45), short(-120)]).toEqual(["now", "now", "now", "now", "1m ago", "in 2m"]);
+  });
+
+  it("refuses a time that isn't a valid date, in either form", () => {
+    const invalid = new Date(Number.NaN);
+    const refusal = new ArgumentOutOfRangeException("time", invalid, "A time must be a valid date for how long ago it was.");
+
+    expect(() => english.relativeOf(invalid, now)).toThrow(refusal);
+    expect(() => english.shortRelativeOf(invalid, now)).toThrow(refusal);
   });
 
   it("counts days by the calendar, so a time earlier today reads in hours and one late the day before yesterday reads as 2 days ago", () => {

@@ -51,6 +51,34 @@ describe("LinkReference", () => {
     expect(() => new LinkReference("4b1c0de", "Commit", icon, { footnote: " " })).toThrow(new LinkReferenceException("A reference's footnote must not be empty."));
   });
 
+  it("keeps the app's excerpt as given, and none when it is left out", () => {
+    const given = new LinkReference("README.md", "File", icon, { excerpt: "# Notes\n\n  Read me first." });
+    const plain = new LinkReference("README.md", "File", icon);
+
+    expect([given.excerpt, plain.excerpt]).toEqual(["# Notes\n\n  Read me first.", null]);
+  });
+
+  it("keeps the place's tooltip as given, and none when it is left out", () => {
+    const given = new LinkReference("README.md", "File", icon,
+      { location: "site/documents", locationHref: "/work/site/documents", locationTooltip: "Show in Explorer" });
+    const plain = new LinkReference("README.md", "File", icon, { location: "site/documents", locationHref: "/work/site/documents" });
+
+    expect([given.locationTooltip, plain.locationTooltip]).toEqual(["Show in Explorer", null]);
+  });
+
+  it("refuses an empty or blank place tooltip, and one with no place address", () => {
+    for (const locationTooltip of ["", " "])
+      expect(() => new LinkReference("README.md", "File", icon, { locationHref: "/work/site", locationTooltip }))
+        .toThrow(new LinkReferenceException("A place's tooltip must not be empty."));
+    expect(() => new LinkReference("README.md", "File", icon, { location: "site", locationTooltip: "Show in Explorer" }))
+      .toThrow(new LinkReferenceException("A place's tooltip needs the place's address."));
+  });
+
+  it("refuses an empty or blank excerpt", () => {
+    for (const excerpt of ["", " \n "])
+      expect(() => new LinkReference("README.md", "File", icon, { excerpt })).toThrow(new LinkReferenceException("A reference's excerpt must not be empty."));
+  });
+
   it("keeps the addresses of the card's parts, and none when they are left out", () => {
     const given = new LinkReference("example/app#12", "Pull request", icon, {
       itemHref: "https://code.example/app/pull/12", locationHref: "https://code.example/app", authorHref: "https://code.example/ada",
@@ -80,6 +108,7 @@ describe("LinkReference", () => {
       ["changes", { diff: new LinkReferenceDiff(1, 0, 1) }], ["a comment count", { comments: 0 }], ["a duration", { duration: 0 }],
       ["an action", { action: new LinkReferenceAction("Open", "https://code.example/app") }], ["statuses", { statuses: [new LinkReferenceStatus("Passed")] }],
       ["a footnote", { footnote: "Read from the local repository" }], ["details", { details: [new LinkReferenceDetail("On", "notes-sync")] }],
+      ["an excerpt", { excerpt: "# Notes" }], ["a place's tooltip", { locationHref: "/work/site", locationTooltip: "Show in Explorer" }],
       ["an item's address", { itemHref: "https://code.example/app/pull/12" }], ["a place's address", { locationHref: "https://code.example/app" }],
       ["an author's address", { authorHref: "https://code.example/ada" }], ["the changes' address", { diffHref: "https://code.example/app/pull/12/files" }],
       ["the comments' address", { commentsHref: "https://code.example/app/pull/12#comments" }]

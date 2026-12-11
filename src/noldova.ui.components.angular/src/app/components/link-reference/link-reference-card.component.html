@@ -21,6 +21,7 @@ LICENSE file in the root directory of this source tree.
   @if (place(); as place) {
     @let locationHref = reference().locationHref;
     <span class="nol-link-reference-card-location">@if (locationHref !== null) {<a class="nol-link-reference-card-link nol-link-reference-card-text-link" [href]="locationHref"
+      [nolTooltip]="locationTooltip()" [nolTooltipDisabled]="reference().locationTooltip === null"
       draggable="false" (click)="activate($event, locationHref)" (auxclick)="activateAuxiliary($event, locationHref)"
       (keydown)="activateKey($event, locationHref)" (contextmenu)="openMenu($event, locationHref)"><ng-container [ngTemplateOutlet]="placeName"
       [ngTemplateOutletContext]="{ $implicit: place.words }" /></a>}
@@ -45,6 +46,9 @@ LICENSE file in the root directory of this source tree.
       <dd class="nol-link-reference-card-detail-value">{{ detail.value }}</dd>
     }
   </dl>
+}
+@if (reference().excerpt; as excerpt) {
+  <pre class="nol-link-reference-card-excerpt"><span class="nol-link-reference-card-excerpt-text">{{ excerpt }}</span></pre>
 }
 @if (hasFoot()) {
   <div class="nol-link-reference-card-foot">

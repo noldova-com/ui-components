@@ -1544,7 +1544,8 @@ export interface ILinkReferenceOptions {
 
   /**
    * When the item last changed, which the card's corner shows as an age,
-   * such as "2h ago", kept current, with the full time in a tooltip.
+   * such as "2h ago", or "now" for a time less than 45 seconds before or
+   * after the clock, kept current, with the full time in a tooltip.
    */
   readonly time?: Date | null;
 
@@ -1590,6 +1591,14 @@ export interface ILinkReferenceOptions {
   readonly footnote?: string | null;
 
   /**
+   * A few lines of the item's text, such as a file's first lines, in the
+   * code font on the code background between the details and the foot.
+   * Its lines never wrap: one wider than the card is cut with an ellipsis,
+   * and past the fourth line the block is cut. None when left out.
+   */
+  readonly excerpt?: string | null;
+
+  /**
    * Lines under the card's title, each a muted label and its value, such as
    * "Author" and who made a commit or "On" and its branches; a value wraps
    * within the card. None when left out.
@@ -1621,6 +1630,13 @@ export interface ILinkReferenceOptions {
   readonly locationHref?: string | null;
 
   /**
+   * The tooltip of the place's link, such as "Show in Explorer" for a
+   * folder the app shows in its file manager; it needs
+   * {@link ILinkReferenceOptions.locationHref}. None when left out.
+   */
+  readonly locationTooltip?: string | null;
+
+  /**
    * The author's profile, which the card's author, the avatar and the name
    * as one link, opens.
    */
@@ -1642,7 +1658,8 @@ export interface ILinkReferenceOptions {
    * chip the design gives no card, such as a branch or a server. A
    * reference with no card can't have the parts only the card shows: a
    * place, an author, a time, changes, comments, a duration, an action,
-   * statuses, a footnote, details or any of the card's addresses.
+   * statuses, a footnote, details, an excerpt, a place's tooltip or any of
+   * the card's addresses.
    */
   readonly hasCard?: boolean;
 }
@@ -7276,8 +7293,10 @@ export declare class LinkOpenEvent {
 /**
  * A link whose menu the person asks for, by a right-click or the menu key,
  * on a link in a Markdown view's text, a reference's chip or a link in its
- * card; the view emits it from `linkMenu`, never for a link to a file. The
- * kit leaves the browser's default alone: an app that shows its own menu
+ * card; the view emits it from `linkMenu`, never for a link to a file in
+ * the text, while a reference's chip or a link in its card is emitted even
+ * when it is a file, with {@link LinkMenuEvent.isReference} set. The kit
+ * leaves the browser's default alone: an app that shows its own menu
  * cancels it in its handler, before the handler returns, and a
  * {@link MessageComponent} then asks for no menu of its own.
  */
@@ -7294,10 +7313,18 @@ export declare class LinkMenuEvent {
   public readonly event: MouseEvent;
 
   /**
+   * Whether the menu is a reference's: its chip or a link in its card,
+   * which the app tells from a link in the text, a file's too.
+   */
+  public readonly isReference: boolean;
+
+  /**
    * Creates the event.
    *
    * @param url The link's address.
    * @param event The right-click or the menu key's event.
+   * @param isReference Whether the menu is a reference's chip or a link in
+   * its card; false when left out.
    * @example
    * ```ts
    * import { LinkMenuEvent } from "@noldova/ui.components.angular";
@@ -7305,7 +7332,7 @@ export declare class LinkMenuEvent {
    * export const asked: LinkMenuEvent = new LinkMenuEvent("https://example.com/", new MouseEvent("contextmenu"));
    * ```
    */
-  public constructor(url: string, event: MouseEvent);
+  public constructor(url: string, event: MouseEvent, isReference?: boolean);
 }
 
 /**
@@ -7410,6 +7437,11 @@ export declare class LinkReference {
   public readonly footnote: string | null;
 
   /**
+   * The card's excerpt, or null; see {@link ILinkReferenceOptions.excerpt}.
+   */
+  public readonly excerpt: string | null;
+
+  /**
    * The lines under the card's title; see
    * {@link ILinkReferenceOptions.details}.
    */
@@ -7431,6 +7463,12 @@ export declare class LinkReference {
    * {@link ILinkReferenceOptions.locationHref}.
    */
   public readonly locationHref: string | null;
+
+  /**
+   * The tooltip of the place's link, or null; see
+   * {@link ILinkReferenceOptions.locationTooltip}.
+   */
+  public readonly locationTooltip: string | null;
 
   /**
    * The author's profile, or null; see
@@ -7463,10 +7501,10 @@ export declare class LinkReference {
    * @param kind What the item is, such as "Pull request".
    * @param icon The icon of the item's kind in its state.
    * @param options Its mark, state, title, place, author, time, changes, comments, duration, action, statuses,
-   * footnote, details, work item state, the addresses of the card's parts and whether it has a card; none, so still
+   * footnote, excerpt, details, work item state, the addresses of the card's parts and whether it has a card; none, so still
    * being read, when left out.
    * @throws LinkReferenceException synchronously when the duration is
-   * negative or not finite, the footnote or an address is empty, or a
+   * negative or not finite, the footnote, the excerpt or an address is empty, or a
    * reference with no card has a part only the card shows.
    * @example
    * ```ts

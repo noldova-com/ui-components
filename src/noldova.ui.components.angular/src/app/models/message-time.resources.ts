@@ -9,6 +9,8 @@
 import { MessageTimeStep } from "./message-time-step.js";
 
 export class MessageTimeResources {
+  public static readonly messageTimeParameter: string = "time";
+  public static readonly messageTimeInvalid: string = "A time must be a valid date for how long ago it was.";
   public static readonly messageTimeHourStep: MessageTimeStep = new MessageTimeStep("hour", 3600, 22);
   public static readonly messageTimeDayStep: MessageTimeStep = new MessageTimeStep("day", 86_400, 26);
   public static readonly messageTimeSteps: readonly MessageTimeStep[] = [
