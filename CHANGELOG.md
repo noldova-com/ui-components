@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.72
+
+- `@noldova/ui.components.angular`: `MessageLayout.Gutter`, a message layout for a conversation that groups each sender's messages: the avatar at its normal size in a gutter before the text, a name line of the author's name, the app's header content and the time, and the actions and footer-end items at the message's top end; a continuation drops the avatar and the name line and shows its time in the gutter on hover or focus; a hovered message fills with `toolbar-hover`, a selected one keeps the selected fill with a 3px accent bar inside its start edge, and under forced colors both take a `Highlight` outline (#494, #496).
+- `@noldova/ui.components.angular`: in the gutter, a 12-hour clock's time drops its day period, such as AM, so it fits the gutter; the time's tooltip and accessible name keep the full date and time, and an app's own `clock` format from `provideTimeFormats` shows as the app gives it. (#496).
+- `@noldova/ui.components.angular`: `LinkReferenceCardComponent`, `nol-link-reference-card`, is exported, so an app can draw a link reference card open on its own, at 27.5rem and never wider than its container less `--nol-space-4` (#495).
+- `@noldova/ui.components.angular`: the link reference card's age and place are the model classes `LinkReferenceAge` and `LinkReferencePlace`; the card shows the same text (#497).
+
 ## 0.0.71
 
 - `@noldova/ui.components.angular`: an avatar measures its initials only in its resize observer's callback, once the browser has laid them out, when they first show and after each change, so a page that renders many avatars at once forces no layout for them. The fitted size is unchanged (#485).
