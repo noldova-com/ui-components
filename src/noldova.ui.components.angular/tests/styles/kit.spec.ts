@@ -450,11 +450,13 @@ describe("kit styles in forced colors", () => {
     await showFrameAsync(section);
     const highlight = ForcedColorsFixture.resolve("Highlight");
     const ring = ["solid", highlight, doubled()];
-    const hover = [...frame.querySelectorAll<HTMLElement>("[data-nol-state=\"Hover\"]")];
+    const hover = [...frame.querySelectorAll<HTMLElement>("[data-nol-state=\"Hover\"]:not(.nol-message-guttered)")];
     const focus = [...frame.querySelectorAll<HTMLElement>("[data-nol-state=\"Focus\"]")];
 
     expect(hover.length).toBeGreaterThanOrEqual(hovered);
     expect(hover.map(t => [t.className, ...outline(t).slice(0, 2)])).toEqual(hover.map(t => [t.className, "dashed", highlight]));
+    const messages = [...frame.querySelectorAll<HTMLElement>(".nol-message-guttered[data-nol-state=\"Hover\"]")];
+    expect(messages.map(t => outline(t)[0])).toEqual(messages.map(() => "none"));
     expect(focus.length).toBeGreaterThanOrEqual(focused);
     expect(focus.filter(t => t.matches(".nol-choice-pill-selected, .nol-tab-selected")).length).toBe(selected);
     expect(focus.map(t => [t.className, ...outline(t)])).toEqual(focus.map(t => [t.className, ...ring]));
