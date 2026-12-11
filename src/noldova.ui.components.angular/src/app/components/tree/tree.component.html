@@ -9,7 +9,8 @@ LICENSE file in the root directory of this source tree.
 <cdk-tree class="nol-tree" [dataSource]="data()" [childrenAccessor]="childrenOf" [expansionKey]="keyOf" [trackBy]="trackBy" [attr.aria-label]="label()">
   <cdk-tree-node *cdkTreeNodeDef="let node; level as level" #row="cdkTreeNode" #item nolTreeRow class="nol-tree-row" [class.nol-tree-row-current]="node.id === current()"
     [isExpandable]="node.isBranch" [cdkTreeNodeTypeaheadLabel]="node.label" [attr.aria-selected]="node.id === current()" [attr.aria-keyshortcuts]="movable() ? partResources.treeMoveKeys : null"
-    [style.--nol-tree-level]="level" (click)="choose(node)" (activation)="choose(node)" (focus)="take(row)"
+    [style.--nol-tree-level]="level" [style.--nol-tree-node-height]="node.rowHeight" [style.--nol-tree-node-gap]="node.gapAfter"
+    (click)="choose(node)" (activation)="choose(node)" (focus)="take(row)"
     [class.nol-tree-row-dragging]="session.dragging()?.id === node.id" [class.nol-tree-row-drop]="session.drop()?.target.id === node.id && session.drop()?.place === places.Into"
     (pointerdown)="press($event, node, item)" (keydown)="nudge($event, node)">
     @if (hasBranches()) {

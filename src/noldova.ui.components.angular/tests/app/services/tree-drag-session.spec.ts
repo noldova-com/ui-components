@@ -234,6 +234,40 @@ describe("TreeDragSession", () => {
     expect(landing.top + landing.height / 2).toBeCloseTo(row("Source").getBoundingClientRect().bottom + gap() / 2, 0);
   });
 
+  it("draws the drop line in the middle of each row's own gap, and takes a pointer in the middle of a wide gap to the row above it", async () => {
+    await renderAsync();
+    host.nodes.set([new TreeNode("a", "A"), new TreeNode("b", "B").withSpacing(null, "1.5rem"), new TreeNode("c", "C"), new TreeNode("d", "D")]);
+    await fixture.whenStable();
+    function lineMiddle(): number {
+      const box = tree.shownLine().getBoundingClientRect();
+      return box.top + box.height / 2;
+    }
+    const wide = tree.gapBelow("B");
+    const narrow = tree.gapBelow("A");
+
+    await dragAsync("D", "B", 0.9, false);
+    const afterWide = lineMiddle();
+    pointer("pointermove", row("C"), yAt("C", 0.1));
+    await fixture.whenStable();
+    const beforeC = lineMiddle();
+    pointer("pointermove", row("B"), yAt("B", 0.1));
+    await fixture.whenStable();
+    const beforeB = lineMiddle();
+    const inGap = row("B").getBoundingClientRect().bottom + wide / 2;
+    pointer("pointermove", root(), inGap);
+    await fixture.whenStable();
+    const inWideGap = lineMiddle();
+    pointer("pointerup", root(), inGap);
+    await fixture.whenStable();
+
+    expect(wide).toBeGreaterThan(narrow * 2);
+    expect(afterWide).toBeCloseTo(row("B").getBoundingClientRect().bottom + wide / 2, 0);
+    expect(beforeC).toBeCloseTo(afterWide, 0);
+    expect(beforeB).toBeCloseTo(row("A").getBoundingClientRect().bottom + narrow / 2, 0);
+    expect(inWideGap).toBeCloseTo(afterWide, 0);
+    expect(moves()).toEqual([["d", null, 2]]);
+  });
+
   it("does nothing when the drag ended before the branch the pointer rested on had opened", async () => {
     const source = await renderOnSourceAsync();
 

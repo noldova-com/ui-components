@@ -17,6 +17,7 @@ import { TreeNode } from "../../src/app/models/tree.node";
     <nol-tree class="nested" label="Files" [nodes]="nodes()" [current]="current()" (activated)="activations.push($event.id)" />
     <nol-tree class="flat" label="Pages" [nodes]="pages" />
     <nol-tree class="opened" label="Opened" [nodes]="opened()" />
+    <nol-tree class="spaced" label="Spaced" [nodes]="spaced" rowHeight="2rem" rowGap="0.5rem" />
   `
 })
 export class TreeHostComponent {
@@ -32,6 +33,12 @@ export class TreeHostComponent {
   ]);
   public readonly current = signal<string | null>("notes");
   public readonly pages: readonly TreeNode[] = [new TreeNode("appearance", "Appearance"), new TreeNode("shortcuts", "Keyboard shortcuts")];
+  public readonly spaced: readonly TreeNode[] = [
+    new TreeNode("first", "First"),
+    new TreeNode("tall", "Tall", null, [], false, "3rem", "1rem"),
+    new TreeNode("third", "Third"),
+    new TreeNode("last", "Last").withSpacing(null, "1.5rem")
+  ];
   public readonly activations: string[] = [];
 
   private readonly injector: Injector = inject(Injector);

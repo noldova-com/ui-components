@@ -462,7 +462,7 @@ describe("ComponentPageComponent", () => {
         "[role=\"treeitem\"] .nol-tree-twistie[aria-hidden=\"true\"]", "[role=\"treeitem\"] .nol-tree-icon[aria-hidden=\"true\"]",
         "nol-tree.nol-tree-movable [role=\"treeitem\"][aria-keyshortcuts=\"Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight\"]"],
       keys: ["Tab", "Arrow Down", "Arrow Up", "Arrow Right", "Arrow Left", "Home", "End", "A letter", "Enter", "Space", "Alt+Arrow Up", "Alt+Arrow Down", "Alt+Arrow Right", "Alt+Arrow Left"],
-      inputs: ["nodes", "label", "current", "movable"],
+      inputs: ["nodes", "label", "current", "movable", "rowHeight", "rowGap"],
       outputs: ["activated", "moved"]
     },
     VirtualListComponent: {

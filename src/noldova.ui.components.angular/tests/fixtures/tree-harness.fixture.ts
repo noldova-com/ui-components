@@ -40,7 +40,13 @@ export class TreeHarness {
   }
 
   public get gap(): number {
-    return Number.parseFloat(getComputedStyle(this.shown(this.root.querySelector<HTMLElement>(".nol-tree"), "tree")).rowGap);
+    return Number.parseFloat(getComputedStyle(this.shown(this.root.querySelector<HTMLElement>("[role=treeitem]"), "row")).marginBlockEnd);
+  }
+
+  public gapBelow(label: string): number {
+    const row = this.row(label);
+    const below = this.shown(row.nextElementSibling instanceof HTMLElement ? row.nextElementSibling : null, "row below");
+    return below.getBoundingClientRect().top - row.getBoundingClientRect().bottom;
   }
 
   public get moves(): (string | number | null)[][] {

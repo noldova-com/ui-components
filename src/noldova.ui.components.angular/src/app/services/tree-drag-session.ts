@@ -43,7 +43,6 @@ export class TreeDragSession {
   private redraw: (() => void) | null = null;
   private scrollDirection: number = 0;
   private scrollArea: HTMLElement;
-  private rowGap: number = 0;
   private zoom: number = 1;
   private rowSize: DOMRect = new DOMRect();
   private rowSizeZoom: number = Number.NaN;
@@ -148,15 +147,16 @@ export class TreeDragSession {
     const zoom = this.host.currentCSSZoom;
     const isRezoomed = zoom !== this.zoom;
     this.zoom = zoom;
-    this.rowGap = this.hooks.gap() * zoom;
     const row = this.rowAtPointer();
     const node = Object.isUndefined(row) ? undefined : this.hooks.nodeAt(row);
     if (Object.isUndefined(row) || Object.isUndefined(node))
       return this.setTarget(null, null, null);
     const box = row.getBoundingClientRect();
     const area = this.scrollArea.getBoundingClientRect();
-    const isHiddenAbove = this.scrollArea.scrollTop > 0 && box.top - this.rowGap < area.top;
-    const isHiddenBelow = this.scrollArea.scrollTop + this.scrollArea.clientHeight < this.scrollArea.scrollHeight - TreeDragSessionResources.treeScrollEndSlack && box.bottom + this.rowGap > area.bottom;
+    const { scrollTop, clientHeight, scrollHeight } = this.scrollArea;
+    const isHiddenAbove = scrollTop > 0 && box.top - this.gapBefore(row) < area.top;
+    const isScrolledShort = scrollTop + clientHeight < scrollHeight - TreeDragSessionResources.treeScrollEndSlack;
+    const isHiddenBelow = isScrolledShort && box.bottom + this.gapAfter(row) > area.bottom;
     const fraction = (this.pointerY - box.top) / box.height;
     const side = isHiddenAbove ? 1 : isHiddenBelow ? 0 : fraction;
     const edge = TreeDragSessionResources.treeDropEdge;
@@ -169,12 +169,35 @@ export class TreeDragSession {
   }
 
   private rowAtPointer(): HTMLElement | undefined {
-    for (const offset of [0, -this.rowGap, this.rowGap]) {
-      const row = this.document.elementFromPoint(this.pointerX, this.pointerY + offset)?.closest<HTMLElement>(TreeDragSessionResources.treeItemSelector);
-      if (!Object.isNullOrUndefined(row) && this.host.contains(row))
-        return row;
-    }
-    return undefined;
+    const hit = this.rowAt(this.pointerY);
+    if (!Object.isUndefined(hit))
+      return hit;
+    const rows = [...this.host.querySelectorAll<HTMLElement>(TreeDragSessionResources.treeItemSelector)];
+    const above = rows.findLast(t => t.getBoundingClientRect().bottom <= this.pointerY);
+    const below = rows.find(t => t.getBoundingClientRect().top >= this.pointerY);
+    return (Object.isUndefined(above) ? undefined : this.rowAt(this.pointerY - this.gapAfter(above)))
+      ?? (Object.isUndefined(below) ? undefined : this.rowAt(this.pointerY + this.gapBefore(below)));
+  }
+
+  private rowAt(y: number): HTMLElement | undefined {
+    const row = this.document.elementFromPoint(this.pointerX, y)?.closest<HTMLElement>(TreeDragSessionResources.treeItemSelector);
+    return Object.isNullOrUndefined(row) || !this.host.contains(row) ? undefined : row;
+  }
+
+  private gapBefore(row: HTMLElement): number {
+    const previous = this.rowBeside(row.previousElementSibling);
+    const next = this.rowBeside(row.nextElementSibling);
+    return (Object.isUndefined(previous) ? Object.isUndefined(next) ? 0 : this.hooks.gap(row) : this.hooks.gap(previous)) * this.zoom;
+  }
+
+  private gapAfter(row: HTMLElement): number {
+    const previous = this.rowBeside(row.previousElementSibling);
+    const next = this.rowBeside(row.nextElementSibling);
+    return (Object.isUndefined(next) ? Object.isUndefined(previous) ? 0 : this.hooks.gap(previous) : this.hooks.gap(row)) * this.zoom;
+  }
+
+  private rowBeside(element: Element | null): HTMLElement | undefined {
+    return element instanceof HTMLElement && element.matches(TreeDragSessionResources.treeItemSelector) ? element : undefined;
   }
 
   private setTarget(drop: TreeDrop | null, row: HTMLElement | null, place: TreeDropPlace | null): void {
@@ -197,7 +220,7 @@ export class TreeDragSession {
     const style = getComputedStyle(first ?? drop.row);
     const inset = Number.parseFloat(style.paddingInlineStart);
     const isRightToLeft = this.host.matches(DomResources.rightToLeftSelector);
-    const top = drop.place === TreeDropPlace.Before ? box.top - this.rowGap / 2 : box.bottom + this.rowGap / 2;
+    const top = drop.place === TreeDropPlace.Before ? box.top - this.gapBefore(drop.row) / 2 : box.bottom + this.gapAfter(drop.row) / 2;
     const start = isRightToLeft ? frame.right - box.right : box.left - frame.left;
     return new TreeLine((top - frame.top) / this.zoom, start / this.zoom + inset, box.width / this.zoom - inset - Number.parseFloat(style.paddingInlineEnd));
   }

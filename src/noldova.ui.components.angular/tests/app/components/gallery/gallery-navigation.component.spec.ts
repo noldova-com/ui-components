@@ -43,6 +43,19 @@ describe("GalleryNavigationComponent's specimens", () => {
     expect([before.indexOf("Notes"), labels().indexOf("Notes")]).toEqual([3, 0]);
   });
 
+  it("shows the Gallery's tree spaced densely by its inputs, with a first row that keeps its own height and gap", async () => {
+    fixture = await GalleryFixture.showSectionAsync(GalleryTreeComponent);
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const cell = DomFixture.one(DomFixture.host(fixture), 'nol-gallery-cell[aria-label="Spacing"]');
+    const boxes = [...cell.querySelectorAll<HTMLElement>("[role=treeitem]")].map(t => t.getBoundingClientRect());
+    function inRem(pixels: number): number {
+      return Math.round(pixels / rem * 1000) / 1000;
+    }
+
+    expect(boxes.map(t => inRem(t.height))).toEqual([2, 1.5, 1.5]);
+    expect(boxes.slice(1).map((t, i) => inRem(t.top - (boxes[i]?.bottom ?? 0)))).toEqual([0.5, 0.125]);
+  });
+
   it("shows a list of 10,000 items that renders only the rows around its view, the same list with inset options, a list still loading and a list whose reads fail", async () => {
     const time = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });

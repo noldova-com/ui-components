@@ -12,12 +12,12 @@ import type { TreeNode } from "./tree.node.js";
 export class TreeDragHooks {
   public readonly nodeAt: (row: Element) => TreeNode | undefined;
   public readonly rowOf: (node: TreeNode) => HTMLElement | undefined;
-  public readonly gap: () => number;
+  public readonly gap: (row: HTMLElement) => number;
   public readonly isOpen: (node: TreeNode) => boolean;
   public readonly open: (node: TreeNode) => void;
   public readonly commit: (move: TreeMove) => void;
 
-  public constructor(nodeAt: (row: Element) => TreeNode | undefined, rowOf: (node: TreeNode) => HTMLElement | undefined, gap: () => number,
+  public constructor(nodeAt: (row: Element) => TreeNode | undefined, rowOf: (node: TreeNode) => HTMLElement | undefined, gap: (row: HTMLElement) => number,
     isOpen: (node: TreeNode) => boolean, open: (node: TreeNode) => void, commit: (move: TreeMove) => void) {
     this.nodeAt = nodeAt;
     this.rowOf = rowOf;

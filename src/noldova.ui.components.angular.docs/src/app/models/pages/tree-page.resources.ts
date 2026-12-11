@@ -13,6 +13,7 @@ export class TreePageResources {
   public static readonly componentName: string = "TreeComponent";
   public static readonly treeFilesTitle: string = "Folders and files, one of them current";
   public static readonly treeMovableTitle: string = "Rows the person moves";
+  public static readonly treeSpacingTitle: string = "Denser rows, and a row with its own height and gap";
   public static readonly keys: readonly DocsKey[] = [
     new DocsKey("Tab", "Moves the focus into the tree, its one Tab stop: to the row focused last, or the current row, or the first."),
     new DocsKey("Arrow Down", "Moves to the next row."),

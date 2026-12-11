@@ -61,6 +61,23 @@ describe("TreeComponent's look", () => {
     AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("tab-inset") * 2);
   });
 
+  it("takes its row height and gap from its inputs, and a row's own height and gap after it from its node, with none after the last row", async () => {
+    await renderAsync();
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const boxes = rows("spaced").map(t => t.getBoundingClientRect());
+    function inRem(pixels: number): number {
+      return Math.round(pixels / rem * 100) / 100;
+    }
+    const flat = rows("flat").map(t => t.getBoundingClientRect());
+
+    expect(labels("spaced")).toEqual(["First", "Tall", "Third", "Last"]);
+    expect(boxes.map(t => inRem(t.height))).toEqual([2, 3, 2, 2]);
+    expect(boxes.slice(1).map((t, i) => inRem(t.top - (boxes[i]?.bottom ?? 0)))).toEqual([0.5, 1, 0.5]);
+    AppearanceFixture.expectPixels(tree("spaced").getBoundingClientRect().bottom, boxes[3]?.bottom ?? 0);
+    AppearanceFixture.expectPixels(flat[0]?.height ?? 0, AppearanceFixture.measureLook("tree-row-height"));
+    AppearanceFixture.expectPixels((flat[1]?.top ?? 0) - (flat[0]?.bottom ?? 0), AppearanceFixture.measureLook("tree-row-gap"));
+  });
+
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
       it(`takes its geometry and colors from the ${theme.id} theme in ${mode} mode`, async () => {
@@ -78,7 +95,8 @@ describe("TreeComponent's look", () => {
         AppearanceFixture.expectLook(project.columnGap, theme, "space-2", "column-gap");
         AppearanceFixture.expectLook(`${icon.getBoundingClientRect().width}px`, theme, "icon", "width");
         AppearanceFixture.expectLook(project.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
-        AppearanceFixture.expectLook(getComputedStyle(tree("nested")).rowGap, theme, "tree-row-gap", "row-gap");
+        AppearanceFixture.expectLook(getComputedStyle(row("Notes")).marginBottom, theme, "tree-row-gap", "margin-bottom");
+        expect(getComputedStyle(row("Trash")).marginBottom).toBe("0px");
         const gap = row("Trash").getBoundingClientRect().top - row("Notes").getBoundingClientRect().bottom;
         AppearanceFixture.expectLook(`${gap}px`, theme, "tree-row-gap", "height");
         expect(getComputedStyle(icon).color).toBe(AppearanceFixture.readColor(theme, mode, "icon-color"));

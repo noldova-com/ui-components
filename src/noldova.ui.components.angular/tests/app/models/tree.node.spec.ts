@@ -12,7 +12,8 @@ describe("TreeNode", () => {
   it("holds its id, label and icon, which is none by default, and is a branch only when it has children", () => {
     const leaf = new TreeNode("notes", "Notes");
 
-    expect([leaf.id, leaf.label, leaf.icon, leaf.children, leaf.isBranch, leaf.startsOpen]).toEqual(["notes", "Notes", null, [], false, false]);
+    expect([leaf.id, leaf.label, leaf.icon, leaf.children, leaf.isBranch, leaf.startsOpen, leaf.rowHeight, leaf.gapAfter])
+      .toEqual(["notes", "Notes", null, [], false, false, null, null]);
     expect(new TreeNode("project", "Project", "folder", [leaf]).isBranch).toBe(true);
   });
 
@@ -34,5 +35,17 @@ describe("TreeNode", () => {
 
     expect([branch.contains("source"), branch.contains("app"), branch.contains("notes"), leaf.contains("source")]).toEqual([true, true, false, false]);
     expect([copy.id, copy.label, copy.icon, copy.startsOpen, copy.children, copy.isBranch]).toEqual(["source", "Source", "folder", true, [], false]);
+  });
+
+  it("holds its own row height and gap after it, and makes copies with other spacing or other children that keep everything else", () => {
+    const leaf = new TreeNode("app", "App");
+    const branch = new TreeNode("source", "Source", "folder", [leaf], true, "2rem", "1rem");
+    const respaced = branch.withSpacing("1.5rem", null);
+    const regrown = branch.withChildren([]);
+
+    expect([branch.rowHeight, branch.gapAfter]).toEqual(["2rem", "1rem"]);
+    expect([respaced.id, respaced.label, respaced.icon, respaced.children, respaced.startsOpen, respaced.rowHeight, respaced.gapAfter])
+      .toEqual(["source", "Source", "folder", [leaf], true, "1.5rem", null]);
+    expect([regrown.rowHeight, regrown.gapAfter, branch.rowHeight]).toEqual(["2rem", "1rem", "2rem"]);
   });
 });
