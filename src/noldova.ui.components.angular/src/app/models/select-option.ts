@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 import type { IconName } from "./icon-name.js";
 
 export class SelectOption {
@@ -25,6 +27,6 @@ export class SelectOption {
     this.isDisabled = isDisabled;
     this.icon = icon;
     this.iconColor = iconColor;
-    this.tooltip = tooltip;
+    this.tooltip = String.isNullOrWhitespace(tooltip) ? null : tooltip;
   }
 }

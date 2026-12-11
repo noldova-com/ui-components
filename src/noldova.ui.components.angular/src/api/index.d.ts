@@ -12805,7 +12805,8 @@ export declare class SelectOption {
    * The text a select's list shows in the option's tooltip whenever the
    * pointer or the arrow keys rest on it, such as a model's full id beside
    * its short name, or null, the default, for the title, shown only while
-   * the title is cut short. Choice pills ignore it.
+   * the title is cut short. A blank tooltip reads as null. Choice pills
+   * ignore it.
    */
   public readonly tooltip: string | null;
 
@@ -12823,7 +12824,8 @@ export declare class SelectOption {
    * @param iconColor The icon's color, a kit swatch name or a `#rrggbb` or
    * `#rgb` color; the text color when left out or null, or when it is neither.
    * @param tooltip The tooltip a select's list shows for it at any width; the
-   * title, only while it is cut short, when left out or null.
+   * title, only while it is cut short, when left out, null, empty or only
+   * white space.
    * @example
    * ```ts
    * import { Component, type WritableSignal, signal } from "@angular/core";

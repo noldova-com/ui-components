@@ -45,4 +45,10 @@ describe("SelectOption", () => {
 
     expect(options.map(t => t.tooltip)).toEqual(["/models/Qwen3.gguf", null]);
   });
+
+  it("holds no tooltip when given an empty or blank one, so its title shows while cut short", () => {
+    const options = ["", " ", "\t\n"].map(t => new SelectOption("dark", "Dark", null, false, null, null, t));
+
+    expect(options.map(t => t.tooltip)).toEqual([null, null, null]);
+  });
 });
