@@ -428,6 +428,37 @@ describe("SelectComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
   });
 
+  it("shows an option's own tooltip whenever the pointer rests on it, short or not, and the title only while it is cut short", async () => {
+    const path = "/models/Qwen3-4B-Q4_K_M.gguf";
+    render();
+    fixture.componentInstance.options.set([new SelectOption("Light", "Light"), new SelectOption(path, "Qwen3-4B-Q4_K_M", null, false, null, null, path),
+      new SelectOption("System", "System")]);
+    fixture.detectChanges();
+    await openAsync();
+
+    await userEvent.hover(options()[1] as HTMLElement);
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(path));
+    await userEvent.hover(options()[0] as HTMLElement);
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+  });
+
+  it("shows an option's own tooltip while the arrow keys rest on it, short or not, and none on a short option whose tooltip is blank", async () => {
+    const path = "/models/Qwen3-4B-Q4_K_M.gguf";
+    render();
+    fixture.componentInstance.options.set([new SelectOption("Light", "Light"), new SelectOption(path, "Qwen3-4B-Q4_K_M", null, false, null, null, path),
+      new SelectOption("System", "System", null, false, null, null, " ")]);
+    fixture.detectChanges();
+    await openAsync();
+
+    await userEvent.keyboard("{ArrowDown}");
+    await DomChangeFixture.untilAsync(() => expect(active()).toBe("Light"));
+    await userEvent.keyboard("{ArrowDown}");
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBe(path));
+    await userEvent.keyboard("{ArrowDown}");
+    await DomChangeFixture.untilAsync(() => expect(active()).toBe("System"));
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeUndefined());
+  });
+
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
       it(`shows an option's tag as a small muted chip after its title, on the title's line, inside its row, in the chosen option's text color while chosen, in the ${theme.id} theme in ${mode} mode`, async () => {
