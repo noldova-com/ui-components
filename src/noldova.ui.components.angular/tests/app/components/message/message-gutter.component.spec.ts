@@ -365,7 +365,7 @@ describe("MessageComponent in a gutter", () => {
     await userEvent.hover(shown.find(".nol-message-content"));
     await userEvent.hover(shown.find(".nol-message-copy"));
     await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")).not.toBeNull());
-    const tip = (document.querySelector(".cdk-overlay-container nol-tooltip") as HTMLElement).getBoundingClientRect();
+    const tip = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
     const copy = shown.rect(".nol-message-copy");
     await GutterMessageFixture.leavePointerAsync();
 
