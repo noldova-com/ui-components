@@ -710,9 +710,9 @@ export declare enum MessageLayout {
    * author's name, the parts the app projects with `nolMessageHeader` and the
    * time, then the content, with the text on the message's own edges, then a
    * footer line of the parts the app projects with `nolMessageFooterStart`,
-   * the app's actions, Copy and its footer-end items, its text and icons
-   * `--nol-message-footer-gap` (1rem unless the app sets it) below the last
-   * block. The footer line keeps its space whether it shows or not, and is the space between one message
+   * the app's actions, Copy and its footer-end items, the top of its text
+   * and icons `--nol-message-footer-gap` (1rem unless the app sets it) below
+   * the last block's glyphs when that block is text. The footer line keeps its space whether it shows or not, and is the space between one message
    * and a continuation under it; a message with a name line starts
    * `--nol-message-sender-gap` down. A continuation has no avatar or name
    * line. Hover changes no fill: it only shows the footer line. With

@@ -340,6 +340,23 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(shown.rect(".nol-message-copy .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
   });
 
+  it("puts its footer's start text and icon glyphs one footer gap under its last text's glyphs, text to text", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => t.work.set(true));
+    const glyphs = (element: Element): DOMRect => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const rects = [...range.getClientRects()];
+      const top = Math.min(...rects.map(t => t.top));
+      return new DOMRect(0, top, 0, Math.max(...rects.map(t => t.bottom)) - top);
+    };
+    const text = glyphs(shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content"));
+    const gap = AppearanceFixture.measureLook("message-footer-gap");
+
+    AppearanceFixture.expectPixels(glyphs(shown.find(".work")).top - text.bottom, gap);
+    AppearanceFixture.expectPixels(shown.rect(".rewind .nol-icon-button-glyph").top - text.bottom, gap);
+  });
+
   it("draws its footer line 24px high, its icon buttons 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));

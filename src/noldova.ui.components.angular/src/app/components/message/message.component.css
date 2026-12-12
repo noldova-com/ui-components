@@ -180,6 +180,18 @@
   margin-top: calc(var(--nol-message-footer-gap) - (var(--nol-icon-button-target) - var(--nol-icon)) / 2);
 }
 
+.nol-message-guttered .nol-message-footer > [nolMessageFooterStart] {
+  align-self: flex-start;
+  margin-block-start: calc((var(--nol-icon-button-target) - var(--nol-icon)) / 2);
+  text-box: trim-both text;
+}
+
+.nol-message-guttered .nol-message-run-content > nol-markdown-view:last-child .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):last-child,
+.nol-message-guttered .nol-message-run-content > nol-markdown-view:last-child .nol-markdown-blocks > .nol-markdown-block-run:last-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):last-child {
+  text-box-trim: trim-end;
+  text-box-edge: text;
+}
+
 :is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer :is(.nol-message-actions, .nol-message-footer-end) {
   gap: 0;
 }
