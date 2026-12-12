@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.78
+
+- `@noldova/ui.components.angular`: in `MessageLayout.Gutter`, a message's footer line sits so that its text and icons are `--nol-message-footer-gap`, a new token that defaults to 1rem, below the last body row, where they sat about 5px under it; an app sets the token to move the footer nearer or farther. A guttered message is about 0.7rem taller; the column layout and a person's bubble are unchanged (#533).
+
 ## 0.0.77
 
 - `@noldova/ui.components.angular/markdown`: `MarkdownDocumentComponent`, `nol-markdown-document`, shows a Markdown text in the code block's box, as code by default, with Copy and an eye button in its header that switches to the preview and back; its view grows up to `maxLines` lines of code, 15 by default, then scrolls. `markFrom` marks, on the added background and underlined, the words that differ from an earlier text, in the code as they are and in the preview where the drawn text shows them, passing over Markdown marks, link addresses and reference definitions the preview hides; `variables` marks each `{name}`. Texts whose differing middles pass about 2,000 tokens on each side show no marks. Marks are CSS highlights, so a browser without the CSS Highlight API shows none (#530).
