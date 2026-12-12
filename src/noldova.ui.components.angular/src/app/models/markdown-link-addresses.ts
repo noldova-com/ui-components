@@ -112,7 +112,7 @@ export class MarkdownLinkAddresses {
 
   private skipSpace(index: number): number {
     let position = index;
-    while (position < this.source.length && MarkdownRangesResources.markdownAddressSpacePattern.test(this.source[position] ?? String.empty))
+    while (position < this.source.length && MarkdownRangesResources.markdownAddressSpacePattern.test(this.source.charAt(position)))
       position++;
     return position;
   }
