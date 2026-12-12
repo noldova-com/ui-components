@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.77
+
+- `@noldova/ui.components.angular/markdown`: `MarkdownDocumentComponent`, `nol-markdown-document`, shows a Markdown text in the code block's box, as code by default, with Copy and an eye button in its header that switches to the preview and back; its view grows up to `maxLines` lines of code, 15 by default, then scrolls. `markFrom` marks, on the added background and underlined, the words that differ from an earlier text, in the code as they are and in the preview where the drawn text shows them, passing over Markdown marks, link addresses and reference definitions the preview hides; `variables` marks each `{name}`. Texts whose differing middles pass about 2,000 tokens on each side show no marks. Marks are CSS highlights, so a browser without the CSS Highlight API shows none (#530).
+- `@noldova/ui.components.angular/markdown`: `MarkdownEditorComponent`, `nol-markdown-editor`, edits a text in a plain field in the same box, with the preview button, Save and Cancel, and Ctrl+Enter and Escape; a `required` `{variable}` the text lacks disables Save and is named under the field, and `error` shows the owner's message there (#530).
+- `@noldova/ui.components.angular/markdown`: `MarkdownCompareComponent`, `nol-markdown-compare`, sets two documents side by side under their titles, as tall as the taller, marks the second's changes from `markFrom`, an earlier text, when given, and stacks them where two 16rem columns don't fit (#530).
+- `@noldova/ui.components.angular`: `SelectOption` takes an optional last `tooltip`, which a select's list shows whenever the pointer or the arrow keys rest on the option, at any width; without one, the title shows only while it is cut short, as before. Choice pills ignore it (#524).
+- Internal, with no change to the packages: the gallery has a Markdown document section, the docs site a page for each of the three parts, and its symbol subset gains the eye icon (#530).
+
 ## 0.0.76
 
 - `@noldova/ui.components.angular`: a tree's spacing is set at three levels, each over the one above: the theme's new `tree-row-gap` token, `--nol-tree-row-gap`, which defaults to the shared row gap, 0.25rem; the tree's `rowHeight` and `rowGap` inputs, which take a CSS length; and a row's own `TreeNode` `rowHeight` and `gapAfter`, with `withSpacing` to copy a row with other spacing. Rows are now spaced by each row's bottom margin, the last row having none, and a drop line sits in the middle of the gap it drops into; with no inputs a tree looks as before (#520).
