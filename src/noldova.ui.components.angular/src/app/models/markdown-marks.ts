@@ -59,7 +59,7 @@ export class MarkdownMarks {
     if (isSource)
       changed = ranges.ofSpans(changes);
     else if (!Object.isUndefined(parser))
-      changed = ranges.ofSourceSpans(untracked(source.text), changes, parser.helpers);
+      changed = ranges.ofSourceSpans(untracked(source.text), changes, parser);
     const variables = ranges.ofVariables(untracked(source.variables));
     this.removals = [this.highlights.add(MarkdownMarkKind.Change, changed), this.highlights.add(MarkdownMarkKind.Variable, variables)];
   }

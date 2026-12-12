@@ -6,10 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import MarkdownIt from "markdown-it";
+import MarkdownRenderer from "markdown-it";
+import type { MarkdownIt } from "markdown-it";
 
 import { MarkdownRanges } from "../../../src/app/models/markdown-ranges";
 import { TextSpan } from "../../../src/app/models/text-span";
+import { LoadedMarkdownParser } from "../../fixtures/loaded-markdown-parser.fixture";
 
 describe("MarkdownRanges", () => {
   const rootOf = (html: string): HTMLElement => {
@@ -17,10 +19,14 @@ describe("MarkdownRanges", () => {
     root.innerHTML = html;
     return root;
   };
-  const helpers = new MarkdownIt().helpers;
-  const marksOf = (ranges: MarkdownRanges, source: string, spans: readonly TextSpan[]): readonly StaticRange[] => ranges.ofSourceSpans(source, spans, helpers);
+  let parser: MarkdownIt;
+  const marksOf = (ranges: MarkdownRanges, source: string, spans: readonly TextSpan[]): readonly StaticRange[] => ranges.ofSourceSpans(source, spans, parser);
   const textsOf = (ranges: readonly StaticRange[]): readonly string[] =>
     ranges.map(t => String(t.startContainer.textContent).slice(t.startOffset, t.endOffset));
+
+  beforeEach(async () => {
+    parser = await LoadedMarkdownParser.ofAsync();
+  });
 
   it("reads the text of every text node in order, through nested elements and past comments", () => {
     expect(new MarkdownRanges(rootOf("<p>Keep <strong>notes</strong><!-- x --> there.</p><ul><li>One</li></ul>")).text).toBe("Keep notes there.One");
@@ -92,8 +98,8 @@ describe("MarkdownRanges", () => {
   it("keeps a closing bracket and an address no label opened, as the real preview shows them written", () => {
     const stray = "Keep notes ](blue)";
     const escaped = "Keep \\[a](blue)";
-    const strayRanges = new MarkdownRanges(rootOf(new MarkdownIt().render(stray)), true);
-    const escapedRanges = new MarkdownRanges(rootOf(new MarkdownIt().render(escaped)), true);
+    const strayRanges = new MarkdownRanges(rootOf(new MarkdownRenderer().render(stray)), true);
+    const escapedRanges = new MarkdownRanges(rootOf(new MarkdownRenderer().render(escaped)), true);
 
     expect([strayRanges.text.trim(), escapedRanges.text.trim()]).toEqual(["Keep notes ](blue)", "Keep [a](blue)"]);
     expect([textsOf(marksOf(strayRanges, stray, [new TextSpan(stray.indexOf("blue"), stray.indexOf("blue") + 4)])),
@@ -102,7 +108,7 @@ describe("MarkdownRanges", () => {
 
   it("marks a changed word the real preview draws against the next word, in the element that draws it", () => {
     const source = "Keep the **blue**berry label";
-    const ranges = new MarkdownRanges(rootOf(new MarkdownIt().render(source)), true);
+    const ranges = new MarkdownRanges(rootOf(new MarkdownRenderer().render(source)), true);
 
     const found = marksOf(ranges, source, [new TextSpan(source.indexOf("blue"), source.indexOf("blue") + 4)]);
     const after = marksOf(ranges, source, [new TextSpan(source.indexOf("berry"), source.indexOf("berry") + 5)]);
@@ -110,6 +116,24 @@ describe("MarkdownRanges", () => {
     expect(ranges.text.trim()).toBe("Keep the blueberry label");
     expect([textsOf(found), textsOf(after)]).toEqual([["blue"], ["berry"]]);
     expect([found[0]?.startContainer.parentElement?.nodeName, after[0]?.startContainer.parentElement?.nodeName]).toEqual(["STRONG", "P"]);
+  });
+
+  it("marks a changed link address the real preview shows as written in indented code or after a label another list item opened", () => {
+    const code = "    Keep [label](blue) here";
+    const items = "- [first\n- second](blue)";
+    const codeRanges = new MarkdownRanges(rootOf(new MarkdownRenderer().render(code)), true);
+    const itemRanges = new MarkdownRanges(rootOf(new MarkdownRenderer().render(items)), true);
+
+    expect([textsOf(marksOf(codeRanges, code, [new TextSpan(code.indexOf("blue"), code.indexOf("blue") + 4)])),
+      textsOf(marksOf(itemRanges, items, [new TextSpan(items.indexOf("blue"), items.indexOf("blue") + 4)]))]).toEqual([["blue"], ["blue"]]);
+  });
+
+  it("leaves the shown words unmarked when only a reference definition the preview hides changed", () => {
+    const source = "[r]: https://example.com/blue\n\nblue stays [here][r]";
+    const ranges = new MarkdownRanges(rootOf(new MarkdownRenderer().render(source)), true);
+
+    expect(ranges.text.trim()).toBe("blue stays here");
+    expect(textsOf(marksOf(ranges, source, [new TextSpan(source.indexOf("blue"), source.indexOf("blue") + 4)]))).toEqual([]);
   });
 
   it("keeps what looks like a link inside code, fenced code or after a backslash, since the preview shows it as written", () => {

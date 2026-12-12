@@ -9,7 +9,6 @@
 export class MarkdownRangesResources {
   public static readonly markdownWordPattern: RegExp = /[\p{L}\p{N}_]+|[^\p{L}\p{N}_\s]/gu;
   public static readonly markdownWordLookahead: number = 64;
-  public static readonly markdownFencePattern: RegExp = /^ {0,3}(?:`{3,}|~{3,})/;
   public static readonly markdownAddressSpacePattern: RegExp = /[ \t\r\n]/;
   public static readonly markdownBlockTags: ReadonlySet<string> = new Set(["ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "BR", "DD", "DETAILS", "DIV",
     "DL", "DT", "FIGCAPTION", "FIGURE", "FOOTER", "H1", "H2", "H3", "H4", "H5", "H6", "HEADER", "HR", "LI", "MAIN", "NAV", "OL", "P", "PRE", "SECTION",

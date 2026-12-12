@@ -37,15 +37,15 @@ export class MarkdownRanges {
     return spans.flatMap(t => this.rangesOf(t));
   }
 
-  // The spans of a Markdown source where the drawn text shows them. The link addresses the text doesn't show, as the parser's rules find
-  // them, are left out of the source, and its other words and signs are matched to the drawn text's in order, each drawn one to the next
-  // equal one of the source a few words on at most, so the Markdown marks are passed over, and a drawn word is marked when the source word
-  // it matches lies in a span. Drawn words are read within each text node, so `**blue**berry`, drawn as blueberry, is the source's blue and
-  // berry. Marked words with only spaces between them are marked as one.
-  public ofSourceSpans(source: string, spans: readonly TextSpan[], helpers: MarkdownIt["helpers"]): readonly StaticRange[] {
+  // The spans of a Markdown source where the drawn text shows them. The link addresses and reference definitions the text doesn't show, as
+  // the parser finds them, are left out of the source, and its other words and signs are matched to the drawn text's in order, each drawn
+  // one to the next equal one of the source a few words on at most, so the Markdown marks are passed over, and a drawn word is marked when
+  // the source word it matches lies in a span. Drawn words are read within each text node, so `**blue**berry`, drawn as blueberry, is the
+  // source's blue and berry. Marked words with only spaces between them are marked as one.
+  public ofSourceSpans(source: string, spans: readonly TextSpan[], parser: MarkdownIt): readonly StaticRange[] {
     if (spans.length === 0)
       return [];
-    const addresses = MarkdownLinkAddresses.of(source, helpers);
+    const addresses = MarkdownLinkAddresses.of(source, parser);
     const sourceWords = [...source.matchAll(MarkdownRangesResources.markdownWordPattern)]
       .filter(t => !addresses.some(a => a.start <= t.index && t.index < a.end));
     const marked: TextSpan[] = [];
