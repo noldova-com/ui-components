@@ -1,0 +1,64 @@
+/* A Markdown document is a code block with one view at a time: its body, the code or the preview, grows with its text up to the
+   document's maximum lines of code, then scrolls inside, and takes the room a taller box gives it, as each side of a compare does.
+   The preview caps at the height the code shows those lines in, padding included, so switching views keeps the box's height. */
+.nol-markdown-document {
+  --nol-markdown-document-padding: 0.875rem;
+  --nol-markdown-document-max-height: calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-markdown-document-max-lines, 15) +
+    2 * var(--nol-markdown-document-padding));
+}
+
+.nol-markdown-document > :is(.nol-code-block-body, .nol-markdown-document-preview) {
+  flex: 1 1 auto;
+  max-height: var(--nol-markdown-document-max-height);
+  overflow: auto;
+}
+
+/* Each view is a tab stop, so its text scrolls from the keyboard and a long one's end is reached past its links. */
+.nol-markdown-document > :is(.nol-code-block-body, .nol-markdown-document-preview):is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+  outline-offset: calc(0px - var(--nol-border-width));
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
+.nol-markdown-document > [hidden] {
+  display: none;
+}
+
+.nol-markdown-document-preview {
+  box-sizing: border-box;
+  padding: var(--nol-markdown-document-padding);
+  background-color: var(--nol-code);
+}
+
+/* A changed word is underlined as well as filled, so the mark doesn't rest on color alone; the document's description names the
+   changed passages for a screen reader. */
+.nol-markdown-document ::highlight(nol-markdown-change) {
+  background-color: var(--nol-added-background);
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.125em;
+}
+
+.nol-markdown-document-changes {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nol-markdown-document ::highlight(nol-markdown-variable) {
+  background-color: var(--nol-selected);
+  color: var(--nol-text-strong);
+}
+
+@media (forced-colors: active) {
+  .nol-markdown-document ::highlight(nol-markdown-change),
+  .nol-markdown-document ::highlight(nol-markdown-variable) {
+    background-color: Mark;
+    color: MarkText;
+  }
+}

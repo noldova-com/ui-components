@@ -6,5 +6,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+export { MarkdownCompareComponent } from "../app/components/markdown-compare/markdown-compare.component.js";
+export { MarkdownDocumentComponent } from "../app/components/markdown-document/markdown-document.component.js";
+export { MarkdownEditorComponent } from "../app/components/markdown-editor/markdown-editor.component.js";
 export { MarkdownViewComponent } from "../app/components/markdown-view/markdown-view.component.js";
+export { MarkdownDocumentView } from "../app/enums/markdown-document-view.js";
 export { provideMarkdown } from "../app/services/provide-markdown.js";

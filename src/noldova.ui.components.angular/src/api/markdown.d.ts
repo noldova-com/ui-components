@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { EnvironmentProviders, InputSignal, OutputEmitterRef } from "@angular/core";
+import type { EnvironmentProviders, InputSignal, ModelSignal, OutputEmitterRef } from "@angular/core";
 import type { ILinkReferenceSource, LinkMenuEvent, LinkOpenEvent, MarkdownLinkSchemes, MentionCandidate, ShellRun, ShellRunState } from "@noldova/ui.components.angular";
 
 /**
@@ -384,4 +384,339 @@ export declare class MarkdownViewComponent {
    * whose `math` changes reads its text again.
    */
   public readonly math: InputSignal<boolean>;
+}
+
+/**
+ * Which of a Markdown document's two views shows, in a
+ * {@link MarkdownDocumentComponent} or a {@link MarkdownEditorComponent}.
+ */
+export declare enum MarkdownDocumentView {
+  /**
+   * The source as it is written, in the code text role, with its Markdown
+   * highlighted; the default.
+   */
+  Code = "Code",
+
+  /**
+   * The source drawn, as a {@link MarkdownViewComponent} draws it, with math
+   * off.
+   */
+  Preview = "Preview"
+}
+
+/**
+ * A Markdown text shown as a document, `nol-markdown-document`: the kit's
+ * code block, wrapped, with one view at a time. Its header names the view,
+ * Markdown or Preview, and its toolbar, named Markdown actions, holds Copy
+ * and one icon button that switches the view: an eye named Show preview in
+ * the code, and a code glyph named Show code in the preview, each its own
+ * tooltip; it has no pressed state. The code view is the default and colors
+ * the Markdown once the app's code highlighting, `provideCodeHighlighting()`
+ * from `@noldova/ui.components.angular/code-highlighting`, has loaded its
+ * grammar. The preview draws the text with {@link provideMarkdown}'s parser,
+ * with math off. Copy writes the source, as written, in either view, and
+ * shows Copied as the code block's Copy does.
+ *
+ * The document is as tall as its text up to
+ * {@link MarkdownDocumentComponent.maxLines} lines of code, then the view
+ * scrolls inside; the preview caps at the same height, so switching views
+ * keeps the box's height. It grows to fill a taller box it is placed in, as
+ * each side of a {@link MarkdownCompareComponent} does. The document is a
+ * region named by its {@link MarkdownDocumentComponent.label}, and each view
+ * is a tab stop, a group named with the label and Markdown or Preview, so
+ * its text scrolls from the keyboard. A link in the preview emits
+ * {@link MarkdownDocumentComponent.linkActivate} and is never followed.
+ *
+ * With {@link MarkdownDocumentComponent.markFrom}, the words of the text
+ * that differ from that earlier text are marked on the added background and
+ * underlined, in the code as they are and in the preview where the drawn
+ * text shows them, and the document's description names the changed
+ * passages, the first 20 of them, for a screen reader; texts that
+ * share less than half their words' characters, or of which one is longer
+ * than 10,000 characters, mark nothing, and so do texts whose differing
+ * middles, past their common start and end, hold so many tokens, each word,
+ * each sign and each run of spaces or line breaks being one, that their
+ * counts, each plus one, multiplied pass 4,000,000, about 2,000 tokens on
+ * each side, in both views. Each `{name}` of the
+ * {@link MarkdownDocumentComponent.variables} is marked on the selected
+ * background in the strong text color. Marks are drawn as CSS highlights, in
+ * the system's mark colors where colors are forced, and a browser without
+ * CSS highlights shows none.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { MarkdownDocumentComponent } from "@noldova/ui.components.angular/markdown";
+ *
+ * @Component({
+ *   selector: "app-note-text",
+ *   imports: [MarkdownDocumentComponent],
+ *   template: "<nol-markdown-document label=\"Note\" [text]=\"text\" [variables]=\"['folder']\" />"
+ * })
+ * export class NoteTextComponent {
+ *   protected readonly text: string = "Keep your notes in {folder}.\n\n- **Never** in the working folder.";
+ * }
+ * ```
+ */
+export declare class MarkdownDocumentComponent {
+  /**
+   * Creates the document, which Angular does for each
+   * `nol-markdown-document` element.
+   *
+   * @example
+   * ```ts
+   * import { Component, signal } from "@angular/core";
+   * import { MarkdownDocumentComponent, MarkdownDocumentView } from "@noldova/ui.components.angular/markdown";
+   *
+   * @Component({
+   *   selector: "app-rules-text",
+   *   imports: [MarkdownDocumentComponent],
+   *   template: "<nol-markdown-document label=\"Rules\" text=\"Use **short** lines.\" [(view)]=\"view\" [maxLines]=\"8\" />"
+   * })
+   * export class RulesTextComponent {
+   *   protected readonly view = signal(MarkdownDocumentView.Preview);
+   * }
+   * ```
+   */
+  public constructor();
+
+  /**
+   * The Markdown source the document shows and copies.
+   */
+  public readonly text: InputSignal<string>;
+
+  /**
+   * The document's accessible name, as a region.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The view that shows, which the view button switches; the code,
+   * {@link MarkdownDocumentView.Code}, when not bound.
+   */
+  public readonly view: ModelSignal<MarkdownDocumentView>;
+
+  /**
+   * The lines of code past which the view scrolls inside the document, below
+   * its header, at the code text role's size and line height; 15 when not
+   * bound.
+   */
+  public readonly maxLines: InputSignal<number>;
+
+  /**
+   * An earlier text whose differences from the text are marked, or null, the
+   * default, for no marks.
+   */
+  public readonly markFrom: InputSignal<string | null>;
+
+  /**
+   * The names of the variables whose `{name}` is marked in both views; none
+   * when not bound.
+   */
+  public readonly variables: InputSignal<readonly string[]>;
+
+  /**
+   * Emits the address of a link the preview's reader activates, by click or
+   * Enter, in place of following it.
+   */
+  public readonly linkActivate: OutputEmitterRef<string>;
+}
+
+/**
+ * A Markdown text being edited, `nol-markdown-editor`: a
+ * {@link MarkdownDocumentComponent}'s box whose code view is a field for the
+ * source, in the code text role, labelled with the
+ * {@link MarkdownEditorComponent.label} and Markdown, and whose view button
+ * shows the draft drawn, read-only, and back; the field keeps its text,
+ * caret and selection while the preview shows. Under the box come an error
+ * message, when there is one, then Save, Cancel and a hint of their keys,
+ * such as Ctrl+Enter saves · Escape cancels.
+ *
+ * Save, or the save keys, Ctrl+Enter or Cmd+Enter, in either view, emit
+ * {@link MarkdownEditorComponent.save} with the text, unless the text lacks
+ * one of the {@link MarkdownEditorComponent.required} variables: then Save
+ * is disabled, the box shows the error border, kept while it holds the
+ * focus, and the message says which, as This text needs {folder}. Cancel,
+ * or Escape, emits {@link MarkdownEditorComponent.cancel}; asking before a
+ * changed text is thrown away is the owner's. A held save key saves once,
+ * and neither key acts while an input method composes text or on a key
+ * press a part inside already handled.
+ *
+ * @example
+ * ```ts
+ * import { Component, signal } from "@angular/core";
+ * import { MarkdownEditorComponent } from "@noldova/ui.components.angular/markdown";
+ *
+ * @Component({
+ *   selector: "app-note-editor",
+ *   imports: [MarkdownEditorComponent],
+ *   template: "<nol-markdown-editor label=\"Note\" [(text)]=\"draft\" [required]=\"['folder']\" (save)=\"keep($event)\" (cancel)=\"draft.set(kept)\" />"
+ * })
+ * export class NoteEditorComponent {
+ *   protected kept: string = "Keep your notes in {folder}.";
+ *   protected readonly draft = signal(this.kept);
+ *
+ *   protected keep(text: string): void {
+ *     this.kept = text;
+ *   }
+ * }
+ * ```
+ */
+export declare class MarkdownEditorComponent {
+  /**
+   * Creates the editor, which Angular does for each `nol-markdown-editor`
+   * element.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { MarkdownEditorComponent } from "@noldova/ui.components.angular/markdown";
+   *
+   * @Component({
+   *   selector: "app-reply-editor",
+   *   imports: [MarkdownEditorComponent],
+   *   template: "<nol-markdown-editor label=\"Reply\" text=\"Thanks!\" saveKeys=\"⌘Return\" />"
+   * })
+   * export class ReplyEditorComponent {}
+   * ```
+   */
+  public constructor();
+
+  /**
+   * The draft, which the field changes as it is typed in.
+   */
+  public readonly text: ModelSignal<string>;
+
+  /**
+   * The box's accessible name, as a group; the field is named with it and
+   * Markdown.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The view that shows, which the view button switches; the field,
+   * {@link MarkdownDocumentView.Code}, when not bound.
+   */
+  public readonly view: ModelSignal<MarkdownDocumentView>;
+
+  /**
+   * The lines of code the field and the preview grow to before they scroll,
+   * as {@link MarkdownDocumentComponent.maxLines}; 15 when not bound. The
+   * field is at least 9rem tall and its height can be dragged.
+   */
+  public readonly maxLines: InputSignal<number>;
+
+  /**
+   * The names of the variables whose `{name}` the preview marks; none when
+   * not bound.
+   */
+  public readonly variables: InputSignal<readonly string[]>;
+
+  /**
+   * The variables whose `{name}` the text must keep to be saved; none when
+   * not bound.
+   */
+  public readonly required: InputSignal<readonly string[]>;
+
+  /**
+   * A message the owner shows under the box, such as why the text it was
+   * given to save was refused, or null, the default; it shows in place of
+   * the missing variables' message.
+   */
+  public readonly error: InputSignal<string | null>;
+
+  /**
+   * How the hint names the save keys; Ctrl+Enter when not bound, so an app
+   * on a Mac binds its own, such as ⌘Return. Ctrl+Enter and Cmd+Enter save
+   * on every platform.
+   */
+  public readonly saveKeys: InputSignal<string>;
+
+  /**
+   * Emits the text when Save is pressed, or the save keys, while it keeps
+   * every required variable.
+   */
+  public readonly save: OutputEmitterRef<string>;
+
+  /**
+   * Emits when Cancel is pressed, or Escape.
+   */
+  public readonly cancel: OutputEmitterRef<void>;
+
+  /**
+   * Emits the address of a link the preview's reader activates, in place of
+   * following it.
+   */
+  public readonly linkActivate: OutputEmitterRef<string>;
+}
+
+/**
+ * Two Markdown texts side by side, `nol-markdown-compare`: each a
+ * {@link MarkdownDocumentComponent} under its title, in the label text role,
+ * muted, with its own view button. The titles share a row, so a title that
+ * wraps moves both documents alike and their headers stay in line. The two
+ * are as tall as the taller one, up to their
+ * {@link MarkdownCompareComponent.maxLines}, and each scrolls on its own;
+ * where two columns of 16rem don't fit, they stack. The second marks the
+ * words that differ from {@link MarkdownCompareComponent.markFrom}.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { MarkdownCompareComponent } from "@noldova/ui.components.angular/markdown";
+ *
+ * @Component({
+ *   selector: "app-default-changed",
+ *   imports: [MarkdownCompareComponent],
+ *   template: "<nol-markdown-compare beforeTitle=\"Mine\" afterTitle=\"New default\" [before]=\"mine\" [after]=\"next\" [markFrom]=\"previous\" />"
+ * })
+ * export class DefaultChangedComponent {
+ *   protected readonly mine: string = "Keep notes in the scratch folder.";
+ *   protected readonly previous: string = "Keep notes there.";
+ *   protected readonly next: string = "Keep notes and probes there.";
+ * }
+ * ```
+ */
+export declare class MarkdownCompareComponent {
+  /**
+   * The first text, shown first.
+   */
+  public readonly before: InputSignal<string>;
+
+  /**
+   * The second text, shown second.
+   */
+  public readonly after: InputSignal<string>;
+
+  /**
+   * The first text's title, which names its document too.
+   */
+  public readonly beforeTitle: InputSignal<string>;
+
+  /**
+   * The second text's title, which names its document too.
+   */
+  public readonly afterTitle: InputSignal<string>;
+
+  /**
+   * The earlier text whose differences the second text marks, or null, the
+   * default, for no marks.
+   */
+  public readonly markFrom: InputSignal<string | null>;
+
+  /**
+   * The lines of code past which each view scrolls; 15 when not bound.
+   */
+  public readonly maxLines: InputSignal<number>;
+
+  /**
+   * The names of the variables both texts mark; none when not bound.
+   */
+  public readonly variables: InputSignal<readonly string[]>;
+
+  /**
+   * Emits the address of a link either preview's reader activates, in place
+   * of following it.
+   */
+  public readonly linkActivate: OutputEmitterRef<string>;
 }

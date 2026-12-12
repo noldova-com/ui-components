@@ -6,10 +6,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { OutputEmitterRef, Signal, WritableSignal } from "@angular/core";
+import type { Signal, WritableSignal } from "@angular/core";
 
 import type { ShellRunState } from "../enums/shell-run-state.js";
-import type { ShellRun } from "../models/shell-run.js";
+import type { IShellRunTarget } from "./i-shell-run-target.js";
 
 // The inputs and output a code block component gives the block's behavior.
 export interface ICodeBlockSource {
@@ -19,5 +19,5 @@ export interface ICodeBlockSource {
   readonly streaming: Signal<boolean>;
   readonly runnable: Signal<boolean>;
   readonly runState: Signal<ShellRunState>;
-  readonly run: OutputEmitterRef<ShellRun>;
+  readonly run: IShellRunTarget;
 }

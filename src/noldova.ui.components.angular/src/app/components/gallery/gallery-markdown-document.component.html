@@ -1,0 +1,37 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-gallery-specimen [name]="text.markdownDocument" [size]="sizes.Full" noHover>
+  <nol-gallery-cell [caption]="text.defaultState">
+    <nol-markdown-document [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentText" [variables]="text.markdownDocumentVariables" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.markdownDocumentPreviewCaption">
+    <nol-markdown-document [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentText" [view]="views.Preview"
+      [variables]="text.markdownDocumentVariables" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.markdownDocumentMarkedCaption">
+    <nol-markdown-document [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentText" [markFrom]="text.markdownDocumentEarlier" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.markdownDocumentEditorCaption">
+    <nol-markdown-editor [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentText" [required]="text.markdownDocumentVariables" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.markdownDocumentMissingCaption">
+    <nol-markdown-editor [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentMissingText" [required]="text.markdownDocumentVariables" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.markdownDocumentCompareCaption">
+    <nol-markdown-compare [beforeTitle]="text.markdownDocumentMine" [afterTitle]="text.markdownDocumentTheirs" [before]="text.markdownDocumentMissingText"
+      [after]="text.markdownDocumentText" [markFrom]="text.markdownDocumentEarlier" [maxLines]="6" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.focus">
+    <nol-markdown-document nolGalleryFocus=".nol-markdown-document-view" [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentText" />
+  </nol-gallery-cell>
+  <nol-gallery-cell long [caption]="text.longCaption">
+    <nol-markdown-document class="nol-gallery-narrow" [label]="text.markdownDocumentLabel" [text]="text.markdownDocumentLong"
+      [variables]="text.markdownDocumentVariables" />
+  </nol-gallery-cell>
+</nol-gallery-specimen>

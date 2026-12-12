@@ -337,6 +337,7 @@ A list that fills a row while it is hovered, active, chosen or current keeps two
 - [Inline code](kit/inline-code.md)
 - [Jump to latest](kit/jump-to-latest.md)
 - [Link reference chip and card](kit/link-reference.md)
+- [Markdown document, editor and compare](kit/markdown-document.md)
 - [Markdown view](kit/markdown-view.md)
 - [Mention field](kit/mention-field.md)
 - [Menu bar](kit/menu-bar.md)
