@@ -13,6 +13,7 @@ import "@noldova/context.core";
 import { MarkdownMarkKind } from "../enums/markdown-mark-kind.js";
 import type { IMarkdownMarksSource } from "../interfaces/i-markdown-marks-source.js";
 import { MarkdownHighlights } from "../services/markdown-highlights.js";
+import { MarkdownParser } from "../services/markdown.parser.js";
 import { MarkdownRanges } from "./markdown-ranges.js";
 
 // Marks a Markdown document's shown text: the spans of its source that changed and its variables, in the code as they are, and in the
@@ -20,6 +21,7 @@ import { MarkdownRanges } from "./markdown-ranges.js";
 // loads, so the marks are found again after each change to the document's elements, as well as after each change to what it marks.
 export class MarkdownMarks {
   private readonly highlights: MarkdownHighlights = inject(MarkdownHighlights);
+  private readonly parser: MarkdownParser = inject(MarkdownParser);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly source: IMarkdownMarksSource;
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
@@ -49,9 +51,15 @@ export class MarkdownMarks {
     const root = untracked(source.shown);
     if (Object.isNull(root))
       return;
-    const ranges = new MarkdownRanges(root);
+    const isSource = untracked(source.isSource);
+    const ranges = new MarkdownRanges(root, !isSource);
     const changes = untracked(source.changes);
-    const changed = untracked(source.isSource) ? ranges.ofSpans(changes) : ranges.ofSourceSpans(untracked(source.text), changes);
+    const parser = this.parser.parser();
+    let changed: readonly StaticRange[] = [];
+    if (isSource)
+      changed = ranges.ofSpans(changes);
+    else if (!Object.isUndefined(parser))
+      changed = ranges.ofSourceSpans(untracked(source.text), changes, parser.helpers);
     const variables = ranges.ofVariables(untracked(source.variables));
     this.removals = [this.highlights.add(MarkdownMarkKind.Change, changed), this.highlights.add(MarkdownMarkKind.Variable, variables)];
   }

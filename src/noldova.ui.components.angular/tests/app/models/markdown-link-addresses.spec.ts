@@ -1,0 +1,31 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import MarkdownIt from "markdown-it";
+
+import { MarkdownLinkAddresses } from "../../../src/app/models/markdown-link-addresses";
+
+describe("MarkdownLinkAddresses", () => {
+  const helpers = new MarkdownIt().helpers;
+  const hiddenOf = (source: string): readonly string[] => MarkdownLinkAddresses.of(source, helpers).map(t => source.slice(t.start, t.end));
+
+  it("finds each inline link's or image's address and title, as the parser's rules read them", () => {
+    expect(hiddenOf("[a](x(1)) ![b](<c d> 'e') [f](\n  g\n  \"h\"\n)")).toEqual(["](x(1))", "](<c d> 'e')", "](\n  g\n  \"h\"\n)"]);
+  });
+
+  it("leaves what the parser doesn't take as an address: an unclosed one, a word after it that isn't a title, and an escaped bracket", () => {
+    expect([hiddenOf("[a](<b"), hiddenOf("[a](b c)"), hiddenOf("[a](b"), hiddenOf("\\](b) [c](d)")]).toEqual([[], [], [], ["](d)"]]);
+  });
+
+  it("passes over code spans of any run, a run with no close, and fenced code until a bare fence as long that closes it", () => {
+    expect(hiddenOf("``a ` [b](c) d`` [e](f) ``` [g](h)")).toEqual(["](f)", "](h)"]);
+    expect(hiddenOf("~~~~md\n[a](b)\n~~~\n```\n~~~~ x\n[c](d)\n~~~~~\n[e](f)")).toEqual(["](f)"]);
+    expect(hiddenOf("```\n[a](b)")).toEqual([]);
+    expect(hiddenOf("`a``b` [c](d)")).toEqual(["](d)"]);
+  });
+});

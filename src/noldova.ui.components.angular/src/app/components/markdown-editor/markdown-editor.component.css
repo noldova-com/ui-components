@@ -31,7 +31,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 9rem;
+  min-height: min(9rem, var(--nol-markdown-document-max-height));
   max-height: var(--nol-markdown-document-max-height);
   margin: 0;
   padding: var(--nol-markdown-document-padding);

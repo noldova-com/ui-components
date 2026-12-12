@@ -6,43 +6,45 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { MarkdownIt } from "markdown-it";
+
 import "@noldova/context.core";
 
+import { MarkdownLinkAddresses } from "./markdown-link-addresses.js";
 import { MarkdownRangesResources } from "./markdown-ranges.resources.js";
 import { MarkdownSourceWord } from "./markdown-source-word.js";
 import { TextSpan } from "./text-span.js";
 
 // The text an element shows, read from its text nodes in order, and the ranges of the spans of that text a document marks: a range
-// never crosses a text node, so a span that does is one range per node it touches.
+// never crosses a text node, so a span that does is one range per node it touches. Read with its blocks, as a preview is, the text has a line
+// break between blocks and at each <br>, which no node holds, so the words of two paragraphs never run together.
 export class MarkdownRanges {
-  private readonly pieces: readonly (readonly [Text, number])[];
+  private readonly pieces: (readonly [Text, number])[] = [];
+  private readonly blocks: boolean;
+  private shown: string = String.empty;
+  private isBreakDue: boolean = false;
 
-  public readonly text: string;
+  public constructor(root: Node, blocks: boolean = false) {
+    this.blocks = blocks;
+    this.read(root);
+  }
 
-  public constructor(root: Node) {
-    const pieces: (readonly [Text, number])[] = [];
-    let text = String.empty;
-    for (const node of MarkdownRanges.textsOf(root)) {
-      pieces.push([node, text.length]);
-      text += node.data;
-    }
-    this.pieces = pieces;
-    this.text = text;
+  public get text(): string {
+    return this.shown;
   }
 
   public ofSpans(spans: readonly TextSpan[]): readonly StaticRange[] {
     return spans.flatMap(t => this.rangesOf(t));
   }
 
-  // The spans of a Markdown source where the drawn text shows them. The link addresses the text doesn't show are left out of the source,
-  // and its other words and signs are matched to the drawn text's in order, each drawn one to the next equal one of the source a few words
-  // on at most, so the Markdown marks are passed over, and a drawn word is marked when the source word it matches lies in a span. Marked words with only
-  // spaces between them are marked as one.
-  public ofSourceSpans(source: string, spans: readonly TextSpan[]): readonly StaticRange[] {
+  // The spans of a Markdown source where the drawn text shows them. The link addresses the text doesn't show, as the parser's rules find
+  // them, are left out of the source, and its other words and signs are matched to the drawn text's in order, each drawn one to the next
+  // equal one of the source a few words on at most, so the Markdown marks are passed over, and a drawn word is marked when the source word
+  // it matches lies in a span. Marked words with only spaces between them are marked as one.
+  public ofSourceSpans(source: string, spans: readonly TextSpan[], helpers: MarkdownIt["helpers"]): readonly StaticRange[] {
     if (spans.length === 0)
       return [];
-    const addresses = [...source.matchAll(MarkdownRangesResources.markdownLinkDestinationPattern)]
-      .map(t => new TextSpan(t.index, t.index + t[0].length));
+    const addresses = MarkdownLinkAddresses.of(source, helpers);
     const sourceWords = [...source.matchAll(MarkdownRangesResources.markdownWordPattern)]
       .filter(t => !addresses.some(a => a.start <= t.index && t.index < a.end));
     const marked: TextSpan[] = [];
@@ -89,18 +91,28 @@ export class MarkdownRanges {
     return ranges;
   }
 
+  // A block's edges and a <br> put a line break before the next text, never at the start or the end, and never two in a row.
+  private read(node: Node): void {
+    for (const child of node.childNodes)
+      if (child instanceof Text) {
+        if (this.isBreakDue && this.shown.length > 0 && !this.shown.endsWith(MarkdownRangesResources.markdownBlockBreak))
+          this.shown += MarkdownRangesResources.markdownBlockBreak;
+        this.isBreakDue = false;
+        this.pieces.push([child, this.shown.length]);
+        this.shown += child.data;
+      }
+      else {
+        const block = this.blocks && MarkdownRangesResources.markdownBlockTags.has(child.nodeName);
+        this.isBreakDue ||= block;
+        this.read(child);
+        this.isBreakDue ||= block;
+      }
+  }
+
   private static findWord(words: readonly RegExpExecArray[], word: string, from: number): MarkdownSourceWord | null {
     for (const [offset, candidate] of words.slice(from, from + MarkdownRangesResources.markdownWordLookahead).entries())
       if (candidate[0] === word)
         return new MarkdownSourceWord(from + offset, candidate.index);
     return null;
-  }
-
-  private static *textsOf(node: Node): Generator<Text> {
-    for (const child of node.childNodes)
-      if (child instanceof Text)
-        yield child;
-      else
-        yield* MarkdownRanges.textsOf(child);
   }
 }

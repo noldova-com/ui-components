@@ -24,7 +24,7 @@ import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights
   template: `
     <div class="frame" style="width: 24rem">
       <nol-markdown-editor [(text)]="text" label="Scratch folder" [(view)]="view" [variables]="variables()"
-        [required]="required()" [error]="error()" [saveKeys]="saveKeys()"
+        [required]="required()" [error]="error()" [saveKeys]="saveKeys()" [maxLines]="maxLines()"
         (save)="saved.push($event)" (cancel)="cancels = cancels + 1" (linkActivate)="links.push($event)" />
     </div>
   `
@@ -36,6 +36,7 @@ class MarkdownEditorHostComponent {
   public readonly required: WritableSignal<readonly string[]> = signal(["scratch folder"]);
   public readonly error: WritableSignal<string | null> = signal(null);
   public readonly saveKeys: WritableSignal<string> = signal("Ctrl+Enter");
+  public readonly maxLines: WritableSignal<number> = signal(15);
   public readonly saved: string[] = [];
   public cancels: number = 0;
   public readonly links: string[] = [];
@@ -142,6 +143,24 @@ describe("MarkdownEditorComponent", () => {
 
     expect([validFocused, invalid, invalidFocused]).toEqual([[true, color("--nol-accent"), "none"], [true, false, color("--nol-error"), "none"],
       [true, color("--nol-error"), `${color("--nol-error")} 0px 0px 0px ${getComputedStyle(box).borderTopWidth}`]]);
+  });
+
+  it("keeps its field and its preview within a small line cap, the field's own least height giving way to it", async () => {
+    AppearanceFixture.apply();
+    await renderAsync();
+    host().maxLines.set(3);
+    await fixture.whenStable();
+    const empty = field().getBoundingClientRect().height;
+    host().text.set(Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join("\n\n"));
+    await fixture.whenStable();
+    find(".nol-markdown-document-view").click();
+    await fixture.whenStable();
+    const pane = find(".nol-markdown-document-preview");
+    const style = getComputedStyle(field());
+    const cap = parseFloat(style.lineHeight) * 3 + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+
+    expect([Math.abs(empty - cap) < 1, Math.abs(pane.getBoundingClientRect().height - cap) < 1, pane.scrollHeight > pane.clientHeight])
+      .toEqual([true, true, true]);
   });
 
   it("makes its preview a tab stop named with its label, and hands its owner the address of a link the preview activates", async () => {

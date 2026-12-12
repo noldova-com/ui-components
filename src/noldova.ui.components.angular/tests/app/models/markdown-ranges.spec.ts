@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import MarkdownIt from "markdown-it";
+
 import { MarkdownRanges } from "../../../src/app/models/markdown-ranges";
 import { TextSpan } from "../../../src/app/models/text-span";
 
@@ -15,6 +17,8 @@ describe("MarkdownRanges", () => {
     root.innerHTML = html;
     return root;
   };
+  const helpers = new MarkdownIt().helpers;
+  const marksOf = (ranges: MarkdownRanges, source: string, spans: readonly TextSpan[]): readonly StaticRange[] => ranges.ofSourceSpans(source, spans, helpers);
   const textsOf = (ranges: readonly StaticRange[]): readonly string[] =>
     ranges.map(t => String(t.startContainer.textContent).slice(t.startOffset, t.endOffset));
 
@@ -34,7 +38,7 @@ describe("MarkdownRanges", () => {
     const source = "Keep blue then blue";
     const ranges = new MarkdownRanges(rootOf("<p>Keep blue then blue</p>"));
 
-    const found = ranges.ofSourceSpans(source, [new TextSpan(source.lastIndexOf("blue"), source.length)]);
+    const found = marksOf(ranges, source, [new TextSpan(source.lastIndexOf("blue"), source.length)]);
 
     expect([textsOf(found), found.map(t => t.startOffset)]).toEqual([["blue"], [15]]);
   });
@@ -43,7 +47,7 @@ describe("MarkdownRanges", () => {
     const source = "a pineapple and apple";
     const ranges = new MarkdownRanges(rootOf("<p>a pineapple and apple</p>"));
 
-    const found = ranges.ofSourceSpans(source, [new TextSpan(source.lastIndexOf("apple"), source.length)]);
+    const found = marksOf(ranges, source, [new TextSpan(source.lastIndexOf("apple"), source.length)]);
 
     expect([textsOf(found), found.map(t => t.startOffset)]).toEqual([["apple"], [16]]);
   });
@@ -53,18 +57,46 @@ describe("MarkdownRanges", () => {
     const ranges = new MarkdownRanges(rootOf("<p>Keep <strong>bold notes</strong> and <a>a link</a> blue</p>"));
     const address = source.indexOf("blue");
 
-    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(address, address + 4)]))).toEqual([]);
-    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(source.indexOf("bold"), source.indexOf("notes") + 5)]))).toEqual(["bold notes"]);
-    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(source.lastIndexOf("blue"), source.length)]))).toEqual(["blue"]);
-    expect(ranges.ofSourceSpans(source, [])).toEqual([]);
+    expect(textsOf(marksOf(ranges, source, [new TextSpan(address, address + 4)]))).toEqual([]);
+    expect(textsOf(marksOf(ranges, source, [new TextSpan(source.indexOf("bold"), source.indexOf("notes") + 5)]))).toEqual(["bold notes"]);
+    expect(textsOf(marksOf(ranges, source, [new TextSpan(source.lastIndexOf("blue"), source.length)]))).toEqual(["blue"]);
+    expect(marksOf(ranges, source, [])).toEqual([]);
   });
 
   it("marks words across elements with the spaces between them, and keeps apart words a drawn sign the source lacks parts", () => {
     const source = "Keep notes and probes there";
     const ranges = new MarkdownRanges(rootOf("<p>Keep <em>notes and</em> probes 1. there</p>"));
 
-    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(source.indexOf("and"), source.indexOf("there") + 5)])))
+    expect(textsOf(marksOf(ranges, source, [new TextSpan(source.indexOf("and"), source.indexOf("there") + 5)])))
       .toEqual(["and", " probes", "there"]);
+  });
+
+  it("reads a line break between blocks and at each break when read with its blocks, so a changed word after a paragraph is marked", () => {
+    const source = "Keep notes\n\nblue\nnow";
+    const ranges = new MarkdownRanges(rootOf("<p>Keep notes</p><p>blue<br>now</p>"), true);
+
+    expect([ranges.text, new MarkdownRanges(rootOf("<p>a</p><p>b</p>")).text]).toEqual(["Keep notes\nblue\nnow", "ab"]);
+    expect(textsOf(marksOf(ranges, source, [new TextSpan(source.indexOf("blue"), source.indexOf("blue") + 4)]))).toEqual(["blue"]);
+  });
+
+  it("passes over a link address with balanced parentheses, in angle brackets or with a title, as the parser reads it", () => {
+    const source = "[link](https://example.org/blue(v1)) and [more](<a blue> \"blue\") blue";
+    const ranges = new MarkdownRanges(rootOf("<p><a>link</a> and <a>more</a> blue</p>"), true);
+    const last = source.lastIndexOf("blue");
+
+    expect([textsOf(marksOf(ranges, source, [new TextSpan(source.indexOf("blue"), source.indexOf("blue") + 4)])),
+      textsOf(marksOf(ranges, source, [new TextSpan(source.indexOf("a blue") + 2, source.indexOf("a blue") + 6)])),
+      textsOf(marksOf(ranges, source, [new TextSpan(last, last + 4)]))]).toEqual([[], [], ["blue"]]);
+  });
+
+  it("keeps what looks like a link inside code, fenced code or after a backslash, since the preview shows it as written", () => {
+    const source = "Use `[a](blue)` and \\[b\\](blue) here\n\n```md\n[c](blue)\n```\n\nblue";
+    const ranges = new MarkdownRanges(rootOf("<p>Use <code>[a](blue)</code> and [b](blue) here</p><pre><code>[c](blue)\n</code></pre><p>blue</p>"), true);
+    const at = (from: number): TextSpan => new TextSpan(source.indexOf("blue", from), source.indexOf("blue", from) + 4);
+
+    expect([textsOf(marksOf(ranges, source, [at(0)])), textsOf(marksOf(ranges, source, [at(source.indexOf("[b"))])),
+      textsOf(marksOf(ranges, source, [at(source.indexOf("[c"))])), textsOf(marksOf(ranges, source, [at(source.lastIndexOf("blue"))]))])
+      .toEqual([["blue"], ["blue"], ["blue"], ["blue"]]);
   });
 
   it("finds every place of each variable once, braces included, however often it is named", () => {
