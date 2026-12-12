@@ -82,6 +82,12 @@
   line-height: 1;
 }
 
+.nol-color-chooser-glyph-on-fill {
+  position: relative;
+  color: var(--nol-panel);
+  forced-color-adjust: none;
+}
+
 .nol-color-chooser-mark {
   position: absolute;
   inset: 0;
@@ -98,7 +104,7 @@
   forced-color-adjust: none;
 }
 
-.nol-color-chooser-item-checked > .nol-color-chooser-fill ~ .nol-color-chooser-mark {
+.nol-color-chooser-item-checked > .nol-color-chooser-fill + .nol-color-chooser-mark {
   visibility: visible;
 }
 

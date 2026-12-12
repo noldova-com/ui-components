@@ -183,6 +183,7 @@ export type { IVirtualListObserver } from "../app/interfaces/i-virtual-list-obse
 export type { IVirtualRowContext } from "../app/interfaces/i-virtual-row-context.js";
 export { AddressSegment } from "../app/models/address-segment.js";
 export { ArrayVirtualListSource } from "../app/models/array-virtual-list-source.js";
+export { ColorChooserInherited } from "../app/models/color-chooser-inherited.js";
 export { ColorToken } from "../app/models/color-token.js";
 export { CompletionChoice } from "../app/models/completion-choice.js";
 export { CompletionMatch } from "../app/models/completion-match.js";

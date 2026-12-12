@@ -4083,6 +4083,41 @@ export declare class CodeBlockComponent {
 }
 
 /**
+ * The color a {@link ColorChooserComponent}'s value follows while it is null,
+ * such as the color of a unit's type, which the chooser offers first, in
+ * None's place, named by its label in its accessible name and tooltip.
+ */
+export declare class ColorChooserInherited {
+  /**
+   * The item's accessible name and tooltip, such as "Team's color".
+   */
+  public readonly label: string;
+
+  /**
+   * The color followed, a {@link ColorSwatch}'s name or a color as
+   * `#RRGGBB`, which fills the item, or null when it has none.
+   */
+  public readonly color: string | null;
+
+  /**
+   * The icon shown on the item, such as the type's, or null for None's.
+   */
+  public readonly icon: IconName | null;
+
+  /**
+   * Creates the color followed.
+   *
+   * @param label The item's accessible name and tooltip, not blank.
+   * @param color The color followed, a swatch's name or `#RRGGBB`; null, the
+   * default, for none.
+   * @param icon The icon shown on the item; null, the default, for None's.
+   * @throws ArgumentException when the label is blank, or the color is
+   * neither a swatch's name nor `#RRGGBB`.
+   */
+  public constructor(label: string, color?: string | null, icon?: IconName | null);
+}
+
+/**
  * A color the kit paints: a CSS custom property of the element a theme is
  * painted on, the document's root in the window, and the theme color key it
  * takes, with a key of the same theme to fall back to.
@@ -11608,8 +11643,10 @@ export declare class QueryMatcher {
  * raised or card surface in either mode shows a warning below the group,
  * which names the mode and describes the group, is spoken politely when it
  * appears or changes, and never blocks the choice. The room below the group
- * always holds the longest warning, so the chooser keeps its height whether
- * or not one shows.
+ * holds the longest warning unless {@link ColorChooserComponent.warningRoom}
+ * is false, so the chooser keeps its height whether or not one shows.
+ * Given {@link ColorChooserComponent.inherited}, the group offers the color
+ * the value follows while it is null first, in None's place.
  * Its {@link ColorChooserComponent.value} is a model, so it binds two-way and
  * works as an Angular signal forms control, whose field
  * {@link ColorChooserComponent.touch} marks touched.
@@ -11647,6 +11684,24 @@ export declare class ColorChooserComponent {
    * default.
    */
   public readonly allowNone: InputSignal<boolean>;
+
+  /**
+   * The color the value follows while it is null, such as a unit's type's
+   * color, offered first in None's place: filled with its color, with its icon
+   * on it in the panel color, or its icon alone when it has no color; it is
+   * checked while the value is null and chooses null. Null by default, which
+   * offers None when {@link ColorChooserComponent.allowNone} is true.
+   */
+  public readonly inherited: InputSignal<ColorChooserInherited | null>;
+
+  /**
+   * Whether the room below the group always holds the longest contrast
+   * warning, so the chooser keeps its height whether or not one shows; true
+   * by default. False leaves no room while no warning shows, for an owner
+   * that offers a color with low contrast rarely or lets the content below
+   * move.
+   */
+  public readonly warningRoom: InputSignal<boolean>;
 
   /**
    * Whether the group is disabled: its items stay focusable, marked
