@@ -46,7 +46,7 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
     <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()"
       [style.--nol-message-footer-gap]="footerGap()">
       <nol-message [layout]="layout" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
-        [flashStart]="flashStart()" [timeFormat]="clock" labelId="label">
+        [flashStart]="flashStart()" [timeFormat]="clock" [footer]="footer()" [copyable]="copyable()" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         <ng-template nolMessageImage><span class="picture" style="display: inline-block; width: 3rem; height: 2rem"></span></ng-template>
         <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
@@ -79,6 +79,8 @@ class GutterHostComponent {
   public readonly hanging: WritableSignal<boolean> = signal(true);
   public readonly scrolling: WritableSignal<boolean> = signal(false);
   public readonly footerGap: WritableSignal<string | null> = signal(null);
+  public readonly footer: WritableSignal<boolean> = signal(true);
+  public readonly copyable: WritableSignal<boolean> = signal(true);
 }
 
 class GutterMessageFixture {
@@ -532,5 +534,20 @@ describe("MessageComponent in a gutter", () => {
       .filter(t => [...t.cssRules].some(r => r instanceof CSSStyleRule && r.selectorText.includes(".nol-virtual-list-scrolling .nol-message")));
 
     expect([rules.length, media.map(t => t.conditionText)]).toEqual([0, ["(hover: hover)"]]);
+  });
+
+  it("draws no footer line when its app turns the footer off", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.footer.set(false));
+
+    expect([shown.all(".nol-message-footer").length, shown.all(".nol-message-content").length]).toEqual([0, 1]);
+  });
+
+  it("leaves Copy out of its actions while it isn't copyable, and counts only the app's actions", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.copyable.set(false));
+    const count = (): string => shown.find("nol-message").style.getPropertyValue("--nol-message-action-count");
+    const hidden = [shown.all(".nol-message-copy").length, shown.all(".rewind").length, count()];
+    await shown.changeAsync(t => t.copyable.set(true));
+
+    expect([hidden, [shown.all(".nol-message-copy").length, count()]]).toEqual([[0, 1, "1"], [1, "2"]]);
   });
 });
