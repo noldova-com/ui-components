@@ -15,6 +15,7 @@ import { IconButtonComponent } from "../../../../src/app/components/icon-button/
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageActionDirective } from "../../../../src/app/components/message/message-action.directive";
 import { MessageFooterEndDirective } from "../../../../src/app/components/message/message-footer-end.directive";
+import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
 import { AvatarColor } from "../../../../src/app/enums/avatar-color";
 import { ChipKind } from "../../../../src/app/enums/chip-kind";
 import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind";
@@ -25,6 +26,7 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
+import { MessageSlot } from "../../../../src/app/models/message-slot";
 import { MessageText } from "../../../../src/app/models/message-text";
 import { TimeFormats } from "../../../../src/app/models/time-formats";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
@@ -38,12 +40,14 @@ import { GalleryFixture } from "../../../fixtures/gallery.fixture";
 import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture";
 
 @Component({
-  imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective],
+  imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective, MessageSlotDirective],
   template: `
-    <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()">
+    <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()"
+      [style.--nol-message-footer-gap]="footerGap()">
       <nol-message [layout]="layout" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
         [flashStart]="flashStart()" [timeFormat]="clock" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
+        <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (work()) {
           <span nolMessageFooterStart class="work">Worked for 30s</span>
@@ -72,6 +76,7 @@ class GutterHostComponent {
   public readonly direction: WritableSignal<string | null> = signal(null);
   public readonly hanging: WritableSignal<boolean> = signal(true);
   public readonly scrolling: WritableSignal<boolean> = signal(false);
+  public readonly footerGap: WritableSignal<string | null> = signal(null);
 }
 
 class GutterMessageFixture {
@@ -318,7 +323,24 @@ describe("MessageComponent in a gutter", () => {
     expect(found).toEqual([["0px", "solid", ForcedColorsFixture.resolve("Highlight")], ["0px", "solid", ForcedColorsFixture.resolve("Highlight")]]);
   });
 
-  it("draws its footer line 24px high, its icon buttons 0.125rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
+  it.each([
+    { name: "a plain message", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: null, step: "space-4" },
+    { name: "a message whose last row is a note", blocks: [new MessageText("Hello **there**"), new MessageSlot("note")], last: ".note", gap: null, step: "space-4" },
+    { name: "a message whose app sets the footer gap", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: "0.5rem", step: "space-2" }
+  ])("stands its footer line's icons the footer gap below the last row of $name", async ({ blocks, last, gap, step }) => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => {
+      t.blocks.set(blocks);
+      t.footerGap.set(gap);
+    });
+    const rows = shown.all(last);
+    const bottom = rows.at(-1)?.getBoundingClientRect().bottom ?? Number.NaN;
+
+    AppearanceFixture.expectPixels(shown.rect(".rewind .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
+    AppearanceFixture.expectPixels(shown.rect(".nol-message-copy .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
+  });
+
+  it("draws its footer line 24px high, its icon buttons 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));
     const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
@@ -328,7 +350,8 @@ describe("MessageComponent in a gutter", () => {
     const [work, after] = [shown.rect(".work"), shown.rect(".rewind")];
 
     AppearanceFixture.expectPixels(footer.height, AppearanceFixture.measureLook("icon-button-target"));
-    AppearanceFixture.expectPixels(rewind.top + inset - content.bottom, AppearanceFixture.measureLook("space-half"));
+    AppearanceFixture.expectPixels(rewind.top + inset + (AppearanceFixture.measureLook("icon-button") - AppearanceFixture.measureLook("icon")) / 2 - content.bottom,
+      AppearanceFixture.measureLook("space-4"));
     AppearanceFixture.expectPixels(rewind.left + inset, content.left);
     AppearanceFixture.expectPixels(copy.left - rewind.right, 0);
     AppearanceFixture.expectPixels(stats.left - copy.right, 0);
