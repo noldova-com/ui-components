@@ -176,6 +176,10 @@
   margin-top: calc(var(--nol-space-half) - (var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
 }
 
+.nol-message-guttered .nol-message-footer {
+  margin-top: calc(var(--nol-message-footer-gap) - (var(--nol-icon-button-target) - var(--nol-icon)) / 2);
+}
+
 :is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer :is(.nol-message-actions, .nol-message-footer-end) {
   gap: 0;
 }

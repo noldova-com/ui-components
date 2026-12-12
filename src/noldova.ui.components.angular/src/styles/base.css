@@ -36,6 +36,7 @@
   --nol-pointer-target: 24px;
   --nol-message-block-gap: var(--nol-space-2);
   --nol-message-sender-gap: var(--nol-space-2);
+  --nol-message-footer-gap: var(--nol-space-4);
 }
 
 :root,
