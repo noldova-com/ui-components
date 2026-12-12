@@ -19,6 +19,7 @@ import { FieldMessageKind } from "../../enums/field-message-kind.js";
 import { ThemeMode } from "../../enums/theme-mode.js";
 import { ColorChoices } from "../../models/color-choices.js";
 import { ColorChoicesResources } from "../../models/color-choices.resources.js";
+import { ColorChooserInherited } from "../../models/color-chooser-inherited.js";
 import { ColorChooserItem } from "../../models/color-chooser-item.js";
 import { DefaultTheme } from "../../models/default-theme.js";
 import type { Theme } from "../../models/theme.js";
@@ -49,6 +50,8 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
   public readonly value = model<string | null>(null);
   public readonly label = input.required<string>();
   public readonly allowNone = input<boolean>(false);
+  public readonly inherited = input<ColorChooserInherited | null>(null);
+  public readonly warningRoom = input<boolean>(true);
   public readonly disabled = input<boolean>(false);
   public readonly describedBy = input<string | null>(null);
   public readonly theme = input<Theme | null>(null);
@@ -58,19 +61,19 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
   protected readonly partResources: typeof ColorChooserResources = ColorChooserResources;
   protected readonly kinds: typeof ColorChooserItemKind = ColorChooserItemKind;
   protected readonly messageKinds: typeof FieldMessageKind = FieldMessageKind;
-  protected readonly warningRoom: string = ColorChooserResources.formatContrastWarning([ThemeMode.Light, ThemeMode.Dark]);
+  protected readonly warningRoomText: string = ColorChooserResources.formatContrastWarning([ThemeMode.Light, ThemeMode.Dark]);
   protected readonly warningId: string = `${ColorChooserResources.colorChooserIdPrefix}${ColorChooserComponent.nextId}${ColorChooserResources.colorChooserWarningSuffix}`;
   protected readonly pickerId: string = `${ColorChooserResources.colorChooserIdPrefix}${ColorChooserComponent.nextId++}${ColorChooserResources.colorChooserPickerSuffix}`;
   protected readonly custom: Signal<string | null> = computed(() => ColorChoices.readCustom(this.value()));
   protected readonly items: Signal<readonly ColorChooserItem[]> = computed(() => [
-    ...this.allowNone() ? [new ColorChooserItem(ColorChooserItemKind.None, null, ColorChooserResources.colorChooserNoneLabel)] : [],
+    ...ColorChooserComponent.leadOf(this.inherited(), this.allowNone()),
     ...ColorChoices.swatches.map(t => new ColorChooserItem(ColorChooserItemKind.Swatch, t, ColorChooserResources.nameSwatch(t))),
     new ColorChooserItem(ColorChooserItemKind.Custom, this.custom(), ColorChooserComponent.customLabel(this.custom()))
   ]);
   protected readonly checkedIndex: Signal<number> = computed(() => this.items().findIndex(t => this.isChecked(t)));
   protected readonly tabStop: Signal<number> = computed(() => Math.max(this.checkedIndex(), 0));
   protected readonly warning: Signal<string | null> = computed(() => {
-    const modes = ColorChoices.lowContrastModes(this.value(), this.theme() ?? DefaultTheme.theme);
+    const modes = ColorChoices.lowContrastModes(ColorChooserComponent.shownOf(this.value(), this.inherited()), this.theme() ?? DefaultTheme.theme);
     return modes.length === 0 ? null : ColorChooserResources.formatContrastWarning(modes);
   });
   protected readonly descriptions: Signal<string | null> = computed(() => {
@@ -100,7 +103,7 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
   }
 
   protected fill(item: ColorChooserItem): string | null {
-    return ColorChoices.toCss(item.value);
+    return ColorChoices.toCss(item.color);
   }
 
   protected leave(event: FocusEvent): void {
@@ -111,7 +114,9 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
   }
 
   protected glyph(item: ColorChooserItem): string {
-    return item.kind === ColorChooserItemKind.None ? ColorChooserResources.colorChooserNoneGlyph : ColorChooserResources.colorChooserCustomGlyph;
+    if (item.kind === ColorChooserItemKind.Custom)
+      return ColorChooserResources.colorChooserCustomGlyph;
+    return item.icon ?? ColorChooserResources.colorChooserNoneGlyph;
   }
 
   protected pickerValue(): string {
@@ -146,6 +151,16 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
     const swatch = ColorChoices.isSwatch(value) ? value : ColorSwatch.Blue;
     const painted = getComputedStyle(this.host.nativeElement).getPropertyValue(`${ColorChoicesResources.swatchVariablePrefix}${swatch}`);
     return ColorChoices.readCustom(painted.trim()) ?? ColorChooserResources.colorChooserSeed;
+  }
+
+  private static shownOf(value: string | null, inherited: ColorChooserInherited | null): string | null {
+    return Object.isNull(value) && !Object.isNull(inherited) ? inherited.color : value;
+  }
+
+  private static leadOf(inherited: ColorChooserInherited | null, allowNone: boolean): readonly ColorChooserItem[] {
+    if (!Object.isNull(inherited))
+      return [new ColorChooserItem(ColorChooserItemKind.Inherited, null, inherited.label, inherited.color, inherited.icon)];
+    return allowNone ? [new ColorChooserItem(ColorChooserItemKind.None, null, ColorChooserResources.colorChooserNoneLabel)] : [];
   }
 
   private static customLabel(custom: string | null): string {

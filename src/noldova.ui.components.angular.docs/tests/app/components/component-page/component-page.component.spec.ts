@@ -147,7 +147,7 @@ describe("ComponentPageComponent", () => {
         "button.nol-color-chooser-item[role=\"radio\"][aria-checked=\"false\"][tabindex=\"-1\"][aria-label=\"None\"]",
         "[role=\"radiogroup\"][aria-label=\"Label color\"][aria-describedby^=\"nol-docs-color-chooser-note \"]", "nol-field-message.nol-field-message-warning:not([role])"],
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Escape"],
-      inputs: ["value", "label", "allowNone", "disabled", "describedBy", "theme"],
+      inputs: ["value", "label", "allowNone", "inherited", "warningRoom", "disabled", "describedBy", "theme"],
       outputs: ["touch"]
     },
     SelectComponent: {
@@ -1146,6 +1146,20 @@ describe("ComponentPageComponent", () => {
       expect(note).toBe("Shown on the label's chip in every list.");
       expect(warning).toBe("Low contrast in the light theme: this color may be hard to see on some surfaces.");
       expect(DocsFixture.one(group, "[aria-checked=\"true\"]").getAttribute("aria-label")).toBe("Custom color #E4E4E4");
+    });
+
+    it("offers the team's color first and checked while the unit follows it, and goes back to it from a swatch", async () => {
+      const host = await renderAsync(expectPage("ColorChooserComponent"));
+      const group = DocsFixture.one(section(host, "Examples"), "[role=\"radiogroup\"][aria-label=\"Unit color\"]");
+      const first = DocsFixture.all(group, "[role=\"radio\"]").map(t => t.getAttribute("aria-label")).at(0);
+      const following = DocsFixture.one(group, "[aria-checked=\"true\"]").getAttribute("aria-label");
+
+      DocsFixture.one(group, "[aria-label=\"Red\"]").click();
+      await DomChangeFixture.untilAsync(() => expect(section(host, "Examples").textContent).toContain("Chosen: red"));
+      DocsFixture.one(group, "[aria-label=\"Team's color\"]").click();
+
+      await DomChangeFixture.untilAsync(() => expect(section(host, "Examples").textContent).toContain("Chosen: the team's color"));
+      expect([first, following]).toEqual(["Team's color", "Team's color"]);
     });
   });
 

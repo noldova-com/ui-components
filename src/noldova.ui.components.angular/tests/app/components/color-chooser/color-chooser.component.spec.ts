@@ -15,6 +15,7 @@ import { userEvent } from "vitest/browser";
 import { ColorChooserComponent } from "../../../../src/app/components/color-chooser/color-chooser.component";
 import { AnnouncementPoliteness } from "../../../../src/app/enums/announcement-politeness";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import { ColorChooserInherited } from "../../../../src/app/models/color-chooser-inherited";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { Theme } from "../../../../src/app/models/theme";
 import { Announcer } from "../../../../src/app/services/announcer";
@@ -30,7 +31,8 @@ import { LiveRegionFixture } from "../../../fixtures/live-region.fixture";
   template: `
     <button type="button" class="before">Before</button>
     <div class="row" style="width: 24rem">
-      <nol-color-chooser label="Icon color" [allowNone]="allowNone()" [disabled]="disabled()" [describedBy]="describedBy()" [theme]="theme()" [(value)]="value" (touch)="touches = touches + 1" />
+      <nol-color-chooser label="Icon color" [allowNone]="allowNone()" [inherited]="inherited()" [warningRoom]="warningRoom()"
+        [disabled]="disabled()" [describedBy]="describedBy()" [theme]="theme()" [(value)]="value" (touch)="touches = touches + 1" />
     </div>
     <button type="button" class="after">After</button>
   `
@@ -38,6 +40,8 @@ import { LiveRegionFixture } from "../../../fixtures/live-region.fixture";
 class ColorChooserHostComponent {
   public readonly value = signal<string | null>("teal");
   public readonly allowNone = signal(true);
+  public readonly inherited = signal<ColorChooserInherited | null>(null);
+  public readonly warningRoom = signal(true);
   public readonly disabled = signal(false);
   public readonly describedBy = signal<string | null>(null);
   public readonly theme = signal<Theme | null>(null);
@@ -129,6 +133,95 @@ describe("ColorChooserComponent", () => {
     expect(before).toEqual(["var(--nol-swatch-teal)", "block", "palette", null]);
     expect([fill(custom()), glyph(custom()), custom().getAttribute("aria-label"), checked()]).toEqual(["rgb(58, 125, 68)", null, "Custom color #3A7D44", ["Custom color #3A7D44"]]);
   });
+
+  it("offers the color the value follows first, in None's place, named by its label, filled with its color and its icon on it, checked while the value is null", () => {
+    render();
+    update(() => host.inherited.set(new ColorChooserInherited("Team's color", "teal", "groups")));
+    const first = DomFixture.present(items().at(0));
+    const fill = first.querySelector<HTMLElement>(".nol-color-chooser-fill")?.style.backgroundColor;
+    const glyph = DomFixture.one(first, ".nol-color-chooser-glyph");
+    const followed = checked();
+    update(() => host.value.set(null));
+
+    expect(names()).toEqual(["Team's color", ...swatchNames, "Custom color"]);
+    expect([fill, glyph.textContent?.trim(), glyph.getAttribute("aria-hidden"), followed, checked(), first.tabIndex]).toEqual([
+      "var(--nol-swatch-teal)", "groups", "true", ["Teal"], ["Team's color"], 0]);
+  });
+
+  it("goes back to the followed color, null, on a click of its item after a swatch was chosen", () => {
+    render();
+    update(() => host.inherited.set(new ColorChooserInherited("Team's color", "teal", "groups")));
+
+    item("Red").click();
+    fixture.detectChanges();
+    const red = host.value();
+    item("Team's color").click();
+    fixture.detectChanges();
+
+    expect([red, host.value(), checked()]).toEqual(["red", null, ["Team's color"]]);
+  });
+
+  it("shows a followed color with no icon as a plain fill, with the check mark while it is chosen", () => {
+    render();
+    update(() => {
+      host.inherited.set(new ColorChooserInherited("Team's color", "teal"));
+      host.value.set(null);
+    });
+    const first = item("Team's color");
+
+    expect([first.querySelector<HTMLElement>(".nol-color-chooser-fill")?.style.backgroundColor, first.querySelector(".nol-color-chooser-glyph"),
+      getComputedStyle(DomFixture.oneOf(first, ".nol-color-chooser-mark", SVGElement)).visibility]).toEqual(["var(--nol-swatch-teal)", null, "visible"]);
+  });
+
+  it("warns of a followed color's low contrast while it is chosen, with no room kept, and drops the warning for a swatch", () => {
+    render();
+    update(() => {
+      host.warningRoom.set(false);
+      host.inherited.set(new ColorChooserInherited("Team's color", "#E4E4E4", "groups"));
+      host.value.set(null);
+    });
+    const followed = [warning()?.textContent?.trim(), group().getAttribute("aria-describedby") === warning()?.id];
+    item("Teal").click();
+    fixture.detectChanges();
+    const swatch = warning();
+    item("Team's color").click();
+    fixture.detectChanges();
+
+    expect([followed, swatch, warning()?.textContent?.trim(), host.value()]).toEqual([
+      ["Low contrast in the light theme: this color may be hard to see on some surfaces.", true], null,
+      "Low contrast in the light theme: this color may be hard to see on some surfaces.", null]);
+  });
+
+  it("shows the followed item's icon alone when it has no color, and None's glyph when it has no icon either", () => {
+    render();
+    const look = (): readonly (string | null)[] => {
+      const first = DomFixture.present(items().at(0));
+      return [first.querySelector(".nol-color-chooser-fill") === null ? null : "fill", first.querySelector(".nol-color-chooser-glyph")?.textContent?.trim() ?? null];
+    };
+    update(() => host.inherited.set(new ColorChooserInherited("Team's color", null, "groups")));
+    const icon = look();
+    update(() => host.inherited.set(new ColorChooserInherited("Team's color")));
+
+    expect([icon, look()]).toEqual([[null, "groups"], [null, "block"]]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`draws the followed item's icon in the panel color over its fill, in place of the check mark, when it is chosen, in ${mode} mode`, () => {
+      render(DefaultTheme.theme, mode);
+      update(() => {
+        host.inherited.set(new ColorChooserInherited("Team's color", "teal", "groups"));
+        host.value.set(null);
+      });
+      const first = item("Team's color");
+      const glyph = DomFixture.one(first, ".nol-color-chooser-glyph").getBoundingClientRect();
+      const box = first.getBoundingClientRect();
+      const mark = getComputedStyle(DomFixture.oneOf(first, ".nol-color-chooser-mark", SVGElement)).visibility;
+      const top = document.elementFromPoint(glyph.left + glyph.width / 2, glyph.top + glyph.height / 2);
+
+      expect([getComputedStyle(DomFixture.one(first, ".nol-color-chooser-glyph")).color, mark, top?.classList.contains("nol-color-chooser-glyph")])
+        .toEqual([AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"), "hidden", true]);
+      expect([glyph.left >= box.left, glyph.right <= box.right, glyph.top >= box.top, glyph.bottom <= box.bottom]).toEqual([true, true, true, true]);
+    });
 
   it("has one Tab stop: the chosen color, or the first when none is chosen or the value is no color", () => {
     render();
@@ -438,6 +531,18 @@ describe("ColorChooserComponent", () => {
             await ForcedColorsFixture.resetAsync();
           }
         });
+
+  it("keeps no room below the group when its owner turns the room off, ending at its swatches, and still shows a warning when one applies", () => {
+    render();
+    update(() => host.warningRoom.set(false));
+    const room = chooser().querySelector(".nol-color-chooser-warning-room");
+    const end = chooser().getBoundingClientRect().bottom - group().getBoundingClientRect().bottom;
+
+    update(() => host.value.set("#E4E4E4"));
+
+    expect([room, end, warning()?.textContent?.trim(), chooser().getBoundingClientRect().bottom > group().getBoundingClientRect().bottom]).toEqual([null, 0,
+      "Low contrast in the light theme: this color may be hard to see on some surfaces.", true]);
+  });
 
   it("is 1.5rem round items 0.5rem apart in the default theme, wrapping onto further lines within its width", () => {
     render();

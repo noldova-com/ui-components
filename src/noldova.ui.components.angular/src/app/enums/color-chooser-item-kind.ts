@@ -8,6 +8,7 @@
 
 export enum ColorChooserItemKind {
   None = "None",
+  Inherited = "Inherited",
   Swatch = "Swatch",
   Custom = "Custom"
 }
