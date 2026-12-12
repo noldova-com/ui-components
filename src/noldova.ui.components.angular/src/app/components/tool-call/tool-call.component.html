@@ -38,6 +38,7 @@ LICENSE file in the root directory of this source tree.
     <button type="button" class="nol-tool-call-target" [attr.aria-label]="partResources.formatToolCallOpenTarget(target.text)" [nolTooltip]="target.text" [nolTooltipTruncated]="true"
       (click)="openTarget.emit(call())"><span class="nol-tool-call-target-head" data-truncates>{{ target.head }}</span><span class="nol-tool-call-target-tail">{{ target.tail }}</span></button>
   }
+  <span class="nol-tool-call-actions"><ng-content select="[nolToolCallAction]" /></span>
   <span class="nol-tool-call-state" [class]="partResources.toolCallStatusClasses[call().status]" [id]="id + '-state'">
     @if (!compact()) {
       @if (isRunning()) {

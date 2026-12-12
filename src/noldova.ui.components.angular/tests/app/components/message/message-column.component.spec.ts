@@ -435,7 +435,7 @@ describe("MessageComponent in a column", () => {
         AppearanceFixture.expectPixels(footer.top - content.bottom, AppearanceFixture.measureLook("space-2"));
         AppearanceFixture.expectPixels(Number.parseFloat(shaded.borderLeftWidth), AppearanceFixture.measureLook("border-width") * 2);
         AppearanceFixture.expectLook(shaded.paddingLeft, theme, "space-3", "padding-left");
-        AppearanceFixture.expectPixels(Number.parseFloat(text.lineHeight), Number.parseFloat(text.fontSize) * 1.6);
+        AppearanceFixture.expectPixels(Number.parseFloat(text.lineHeight), Number.parseFloat(text.fontSize) * 1.5);
         const probe = document.body.appendChild(document.createElement("span"));
         probe.style.fontSize = "var(--nol-text-panel)";
         const panel = Number.parseFloat(getComputedStyle(probe).fontSize);

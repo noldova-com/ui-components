@@ -12,8 +12,10 @@ LICENSE file in the root directory of this source tree.
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
     <ng-content select="[nolMessageAction]" />
-    <button type="button" nol-icon-button nolToolbarItem class="nol-message-copy" [class.nol-message-copied]="isCopied()" [attr.aria-busy]="isCopyWaiting() ? 'true' : null" [icon]="copyGlyph()" [label]="copyLabel()"
-      [nolTooltip]="copyLabel()" [nolTooltipSide]="footerTooltipSide()" (click)="copy()"></button>
+    @if (copyable()) {
+      <button type="button" nol-icon-button nolToolbarItem class="nol-message-copy" [class.nol-message-copied]="isCopied()" [attr.aria-busy]="isCopyWaiting() ? 'true' : null" [icon]="copyGlyph()" [label]="copyLabel()"
+        [nolTooltip]="copyLabel()" [nolTooltipSide]="footerTooltipSide()" (click)="copy()"></button>
+    }
   </div>
 </ng-template>
 <ng-template #footerEndTemplate>
@@ -85,7 +87,7 @@ LICENSE file in the root directory of this source tree.
       }
     } @else {
       @for (part of parts(); track part.key) {
-        <div class="nol-message-part" [class.nol-message-part-attached]="isAttached(part)">
+        <div class="nol-message-part" [class.nol-message-part-attached]="isAttached(part)" [class.nol-message-part-line]="isLine(part)" [class.nol-message-part-run]="part.isRun">
           @if (part.isRun) {
             <nol-message-run [blocks]="part.blocks" [streaming]="isStreaming()" [revealBurst]="revealBurst()" [collapsible]="!isColumn() && !isGutter()" [entering]="entering()" [mentions]="mentions()"
               [mentionNames]="mentionNames()" [fileLinks]="fileLinks()" [folderLinks]="folderLinks()" [references]="references()" [linkSchemes]="linkSchemes()" [shellRuns]="shellRuns()" [math]="math()" (linkActivate)="linkActivate.emit($event)" (linkOpen)="linkOpen.emit($event)" (linkMenu)="linkMenu.emit($event)"

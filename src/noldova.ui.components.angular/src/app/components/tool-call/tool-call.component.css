@@ -187,6 +187,21 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   white-space: nowrap;
 }
 
+.nol-tool-call-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.nol-tool-call-actions:empty {
+  display: none;
+}
+
+.nol-tool-call-actions:not(:empty) + .nol-tool-call-state {
+  margin-inline-start: calc(var(--nol-space-3) - var(--nol-space-2));
+}
+
 .nol-tool-call-succeeded .nol-tool-call-status-glyph {
   color: var(--nol-added);
 }

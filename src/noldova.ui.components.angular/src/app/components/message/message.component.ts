@@ -95,7 +95,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[class.nol-message-flashing]": "flashStart() !== null",
     "[class.nol-message-system]": "author().kind === authorKinds.System",
     "[style.--nol-message-collapsed-height]": "collapsedLength()",
-    "[style.--nol-message-action-count]": "actionItems().length + 1",
+    "[style.--nol-message-action-count]": "actionItems().length + (copyable() ? 1 : 0)",
     "[style.--nol-message-actions-top]": "actionsTop()",
     "[style.--nol-message-actions-end]": "actionsEnd()",
     "[class.nol-message-actions-shown]": "actionsShown()",
@@ -152,7 +152,7 @@ export class MessageComponent {
   protected readonly footerTooltipSide: Signal<OverlaySide> = computed(() => this.isRow() ? OverlaySide.above : OverlaySide.below);
   protected readonly aboveSide: OverlaySide = OverlaySide.above;
   protected readonly isRaisedSelection: Signal<boolean> = computed(() => this.selectionLook() === MessageSelectionLook.Raised);
-  protected readonly hasFooter: Signal<boolean> = computed(() => this.footer() || !this.isColumn());
+  protected readonly hasFooter: Signal<boolean> = computed(() => this.footer() || (!this.isColumn() && !this.isGutter()));
   protected readonly isHeadless: Signal<boolean> = computed(() => (this.isColumn() || this.isGutter()) && (!this.header() || this.continuation()));
   protected readonly isCopied: Signal<boolean> = computed(() => this.copyState() === CopyState.Copied);
   protected readonly actionItems: Signal<readonly ToolbarItemDirective[]> = computed(() => this.actions().map(t => t.item));
@@ -202,6 +202,7 @@ export class MessageComponent {
   public readonly fileLinks = input<boolean>(false);
   public readonly linkSchemes = input<MarkdownLinkSchemes>(MarkdownLinkSchemes.none);
   public readonly copyText = input<string | null>(null);
+  public readonly copyable = input<boolean>(true);
   public readonly copySource = input<(() => Promise<string | null>) | null>(null);
   public readonly copied = output<string>();
   public readonly retry: OutputRef<void> = outputFromObservable(this.retries.events);
@@ -263,6 +264,11 @@ export class MessageComponent {
 
   protected slotOf(id: string): TemplateRef<unknown> | null {
     return this.slots().find(t => t.id() === id)?.template ?? null;
+  }
+
+  protected isLine(part: MessagePart): boolean {
+    const block = part.blocks.at(0);
+    return block instanceof MessageSlot && this.slots().some(t => t.id() === block.id && t.isLine());
   }
 
   protected isAttached(part: MessagePart): boolean {

@@ -691,7 +691,7 @@ export declare enum MessageLayout {
    * a conversation whose text lines up with the column's edge: 1.5rem above
    * each message, a muted header at the panel size of a small avatar, the
    * name and the parts the app projects with `nolMessageHeader`, then the
-   * content at line height 1.6, and under it the parts the app projects with
+   * content at line height 1.5, and under it the parts the app projects with
    * `nolMessageFooterStart`, the app's actions, Copy and the time at the
    * panel size, shown on hover or focus. Every message has its
    * header, even a continuation; a message by a `System` author, the app
@@ -710,9 +710,9 @@ export declare enum MessageLayout {
    * author's name, the parts the app projects with `nolMessageHeader` and the
    * time, then the content, with the text on the message's own edges, then a
    * footer line of the parts the app projects with `nolMessageFooterStart`,
-   * the app's actions, Copy and its footer-end items, its text and icons
-   * `--nol-message-footer-gap` (1rem unless the app sets it) below the last
-   * block. The footer line keeps its space whether it shows or not, and is the space between one message
+   * the app's actions, Copy and its footer-end items, the capitals of its text
+   * and the top of its icons `--nol-message-footer-gap` below the last block's baseline when that block is text;
+   * unless the app sets that, the gap is the one between two paragraphs, from one's baseline to the next one's capitals. The footer line keeps its space whether it shows or not, and is the space between one message
    * and a continuation under it; a message with a name line starts
    * `--nol-message-sender-gap` down. A continuation has no avatar or name
    * line. Hover changes no fill: it only shows the footer line. With
@@ -9839,6 +9839,11 @@ export declare class MessageComponent {
    * slot or the text between a reply's steps, gives the whole text here.
    */
   public readonly copyText: InputSignal<string | null>;
+  /**
+   * Whether the actions show the copy button. False hides it, as while the
+   * message is still being written. True when not bound.
+   */
+  public readonly copyable: InputSignal<boolean>;
 
   /**
    * Gives the text the Copy action writes when the message holds only part
@@ -10347,6 +10352,17 @@ export declare class MessageSlotDirective {
    * message's first part is drawn as an unattached one. False when not bound.
    */
   public readonly isAttached: InputSignal<boolean>;
+  /**
+   * Whether the slot is a muted line, such as a folded steps line, set with
+   * `nolMessageSlotLine`, on the label's line at the label size. In a
+   * guttered message it gives back that line's half-leading next to a text
+   * run or another unattached line part, so `--nol-message-text-gap`, the gap
+   * between two paragraphs, stands between their glyphs, and the footer keeps
+   * the same gap below a line part that ends the message. Next to any other
+   * block it keeps the usual block gap, and `space-1` when attached.
+   * False when not bound.
+   */
+  public readonly isLine: InputSignal<boolean>;
 }
 
 /**

@@ -515,7 +515,7 @@ describe("MessageComponent", () => {
     alone.destroy();
     AppearanceFixture.reset();
 
-    expect(heights).toEqual([["Row", "row", 1.6], ["Column", "column", 1.6], ["Bubble", "bubble", 1.6], ["Alone", "view", 1.6]]);
+    expect(heights).toEqual([["Row", "row", 1.5], ["Column", "column", 1.5], ["Bubble", "bubble", 1.5], ["Alone", "view", 1.5]]);
   });
 
   it("draws its text's math unless the app turns math off, and then shows a shell's $$ as written, and draws it again once math is on", async () => {
@@ -1728,7 +1728,7 @@ describe("MessageComponent", () => {
         AppearanceFixture.expectPixels(bubble.right, message.right);
         AppearanceFixture.expectPixels(long.right, message.right);
         AppearanceFixture.expectPixels(long.width, message.width * 0.7);
-        AppearanceFixture.expectPixels(parseFloat(text.lineHeight), parseFloat(text.fontSize) * 1.6);
+        AppearanceFixture.expectPixels(parseFloat(text.lineHeight), parseFloat(text.fontSize) * 1.5);
         AppearanceFixture.expectPixels(footer.top - bubble.bottom, AppearanceFixture.measureLook("space-1"));
         AppearanceFixture.expectPixels(footer.right, main.right);
         AppearanceFixture.expectPixels(time.left - copy.right, AppearanceFixture.measureLook("space-2"));
