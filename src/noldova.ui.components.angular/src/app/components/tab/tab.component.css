@@ -39,9 +39,10 @@
   }
 }
 
+/* The pill's sides are as deep as its icons sit from its top, so the close button's hover square stands as far from its end as from its top. */
 [data-nol-tab-shape="pill"] .nol-tab-pill {
   min-height: var(--nol-tab-pill);
-  padding-inline: var(--nol-pill-padding);
+  padding-inline: calc((var(--nol-tab-pill) - var(--nol-icon)) / 2);
   border-radius: var(--nol-radius-small);
 
   @media (forced-colors: active) {

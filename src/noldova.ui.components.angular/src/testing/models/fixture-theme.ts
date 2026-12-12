@@ -550,7 +550,7 @@ export class FixtureTheme {
     ["section-header-height", "2.25rem"],
     ["section-header-caret", "1rem"],
     ["section-header-space-above", "calc(var(--nol-space-3) * 1.25)"],
-    ["content-padding-inline", "calc(var(--nol-pill-padding) + var(--nol-tab-inset) * 3)"],
+    ["content-padding-inline", "calc((var(--nol-tab-pill) - var(--nol-icon)) / 2 + var(--nol-tab-inset) * 3)"],
     ["document-padding-block", "1.25rem"],
     ["view-padding-block", "0.75rem"],
     ["view-padding-inline", "0.8rem"],

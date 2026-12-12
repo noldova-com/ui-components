@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-Shape `pill`: 2rem minimum high; up to 16rem wide; 1.5rem pill; 0.125rem side inset; the pill padding on both sides of the pill; 1.5rem action slot reaching 0.25rem into the end padding, so the close glyph stands the pill padding from the end as the icon does from the start; 1.25rem close pad; small radius.
+Shape `pill`: 2rem minimum high; up to 16rem wide; 1.5rem pill; 0.125rem side inset; 0.25rem padding on both sides of the pill, half of what the pill is taller than an icon, so the icon stands as far from the pill's start as from its top; 1.5rem action slot reaching 0.25rem into the end padding, so the close glyph stands as far from the end as the icon does from the start, and the 1.25rem close pad's hover square as far from the end as from the top and bottom; small radius. Content under a dock's tabs starts on the icons' edge, `content-padding-inline`.
 
 A tab may lead with more than its icon, in this order, each 0.375rem, `tab-part-gap`, before the next part, where the icon keeps its 0.25rem:
 - a marker: a glyph, 0.875rem, `tab-image`, or a filled dot, 0.5rem, `tab-dot`;
