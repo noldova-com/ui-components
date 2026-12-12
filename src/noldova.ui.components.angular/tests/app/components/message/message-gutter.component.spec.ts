@@ -15,6 +15,7 @@ import { IconButtonComponent } from "../../../../src/app/components/icon-button/
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageActionDirective } from "../../../../src/app/components/message/message-action.directive";
 import { MessageFooterEndDirective } from "../../../../src/app/components/message/message-footer-end.directive";
+import { MessageImageDirective } from "../../../../src/app/components/message/message-image.directive";
 import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
 import { AvatarColor } from "../../../../src/app/enums/avatar-color";
 import { ChipKind } from "../../../../src/app/enums/chip-kind";
@@ -40,13 +41,14 @@ import { GalleryFixture } from "../../../fixtures/gallery.fixture";
 import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture";
 
 @Component({
-  imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective, MessageSlotDirective],
+  imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective, MessageImageDirective, MessageSlotDirective],
   template: `
     <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()"
       [style.--nol-message-footer-gap]="footerGap()">
       <nol-message [layout]="layout" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
         [flashStart]="flashStart()" [timeFormat]="clock" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
+        <ng-template nolMessageImage><span class="picture" style="display: inline-block; width: 3rem; height: 2rem"></span></ng-template>
         <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (work()) {
@@ -355,6 +357,24 @@ describe("MessageComponent in a gutter", () => {
 
     AppearanceFixture.expectPixels(glyphs(shown.find(".work")).top - text.bottom, gap);
     AppearanceFixture.expectPixels(shown.rect(".rewind .nol-icon-button-glyph").top - text.bottom, gap);
+  });
+
+  it("trims the last line of each text run to its glyphs, so the next part counts its gap from them, and keeps a last line with an image whole", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("note"), new MessageText("Here is ![a chart](chart.png) inline.")]));
+    const glyphs = (element: Element): DOMRect => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const rects = [...range.getClientRects()].filter(t => t.height > 0);
+      const top = Math.min(...rects.map(t => t.top));
+      return new DOMRect(0, top, 0, Math.max(...rects.map(t => t.bottom)) - top);
+    };
+    const first = shown.all(".nol-message-content p").at(0) ?? shown.find(".nol-message-content");
+    const pictured = shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content");
+
+    AppearanceFixture.expectPixels(first.getBoundingClientRect().bottom, glyphs(first).bottom);
+    AppearanceFixture.expectPixels(shown.rect(".note").top - glyphs(first).bottom, AppearanceFixture.measureLook("message-block-gap"));
+    expect(shown.rect(".picture").bottom).toBeLessThanOrEqual(pictured.getBoundingClientRect().bottom + 0.5);
   });
 
   it("draws its footer line 24px high, its icon buttons 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
