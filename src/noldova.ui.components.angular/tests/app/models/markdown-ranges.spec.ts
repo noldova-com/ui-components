@@ -89,6 +89,29 @@ describe("MarkdownRanges", () => {
       textsOf(marksOf(ranges, source, [new TextSpan(last, last + 4)]))]).toEqual([[], [], ["blue"]]);
   });
 
+  it("keeps a closing bracket and an address no label opened, as the real preview shows them written", () => {
+    const stray = "Keep notes ](blue)";
+    const escaped = "Keep \\[a](blue)";
+    const strayRanges = new MarkdownRanges(rootOf(new MarkdownIt().render(stray)), true);
+    const escapedRanges = new MarkdownRanges(rootOf(new MarkdownIt().render(escaped)), true);
+
+    expect([strayRanges.text.trim(), escapedRanges.text.trim()]).toEqual(["Keep notes ](blue)", "Keep [a](blue)"]);
+    expect([textsOf(marksOf(strayRanges, stray, [new TextSpan(stray.indexOf("blue"), stray.indexOf("blue") + 4)])),
+      textsOf(marksOf(escapedRanges, escaped, [new TextSpan(escaped.indexOf("blue"), escaped.indexOf("blue") + 4)]))]).toEqual([["blue"], ["blue"]]);
+  });
+
+  it("marks a changed word the real preview draws against the next word, in the element that draws it", () => {
+    const source = "Keep the **blue**berry label";
+    const ranges = new MarkdownRanges(rootOf(new MarkdownIt().render(source)), true);
+
+    const found = marksOf(ranges, source, [new TextSpan(source.indexOf("blue"), source.indexOf("blue") + 4)]);
+    const after = marksOf(ranges, source, [new TextSpan(source.indexOf("berry"), source.indexOf("berry") + 5)]);
+
+    expect(ranges.text.trim()).toBe("Keep the blueberry label");
+    expect([textsOf(found), textsOf(after)]).toEqual([["blue"], ["berry"]]);
+    expect([found[0]?.startContainer.parentElement?.nodeName, after[0]?.startContainer.parentElement?.nodeName]).toEqual(["STRONG", "P"]);
+  });
+
   it("keeps what looks like a link inside code, fenced code or after a backslash, since the preview shows it as written", () => {
     const source = "Use `[a](blue)` and \\[b\\](blue) here\n\n```md\n[c](blue)\n```\n\nblue";
     const ranges = new MarkdownRanges(rootOf("<p>Use <code>[a](blue)</code> and [b](blue) here</p><pre><code>[c](blue)\n</code></pre><p>blue</p>"), true);

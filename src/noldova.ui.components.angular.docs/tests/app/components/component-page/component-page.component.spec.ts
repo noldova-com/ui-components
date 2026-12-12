@@ -1060,6 +1060,14 @@ describe("ComponentPageComponent", () => {
     });
   });
 
+  describe("the Markdown compare page", () => {
+    it("says past what size two texts show no marks", async () => {
+      const host = await renderAsync(expectPage("MarkdownCompareComponent"));
+
+      expect(section(host, "Examples").textContent).toContain("pass about 2,000 tokens on each side, counting each word, sign and run of spaces");
+    });
+  });
+
   describe("the Field message page", () => {
     it("shows the error while the field is empty, and takes it away once the field has a name", async () => {
       const host = await renderAsync(expectPage("FieldMessageComponent"));

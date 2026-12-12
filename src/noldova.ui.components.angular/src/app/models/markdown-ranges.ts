@@ -40,7 +40,8 @@ export class MarkdownRanges {
   // The spans of a Markdown source where the drawn text shows them. The link addresses the text doesn't show, as the parser's rules find
   // them, are left out of the source, and its other words and signs are matched to the drawn text's in order, each drawn one to the next
   // equal one of the source a few words on at most, so the Markdown marks are passed over, and a drawn word is marked when the source word
-  // it matches lies in a span. Marked words with only spaces between them are marked as one.
+  // it matches lies in a span. Drawn words are read within each text node, so `**blue**berry`, drawn as blueberry, is the source's blue and
+  // berry. Marked words with only spaces between them are marked as one.
   public ofSourceSpans(source: string, spans: readonly TextSpan[], helpers: MarkdownIt["helpers"]): readonly StaticRange[] {
     if (spans.length === 0)
       return [];
@@ -49,21 +50,23 @@ export class MarkdownRanges {
       .filter(t => !addresses.some(a => a.start <= t.index && t.index < a.end));
     const marked: TextSpan[] = [];
     let next = 0;
-    for (const word of this.text.matchAll(MarkdownRangesResources.markdownWordPattern)) {
-      const found = MarkdownRanges.findWord(sourceWords, word[0], next);
-      if (Object.isNull(found))
-        continue;
-      next = found.index + 1;
-      const start = found.start;
-      const end = start + word[0].length;
-      if (!spans.some(t => t.start < end && t.end > start))
-        continue;
-      const last = marked.at(-1);
-      if (!Object.isUndefined(last) && this.text.slice(last.end, word.index).trim().length === 0)
-        marked[marked.length - 1] = new TextSpan(last.start, word.index + word[0].length);
-      else
-        marked.push(new TextSpan(word.index, word.index + word[0].length));
-    }
+    for (const [node, offset] of this.pieces)
+      for (const word of node.data.matchAll(MarkdownRangesResources.markdownWordPattern)) {
+        const found = MarkdownRanges.findWord(sourceWords, word[0], next);
+        if (Object.isNull(found))
+          continue;
+        next = found.index + 1;
+        const start = found.start;
+        const end = start + word[0].length;
+        if (!spans.some(t => t.start < end && t.end > start))
+          continue;
+        const shown = offset + word.index;
+        const last = marked.at(-1);
+        if (!Object.isUndefined(last) && this.text.slice(last.end, shown).trim().length === 0)
+          marked[marked.length - 1] = new TextSpan(last.start, shown + word[0].length);
+        else
+          marked.push(new TextSpan(shown, shown + word[0].length));
+      }
     return this.ofSpans(marked);
   }
 

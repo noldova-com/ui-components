@@ -32,7 +32,8 @@ The code, the default, shows the source as written and colors its Markdown once 
 Copy writes the source as written in either view, and shows Copied as the code block's Copy does.
 
 A document's owner may give an earlier text: the words of the text that differ from it are marked on the added background and underlined, so the mark doesn't rest on color alone, in the code as they are and in the preview where the drawn text shows them: the source's words and signs are matched to the drawn text's in order, so a word the text repeats marks the place that changed, a word inside a longer one marks nothing, and a link's address the preview doesn't show is passed over; texts that share less than half their words' characters, or of which one is longer than 10,000 characters, mark nothing.
-Past their common start and end, the words and signs of the two differing middles, counted with one more each and multiplied, may not pass 4,000,000, about 2,000 on each side; above that the texts mark nothing either, in the code or in the preview, however few of their words changed.
+Past their common start and end, the two differing middles are counted in tokens: each word, each sign and each run of spaces or line breaks is one, so 1,000 words with a space after each are 2,000.
+The two counts, each plus one, multiplied, may not pass 4,000,000, about 2,000 tokens on each side; above that the texts mark nothing either, in the code or in the preview, however few of their words changed.
 Each variable the owner names is marked, as `{name}`, on the selected background in the strong text color, in both views.
 The document's description names the changed passages for a screen reader, the first 20 of them, without changing the copied source.
 Marks are CSS highlights, so they change nothing in the text, and every Angular root on a page shares them; they are found again whenever the view draws again, as when the grammar or the parser loads.

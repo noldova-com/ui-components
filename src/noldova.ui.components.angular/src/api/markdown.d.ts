@@ -434,9 +434,10 @@ export declare enum MarkdownDocumentView {
  * passages, the first 20 of them, for a screen reader; texts that
  * share less than half their words' characters, or of which one is longer
  * than 10,000 characters, mark nothing, and so do texts whose differing
- * middles, past their common start and end, hold so many words and signs
- * that their counts, each plus one, multiplied pass 4,000,000, about 2,000
- * on each side, in both views. Each `{name}` of the
+ * middles, past their common start and end, hold so many tokens, each word,
+ * each sign and each run of spaces or line breaks being one, that their
+ * counts, each plus one, multiplied pass 4,000,000, about 2,000 tokens on
+ * each side, in both views. Each `{name}` of the
  * {@link MarkdownDocumentComponent.variables} is marked on the selected
  * background in the strong text color. Marks are drawn as CSS highlights, in
  * the system's mark colors where colors are forced, and a browser without

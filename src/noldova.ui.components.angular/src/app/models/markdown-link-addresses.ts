@@ -15,12 +15,14 @@ import { TextSpan } from "./text-span.js";
 
 // The parts of a Markdown source a preview doesn't show as text: each inline link's or image's `](destination "title")`, its ends found by the
 // parser's own destination and title rules, so an address with balanced parentheses or in angle brackets is whole. Code spans and fenced code
-// are passed over, since what looks like a link there is shown as written, and so is a backslash-escaped sign.
+// are passed over, since what looks like a link there is shown as written, and so is a backslash-escaped sign. A `](` is an address only
+// after a `[` of the same paragraph opened its label, so a stray `](` or one after an escaped `\[` is shown as written.
 export class MarkdownLinkAddresses {
   private readonly source: string;
   private readonly helpers: MarkdownIt["helpers"];
   private readonly spans: TextSpan[] = [];
   private fence: string | null = null;
+  private labels: number = 0;
 
   private constructor(source: string, helpers: MarkdownIt["helpers"]) {
     this.source = source;
@@ -37,8 +39,11 @@ export class MarkdownLinkAddresses {
     let index = 0;
     while (index < this.source.length) {
       if (index === 0 || this.source[index - 1] === "\n") {
+        if (this.isBlankLine(index))
+          this.labels = 0;
         const skipped = this.skipFenceLine(index);
         if (skipped !== index) {
+          this.labels = 0;
           index = skipped;
           continue;
         }
@@ -70,9 +75,19 @@ export class MarkdownLinkAddresses {
       return index + 2;
     if (sign === "`")
       return this.skipCode(index);
-    if (sign === "]" && this.source[index + 1] === "(")
-      return this.readAddress(index);
-    return index + 1;
+    if (sign === "[") {
+      this.labels++;
+      return index + 1;
+    }
+    if (sign !== "]" || this.labels === 0)
+      return index + 1;
+    this.labels--;
+    return this.source[index + 1] === "(" ? this.readAddress(index) : index + 1;
+  }
+
+  private isBlankLine(start: number): boolean {
+    const lineEnd = this.source.indexOf("\n", start);
+    return this.source.slice(start, lineEnd < 0 ? this.source.length : lineEnd).trim().length === 0;
   }
 
   // A run of backticks opens a code span that the next run of the same length closes; with none, the run is shown as written.

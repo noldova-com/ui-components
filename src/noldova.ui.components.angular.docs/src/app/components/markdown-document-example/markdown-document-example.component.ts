@@ -16,7 +16,10 @@ import { MarkdownDocumentComponent, MarkdownDocumentView } from "@noldova/ui.com
   styleUrl: "./markdown-document-example.component.css"
 })
 export class MarkdownDocumentExampleComponent {
-  protected readonly text: string = "Keep your notes in {notes folder}.\n\n- **Never** in the working folder.\n- Write there freely.";
+  protected readonly text: string = "Keep your notes in {notes folder}.\n\n- **Never** in the working folder."
+    + "\n- Read [the guide](https://example.org/guide(v2)) first.\n- Keep the **blue**berry label.";
+  protected readonly earlier: string = "Keep your notes in {notes folder}.\n\n- **Never** in the working folder."
+    + "\n- Read [the guide](https://example.org/guide(v1)) first.\n- Keep the **red**berry label.";
   protected readonly variables: readonly string[] = ["notes folder"];
   protected readonly view: WritableSignal<MarkdownDocumentView> = signal(MarkdownDocumentView.Code);
   protected readonly shown: Signal<string> = computed(() => this.view() === MarkdownDocumentView.Code ? "the source" : "the preview");

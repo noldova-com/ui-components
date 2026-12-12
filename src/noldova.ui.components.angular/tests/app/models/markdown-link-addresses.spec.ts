@@ -22,6 +22,11 @@ describe("MarkdownLinkAddresses", () => {
     expect([hiddenOf("[a](<b"), hiddenOf("[a](b c)"), hiddenOf("[a](b"), hiddenOf("\\](b) [c](d)")]).toEqual([[], [], [], ["](d)"]]);
   });
 
+  it("takes an address only after a label a bracket of the same paragraph opened", () => {
+    expect([hiddenOf("Keep notes ](blue)"), hiddenOf("Keep \\[a](blue)"), hiddenOf("[a] (b) c](d)"), hiddenOf("[a\n\nb](c)"),
+      hiddenOf("[a\n```\nx\n```\nb](c)"), hiddenOf("[[a](b)] [c](d)")]).toEqual([[], [], [], [], [], ["](b)", "](d)"]]);
+  });
+
   it("passes over code spans of any run, a run with no close, and fenced code until a bare fence as long that closes it", () => {
     expect(hiddenOf("``a ` [b](c) d`` [e](f) ``` [g](h)")).toEqual(["](f)", "](h)"]);
     expect(hiddenOf("~~~~md\n[a](b)\n~~~\n```\n~~~~ x\n[c](d)\n~~~~~\n[e](f)")).toEqual(["](f)"]);
