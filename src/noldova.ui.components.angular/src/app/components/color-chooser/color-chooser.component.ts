@@ -73,7 +73,7 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
   protected readonly checkedIndex: Signal<number> = computed(() => this.items().findIndex(t => this.isChecked(t)));
   protected readonly tabStop: Signal<number> = computed(() => Math.max(this.checkedIndex(), 0));
   protected readonly warning: Signal<string | null> = computed(() => {
-    const modes = ColorChoices.lowContrastModes(this.value(), this.theme() ?? DefaultTheme.theme);
+    const modes = ColorChoices.lowContrastModes(ColorChooserComponent.shownOf(this.value(), this.inherited()), this.theme() ?? DefaultTheme.theme);
     return modes.length === 0 ? null : ColorChooserResources.formatContrastWarning(modes);
   });
   protected readonly descriptions: Signal<string | null> = computed(() => {
@@ -151,6 +151,10 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
     const swatch = ColorChoices.isSwatch(value) ? value : ColorSwatch.Blue;
     const painted = getComputedStyle(this.host.nativeElement).getPropertyValue(`${ColorChoicesResources.swatchVariablePrefix}${swatch}`);
     return ColorChoices.readCustom(painted.trim()) ?? ColorChooserResources.colorChooserSeed;
+  }
+
+  private static shownOf(value: string | null, inherited: ColorChooserInherited | null): string | null {
+    return Object.isNull(value) && !Object.isNull(inherited) ? inherited.color : value;
   }
 
   private static leadOf(inherited: ColorChooserInherited | null, allowNone: boolean): readonly ColorChooserItem[] {

@@ -4100,7 +4100,8 @@ export declare class ColorChooserInherited {
   public readonly color: string | null;
 
   /**
-   * The icon shown on the item, such as the type's, or null for None's.
+   * The icon shown on the item, such as the type's, or null for none: a
+   * plain fill when there is a color, and None's glyph when there is not.
    */
   public readonly icon: IconName | null;
 
@@ -4110,7 +4111,8 @@ export declare class ColorChooserInherited {
    * @param label The item's accessible name and tooltip, not blank.
    * @param color The color followed, a swatch's name or `#RRGGBB`; null, the
    * default, for none.
-   * @param icon The icon shown on the item; null, the default, for None's.
+   * @param icon The icon shown on the item; null, the default, for none: a
+   * plain fill when there is a color, and None's glyph when there is not.
    * @throws ArgumentException when the label is blank, or the color is
    * neither a swatch's name nor `#RRGGBB`.
    */
@@ -11688,9 +11690,12 @@ export declare class ColorChooserComponent {
   /**
    * The color the value follows while it is null, such as a unit's type's
    * color, offered first in None's place: filled with its color, with its icon
-   * on it in the panel color, or its icon alone when it has no color; it is
-   * checked while the value is null and chooses null. Null by default, which
-   * offers None when {@link ColorChooserComponent.allowNone} is true.
+   * on it in the panel color in place of the check mark, or with the check
+   * mark alone when it has no icon; with no color, it shows its icon, or
+   * None's glyph when it has no icon either. It is checked while the value is
+   * null and chooses null, and while it is chosen the contrast warning checks
+   * its color. Null by default, which offers None when
+   * {@link ColorChooserComponent.allowNone} is true.
    */
   public readonly inherited: InputSignal<ColorChooserInherited | null>;
 

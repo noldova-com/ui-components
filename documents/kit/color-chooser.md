@@ -23,7 +23,7 @@ An owner whose value follows another color while it is null, such as a unit that
 It is offered first, in None's place, and is checked while the value is null and chooses null.
 Each swatch is filled with its `--nol-swatch-<name>` token, the same light and dark values as `author-1` to `author-8`, so a choice reads well in both modes, and keeps at least 3:1 on the window, panel, raised and card surfaces.
 None shows a block glyph, and Custom a palette glyph until a custom color is chosen, then that color.
-The inherited item is filled with its color with its icon on it in the panel color, or shows its icon alone when it has no color, and a block glyph when it has no icon either.
+The inherited item is filled with its color with its icon on it in the panel color, or a plain fill when it has no icon; with no color it shows its icon, and a block glyph when it has no icon either.
 Each item names its color in its accessible name and tooltip, so color is never the only cue: "Blue", "None", "Custom color" or "Custom color #3A7D44", and the inherited item its label, such as "Team's color".
 The chosen item, or the first when none is chosen, is the one Tab stop, and the arrow keys, Home and End move the choice and the focus together, wrapping at the ends.
 Arriving at Custom by keyboard chooses the last custom color, or, when there is none yet, the chosen swatch's color as painted where the chooser is, blue when nothing is chosen, without opening the picker; a click, Enter or Space on Custom chooses it and opens the picker in a popover.
@@ -35,6 +35,7 @@ A custom color with under 3:1 contrast, the non-text minimum, with the theme's w
 The room below the group holds the longest warning, the one naming both modes, at the chooser's width, whether or not a warning shows, so the warning comes and goes while a color is dragged, typed or chosen without moving the chooser's height or anything after it.
 An owner that sets `warningRoom` to false keeps no room while no warning shows, so the chooser ends at its swatches and grows by the warning when one shows.
 The chooser speaks the warning politely through the kit's announcer when it appears or its text changes, but not for a value it starts with, since the field message has no live role.
+While the inherited item is chosen, the warning checks its color, since that is the color the owner shows.
 It checks the default theme unless the owner gives the chooser another one, as an app painted in its own theme does, since the chooser leaves the page's painting to its owner; a swatch shows none, since its own values keep the contrast.
 
 The picker is a named group.

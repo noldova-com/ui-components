@@ -161,6 +161,37 @@ describe("ColorChooserComponent", () => {
     expect([red, host.value(), checked()]).toEqual(["red", null, ["Team's color"]]);
   });
 
+  it("shows a followed color with no icon as a plain fill, with the check mark while it is chosen", () => {
+    render();
+    update(() => {
+      host.inherited.set(new ColorChooserInherited("Team's color", "teal"));
+      host.value.set(null);
+    });
+    const first = item("Team's color");
+
+    expect([first.querySelector<HTMLElement>(".nol-color-chooser-fill")?.style.backgroundColor, first.querySelector(".nol-color-chooser-glyph"),
+      getComputedStyle(DomFixture.oneOf(first, ".nol-color-chooser-mark", SVGElement)).visibility]).toEqual(["var(--nol-swatch-teal)", null, "visible"]);
+  });
+
+  it("warns of a followed color's low contrast while it is chosen, with no room kept, and drops the warning for a swatch", () => {
+    render();
+    update(() => {
+      host.warningRoom.set(false);
+      host.inherited.set(new ColorChooserInherited("Team's color", "#E4E4E4", "groups"));
+      host.value.set(null);
+    });
+    const followed = [warning()?.textContent?.trim(), group().getAttribute("aria-describedby") === warning()?.id];
+    item("Teal").click();
+    fixture.detectChanges();
+    const swatch = warning();
+    item("Team's color").click();
+    fixture.detectChanges();
+
+    expect([followed, swatch, warning()?.textContent?.trim(), host.value()]).toEqual([
+      ["Low contrast in the light theme: this color may be hard to see on some surfaces.", true], null,
+      "Low contrast in the light theme: this color may be hard to see on some surfaces.", null]);
+  });
+
   it("shows the followed item's icon alone when it has no color, and None's glyph when it has no icon either", () => {
     render();
     const look = (): readonly (string | null)[] => {
