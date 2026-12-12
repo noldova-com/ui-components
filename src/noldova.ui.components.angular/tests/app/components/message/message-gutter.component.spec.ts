@@ -335,16 +335,25 @@ describe("MessageComponent in a gutter", () => {
       t.blocks.set(blocks);
       t.footerGap.set(gap);
     });
-    const rows = shown.all(last);
-    const bottom = rows.at(-1)?.getBoundingClientRect().bottom ?? Number.NaN;
+    const row = shown.all(last).at(-1);
+    const range = document.createRange();
+    if (!Object.isUndefined(row))
+      range.selectNodeContents(row);
+    const bottom = Object.isUndefined(row) ? Number.NaN : !Object.isNull(row.closest("nol-markdown-view")) ? Math.max(...[...range.getClientRects()].map(t => t.bottom)) : row.getBoundingClientRect().bottom;
 
     AppearanceFixture.expectPixels(shown.rect(".rewind .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
     AppearanceFixture.expectPixels(shown.rect(".nol-message-copy .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
   });
 
-  it("puts its footer's start text and icon glyphs one footer gap under its last text's glyphs, text to text", async () => {
+  it.each([
+    { name: "the default footer gap", gap: null, step: "message-footer-gap" },
+    { name: "a footer gap its app sets", gap: "0.5rem", step: "space-2" }
+  ])("puts its footer's start text and icon glyphs $name under its last text's glyphs, text to text", async ({ gap: set, step }) => {
     AppearanceFixture.apply();
-    const shown = await GutterMessageFixture.renderAsync(t => t.work.set(true));
+    const shown = await GutterMessageFixture.renderAsync(t => {
+      t.work.set(true);
+      t.footerGap.set(set);
+    });
     const glyphs = (element: Element): DOMRect => {
       const range = document.createRange();
       range.selectNodeContents(element);
@@ -353,7 +362,7 @@ describe("MessageComponent in a gutter", () => {
       return new DOMRect(0, top, 0, Math.max(...rects.map(t => t.bottom)) - top);
     };
     const text = glyphs(shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content"));
-    const gap = AppearanceFixture.measureLook("message-footer-gap");
+    const gap = AppearanceFixture.measureLook(step);
 
     AppearanceFixture.expectPixels(glyphs(shown.find(".work")).top - text.bottom, gap);
     AppearanceFixture.expectPixels(shown.rect(".rewind .nol-icon-button-glyph").top - text.bottom, gap);
