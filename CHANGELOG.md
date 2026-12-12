@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.79
+
+- `@noldova/ui.components.angular`: `ColorChooserComponent`, `nol-color-chooser`, takes an `inherited` input, a new `ColorChooserInherited` with a name, a color and an optional icon, for the color a value follows while it is null, such as a type's color. It is offered first, in None's place, under its own name and tooltip: filled with its color, with its icon on it in place of the check mark. It is checked while the value is null and chooses null, and while it is chosen the contrast warning checks its color. `ColorChooserInherited` refuses a blank name and a color the chooser can't draw. A new `warningRoom` input, true by default, keeps the room for the longest contrast warning below the group; false leaves no room while no warning shows (#540).
+
 ## 0.0.78
 
 - `@noldova/ui.components.angular`: in `MessageLayout.Gutter`, a message's footer line sits so that its text and icons are `--nol-message-footer-gap`, a new token that defaults to 1rem, below the last body row, where they sat about 5px under it; an app sets the token to move the footer nearer or farther. A guttered message is about 0.7rem taller; the column layout and a person's bubble are unchanged (#533).
