@@ -711,7 +711,7 @@ export declare enum MessageLayout {
    * time, then the content, with the text on the message's own edges, then a
    * footer line of the parts the app projects with `nolMessageFooterStart`,
    * the app's actions, Copy and its footer-end items, the top of its text
-   * and icons `--nol-message-footer-gap` (1rem unless the app sets it) below
+   * and icons `--nol-message-footer-gap` (0.8rem, the glyph gap between two paragraphs, unless the app sets it) below
    * the last block's glyphs when that block is text. The footer line keeps its space whether it shows or not, and is the space between one message
    * and a continuation under it; a message with a name line starts
    * `--nol-message-sender-gap` down. A continuation has no avatar or name

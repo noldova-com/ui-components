@@ -326,8 +326,8 @@ describe("MessageComponent in a gutter", () => {
   });
 
   it.each([
-    { name: "a plain message", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: null, step: "space-4" },
-    { name: "a message whose last row is a note", blocks: [new MessageText("Hello **there**"), new MessageSlot("note")], last: ".note", gap: null, step: "space-4" },
+    { name: "a plain message", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: null, step: "message-footer-gap" },
+    { name: "a message whose last row is a note", blocks: [new MessageText("Hello **there**"), new MessageSlot("note")], last: ".note", gap: null, step: "message-footer-gap" },
     { name: "a message whose app sets the footer gap", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: "0.5rem", step: "space-2" }
   ])("stands its footer line's icons the footer gap below the last row of $name", async ({ blocks, last, gap, step }) => {
     AppearanceFixture.apply();
@@ -386,6 +386,25 @@ describe("MessageComponent in a gutter", () => {
     expect(shown.rect(".picture").bottom).toBeLessThanOrEqual(pictured.getBoundingClientRect().bottom + 0.5);
   });
 
+  it("puts its footer's start text under its last text by the same glyph gap as between two of its paragraphs", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => {
+      t.blocks.set([new MessageText("Hello **there**\n\nAnd **again**")]);
+      t.work.set(true);
+    });
+    const glyphs = (element: Element): DOMRect => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const rects = [...range.getClientRects()].filter(t => t.height > 0);
+      const top = Math.min(...rects.map(t => t.top));
+      return new DOMRect(0, top, 0, Math.max(...rects.map(t => t.bottom)) - top);
+    };
+    const first = glyphs(shown.all(".nol-message-content p").at(0) ?? shown.find(".nol-message-content"));
+    const last = glyphs(shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content"));
+
+    AppearanceFixture.expectPixels(glyphs(shown.find(".work")).top - last.bottom, last.top - first.bottom);
+  });
+
   it("trims the first line of a text run after a slot to its glyphs, so its gap from the slot counts to them", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("note"), new MessageText("After **the note**")]));
@@ -403,7 +422,7 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(glyphs(after).top - shown.rect(".note").bottom, AppearanceFixture.measureLook("message-block-gap"));
   });
 
-  it("draws its footer line as tall as its 16px icons, its icon buttons' glyphs 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
+  it("draws its footer line as tall as its 16px icons, its icon buttons' glyphs the footer gap under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));
     const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
@@ -414,7 +433,7 @@ describe("MessageComponent in a gutter", () => {
 
     AppearanceFixture.expectPixels(footer.height, AppearanceFixture.measureLook("icon"));
     AppearanceFixture.expectPixels(rewind.top + inset + (AppearanceFixture.measureLook("icon-button") - AppearanceFixture.measureLook("icon")) / 2 - content.bottom,
-      AppearanceFixture.measureLook("space-4"));
+      AppearanceFixture.measureLook("message-footer-gap"));
     AppearanceFixture.expectPixels(rewind.left + inset, content.left);
     AppearanceFixture.expectPixels(copy.left - rewind.right, 0);
     AppearanceFixture.expectPixels(stats.left - copy.right, 0);

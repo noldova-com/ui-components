@@ -36,7 +36,8 @@
   --nol-pointer-target: 24px;
   --nol-message-block-gap: var(--nol-space-2);
   --nol-message-sender-gap: var(--nol-space-2);
-  --nol-message-footer-gap: var(--nol-space-4);
+  /* The glyph gap between two paragraphs of message text: 0.5rem plus the leading of 13px text at line height 1.6. */
+  --nol-message-footer-gap: 0.8rem;
 }
 
 :root,
