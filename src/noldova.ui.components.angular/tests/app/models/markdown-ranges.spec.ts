@@ -30,25 +30,46 @@ describe("MarkdownRanges", () => {
     expect(ranges.ofSpans([new TextSpan(6, 9)])).toEqual([]);
   });
 
-  it("finds words in order, each after the last one found, and skips a word the text doesn't show", () => {
-    const ranges = new MarkdownRanges(rootOf("<p>keep notes, keep probes</p>"));
+  it("marks the drawn place of a changed word the text repeats, not its first place", () => {
+    const source = "Keep blue then blue";
+    const ranges = new MarkdownRanges(rootOf("<p>Keep blue then blue</p>"));
 
-    const found = ranges.ofWords(["keep", "probes", "missing", "keep"]);
+    const found = ranges.ofSourceSpans(source, [new TextSpan(source.lastIndexOf("blue"), source.length)]);
 
-    expect(textsOf(found)).toEqual(["keep", "probes"]);
-    expect(found.map(t => t.startOffset)).toEqual([0, 17]);
+    expect([textsOf(found), found.map(t => t.startOffset)]).toEqual([["blue"], [15]]);
+  });
+
+  it("matches whole words, so a changed word inside a longer one marks nothing there", () => {
+    const source = "a pineapple and apple";
+    const ranges = new MarkdownRanges(rootOf("<p>a pineapple and apple</p>"));
+
+    const found = ranges.ofSourceSpans(source, [new TextSpan(source.lastIndexOf("apple"), source.length)]);
+
+    expect([textsOf(found), found.map(t => t.startOffset)]).toEqual([["apple"], [16]]);
+  });
+
+  it("passes over Markdown marks and the link addresses the text doesn't show, and marks changed words with spaces between as one", () => {
+    const source = "Keep **bold notes** and [a link](https://x.example/blue) blue";
+    const ranges = new MarkdownRanges(rootOf("<p>Keep <strong>bold notes</strong> and <a>a link</a> blue</p>"));
+    const address = source.indexOf("blue");
+
+    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(address, address + 4)]))).toEqual([]);
+    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(source.indexOf("bold"), source.indexOf("notes") + 5)]))).toEqual(["bold notes"]);
+    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(source.lastIndexOf("blue"), source.length)]))).toEqual(["blue"]);
+    expect(ranges.ofSourceSpans(source, [])).toEqual([]);
+  });
+
+  it("marks words across elements with the spaces between them, and keeps apart words a drawn sign the source lacks parts", () => {
+    const source = "Keep notes and probes there";
+    const ranges = new MarkdownRanges(rootOf("<p>Keep <em>notes and</em> probes 1. there</p>"));
+
+    expect(textsOf(ranges.ofSourceSpans(source, [new TextSpan(source.indexOf("and"), source.indexOf("there") + 5)])))
+      .toEqual(["and", " probes", "there"]);
   });
 
   it("finds every place of each variable once, braces included, however often it is named", () => {
     const ranges = new MarkdownRanges(rootOf("<p>{a} and <code>{b}</code>, {a} again, {c d}</p>"));
 
     expect(textsOf(ranges.ofVariables(["a", "b", "a", "c d", "e"]))).toEqual(["{a}", "{a}", "{b}", "{c d}"]);
-  });
-
-  it("splits a source's spans into words at spaces, without the Markdown marks at their ends", () => {
-    const source = "Keep **bold notes** and `code` here - [a link](x)";
-
-    expect(MarkdownRanges.wordsOf(source, [new TextSpan(5, 19), new TextSpan(24, 30), new TextSpan(36, 37), new TextSpan(38, 50)]))
-      .toEqual(["bold", "notes", "code", "a", "link](x"]);
   });
 });

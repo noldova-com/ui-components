@@ -513,8 +513,8 @@ describe("ComponentPageComponent", () => {
       roles: ["nol-markdown-document[role=\"region\"][aria-label=\"Notes\"]", "nol-markdown-document [role=\"toolbar\"][aria-label=\"Markdown actions\"]",
         "nol-markdown-document button.nol-markdown-document-view[aria-label=\"Show preview\"]:not([aria-pressed])"],
       keys: ["Tab", "Enter, Space"],
-      inputs: ["text", "label", "view", "maxHeight", "markFrom", "variables"],
-      outputs: []
+      inputs: ["text", "label", "view", "maxLines", "markFrom", "variables"],
+      outputs: ["linkActivate"]
     },
     MarkdownEditorComponent: {
       specimen: "Markdown document",
@@ -523,8 +523,8 @@ describe("ComponentPageComponent", () => {
         "nol-markdown-editor textarea[aria-label=\"Notes, Markdown\"]",
         "nol-markdown-editor button.nol-markdown-document-view[aria-label=\"Show preview\"]:not([aria-pressed])"],
       keys: ["Ctrl+Enter, Cmd+Enter", "Escape", "Tab"],
-      inputs: ["text", "label", "view", "maxHeight", "variables", "required", "error", "saveKeys"],
-      outputs: ["save", "cancel"]
+      inputs: ["text", "label", "view", "maxLines", "variables", "required", "error", "saveKeys"],
+      outputs: ["save", "cancel", "linkActivate"]
     },
     MarkdownCompareComponent: {
       specimen: "Markdown document",
@@ -532,8 +532,8 @@ describe("ComponentPageComponent", () => {
       roles: ["nol-markdown-compare nol-markdown-document[role=\"region\"][aria-label=\"Your text\"]",
         "nol-markdown-compare nol-markdown-document[role=\"region\"][aria-label=\"New default, changes marked\"]"],
       keys: ["Tab"],
-      inputs: ["before", "after", "beforeTitle", "afterTitle", "markFrom", "maxHeight", "variables"],
-      outputs: []
+      inputs: ["before", "after", "beforeTitle", "afterTitle", "markFrom", "maxLines", "variables"],
+      outputs: ["linkActivate"]
     },
     MarkdownViewComponent: {
       specimen: "Markdown view",

@@ -54,4 +54,14 @@ describe("DiffWordChanges", () => {
     expect([DiffWordChanges.of(`${long} b;`, `${long} c;`, 603).newChanges.length, DiffWordChanges.of(`${long} b;`, `${long} c;`, 602)])
       .toEqual([1, DiffWordChanges.none]);
   });
+
+  it("compares only what lies between the words two long texts start and end with alike, and marks nothing when that middle passes its cell limit", () => {
+    const words = Array.from({ length: 1500 }, (_, index) => `w${String(index)}`);
+    const edited = words.map((word, index) => index === 700 ? "changed" : word);
+
+    const local = DiffWordChanges.of(words.join(" "), edited.join(" "), 10_000);
+    const scattered = DiffWordChanges.of("!?".repeat(5000), "?!".repeat(5000), 10_000);
+
+    expect([local.newChanges.map(t => edited.join(" ").slice(t.start, t.end)), scattered]).toEqual([["changed"], DiffWordChanges.none]);
+  });
 });

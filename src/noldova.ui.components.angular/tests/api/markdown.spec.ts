@@ -10,7 +10,11 @@ import { TestBed } from "@angular/core/testing";
 import * as markdown from "@noldova/ui.components.angular/markdown";
 
 import * as kit from "../../src/api/index";
+import { MarkdownCompareComponent } from "../../src/app/components/markdown-compare/markdown-compare.component";
+import { MarkdownDocumentComponent } from "../../src/app/components/markdown-document/markdown-document.component";
+import { MarkdownEditorComponent } from "../../src/app/components/markdown-editor/markdown-editor.component";
 import { MarkdownViewComponent } from "../../src/app/components/markdown-view/markdown-view.component";
+import { MarkdownDocumentView } from "../../src/app/enums/markdown-document-view";
 import { provideMarkdown } from "../../src/app/services/provide-markdown";
 import { DomFixture } from "../fixtures/dom.fixture";
 
@@ -23,10 +27,11 @@ class EntryMarkdownHostComponent {
 }
 
 describe("the kit's markdown entry", () => {
-  it("publishes the parser's provider and the markdown view, which the kit's API leaves out", () => {
+  it("publishes the parser's provider, the markdown view and the document, editor and compare, which the kit's API leaves out", () => {
     const parts = new Set<unknown>(Object.values(markdown));
 
-    expect({ ...markdown }).toEqual({ MarkdownViewComponent, provideMarkdown });
+    expect({ ...markdown })
+      .toEqual({ MarkdownCompareComponent, MarkdownDocumentComponent, MarkdownDocumentView, MarkdownEditorComponent, MarkdownViewComponent, provideMarkdown });
     expect(Object.values(kit).filter(t => parts.has(t))).toEqual([]);
   });
 

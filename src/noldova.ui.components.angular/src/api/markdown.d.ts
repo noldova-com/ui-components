@@ -418,14 +418,20 @@ export declare enum MarkdownDocumentView {
  * shows Copied as the code block's Copy does.
  *
  * The document is as tall as its text up to
- * {@link MarkdownDocumentComponent.maxHeight}, then the view scrolls inside,
- * and grows to fill a taller box it is placed in, as each side of a
- * {@link MarkdownCompareComponent} does. The document is a region named by
- * its {@link MarkdownDocumentComponent.label}.
+ * {@link MarkdownDocumentComponent.maxLines} lines of code, then the view
+ * scrolls inside; the preview caps at the same height, so switching views
+ * keeps the box's height. It grows to fill a taller box it is placed in, as
+ * each side of a {@link MarkdownCompareComponent} does. The document is a
+ * region named by its {@link MarkdownDocumentComponent.label}, and each view
+ * is a tab stop, a group named with the label and Markdown or Preview, so
+ * its text scrolls from the keyboard. A link in the preview emits
+ * {@link MarkdownDocumentComponent.linkActivate} and is never followed.
  *
  * With {@link MarkdownDocumentComponent.markFrom}, the words of the text
- * that differ from that earlier text are marked on the added background,
- * in the code as they are and in the preview by their words; texts that
+ * that differ from that earlier text are marked on the added background and
+ * underlined, in the code as they are and in the preview where the drawn
+ * text shows them, and the document's description names the changed
+ * passages, the first 20 of them, for a screen reader; texts that
  * share less than half their words' characters, or of which one is longer
  * than 10,000 characters, mark nothing. Each `{name}` of the
  * {@link MarkdownDocumentComponent.variables} is marked on the selected
@@ -461,7 +467,7 @@ export declare class MarkdownDocumentComponent {
    * @Component({
    *   selector: "app-rules-text",
    *   imports: [MarkdownDocumentComponent],
-   *   template: "<nol-markdown-document label=\"Rules\" text=\"Use **short** lines.\" [(view)]=\"view\" [maxHeight]=\"12\" />"
+   *   template: "<nol-markdown-document label=\"Rules\" text=\"Use **short** lines.\" [(view)]=\"view\" [maxLines]=\"8\" />"
    * })
    * export class RulesTextComponent {
    *   protected readonly view = signal(MarkdownDocumentView.Preview);
@@ -487,10 +493,11 @@ export declare class MarkdownDocumentComponent {
   public readonly view: ModelSignal<MarkdownDocumentView>;
 
   /**
-   * The height in rem past which the view scrolls inside the document, below
-   * its header; 22.5, about 15 lines of the preview, when not bound.
+   * The lines of code past which the view scrolls inside the document, below
+   * its header, at the code text role's size and line height; 15 when not
+   * bound.
    */
-  public readonly maxHeight: InputSignal<number>;
+  public readonly maxLines: InputSignal<number>;
 
   /**
    * An earlier text whose differences from the text are marked, or null, the
@@ -503,6 +510,12 @@ export declare class MarkdownDocumentComponent {
    * when not bound.
    */
   public readonly variables: InputSignal<readonly string[]>;
+
+  /**
+   * Emits the address of a link the preview's reader activates, by click or
+   * Enter, in place of following it.
+   */
+  public readonly linkActivate: OutputEmitterRef<string>;
 }
 
 /**
@@ -518,9 +531,12 @@ export declare class MarkdownDocumentComponent {
  * Save, or the save keys, Ctrl+Enter or Cmd+Enter, in either view, emit
  * {@link MarkdownEditorComponent.save} with the text, unless the text lacks
  * one of the {@link MarkdownEditorComponent.required} variables: then Save
- * is disabled and the message says which, as This text needs {folder}.
- * Cancel, or Escape, emits {@link MarkdownEditorComponent.cancel}; asking
- * before a changed text is thrown away is the owner's.
+ * is disabled, the box shows the error border, kept while it holds the
+ * focus, and the message says which, as This text needs {folder}. Cancel,
+ * or Escape, emits {@link MarkdownEditorComponent.cancel}; asking before a
+ * changed text is thrown away is the owner's. A held save key saves once,
+ * and neither key acts while an input method composes text or on a key
+ * press a part inside already handled.
  *
  * @example
  * ```ts
@@ -580,11 +596,11 @@ export declare class MarkdownEditorComponent {
   public readonly view: ModelSignal<MarkdownDocumentView>;
 
   /**
-   * The height in rem the field and the preview grow to before they scroll;
-   * 22.5 when not bound. The field is at least 9rem tall and its height can
-   * be dragged.
+   * The lines of code the field and the preview grow to before they scroll,
+   * as {@link MarkdownDocumentComponent.maxLines}; 15 when not bound. The
+   * field is at least 9rem tall and its height can be dragged.
    */
-  public readonly maxHeight: InputSignal<number>;
+  public readonly maxLines: InputSignal<number>;
 
   /**
    * The names of the variables whose `{name}` the preview marks; none when
@@ -622,14 +638,22 @@ export declare class MarkdownEditorComponent {
    * Emits when Cancel is pressed, or Escape.
    */
   public readonly cancel: OutputEmitterRef<void>;
+
+  /**
+   * Emits the address of a link the preview's reader activates, in place of
+   * following it.
+   */
+  public readonly linkActivate: OutputEmitterRef<string>;
 }
 
 /**
  * Two Markdown texts side by side, `nol-markdown-compare`: each a
  * {@link MarkdownDocumentComponent} under its title, in the label text role,
- * muted, with its own view button. The two are as tall as the taller one, up
- * to their {@link MarkdownCompareComponent.maxHeight}, and each scrolls on
- * its own; below two columns of 16rem they stack. The second marks the
+ * muted, with its own view button. The titles share a row, so a title that
+ * wraps moves both documents alike and their headers stay in line. The two
+ * are as tall as the taller one, up to their
+ * {@link MarkdownCompareComponent.maxLines}, and each scrolls on its own;
+ * where two columns of 16rem don't fit, they stack. The second marks the
  * words that differ from {@link MarkdownCompareComponent.markFrom}.
  *
  * @example
@@ -677,12 +701,18 @@ export declare class MarkdownCompareComponent {
   public readonly markFrom: InputSignal<string | null>;
 
   /**
-   * The height in rem past which each view scrolls; 22.5 when not bound.
+   * The lines of code past which each view scrolls; 15 when not bound.
    */
-  public readonly maxHeight: InputSignal<number>;
+  public readonly maxLines: InputSignal<number>;
 
   /**
    * The names of the variables both texts mark; none when not bound.
    */
   public readonly variables: InputSignal<readonly string[]>;
+
+  /**
+   * Emits the address of a link either preview's reader activates, in place
+   * of following it.
+   */
+  public readonly linkActivate: OutputEmitterRef<string>;
 }

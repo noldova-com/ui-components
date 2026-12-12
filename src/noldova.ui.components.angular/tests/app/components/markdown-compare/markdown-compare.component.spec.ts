@@ -8,6 +8,7 @@
 
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { userEvent } from "vitest/browser";
 
 import { MarkdownCompareComponent } from "../../../../src/app/components/markdown-compare/markdown-compare.component";
 import { MarkdownMarkKind } from "../../../../src/app/enums/markdown-mark-kind";
@@ -20,9 +21,9 @@ import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights
   imports: [MarkdownCompareComponent],
   template: `
     <div class="frame" [style.width]="width()">
-      <nol-markdown-compare beforeTitle="Your text" afterTitle="New default, changes marked" [before]="before()" [after]="after()"
-        [markFrom]="markFrom()" [maxHeight]="maxHeight()"
-        [variables]="variables()" />
+      <nol-markdown-compare beforeTitle="Your text" [afterTitle]="afterTitle()" [before]="before()" [after]="after()"
+        [markFrom]="markFrom()" [maxLines]="maxLines()"
+        [variables]="variables()" (linkActivate)="links.push($event)" />
     </div>
   `
 })
@@ -33,7 +34,9 @@ class MarkdownCompareHostComponent {
     "Keep notes and probes in {scratch folder}.\n\n- Write there freely.\n- Example removes it with the chat.");
   public readonly markFrom: WritableSignal<string | null> = signal(
     "Keep notes in {scratch folder}.\n\n- Write there freely.\n- Example removes it with the chat.");
-  public readonly maxHeight: WritableSignal<number> = signal(10);
+  public readonly maxLines: WritableSignal<number> = signal(6);
+  public readonly afterTitle: WritableSignal<string> = signal("New default, changes marked");
+  public readonly links: string[] = [];
   public readonly variables: WritableSignal<readonly string[]> = signal(["scratch folder"]);
 }
 
@@ -80,8 +83,8 @@ describe("MarkdownCompareComponent", () => {
     host().after.set(Array.from({ length: 40 }, (_, index) => `- Theirs ${String(index + 1)}`).join("\n"));
     await fixture.whenStable();
 
-    expect([shorter[0] === shorter[1], (shorterBodies[1] ?? 0) < remToPixels(10)]).toEqual([true, true]);
-    expect([heights(bodies()), bodies().map(t => t.scrollHeight > t.clientHeight)]).toEqual([[remToPixels(10), remToPixels(10)], [true, true]]);
+    expect([shorter[0] === shorter[1], (shorterBodies[1] ?? 0) < remToPixels(8.5)]).toEqual([true, true]);
+    expect([heights(bodies()), bodies().map(t => t.scrollHeight > t.clientHeight)]).toEqual([[remToPixels(8.5), remToPixels(8.5)], [true, true]]);
   });
 
   it("marks only the second text's changes from the earlier text, and the variables in both", async () => {
@@ -95,6 +98,49 @@ describe("MarkdownCompareComponent", () => {
       MarkdownHighlightsFixture.marked(MarkdownMarkKind.Variable, first).join(String.empty),
       MarkdownHighlightsFixture.marked(MarkdownMarkKind.Variable, second).join(String.empty)])
       .toEqual([String.empty, "and probes ", "{scratch folder}", "{scratch folder}"]));
+  });
+
+  it("keeps both documents level and their headers in line when one title wraps to more lines", async () => {
+    await renderAsync();
+    host().afterTitle.set("The new default text that comes with this version of the app, with its changes marked");
+    await fixture.whenStable();
+    const titles = heights(all(".nol-markdown-compare-title"));
+    const [first, second] = boxes();
+
+    expect([(titles[1] ?? 0) > (titles[0] ?? 0), first?.getBoundingClientRect().top === second?.getBoundingClientRect().top,
+      heights(boxes())[0] === heights(boxes())[1]]).toEqual([true, true, true]);
+  });
+
+  it("scrolls each side from the keyboard on its own", async () => {
+    await renderAsync();
+    host().before.set(Array.from({ length: 30 }, (_, index) => `- Mine ${String(index + 1)}`).join("\n"));
+    host().after.set(Array.from({ length: 40 }, (_, index) => `- Theirs ${String(index + 1)}`).join("\n"));
+    await fixture.whenStable();
+    const [first, second] = bodies();
+    if (Object.isUndefined(first) || Object.isUndefined(second))
+      throw new Error("The compare shows no two documents.");
+
+    first.focus();
+    const scrolled = new Promise(resolve => first.addEventListener("scroll", resolve, { once: true }));
+    await userEvent.keyboard("{PageDown}");
+    await scrolled;
+
+    expect([first.scrollTop > 0, second.scrollTop]).toEqual([true, 0]);
+  });
+
+  it("hands its owner the address of a link either side's preview activates", async () => {
+    await renderAsync();
+    host().before.set("See [mine](https://example.com/mine).");
+    host().after.set("See [theirs](https://example.com/theirs).");
+    await fixture.whenStable();
+    for (const button of all(".nol-markdown-document-view"))
+      button.click();
+    await fixture.whenStable();
+
+    for (const link of all(".nol-markdown-document-preview a"))
+      link.click();
+
+    expect(host().links).toEqual(["https://example.com/mine", "https://example.com/theirs"]);
   });
 
   it("stacks the two documents where two columns of 16rem don't fit", async () => {

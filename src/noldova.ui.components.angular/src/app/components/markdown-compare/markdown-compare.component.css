@@ -6,27 +6,46 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/* Two documents side by side, each under its title, as tall as the taller one up to their maximum height, each scrolling on its own;
-   below two columns of 16rem they stack. */
+/* Two documents side by side, each under its title, as tall as the taller one up to their maximum lines, each scrolling on its own.
+   The titles share a row and the documents another, so a title that wraps to more lines moves both documents down alike and their
+   headers stay in line. Where two columns of 16rem don't fit, the sides stack. */
 .nol-markdown-compare {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  gap: var(--nol-space-3);
+  display: block;
+  container-type: inline-size;
   min-width: 0;
+}
+
+.nol-markdown-compare-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--nol-space-3);
 }
 
 .nol-markdown-compare-side {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
   min-width: 0;
 }
 
-.nol-markdown-compare-side > .nol-markdown-document {
-  flex: 1 1 auto;
+.nol-markdown-compare-side + .nol-markdown-compare-side {
+  margin-top: var(--nol-space-3);
+}
+
+@container (width >= 32.75rem) {
+  .nol-markdown-compare-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nol-markdown-compare-side + .nol-markdown-compare-side {
+    margin-top: 0;
+  }
 }
 
 .nol-markdown-compare-title {
+  align-self: end;
   margin: 0 0 var(--nol-space-1);
+  overflow-wrap: anywhere;
   color: var(--nol-text-muted);
   font-size: var(--nol-text-label);
   font-weight: var(--nol-weight-emphasis);

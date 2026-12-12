@@ -9,6 +9,7 @@
 import "@noldova/context.core";
 
 import { MarkdownRangesResources } from "./markdown-ranges.resources.js";
+import { MarkdownSourceWord } from "./markdown-source-word.js";
 import { TextSpan } from "./text-span.js";
 
 // The text an element shows, read from its text nodes in order, and the ranges of the spans of that text a document marks: a range
@@ -29,30 +30,39 @@ export class MarkdownRanges {
     this.text = text;
   }
 
-  // Each word of each span of a Markdown source, without the Markdown marks at its ends: what the drawn text shows of the spans.
-  public static wordsOf(source: string, spans: readonly TextSpan[]): readonly string[] {
-    return spans.flatMap(t => source.slice(t.start, t.end).split(MarkdownRangesResources.markdownSpacePattern))
-      .map(t => t.replace(MarkdownRangesResources.markdownEndMarksPattern, String.empty))
-      .filter(t => t.length > 0);
-  }
-
   public ofSpans(spans: readonly TextSpan[]): readonly StaticRange[] {
     return spans.flatMap(t => this.rangesOf(t));
   }
 
-  // The words found in the text in order, each after the last one found, so a word the text repeats marks the place that changed;
-  // a word the text doesn't show, such as a link's address, is skipped.
-  public ofWords(words: readonly string[]): readonly StaticRange[] {
-    const spans: TextSpan[] = [];
-    let from = 0;
-    for (const word of words) {
-      const start = this.text.indexOf(word, from);
-      if (start < 0)
+  // The spans of a Markdown source where the drawn text shows them. The link addresses the text doesn't show are left out of the source,
+  // and its other words and signs are matched to the drawn text's in order, each drawn one to the next equal one of the source a few words
+  // on at most, so the Markdown marks are passed over, and a drawn word is marked when the source word it matches lies in a span. Marked words with only
+  // spaces between them are marked as one.
+  public ofSourceSpans(source: string, spans: readonly TextSpan[]): readonly StaticRange[] {
+    if (spans.length === 0)
+      return [];
+    const addresses = [...source.matchAll(MarkdownRangesResources.markdownLinkDestinationPattern)]
+      .map(t => new TextSpan(t.index, t.index + t[0].length));
+    const sourceWords = [...source.matchAll(MarkdownRangesResources.markdownWordPattern)]
+      .filter(t => !addresses.some(a => a.start <= t.index && t.index < a.end));
+    const marked: TextSpan[] = [];
+    let next = 0;
+    for (const word of this.text.matchAll(MarkdownRangesResources.markdownWordPattern)) {
+      const found = MarkdownRanges.findWord(sourceWords, word[0], next);
+      if (Object.isNull(found))
         continue;
-      spans.push(new TextSpan(start, start + word.length));
-      from = start + word.length;
+      next = found.index + 1;
+      const start = found.start;
+      const end = start + word[0].length;
+      if (!spans.some(t => t.start < end && t.end > start))
+        continue;
+      const last = marked.at(-1);
+      if (!Object.isUndefined(last) && this.text.slice(last.end, word.index).trim().length === 0)
+        marked[marked.length - 1] = new TextSpan(last.start, word.index + word[0].length);
+      else
+        marked.push(new TextSpan(word.index, word.index + word[0].length));
     }
-    return this.ofSpans(spans);
+    return this.ofSpans(marked);
   }
 
   public ofVariables(names: readonly string[]): readonly StaticRange[] {
@@ -77,6 +87,13 @@ export class MarkdownRanges {
         }));
     }
     return ranges;
+  }
+
+  private static findWord(words: readonly RegExpExecArray[], word: string, from: number): MarkdownSourceWord | null {
+    for (const [offset, candidate] of words.slice(from, from + MarkdownRangesResources.markdownWordLookahead).entries())
+      if (candidate[0] === word)
+        return new MarkdownSourceWord(from + offset, candidate.index);
+    return null;
   }
 
   private static *textsOf(node: Node): Generator<Text> {

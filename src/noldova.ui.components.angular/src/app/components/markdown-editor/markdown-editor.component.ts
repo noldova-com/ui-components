@@ -52,6 +52,8 @@ export class MarkdownEditorComponent {
   protected readonly viewLabel: Signal<string> = computed(() => MarkdownDocumentResources.viewLabels[this.view()]);
   protected readonly shownLabel: Signal<string> = computed(() => MarkdownDocumentResources.shownLabels[this.view()]);
   protected readonly fieldLabel: Signal<string> = computed(() => MarkdownEditorResources.formatFieldLabel(this.label()));
+  protected readonly previewLabel: Signal<string> = computed(() =>
+    MarkdownDocumentResources.formatPaneLabel(this.label(), MarkdownDocumentResources.shownLabels[MarkdownDocumentView.Preview]));
   protected readonly keysHint: Signal<string> = computed(() => MarkdownEditorResources.formatKeysHint(this.saveKeys()));
   protected readonly missing: Signal<readonly string[]> = computed(() => {
     const text = this.text();
@@ -66,13 +68,14 @@ export class MarkdownEditorComponent {
   public readonly text = model.required<string>();
   public readonly label = input.required<string>();
   public readonly view = model<MarkdownDocumentView>(MarkdownDocumentView.Code);
-  public readonly maxHeight = input<number>(MarkdownDocumentResources.defaultMaxHeight);
+  public readonly maxLines = input<number>(MarkdownDocumentResources.defaultMaxLines);
   public readonly variables = input<readonly string[]>([]);
   public readonly required = input<readonly string[]>([]);
   public readonly error = input<string | null>(null);
   public readonly saveKeys = input<string>(MarkdownEditorResources.defaultSaveKeys);
   public readonly save = output<string>();
   public readonly cancel = output<void>();
+  public readonly linkActivate = output<string>();
 
   public constructor() {
     const unchanged: readonly TextSpan[] = [];
@@ -98,10 +101,15 @@ export class MarkdownEditorComponent {
       this.save.emit(this.text());
   }
 
+  // Ctrl or Cmd+Enter saves once however long it is held, and Escape cancels; neither acts while an input method composes text, which
+  // takes those keys for itself, nor on a key press something inside the editor already handled.
   protected press(event: KeyboardEvent): void {
+    if (event.isComposing || event.defaultPrevented)
+      return;
     if (event.key === MarkdownEditorResources.saveKey && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      this.requestSave();
+      if (!event.repeat)
+        this.requestSave();
     }
     else if (event.key === MarkdownEditorResources.cancelKey) {
       event.preventDefault();

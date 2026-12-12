@@ -8,11 +8,13 @@
 
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { userEvent } from "vitest/browser";
 
 import { MarkdownEditorComponent } from "../../../../src/app/components/markdown-editor/markdown-editor.component";
 import { MarkdownDocumentView } from "../../../../src/app/enums/markdown-document-view";
 import { MarkdownMarkKind } from "../../../../src/app/enums/markdown-mark-kind";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
+import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import type { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights.fixture";
@@ -23,7 +25,7 @@ import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights
     <div class="frame" style="width: 24rem">
       <nol-markdown-editor [(text)]="text" label="Scratch folder" [(view)]="view" [variables]="variables()"
         [required]="required()" [error]="error()" [saveKeys]="saveKeys()"
-        (save)="saved.push($event)" (cancel)="cancels = cancels + 1" />
+        (save)="saved.push($event)" (cancel)="cancels = cancels + 1" (linkActivate)="links.push($event)" />
     </div>
   `
 })
@@ -36,6 +38,7 @@ class MarkdownEditorHostComponent {
   public readonly saveKeys: WritableSignal<string> = signal("Ctrl+Enter");
   public readonly saved: string[] = [];
   public cancels: number = 0;
+  public readonly links: string[] = [];
 }
 
 describe("MarkdownEditorComponent", () => {
@@ -51,6 +54,14 @@ describe("MarkdownEditorComponent", () => {
   const renderAsync = async (): Promise<void> => {
     fixture = TestBed.createComponent(MarkdownEditorHostComponent);
     await fixture.whenStable();
+  };
+
+  const color = (token: string): string => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.borderTopColor = `var(${token})`;
+    const value = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    return value;
   };
 
   const typeAsync = async (text: string): Promise<void> => {
@@ -71,7 +82,10 @@ describe("MarkdownEditorComponent", () => {
     marks = MarkdownHighlightsFixture.watch();
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    AppearanceFixture.reset();
+    vi.restoreAllMocks();
+  });
 
   it("edits its source in a field named with its label and Markdown, in a group named by its label, with Save, Cancel and their keys", async () => {
     await renderAsync();
@@ -111,6 +125,38 @@ describe("MarkdownEditorComponent", () => {
     expect(find("nol-field-message").textContent?.trim()).toBe("This text needs {scratch folder}.");
   });
 
+  it("takes the error border while invalid and keeps it, with a ring of its color, while it holds the focus", async () => {
+    AppearanceFixture.apply();
+    await renderAsync();
+    const box = find(".nol-markdown-editor-box");
+    const look = (): readonly unknown[] => [box.matches(":focus-within"), getComputedStyle(box).borderTopColor, getComputedStyle(box).boxShadow];
+    await userEvent.click(field());
+    const validFocused = look();
+    await userEvent.click(document.body);
+
+    host().error.set("Example keeps this text.");
+    await fixture.whenStable();
+    const invalid = [box.classList.contains("nol-markdown-editor-invalid"), ...look()];
+    await userEvent.click(field());
+    const invalidFocused = look();
+
+    expect([validFocused, invalid, invalidFocused]).toEqual([[true, color("--nol-accent"), "none"], [true, false, color("--nol-error"), "none"],
+      [true, color("--nol-error"), `${color("--nol-error")} 0px 0px 0px ${getComputedStyle(box).borderTopWidth}`]]);
+  });
+
+  it("makes its preview a tab stop named with its label, and hands its owner the address of a link the preview activates", async () => {
+    await renderAsync();
+    await typeAsync("See [the notes](https://example.com/notes).");
+    find(".nol-markdown-document-view").click();
+    await fixture.whenStable();
+    const pane = find(".nol-markdown-document-preview");
+
+    DomFixture.one(pane, "a").click();
+
+    expect([pane.tabIndex, pane.getAttribute("role"), pane.getAttribute("aria-label"), host().links])
+      .toEqual([0, "group", "Scratch folder, Preview", ["https://example.com/notes"]]);
+  });
+
   it("shows its owner's error in place of the missing variables, and drops it when cleared", async () => {
     await renderAsync();
 
@@ -137,6 +183,27 @@ describe("MarkdownEditorComponent", () => {
     find(".nol-markdown-editor-cancel").click();
 
     expect([control, command, plain, escape, host().saved.length, host().cancels]).toEqual([true, true, false, true, 3, 2]);
+  });
+
+  it("leaves Escape and Ctrl+Enter to an input method while it composes, and to a part inside that already handled them", async () => {
+    await renderAsync();
+
+    const composing = [await pressAsync({ key: "Escape", isComposing: true }), await pressAsync({ key: "Enter", ctrlKey: true, isComposing: true })];
+    const handled = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    handled.preventDefault();
+    field().dispatchEvent(handled);
+    await fixture.whenStable();
+
+    expect([composing, host().saved.length, host().cancels]).toEqual([[false, false], 0, 0]);
+  });
+
+  it("saves once for a held Ctrl+Enter, still keeping its repeats from typing new lines", async () => {
+    await renderAsync();
+
+    const pressed = [await pressAsync({ key: "Enter", ctrlKey: true }), await pressAsync({ key: "Enter", ctrlKey: true, repeat: true }),
+      await pressAsync({ key: "Enter", ctrlKey: true, repeat: true })];
+
+    expect([pressed, host().saved.length]).toEqual([[true, true, true], 1]);
   });
 
   it("names its save keys as its owner binds them", async () => {

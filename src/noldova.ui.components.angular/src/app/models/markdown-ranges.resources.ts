@@ -7,8 +7,9 @@
  */
 
 export class MarkdownRangesResources {
-  public static readonly markdownSpacePattern: RegExp = /\s+/u;
-  public static readonly markdownEndMarksPattern: RegExp = /^[*_`~#>|[\]()!-]+|[*_`~#>|[\]()!-]+$/gu;
+  public static readonly markdownWordPattern: RegExp = /[\p{L}\p{N}_]+|[^\p{L}\p{N}_\s]/gu;
+  public static readonly markdownWordLookahead: number = 64;
+  public static readonly markdownLinkDestinationPattern: RegExp = /\]\([^()]*\)/g;
   public static readonly variableOpen: string = "{";
   public static readonly variableClose: string = "}";
 }

@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <div class="nol-code-block nol-code-block-wrapped nol-markdown-document nol-markdown-editor-box" role="group" [attr.aria-label]="label()"
-  [style.--nol-markdown-document-max-height.rem]="maxHeight()">
+  [class.nol-markdown-editor-invalid]="message() !== null" [style.--nol-markdown-document-max-lines]="maxLines()">
   <div class="nol-code-block-header">
     <span class="nol-code-block-language" data-truncates>{{ shownLabel() }}</span>
     <div class="nol-code-block-actions" nolToolbar [nolToolbarLabel]="documentResources.markdownActionsLabel">
@@ -19,9 +19,9 @@ LICENSE file in the root directory of this source tree.
   <textarea #field class="nol-markdown-editor-field" spellcheck="false" [hidden]="isPreview()" [value]="text()" [attr.aria-label]="fieldLabel()"
     [attr.aria-invalid]="message() === null ? null : true" [attr.aria-describedby]="message() === null ? null : messageId"
     (input)="edit(field.value)"></textarea>
-  <div #preview class="nol-markdown-document-preview" [hidden]="!isPreview()">
+  <div #preview class="nol-markdown-document-preview" tabindex="0" role="group" [attr.aria-label]="previewLabel()" [hidden]="!isPreview()">
     @if (isPreview()) {
-      <nol-markdown-view [text]="text()" [math]="false" />
+      <nol-markdown-view [text]="text()" [math]="false" (linkActivate)="linkActivate.emit($event)" />
     }
   </div>
 </div>

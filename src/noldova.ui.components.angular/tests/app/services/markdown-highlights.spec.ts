@@ -44,6 +44,28 @@ describe("MarkdownHighlights", () => {
     expect(marked(names[1] ?? "")).toEqual([]);
   });
 
+  it.each([["the first", 0], ["the second", 1]])("shares the page's highlights between two Angular roots, and keeps them when %s root goes "
+    + "until the other goes too", (_, first) => {
+    const parent = TestBed.inject(EnvironmentInjector);
+    const roots = [createEnvironmentInjector([MarkdownHighlights], parent), createEnvironmentInjector([MarkdownHighlights], parent)];
+    const text = document.createTextNode("keep notes");
+    const removals = roots.map((root, index) =>
+      root.get(MarkdownHighlights).add(MarkdownMarkKind.Change, [index === 0 ? rangeIn(text, 0, 4) : rangeIn(text, 5, 10)]));
+    const both = marked(names[0] ?? "");
+    const gone = roots[first];
+    const kept = roots[1 - first];
+    if (Object.isUndefined(gone) || Object.isUndefined(kept))
+      throw new Error("Two roots are needed.");
+
+    removals[first]?.();
+    gone.destroy();
+    const afterOne = [names.map(t => CSS.highlights.has(t)), marked(names[0] ?? "")];
+    kept.destroy();
+
+    expect([both, afterOne, names.some(t => CSS.highlights.has(t))])
+      .toEqual([["keep", "notes"], [[true, true], [first === 0 ? "notes" : "keep"]], false]);
+  });
+
   it("registers and adds nothing without the CSS Highlight API, or outside a browser, as when a page is prerendered", () => {
     const text = document.createTextNode("keep");
     const scoped = createEnvironmentInjector([{ provide: PLATFORM_ID, useValue: "server" }, MarkdownHighlights], TestBed.inject(EnvironmentInjector));

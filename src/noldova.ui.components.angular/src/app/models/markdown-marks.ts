@@ -51,7 +51,7 @@ export class MarkdownMarks {
       return;
     const ranges = new MarkdownRanges(root);
     const changes = untracked(source.changes);
-    const changed = untracked(source.isSource) ? ranges.ofSpans(changes) : ranges.ofWords(MarkdownRanges.wordsOf(untracked(source.text), changes));
+    const changed = untracked(source.isSource) ? ranges.ofSpans(changes) : ranges.ofSourceSpans(untracked(source.text), changes);
     const variables = ranges.ofVariables(untracked(source.variables));
     this.removals = [this.highlights.add(MarkdownMarkKind.Change, changed), this.highlights.add(MarkdownMarkKind.Variable, variables)];
   }
