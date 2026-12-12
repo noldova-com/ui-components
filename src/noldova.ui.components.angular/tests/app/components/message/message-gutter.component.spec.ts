@@ -386,7 +386,24 @@ describe("MessageComponent in a gutter", () => {
     expect(shown.rect(".picture").bottom).toBeLessThanOrEqual(pictured.getBoundingClientRect().bottom + 0.5);
   });
 
-  it("draws its footer line 24px high, its icon buttons 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
+  it("trims the first line of a text run after a slot to its glyphs, so its gap from the slot counts to them", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("note"), new MessageText("After **the note**")]));
+    const glyphs = (element: Element): DOMRect => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const rects = [...range.getClientRects()].filter(t => t.height > 0);
+      const top = Math.min(...rects.map(t => t.top));
+      return new DOMRect(0, top, 0, Math.max(...rects.map(t => t.bottom)) - top);
+    };
+    const after = shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content");
+
+    AppearanceFixture.expectPixels(after.getBoundingClientRect().top, glyphs(after).top);
+    AppearanceFixture.expectPixels(after.getBoundingClientRect().bottom, glyphs(after).bottom);
+    AppearanceFixture.expectPixels(glyphs(after).top - shown.rect(".note").bottom, AppearanceFixture.measureLook("message-block-gap"));
+  });
+
+  it("draws its footer line as tall as its 16px icons, its icon buttons' glyphs 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));
     const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
@@ -395,7 +412,7 @@ describe("MessageComponent in a gutter", () => {
     await shown.changeAsync(t => t.work.set(true));
     const [work, after] = [shown.rect(".work"), shown.rect(".rewind")];
 
-    AppearanceFixture.expectPixels(footer.height, AppearanceFixture.measureLook("icon-button-target"));
+    AppearanceFixture.expectPixels(footer.height, AppearanceFixture.measureLook("icon"));
     AppearanceFixture.expectPixels(rewind.top + inset + (AppearanceFixture.measureLook("icon-button") - AppearanceFixture.measureLook("icon")) / 2 - content.bottom,
       AppearanceFixture.measureLook("space-4"));
     AppearanceFixture.expectPixels(rewind.left + inset, content.left);
