@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type WritableSignal, signal } from "@angular/core";
+import { Component, type Signal, type WritableSignal, signal, viewChildren } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
@@ -87,6 +87,49 @@ class GutterHostComponent {
   public readonly copyable: WritableSignal<boolean> = signal(true);
 }
 
+@Component({
+  imports: [MessageComponent, MessageSlotDirective],
+  template: `
+    <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="blocks()" labelId="label">
+      @for (id of ids; track id; let index = $index) {
+        <ng-template [nolMessageSlot]="id" [nolMessageSlotLine]="index % 2 === 0"><p class="slotted" style="margin: 0">{{ id }}</p></ng-template>
+      }
+    </nol-message>
+  `
+})
+class ManySlotsHostComponent {
+  public readonly layout: MessageLayout = MessageLayout.Gutter;
+  public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal);
+  public readonly time: Date = new Date(Date.now() - 120_000);
+  public readonly ids: readonly string[] = Array.from({ length: 40 }, (_, index) => `slot-${index}`);
+  public readonly blocks: WritableSignal<readonly MessageBlock[]> = signal(this.blocksOf());
+  public readonly slots: Signal<readonly MessageSlotDirective[]> = viewChildren(MessageSlotDirective);
+
+  public blocksOf(): readonly MessageBlock[] {
+    return this.ids.flatMap(t => [new MessageText(`Before ${t}`), new MessageSlot(t)]);
+  }
+}
+
+class CapitalsBand {
+  public readonly top: number;
+  public readonly bottom: number;
+
+  public constructor(top: number, bottom: number) {
+    this.top = top;
+    this.bottom = bottom;
+  }
+}
+
+class EmptySlotCase {
+  public readonly slot: string;
+  public readonly gap: "text" | "block";
+
+  public constructor(slot: string, gap: "text" | "block") {
+    this.slot = slot;
+    this.gap = gap;
+  }
+}
+
 class GutterMessageFixture {
   public readonly fixture: ComponentFixture<GutterHostComponent>;
   public readonly host: GutterHostComponent;
@@ -157,11 +200,11 @@ class GutterMessageFixture {
     return baseline;
   }
 
-  public centredCapsOf(element: Element): readonly [number, number] {
+  public centredCapsOf(element: Element): CapitalsBand {
     const box = element.getBoundingClientRect();
     const middle = box.top + box.height / 2;
     const cap = this.capOf(element);
-    return [middle - cap / 2, middle + cap / 2];
+    return new CapitalsBand(middle - cap / 2, middle + cap / 2);
   }
 
   public capOf(element: Element): number {
@@ -455,8 +498,8 @@ describe("MessageComponent in a gutter", () => {
       const caps = shown.centredCapsOf(shown.find(".steps"));
 
       expect(shown.all(".nol-message-part").length).toBe(3 + between * 2);
-      AppearanceFixture.expectPixels(caps[0] - shown.baselineOf(before, true), shown.textGap());
-      AppearanceFixture.expectPixels(shown.baselineOf(after, false) - shown.capOf(after) - caps[1], shown.textGap());
+      AppearanceFixture.expectPixels(caps.top - shown.baselineOf(before, true), shown.textGap());
+      AppearanceFixture.expectPixels(shown.baselineOf(after, false) - shown.capOf(after) - caps.bottom, shown.textGap());
     });
   }
 
@@ -476,7 +519,7 @@ describe("MessageComponent in a gutter", () => {
         AppearanceFixture.expectPixels(last.getBoundingClientRect().top - steps.bottom, AppearanceFixture.measureLook("message-block-gap"));
       });
 
-  for (const [slot, gap] of [["quiet", "text"], ["nothing", "block"]] as const)
+  for (const { slot, gap } of [new EmptySlotCase("quiet", "text"), new EmptySlotCase("nothing", "block")])
     it(`keeps the ${gap} gap between two text runs around a ${slot === "quiet" ? "line" : "plain"} slot that draws nothing, as before line parts were measured`, async () => {
       AppearanceFixture.apply();
       const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot(slot), new MessageText("After **the slot**")]));
@@ -502,6 +545,24 @@ describe("MessageComponent in a gutter", () => {
     expect([marked, cleared, shown.all(".nol-message-part-prose-before, .nol-message-part-prose-after").length]).toEqual([3, 1, 0]);
   });
 
+  it("reads its slots' settings again only when its slots change, not for every part on each render", async () => {
+    const fixture = TestBed.createComponent(ManySlotsHostComponent);
+    await fixture.whenStable();
+    let reads = 0;
+    for (const slot of fixture.componentInstance.slots()) {
+      const id = slot.id;
+      Object.defineProperty(slot, "id", { value: () => {
+        reads += 1;
+        return id();
+      } });
+    }
+    fixture.componentInstance.blocks.set(fixture.componentInstance.blocksOf());
+    await fixture.whenStable();
+    const host = DomFixture.host(fixture);
+
+    expect([reads, host.querySelectorAll(".slotted").length, host.querySelectorAll(".nol-message-part-line").length]).toEqual([0, 40, 20]);
+  });
+
   it("puts its footer's start text the text gap under a muted line part that ends the message, past any number of parts that draw nothing", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => {
@@ -509,7 +570,7 @@ describe("MessageComponent in a gutter", () => {
       t.work.set(true);
     });
 
-    AppearanceFixture.expectPixels(shown.rect(".work").top - shown.centredCapsOf(shown.find(".steps"))[1], shown.textGap());
+    AppearanceFixture.expectPixels(shown.rect(".work").top - shown.centredCapsOf(shown.find(".steps")).bottom, shown.textGap());
   });
 
   it("draws its footer line as tall as its label's capitals, the footer gap under its text, its icon buttons' glyphs centered on it and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {

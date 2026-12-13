@@ -45,6 +45,7 @@ import type { MessageAuthor } from "../../models/message-author.js";
 import type { MessageBlock } from "../../models/message-block.js";
 import { MessageMenuRequest } from "../../models/message-menu-request.js";
 import { MessagePart } from "../../models/message-part.js";
+import { MessageShownPart } from "../../models/message-shown-part.js";
 import { MessageSlot } from "../../models/message-slot.js";
 import { MessageText } from "../../models/message-text.js";
 import { MessageTime } from "../../models/message-time.js";
@@ -117,6 +118,10 @@ export class MessageComponent {
   private readonly clock: ClockTicker = inject(SharedClock).every(Resources.messageClockInterval);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly slots: Signal<readonly MessageSlotDirective[]> = contentChildren(MessageSlotDirective);
+  private readonly slotTemplates: Signal<ReadonlyMap<string, TemplateRef<unknown>>> = computed(() =>
+    new Map([...this.slots()].reverse().map(t => [t.id(), t.template])));
+  private readonly lineSlots: Signal<ReadonlySet<string>> = computed(() => new Set(this.slots().filter(t => t.isLine()).map(t => t.id())));
+  private readonly attachedSlots: Signal<ReadonlySet<string>> = computed(() => new Set(this.slots().filter(t => t.isAttached()).map(t => t.id())));
   private readonly actions: Signal<readonly MessageActionDirective[]> = contentChildren(MessageActionDirective);
   private readonly footerEnds: Signal<readonly MessageFooterEndDirective[]> = contentChildren(MessageFooterEndDirective);
   private readonly tools: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("tools");
@@ -264,18 +269,18 @@ export class MessageComponent {
     return block instanceof MessageSlot;
   }
 
-  protected slotOf(id: string): TemplateRef<unknown> | null {
-    return this.slots().find(t => t.id() === id)?.template ?? null;
+  protected slotOf(id: string): TemplateRef<unknown> | undefined {
+    return this.slotTemplates().get(id);
   }
 
   protected isLine(part: MessagePart): boolean {
     const block = part.blocks.at(0);
-    return block instanceof MessageSlot && this.slots().some(t => t.id() === block.id && t.isLine());
+    return block instanceof MessageSlot && this.lineSlots().has(block.id);
   }
 
   protected isAttached(part: MessagePart): boolean {
     const block = part.blocks.at(0);
-    return block instanceof MessageSlot && this.slots().some(t => t.id() === block.id && t.isAttached());
+    return block instanceof MessageSlot && this.attachedSlots().has(block.id);
   }
 
   protected sizeOf(attachment: MessageAttachment): string {
@@ -411,8 +416,9 @@ export class MessageComponent {
     return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, true) : this.isLine(part);
   }
 
-  private meetsInProse(before: readonly [Element, MessagePart, boolean], after: readonly [Element, MessagePart, boolean]): boolean {
-    return (this.isLine(before[1]) || this.isLine(after[1]) || after[2]) && this.endsInProse(before[0], before[1]) && this.startsInProse(after[0], after[1]);
+  private meetsInProse(before: MessageShownPart, after: MessageShownPart): boolean {
+    return (this.isLine(before.part) || this.isLine(after.part) || after.afterLine) && this.endsInProse(before.element, before.part)
+      && this.startsInProse(after.element, after.part);
   }
 
   private markShownNeighbours(): void {
@@ -420,11 +426,11 @@ export class MessageComponent {
       return;
     const parts = this.parts();
     const elements = [...this.content().nativeElement.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
-    const shown: (readonly [Element, MessagePart, boolean])[] = [];
+    const shown: MessageShownPart[] = [];
     let afterLine = false;
     parts.forEach((part, index) => elements.slice(index, index + 1).forEach(element => {
       if (MessageComponent.isShown(element)) {
-        shown.push([element, part, afterLine]);
+        shown.push(new MessageShownPart(element, part, afterLine));
         afterLine = false;
         return;
       }
@@ -435,7 +441,7 @@ export class MessageComponent {
     shown.forEach((current, index) => {
       const next = shown[index + 1];
       const after = !Object.isUndefined(next) && this.meetsInProse(current, next);
-      MessageComponent.mark(current[0], before, after, Object.isUndefined(next));
+      MessageComponent.mark(current.element, before, after, Object.isUndefined(next));
       before = after;
     });
   }
