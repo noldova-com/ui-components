@@ -24,6 +24,7 @@ import { MessageText } from "../../models/message-text.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { MessageComponent } from "../message/message.component.js";
 import { VirtualListComponent } from "../virtual-list/virtual-list.component.js";
+import { VirtualRowEndDirective } from "../virtual-list/virtual-row-end.directive.js";
 import { VirtualRowDirective } from "../virtual-list/virtual-row.directive.js";
 import { GalleryCellComponent } from "./gallery-cell.component.js";
 import { GalleryFeedSource } from "./gallery-feed-source.js";
@@ -34,7 +35,7 @@ import { GalleryStateDirective } from "./gallery-state.directive.js";
 
 @Component({
   selector: "nol-gallery-virtual-feed",
-  imports: [ButtonComponent, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, MessageComponent, NgTemplateOutlet, VirtualListComponent, VirtualRowDirective],
+  imports: [ButtonComponent, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, MessageComponent, NgTemplateOutlet, VirtualListComponent, VirtualRowDirective, VirtualRowEndDirective],
   templateUrl: "./gallery-virtual-feed.component.html",
   styleUrl: "./gallery-feed.component.css"
 })

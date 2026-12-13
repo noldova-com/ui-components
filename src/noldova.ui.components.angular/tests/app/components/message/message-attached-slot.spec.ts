@@ -35,6 +35,14 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
         <ng-template nolMessageSlot="pair" [nolMessageSlotAttached]="attached()"><p class="first" style="margin: 0">First</p><p class="second" style="margin: 0">Second</p></ng-template>
         <ng-template nolMessageSlot="control" [nolMessageSlotAttached]="attached()"><button type="button" class="control">Stop</button></ng-template>
         <ng-template nolMessageSlot="nothing" [nolMessageSlotAttached]="attached()"></ng-template>
+        <ng-template nolMessageSlot="spaced" [nolMessageSlotAttached]="attached()" [nolMessageSlotAttachedGap]="gap()">
+          <span class="spaced" style="display: block">Spaced</span>
+        </ng-template>
+        <ng-template nolMessageSlot="nested" [nolMessageSlotAttached]="true" [nolMessageSlotAttachedGap]="gap()">
+          <nol-message [author]="author" [time]="time" [blocks]="inner">
+            <ng-template nolMessageSlot="inner" [nolMessageSlotAttached]="true"><span class="inner" style="display: block">Inner</span></ng-template>
+          </nol-message>
+        </ng-template>
       </nol-message>
     </div>
   `
@@ -45,6 +53,8 @@ class AttachedSlotHostComponent {
   public readonly blocks: WritableSignal<readonly MessageBlock[]> = signal([new MessageText("Answer"), new MessageSlot("stopped"), new MessageText("After")]);
   public readonly layout: WritableSignal<MessageLayout> = signal(MessageLayout.Row);
   public readonly attached: WritableSignal<boolean> = signal(true);
+  public readonly gap: WritableSignal<string | null> = signal("var(--nol-space-2)");
+  public readonly inner: readonly MessageBlock[] = [new MessageText("Inside"), new MessageSlot("inner")];
 }
 
 describe("MessageComponent with an attached slot", () => {
@@ -153,6 +163,48 @@ describe("MessageComponent with an attached slot", () => {
     await changeAsync(() => host.attached.set(true));
 
     expect([...detached, DomFixture.one(DomFixture.host(fixture), ".control"), document.activeElement].map(t => t === control)).toEqual([true, true, true, true]);
+  });
+
+  for (const layout of [MessageLayout.Row, MessageLayout.Bubble, MessageLayout.Column, MessageLayout.Gutter])
+    it(`draws an attached slot its nolMessageSlotAttachedGap below the part before it, space-1 without one, never an unattached one, in the ${layout} layout`, async () => {
+      await changeAsync(() => {
+        host.layout.set(layout);
+        host.blocks.set([new MessageText("Answer"), new MessageSlot("spaced"), new MessageSlot("card")]);
+      });
+      const one = AppearanceFixture.measureLook("space-1");
+      const two = AppearanceFixture.measureLook("space-2");
+      const gaps = (): number[] => [rect(".spaced").top - rect("nol-message-run").bottom, rect(".card").top - rect(".spaced").bottom];
+      const spaced = gaps();
+      await changeAsync(() => host.gap.set("1.5rem"));
+      const wide = gaps();
+      await changeAsync(() => host.gap.set(null));
+      const unset = gaps();
+      await changeAsync(() => {
+        host.gap.set("1.5rem");
+        host.attached.set(false);
+      });
+      const unattached = gaps();
+      await changeAsync(() => {
+        host.attached.set(true);
+        host.blocks.set([new MessageSlot("spaced"), new MessageSlot("card")]);
+      });
+      const firstTop = rect(".spaced").top;
+      await changeAsync(() => host.gap.set(null));
+
+      AppearanceFixture.expectPixels(DomFixture.at(spaced, 0), two);
+      AppearanceFixture.expectPixels(DomFixture.at(wide, 0), Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5);
+      AppearanceFixture.expectPixels(DomFixture.at(unset, 0), one);
+      AppearanceFixture.expectPixels(DomFixture.at(unattached, 0), two);
+      for (const after of [spaced, wide, unset, unattached])
+        AppearanceFixture.expectPixels(DomFixture.at(after, 1), two);
+      AppearanceFixture.expectPixels(firstTop, rect(".spaced").top);
+    });
+
+  it("gives an attached slot of a message nested in a slot with its own gap the space-1 default, not the outer slot's gap", async () => {
+    await changeAsync(() => host.blocks.set([new MessageText("Answer"), new MessageSlot("nested")]));
+    await changeAsync(() => host.gap.set("1.5rem"));
+
+    AppearanceFixture.expectPixels(rect(".inner").top - rect("nol-message-run", 1).bottom, AppearanceFixture.measureLook("space-1"));
   });
 
   it("leaves no gap for a slot that draws nothing or has no template, so an attached slot after it attaches to the part before it", async () => {

@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { Injector } from "@angular/core";
+
 import type { IVirtualRowContext } from "../interfaces/i-virtual-row-context.js";
 import { VirtualListRowResources } from "./virtual-list-row.resources.js";
 
@@ -22,8 +24,10 @@ export class VirtualListRow<T> {
   public readonly labelId: string;
   public readonly descriptionId: string;
   public readonly context: IVirtualRowContext<T> | null;
+  public readonly injector: Injector | null;
 
-  public constructor(id: string, index: number, item: T | undefined, key: string | undefined, top: number | null, height: number, isStop: boolean, isSelected: boolean, isHidden: boolean) {
+  public constructor(id: string, index: number, item: T | undefined, key: string | undefined, top: number | null, height: number, isStop: boolean, isSelected: boolean, isHidden: boolean,
+    previousEnd: string | null, injector: Injector | null) {
     this.index = index;
     this.track = key ?? (isStop ? VirtualListRow.stopTrack : index);
     this.top = top;
@@ -33,6 +37,7 @@ export class VirtualListRow<T> {
     this.isHidden = isHidden;
     this.labelId = VirtualListRowResources.formatVirtualListLabelId(id, index);
     this.descriptionId = VirtualListRowResources.formatVirtualListDescriptionId(id, index);
-    this.context = Object.isUndefined(item) || isHidden ? null : { $implicit: item, index, height, labelId: this.labelId, descriptionId: this.descriptionId };
+    this.context = Object.isUndefined(item) || isHidden ? null : { $implicit: item, index, height, labelId: this.labelId, descriptionId: this.descriptionId, previousEnd };
+    this.injector = injector;
   }
 }

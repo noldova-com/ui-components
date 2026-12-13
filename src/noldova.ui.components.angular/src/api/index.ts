@@ -105,6 +105,7 @@ export { TooltipDirective } from "../app/components/tooltip/tooltip.directive.js
 export { TreeComponent } from "../app/components/tree/tree.component.js";
 export { VirtualListComponent } from "../app/components/virtual-list/virtual-list.component.js";
 export { VirtualRowDirective } from "../app/components/virtual-list/virtual-row.directive.js";
+export { VirtualRowEndDirective } from "../app/components/virtual-list/virtual-row-end.directive.js";
 export { AddressBarBorder } from "../app/enums/address-bar-border.js";
 export { AnnouncementPoliteness } from "../app/enums/announcement-politeness.js";
 export { AvatarColor } from "../app/enums/avatar-color.js";
