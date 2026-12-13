@@ -22,6 +22,7 @@
 
 .nol-virtual-list-rows {
   position: relative;
+  overflow-y: clip;
 }
 
 .nol-virtual-list-rows::after {

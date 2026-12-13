@@ -81,6 +81,26 @@ class FractionalTallHostComponent {
   public readonly positions: VirtualListPosition[] = [];
 }
 
+// A feed whose rows end on a line with a button taller than the line, whose margins hang it past the row's bottom, as a fold line's chevron does.
+@Component({
+  imports: [VirtualListComponent, VirtualRowDirective],
+  template: `
+    <nol-virtual-list label="Replies" [kind]="kind" [latest]="latest" [source]="source">
+      <ng-template [nolVirtualRow]="source" let-item>
+        <p class="line">{{ item }}<button type="button" class="chevron">v</button></p>
+      </ng-template>
+    </nol-virtual-list>
+  `,
+  styles: `nol-virtual-list { width: 400px; height: 300px; --nol-virtual-list-slot-gap: 0px; }
+    .line { display: flex; align-items: center; height: 16px; margin: 0; }
+    .chevron { height: 24px; margin-block: -4px; padding: 0; }`
+})
+class HangingRowsHostComponent {
+  public readonly kind: VirtualListKind = VirtualListKind.Feed;
+  public readonly latest: VirtualListEdge = VirtualListEdge.End;
+  public readonly source: ArrayVirtualListSource<string> = new ArrayVirtualListSource(Array.from({ length: 40 }, (_, t) => `r${t}`), t => t, 20);
+}
+
 class ListCase {
   public readonly name: string;
   public readonly kind: VirtualListKind;
@@ -114,6 +134,19 @@ class TopSlot {
 }
 
 describe("VirtualListComponent with rows a part of a pixel tall", () => {
+  it("opens a following feed at the browser's end when its last row's button hangs past the row, so that part adds no scroll the feed leaves out", async () => {
+    const created = TestBed.createComponent(HangingRowsHostComponent);
+    created.autoDetectChanges();
+    await created.whenStable();
+    const viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+    await LayoutSettleFixture.settledAsync("The opened feed", () => `${viewport.scrollTop} ${viewport.scrollHeight}`, () => RenderedFrameFixture.nextAsync());
+    const rows = DomFixture.one(viewport, ".nol-virtual-list-rows");
+    const chevron = DomFixture.one(viewport, "[data-nol-row=\"39\"] .chevron");
+
+    expect([chevron.getBoundingClientRect().bottom - rows.getBoundingClientRect().bottom > 3, viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop])
+      .toEqual([true, 0]);
+  });
+
   it("opens a following feed at the browser's end, and keeps it there as older rows load above, so its last row is never cut by a part of a pixel", async () => {
     const created = TestBed.createComponent(FractionalRowsHostComponent);
     created.autoDetectChanges();
