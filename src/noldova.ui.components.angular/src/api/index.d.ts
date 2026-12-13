@@ -14323,6 +14323,15 @@ export declare class TabComponent {
   public readonly closable: InputSignal<boolean>;
 
   /**
+   * Whether the close button shows while the tab is neither selected,
+   * hovered nor focused, as on a selected tab, such as in a browser's tab
+   * row; a spinner, a raised hand, a work dot or a marker in the action slot
+   * still takes its place until hover or focus. False when not bound, which
+   * shows it only on the selected, hovered or focused tab.
+   */
+  public readonly closeShown: InputSignal<boolean>;
+
+  /**
    * What the badge means, which the accessible name includes after the
    * title and any status, marker and underline, or null for no badge; null
    * when not bound.

@@ -326,6 +326,7 @@
 }
 
 .nol-tab.nol-tab-selected .nol-tab-close,
+.nol-tab.nol-tab-close-shown .nol-tab-close,
 .nol-tab:is(:hover, [data-nol-state="Hover"]) .nol-tab-close,
 .nol-tab:is(:focus-visible, [data-nol-state="Focus"]) .nol-tab-close {
   visibility: visible;

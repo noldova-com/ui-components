@@ -29,7 +29,7 @@ import { ScreenshotFixture } from "../../../fixtures/screenshot.fixture";
   imports: [ContextMenuTriggerDirective, MenuComponent, MenuItemComponent, TabComponent],
   template: `
     <div role="tablist">
-      <nol-tab [label]="label()" [icon]="icon()" [selected]="selected()" [preview]="preview()" [working]="working()" [waiting]="waiting()" [closable]="closable()" [badge]="badge()" [badgeCount]="badgeCount()"
+      <nol-tab [label]="label()" [icon]="icon()" [selected]="selected()" [preview]="preview()" [working]="working()" [waiting]="waiting()" [closable]="closable()" [closeShown]="closeShown()" [badge]="badge()" [badgeCount]="badgeCount()"
         [editing]="editing()" (activate)="activations = activations + 1" (close)="closes = closes + 1" (labelKept)="kept.push($event)" (labelCancelled)="cancels = cancels + 1" />
     </div>
     <span [nolContextMenuTriggerFor]="fieldMenu"></span>
@@ -50,6 +50,7 @@ class TabHostComponent {
   public readonly working = signal(false);
   public readonly waiting = signal(false);
   public readonly closable = signal(true);
+  public readonly closeShown = signal(false);
   public readonly badge = signal<string | null>(null);
   public readonly badgeCount = signal<number | null>(null);
   public readonly editing = signal(false);
@@ -399,6 +400,20 @@ describe("TabComponent", () => {
     update(() => host.selected.set(true));
 
     expect(getComputedStyle(part(".nol-tab-close") ?? tab()).visibility).toBe("visible");
+  });
+
+  it("shows its close action at rest when asked to, and still gives the action slot to its spinner until hovered", async () => {
+    update(() => host.closeShown.set(true));
+
+    expect([tab().classList.contains("nol-tab-selected"), getComputedStyle(part(".nol-tab-close") ?? tab()).visibility]).toEqual([false, "visible"]);
+
+    update(() => host.working.set(true));
+
+    expect([".nol-tab-spinner", ".nol-tab-close"].map(t => getComputedStyle(part(t) ?? tab()).visibility)).toEqual(["visible", "hidden"]);
+
+    await userEvent.hover(tab());
+
+    expect([".nol-tab-spinner", ".nol-tab-close"].map(t => getComputedStyle(part(t) ?? tab()).visibility)).toEqual(["hidden", "visible"]);
   });
 
   it("shows a preview in italic and describes it as a preview", () => {
