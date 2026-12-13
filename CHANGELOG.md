@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.80
+
+- `@noldova/ui.components.angular`: in `MessageLayout.Gutter`, one gap counted from glyphs, `--nol-message-text-gap`, the block gap plus one line of message text less its capital height, stands under the name, between paragraphs and list items, and between a text run and a muted line part, a slot marked with the new `nolMessageSlotLine` (`MessageSlotDirective.isLine`). Such a part sits on the label's line and gives back its half-leading next to text or another line part. Every Markdown run is trimmed to its glyphs, unless it holds an image, and the footer is one label line as tall as its capitals, its icon buttons centred on it, `--nol-message-footer-gap` (the text gap by default) under the last block. Cards and code blocks keep the block gap (#544).
+- `@noldova/ui.components.angular`: the message line height is 1.5, down from 1.6, in every layout and in a Markdown view on its own (#544).
+- `@noldova/ui.components.angular`: every Material Symbols icon is drawn at `"opsz" 24, "wght" 300, "FILL" 0, "GRAD" 0` from the base styles; the site styles, which every app loads, no longer pin weight 400 (#544).
+- `@noldova/ui.components.angular`: `MessageComponent` takes `copyable`, true by default; false hides Copy, as while a reply is being written. A tool call's header takes actions an app projects with `nolToolCallAction`, before its state (#544).
+- `@noldova/ui.components.angular`: a pill tab's sides are half of what the pill is taller than an icon, 0.25rem by default, down from the pill padding, so the icon and the close glyph stand 0.25rem from their edges and the close button's hover square as far from the end as from the top and bottom. `--nol-content-padding-inline` follows, so content under a dock's tabs still starts on the icons' edge. A pill tab is 0.25rem narrower (#546).
+
 ## 0.0.79
 
 - `@noldova/ui.components.angular`: `ColorChooserComponent`, `nol-color-chooser`, takes an `inherited` input, a new `ColorChooserInherited` with a name, a color and an optional icon, for the color a value follows while it is null, such as a type's color. It is offered first, in None's place, under its own name and tooltip: filled with its color, with its icon on it in place of the check mark. It is checked while the value is null and chooses null, and while it is chosen the contrast warning checks its color. `ColorChooserInherited` refuses a blank name and a color the chooser can't draw. A new `warningRoom` input, true by default, keeps the room for the longest contrast warning below the group; false leaves no room while no warning shows (#540).
