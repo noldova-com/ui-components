@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.82
+
+- `@noldova/ui.components.angular`: a running tool call's header shows its spinner alone; the word "Running" stays hidden in place, so screen readers still read it. An open call's title keeps the width of its closed one-line title, and a parent call's nested count keeps its room, so no header item moves when a call opens (#557).
+- `@noldova/ui.components.angular`: `nolMessageSlotAttachedGap` on an attached message slot sets its gap after the part before it, as a CSS length (`--nol-message-attached-gap`, space-1 by default). `nolVirtualRowEnd` on an element of a virtual list row's template marks how the row ends, and the next row reads it as `previousEnd` in its context; a changed mark re-measures the next row (#559).
+- `@noldova/ui.components.angular`: a virtual list keeps its scrollable height exact at any length. Past about 1,048,576px the browser stored the space above and below the rows with eighths of a pixel, so its end sat 1px short of the kit's and a drag to the end moved every row on release; the whole pixels and the fraction are now set apart (#565).
+- Internal, with no change to the packages: two specs no longer race a process or a fade on slow runners (#560, #563).
+
 ## 0.0.81
 
 - `@noldova/ui.components.angular`: `AddressBarComponent` takes `canEdit`, true by default. With it false the bar shows a path the person goes along but doesn't type: no history button or Browse, no field from `edit()`, a click or `error`, and segments folded into More against the field's end; segments, chevrons, their menus and More still report `navigated`. Turning it off while editing ends the edit as cancelled (#551).
