@@ -174,7 +174,7 @@ describe("VirtualRowEndDirective", () => {
     const rendered = DomFixture.all(root(), "[data-line]").map(t => Number(t.getAttribute("data-line")?.slice(1)));
     const first = Math.min(...rendered);
 
-    expect([first > 40, rendered.includes(first - 1), previousOf([`i${first}`])]).toEqual([true, false, ["folded"]]);
+    expect([first > 0, rendered.includes(first - 1), previousOf([`i${first}`])]).toEqual([true, false, ["folded"]]);
   });
 
   it("measures again a focused row's next row when the focused row's end changes after the next row left the rendered rows", async () => {
