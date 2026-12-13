@@ -402,34 +402,42 @@ export class MessageComponent {
     });
   }
 
-  private startsInProse(part: MessagePart): boolean {
-    return part.isRun ? !part.blocks.slice(0, 1).some(t => t.kind === MessageBlockKind.Code) : this.isLine(part) && !this.isAttached(part);
+  private startsInProse(element: Element, part: MessagePart): boolean {
+    return part.isRun ? !part.blocks.slice(0, 1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, false)
+      : this.isLine(part) && !this.isAttached(part);
   }
 
-  private endsInProse(part: MessagePart): boolean {
-    return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) : this.isLine(part);
+  private endsInProse(element: Element, part: MessagePart): boolean {
+    return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, true) : this.isLine(part);
   }
 
-  private meetsInProse(before: MessagePart, after: MessagePart): boolean {
-    return (this.isLine(before) || this.isLine(after)) && this.endsInProse(before) && this.startsInProse(after);
+  private meetsInProse(before: readonly [Element, MessagePart, boolean], after: readonly [Element, MessagePart, boolean]): boolean {
+    return (this.isLine(before[1]) || this.isLine(after[1]) || after[2]) && this.endsInProse(before[0], before[1]) && this.startsInProse(after[0], after[1]);
   }
 
   private markShownNeighbours(): void {
+    if (!this.isGutter())
+      return;
     const parts = this.parts();
     const elements = [...this.content().nativeElement.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
-    const shown: (readonly [Element, MessagePart])[] = [];
-    parts.forEach((part, index) => elements.slice(index, index + 1).filter(t => MessageComponent.isShown(t)).forEach(t => shown.push([t, part])));
-    const meets = (before: number, after: number): boolean => {
-      const first = shown[before];
-      const second = shown[after];
-      return !Object.isUndefined(first) && !Object.isUndefined(second) && this.meetsInProse(first[1], second[1]);
-    };
-    for (const element of elements) {
-      const index = shown.findIndex(t => t[0] === element);
-      element.classList.toggle(MessageResources.messagePartProseBeforeClass, index >= 0 && meets(index - 1, index));
-      element.classList.toggle(MessageResources.messagePartProseAfterClass, index >= 0 && meets(index, index + 1));
-      element.classList.toggle(MessageResources.messagePartLastShownClass, index >= 0 && index === shown.length - 1);
-    }
+    const shown: (readonly [Element, MessagePart, boolean])[] = [];
+    let afterLine = false;
+    parts.forEach((part, index) => elements.slice(index, index + 1).forEach(element => {
+      if (MessageComponent.isShown(element)) {
+        shown.push([element, part, afterLine]);
+        afterLine = false;
+        return;
+      }
+      afterLine = this.isLine(part);
+      MessageComponent.mark(element, false, false, false);
+    }));
+    let before = false;
+    shown.forEach((current, index) => {
+      const next = shown[index + 1];
+      const after = !Object.isUndefined(next) && this.meetsInProse(current, next);
+      MessageComponent.mark(current[0], before, after, Object.isUndefined(next));
+      before = after;
+    });
   }
 
   private holdFlashDelay(): void {
@@ -499,5 +507,18 @@ export class MessageComponent {
 
   private static isShown(element: Element): boolean {
     return [...element.childNodes].some(t => !(t instanceof Comment));
+  }
+
+  private static endsInCode(element: Element, atEnd: boolean): boolean {
+    let edge = element.querySelector(MessageResources.messageRunContentSelector);
+    while (!Object.isNull(edge) && !edge.matches(MessageResources.messageCodeEdgeSelector))
+      edge = atEnd ? edge.lastElementChild : edge.firstElementChild;
+    return !Object.isNull(edge);
+  }
+
+  private static mark(element: Element, proseBefore: boolean, proseAfter: boolean, lastShown: boolean): void {
+    element.classList.toggle(MessageResources.messagePartProseBeforeClass, proseBefore);
+    element.classList.toggle(MessageResources.messagePartProseAfterClass, proseAfter);
+    element.classList.toggle(MessageResources.messagePartLastShownClass, lastShown);
   }
 }

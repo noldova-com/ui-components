@@ -10371,8 +10371,10 @@ export declare class MessageSlotDirective {
    * nothing, so `--nol-message-text-gap`, the gap between two paragraphs,
    * stands between their glyphs, and the footer keeps the same gap below a
    * line part that ends the message. Next to any other block, such as a code
-   * block that starts or ends a run, it keeps the usual block gap, and
-   * `space-1` when attached.
+   * block that starts or ends a run, a Markdown fence included, it keeps the
+   * usual block gap, and `space-1` when attached. A line slot that draws
+   * nothing right between two text runs still gives the second one the text
+   * gap, as an ordinary slot that draws nothing leaves them the block gap.
    * False when not bound.
    */
   public readonly isLine: InputSignal<boolean>;

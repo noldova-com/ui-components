@@ -46,13 +46,14 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
   template: `
     <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()"
       [style.--nol-message-footer-gap]="footerGap()">
-      <nol-message [layout]="layout" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
+      <nol-message [layout]="layout()" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
         [flashStart]="flashStart()" [timeFormat]="clock" [footer]="footer()" [copyable]="copyable()" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         <ng-template nolMessageImage><span class="picture" style="display: inline-block; width: 3rem; height: 2rem"></span></ng-template>
         <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
         <ng-template nolMessageSlot="steps" [nolMessageSlotLine]="true"><p class="steps" style="margin: 0">Worked for 2m · 3 steps</p></ng-template>
         <ng-template nolMessageSlot="nothing"></ng-template>
+        <ng-template nolMessageSlot="quiet" [nolMessageSlotLine]="true"></ng-template>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (work()) {
           <span nolMessageFooterStart class="work">Worked for 30s</span>
@@ -65,7 +66,7 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
   `
 })
 class GutterHostComponent {
-  public readonly layout: MessageLayout = MessageLayout.Gutter;
+  public readonly layout: WritableSignal<MessageLayout> = signal(MessageLayout.Gutter);
   public readonly chipKind: ChipKind = ChipKind.Status;
   public readonly clock: MessageTimeFormat = MessageTimeFormat.Clock;
   public readonly time: Date = new Date(Date.now() - 120_000);
@@ -459,19 +460,47 @@ describe("MessageComponent in a gutter", () => {
     });
   }
 
-  for (const between of [0, 2])
-    it(`keeps the block gap between a muted line part's box and a code block that ends the text run before it or starts the one after it, with ${between} parts that draw nothing on each side of the line part`, async () => {
-      AppearanceFixture.apply();
-      const nothing = [new MessageSlot("nothing"), new MessageSlot("missing")].slice(0, between);
-      const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Run this:"), new MessageCode("npm test", "bash"), ...nothing,
-        new MessageSlot("steps"), ...nothing, new MessageCode("npm run build", "bash"), new MessageText("Then **this**.")]));
-      const first = shown.all("nol-code-block").at(0) ?? shown.find(".nol-message-content");
-      const last = shown.all("nol-code-block").at(-1) ?? shown.find(".nol-message-content");
-      const steps = shown.rect(".steps");
+  for (const fenced of [false, true])
+    for (const between of [0, 2])
+      it(`keeps the block gap between a muted line part's box and ${fenced ? "a Markdown fenced" : "a"} code block that ends the text run before it or starts the one after it, with ${between} parts that draw nothing on each side of the line part`, async () => {
+        AppearanceFixture.apply();
+        const nothing = [new MessageSlot("nothing"), new MessageSlot("missing")].slice(0, between);
+        const before = fenced ? [new MessageText("Run this:\n\n```bash\nnpm test\n```")] : [new MessageText("Run this:"), new MessageCode("npm test", "bash")];
+        const after = fenced ? [new MessageText("```bash\nnpm run build\n```\n\nThen **this**.")] : [new MessageCode("npm run build", "bash"), new MessageText("Then **this**.")];
+        const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([...before, ...nothing, new MessageSlot("steps"), ...nothing, ...after]));
+        const first = shown.all("nol-code-block").at(0) ?? shown.find(".nol-message-content");
+        const last = shown.all("nol-code-block").at(-1) ?? shown.find(".nol-message-content");
+        const steps = shown.rect(".steps");
 
-      AppearanceFixture.expectPixels(steps.top - first.getBoundingClientRect().bottom, AppearanceFixture.measureLook("message-block-gap"));
-      AppearanceFixture.expectPixels(last.getBoundingClientRect().top - steps.bottom, AppearanceFixture.measureLook("message-block-gap"));
+        AppearanceFixture.expectPixels(steps.top - first.getBoundingClientRect().bottom, AppearanceFixture.measureLook("message-block-gap"));
+        AppearanceFixture.expectPixels(last.getBoundingClientRect().top - steps.bottom, AppearanceFixture.measureLook("message-block-gap"));
+      });
+
+  for (const [slot, gap] of [["quiet", "text"], ["nothing", "block"]] as const)
+    it(`keeps the ${gap} gap between two text runs around a ${slot === "quiet" ? "line" : "plain"} slot that draws nothing, as before line parts were measured`, async () => {
+      AppearanceFixture.apply();
+      const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot(slot), new MessageText("After **the slot**")]));
+      const before = shown.all("nol-message-run p").at(0) ?? shown.find(".nol-message-content");
+      const after = shown.all("nol-message-run p").at(-1) ?? shown.find(".nol-message-content");
+
+      AppearanceFixture.expectPixels(shown.baselineOf(after, false) - shown.capOf(after) - shown.baselineOf(before, true),
+        gap === "text" ? shown.textGap() : AppearanceFixture.measureLook("message-block-gap"));
     });
+
+  it("clears its parts' neighbour marks once a part stops drawing, and marks none outside a gutter", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("steps"), new MessageText("After **the steps**")]));
+    const marks = (): number => shown.all(".nol-message-part-prose-before, .nol-message-part-prose-after, .nol-message-part-last-shown").length;
+    const marked = marks();
+    shown.host.blocks.set([new MessageText("Hello **there**"), new MessageSlot("nothing"), new MessageText("After **the steps**")]);
+    await shown.fixture.whenStable();
+    const hidden = shown.all(".nol-message-part").at(1);
+    const cleared = hidden?.classList.length;
+    shown.host.layout.set(MessageLayout.Column);
+    shown.host.blocks.set([new MessageText("Hello **there**"), new MessageSlot("steps"), new MessageText("After **the slot**")]);
+    await shown.fixture.whenStable();
+
+    expect([marked, cleared, shown.all(".nol-message-part-prose-before, .nol-message-part-prose-after").length]).toEqual([3, 1, 0]);
+  });
 
   it("puts its footer's start text the text gap under a muted line part that ends the message, past any number of parts that draw nothing", async () => {
     AppearanceFixture.apply();
