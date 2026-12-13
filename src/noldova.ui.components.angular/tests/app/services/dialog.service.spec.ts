@@ -255,7 +255,13 @@ describe("DialogService", () => {
       try {
         references = [];
 
-        reference.close();
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        try {
+          reference.close();
+        }
+        finally {
+          vi.useRealTimers();
+        }
         const shade = getComputedStyle(backdrop).backgroundColor;
         backdrop.getAnimations().forEach(t => t.finish());
         await hearing.untilAsync(() => expect(heard).toEqual([["opacity", false]]));
