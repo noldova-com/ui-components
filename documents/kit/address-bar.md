@@ -72,3 +72,13 @@ While `error` is set, the bar edits the path it last reported, with the error bo
 The app clears the error on `queryChange` or once it navigates.
 
 `canBrowse` shows a Browse for a folder icon button after the history button, next in the keyboard order, which reports `browsed` for the app to open the system's folder picker.
+
+## Read-only
+
+With `canEdit` false, the bar shows a path the person goes along but doesn't type, such as a file's path in a panel header.
+It has no history button and no Browse, even with `canBrowse`.
+`edit()`, a click after the last segment and `error` open no field, and the room after the last segment keeps the default cursor.
+The segments fold into More against the field's end, with no room kept for the buttons or the click target.
+Segments, chevrons, their menus and More work as at rest, each reporting `navigated`.
+Turning `canEdit` off while editing puts the segments back and reports `editingEnded` as cancelled.
+It is true by default.

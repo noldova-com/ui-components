@@ -159,6 +159,10 @@
   cursor: text;
 }
 
+:host(.nol-address-bar-read-only) .nol-address-bar-gap {
+  cursor: default;
+}
+
 .nol-address-bar-edit {
   position: relative;
   display: flex;
@@ -232,6 +236,10 @@
 
 :host(.nol-address-bar-browsable) .nol-address-bar-measure-end {
   width: calc(2 * var(--nol-icon-button-target) + var(--nol-address-bar-gap) + 2 * var(--nol-tab-inset));
+}
+
+:host(.nol-address-bar-read-only) .nol-address-bar-measure-end {
+  width: calc(2 * var(--nol-tab-inset));
 }
 
 .nol-address-bar-empty {

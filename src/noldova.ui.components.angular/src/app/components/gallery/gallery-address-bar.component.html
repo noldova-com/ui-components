@@ -19,6 +19,10 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.addressBorderless">
     <nol-address-bar class="nol-gallery-address-bar" [label]="text.addressLabel" [segments]="segments" [path]="path" [childrenOf]="childrenOf" [border]="borderless" />
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.addressReadOnly">
+    <nol-address-bar class="nol-gallery-address-bar nol-gallery-narrow" [label]="text.addressLabel" [segments]="segments" [path]="path"
+      [childrenOf]="childrenOf" [border]="borderless" [canEdit]="false" />
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.addressFolded">
     <nol-address-bar class="nol-gallery-address-bar nol-gallery-narrow" [label]="text.addressLabel" [segments]="segments" [path]="path" [childrenOf]="childrenOf" [canBrowse]="true" />
   </nol-gallery-cell>
