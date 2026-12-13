@@ -18,6 +18,15 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
+class CountedSource extends ArrayVirtualListSource<string> {
+  public reads: number = 0;
+
+  public override readAsync(start: number, end: number): Promise<readonly string[]> {
+    this.reads++;
+    return super.readAsync(start, end);
+  }
+}
+
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective, VirtualRowEndDirective],
   template: `
@@ -199,6 +208,19 @@ describe("VirtualRowEndDirective", () => {
     const after = rowsHeight();
 
     expect(Math.round(after - before)).toBe(12);
+  });
+
+  it("reads no more of a still source whose every row is marked than of one with no marks", async () => {
+    const plain = new CountedSource(items(1000), t => t, 20);
+    await changeAsync(() => host.source.set(plain));
+    const keys = items(1000).map(t => `${t}-marked`);
+    const marked = new CountedSource(keys, t => t, 20);
+    await changeAsync(() => {
+      host.ends.set(new Map(keys.map(t => [t, "folded"] as const)));
+      host.source.set(marked);
+    });
+
+    expect([plain.reads > 0, marked.reads]).toEqual([true, plain.reads]);
   });
 
   it("does nothing outside a list's row", () => {

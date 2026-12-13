@@ -590,14 +590,16 @@ export class VirtualListComponent<T> {
     return this.rowEnds.of(source.keyOf(item));
   }
 
-  // A row whose end changed tells the row after it, which renders with its new gap; when that row is outside the rendered rows, the list keeps
-  // its item, reading it again if it was dropped, and renders it where the ledger puts it until it is measured, so the ledger never keeps the
-  // height it had with the old gap.
+  // A row whose end changed tells the row after it, which renders with its new gap; when that row is outside the rendered rows and the ledger
+  // holds a height it measured with the old gap, the list keeps its item, reading it again if it was dropped, and renders it where the ledger
+  // puts it until it is measured again. A row never measured keeps the estimate, which no gap made, so a first mark reads nothing more.
   private remeasureAfter(changed: readonly string[]): void {
     const rows = untracked(() => this.rows());
-    const count = this.state().source.length();
+    const { source, ledger } = this.state();
+    const count = source.length();
     const shown = new Set<number>(rows.map(t => t.index));
-    const next = rows.filter(t => changed.some(u => u === t.track) && !shown.has(t.index + 1) && t.index + 1 < count).map(t => t.index + 1);
+    const next = rows.filter(t => changed.some(u => u === t.track) && !shown.has(t.index + 1) && t.index + 1 < count
+      && ledger.isMeasured(t.index + 1, t.index + 2)).map(t => t.index + 1);
     if (next.length > 0)
       this.remeasured.update(t => new Set<number>([...t, ...next]));
   }
