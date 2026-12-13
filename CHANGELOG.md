@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.81
+
+- `@noldova/ui.components.angular`: `AddressBarComponent` takes `canEdit`, true by default. With it false the bar shows a path the person goes along but doesn't type: no history button or Browse, no field from `edit()`, a click or `error`, and segments folded into More against the field's end; segments, chevrons, their menus and More still report `navigated`. Turning it off while editing ends the edit as cancelled (#551).
+- `@noldova/ui.components.angular`: a virtual list whose rows end between two pixels rests a thumb drag that reaches the end, and any place at or past the rows' unrounded end, at the browser's end, so nothing moves on release and a feed that follows its latest stays exactly at its end (#553).
+- Internal, with no change to the packages: a spec that sets the page's pixel ratio puts back the ratio it found at the page's current size, so later spec files keep the page's size (#553).
+
 ## 0.0.80
 
 - `@noldova/ui.components.angular`: in `MessageLayout.Gutter`, one gap counted from glyphs, `--nol-message-text-gap`, the block gap plus one line of message text less its capital height, stands under the name, between paragraphs and list items, and between a text run and a muted line part, a slot marked with the new `nolMessageSlotLine` (`MessageSlotDirective.isLine`). Such a part sits on the label's line and gives back its half-leading next to text or another line part. Every Markdown run is trimmed to its glyphs, unless it holds an image, and the footer is one label line as tall as its capitals, its icon buttons centred on it, `--nol-message-footer-gap` (the text gap by default) under the last block. Cards and code blocks keep the block gap (#544).
