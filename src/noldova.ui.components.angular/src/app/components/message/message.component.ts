@@ -283,6 +283,14 @@ export class MessageComponent {
     return block instanceof MessageSlot && this.attachedSlots().has(block.id);
   }
 
+  protected attachedGapOf(part: MessagePart): string | null {
+    const block = part.blocks.at(0);
+    if (!(block instanceof MessageSlot))
+      return null;
+    const slot = this.slots().find(t => t.id() === block.id && t.isAttached());
+    return Object.isUndefined(slot) ? null : slot.attachedGap();
+  }
+
   protected sizeOf(attachment: MessageAttachment): string {
     return MessageResources.formatMessageAttachment(attachment.type, ByteSize.textOf(attachment.size, this.locale));
   }

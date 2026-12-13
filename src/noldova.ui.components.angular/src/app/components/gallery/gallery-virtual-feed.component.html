@@ -11,7 +11,7 @@ LICENSE file in the root directory of this source tree.
     <div class="nol-gallery-feed">
       <nol-virtual-list class="nol-gallery-feed-list" [kind]="kinds.Feed" [label]="text.virtualFeedLabel" [source]="messages" [busy]="replies() > 0">
         <ng-template [nolVirtualRow]="messages" let-message let-labelId="labelId">
-          <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: message, labelId }" />
+          <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: message, labelId }" [nolVirtualRowEnd]="message.author.id" />
         </ng-template>
       </nol-virtual-list>
       <button type="button" nol-button [variant]="variants.Secondary" (click)="streamReply()">{{ text.virtualFeedStream }}</button>

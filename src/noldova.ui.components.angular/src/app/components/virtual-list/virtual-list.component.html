@@ -11,7 +11,7 @@ LICENSE file in the root directory of this source tree.
   (pointerdown)="point($event)" (pointermove)="movePointer($event)" (focusin)="enterFeed($event)" (keydown)="pressInFeed($event)">
   <div #list class="nol-virtual-list-rows" [attr.role]="isFeed() ? null : 'listbox'" [attr.aria-label]="isFeed() ? null : label()" [attr.aria-busy]="isFeed() ? null : isBusy()"
     [class.nol-virtual-list-rows-held]="heldHeight() !== null" [style.height.px]="heldHeight()"
-    [style.padding-bottom.px]="heldHeight() === null ? range().bottom : 0" (focusout)="leave($event)">
+    [style.padding-bottom.px]="bottomPadding()" [style.--nol-virtual-list-rows-end]="endPart() + 'px'" (focusout)="leave($event)">
     @for (row of rows(); track row.track) {
       <div #slot class="nol-virtual-list-slot" [attr.data-nol-row]="row.index" [class.nol-virtual-list-slot-outside]="row.top !== null" [class.nol-virtual-list-slot-hidden]="row.isHidden" [style.top.px]="row.top === null ? heldTop() : row.top - shift() + overhang()"
         [style.height.px]="row.context || row.isHidden ? null : row.height">
@@ -22,7 +22,7 @@ LICENSE file in the root directory of this source tree.
           [attr.tabindex]="row.isStop && !isFeed() ? 0 : row.context ? -1 : null" (focusin)="enter(row.index)" (keydown)="press($event, row.index)"
           (click)="choose(row.index, $event.target)">
           @if (row.context; as context) {
-            <ng-container *ngTemplateOutlet="rowTemplate().template; context: context" />
+            <ng-container *ngTemplateOutlet="rowTemplate().template; context: context; injector: row.injector" />
           }
         </div>
       </div>

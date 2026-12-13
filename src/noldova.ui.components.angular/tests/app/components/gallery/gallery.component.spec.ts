@@ -99,7 +99,7 @@ const kitSectionControls: readonly KitSectionControls[] = [
     "SiteCardComponent", "SiteCardGridComponent", "SiteClosingComponent", "SiteFooterComponent", "SiteHeaderComponent",
     "SiteHeroComponent", "SiteQuestionComponent", "SiteQuestionsComponent", "SiteRepositoryComponent", "SiteSearchDirective", "SiteSectionComponent", "SiteStripComponent",
     "SiteStripItemComponent", "TabComponent", "ToolbarButtonComponent", "ToolbarDirective", "ToolbarItemDirective", "TreeComponent", "ViewBadgeComponent",
-    "VirtualListComponent", "VirtualRowDirective"]),
+    "VirtualListComponent", "VirtualRowDirective", "VirtualRowEndDirective"]),
   new KitSectionControls(GalleryOverlaysComponent, ["CompletionListComponent", "ContextMenuTriggerDirective", "DialogComponent", "DialogDescriptionDirective", "DockingGuideComponent", "DockingPlateComponent",
     "KeptOpenMenuItemDirective", "MentionFieldDirective", "MenuBarComponent", "MenuBarItemComponent", "MenuComponent", "MenuGroupActionDirective",
     "MenuGroupComponent", "MenuItemComponent", "MenuOpensOnDirective", "MenuSeparatorComponent", "PopoverDirective", "PopoverTriggerDirective",
