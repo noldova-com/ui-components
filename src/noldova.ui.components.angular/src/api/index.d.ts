@@ -17821,7 +17821,11 @@ export declare abstract class VirtualListSource<T> {
  * itself by it with a class of its own, such as more room under a folded
  * line, so an app never styles the list's slots or rows for a gap that
  * depends on two rows. Each row has one end: when several elements of a row
- * mark it, the last change counts. Outside a list's row it has no effect.
+ * mark it, the end is the value of the mark that set one last, and when that
+ * mark clears or its element leaves a row that stays rendered, the value of
+ * the one before it. A row scrolled out of the rendered rows keeps its end
+ * for the row after it.
+ * Outside a list's row it has no effect.
  *
  * @example
  * ```html

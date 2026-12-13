@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Directive, effect, inject, input } from "@angular/core";
+import { DestroyRef, Directive, effect, inject, input, untracked } from "@angular/core";
 
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import type { VirtualRowEnd } from "../../models/virtual-row-end.js";
@@ -19,7 +19,8 @@ export class VirtualRowEndDirective {
   public constructor() {
     effect(() => {
       const end = this.end();
-      this.row?.set(end);
+      untracked(() => this.row?.mark(this, end));
     });
+    inject(DestroyRef).onDestroy(() => this.row?.release(this));
   }
 }

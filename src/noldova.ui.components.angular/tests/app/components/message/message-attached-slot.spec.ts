@@ -38,6 +38,11 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
         <ng-template nolMessageSlot="spaced" [nolMessageSlotAttached]="attached()" [nolMessageSlotAttachedGap]="gap()">
           <span class="spaced" style="display: block">Spaced</span>
         </ng-template>
+        <ng-template nolMessageSlot="nested" [nolMessageSlotAttached]="true" [nolMessageSlotAttachedGap]="gap()">
+          <nol-message [author]="author" [time]="time" [blocks]="inner">
+            <ng-template nolMessageSlot="inner" [nolMessageSlotAttached]="true"><span class="inner" style="display: block">Inner</span></ng-template>
+          </nol-message>
+        </ng-template>
       </nol-message>
     </div>
   `
@@ -49,6 +54,7 @@ class AttachedSlotHostComponent {
   public readonly layout: WritableSignal<MessageLayout> = signal(MessageLayout.Row);
   public readonly attached: WritableSignal<boolean> = signal(true);
   public readonly gap: WritableSignal<string | null> = signal("var(--nol-space-2)");
+  public readonly inner: readonly MessageBlock[] = [new MessageText("Inside"), new MessageSlot("inner")];
 }
 
 describe("MessageComponent with an attached slot", () => {
@@ -193,6 +199,13 @@ describe("MessageComponent with an attached slot", () => {
         AppearanceFixture.expectPixels(DomFixture.at(after, 1), two);
       AppearanceFixture.expectPixels(firstTop, rect(".spaced").top);
     });
+
+  it("gives an attached slot of a message nested in a slot with its own gap the space-1 default, not the outer slot's gap", async () => {
+    await changeAsync(() => host.blocks.set([new MessageText("Answer"), new MessageSlot("nested")]));
+    await changeAsync(() => host.gap.set("1.5rem"));
+
+    AppearanceFixture.expectPixels(rect(".inner").top - rect("nol-message-run", 1).bottom, AppearanceFixture.measureLook("space-1"));
+  });
 
   it("leaves no gap for a slot that draws nothing or has no template, so an attached slot after it attaches to the part before it", async () => {
     await changeAsync(() => host.blocks.set([new MessageText("Answer"), new MessageSlot("nothing"), new MessageSlot("missing"), new MessageSlot("stopped"), new MessageSlot("missing"),

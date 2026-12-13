@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type WritableSignal, signal } from "@angular/core";
+import { Component, type Signal, type WritableSignal, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowEndDirective } from "../../../../src/app/components/virtual-list/virtual-row-end.directive";
@@ -23,7 +23,12 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
   template: `
     <nol-virtual-list label="Lines" [kind]="feed" [source]="source()">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowHidden]="isHidden" let-item let-previousEnd="previousEnd">
-        <div class="line" [attr.data-line]="item" [attr.data-previous]="previousEnd" [class.spaced]="previousEnd === 'folded'" [nolVirtualRowEnd]="endOf(item)">{{ item }}</div>
+        <div class="line" [attr.data-line]="item" [attr.data-previous]="previousEnd" [class.spaced]="previousEnd === 'folded'" [nolVirtualRowEnd]="endOf(item)">
+          {{ item }}<span [nolVirtualRowEnd]="secondOf(item)"></span>
+          @if (item === conditional()) {
+            <b nolVirtualRowEnd="folded"></b>
+          }
+        </div>
       </ng-template>
     </nol-virtual-list>
     <span class="outside" nolVirtualRowEnd="folded"></span>
@@ -33,6 +38,9 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 class RowEndHostComponent {
   protected readonly feed: VirtualListKind = VirtualListKind.Feed;
   public readonly ends: WritableSignal<ReadonlyMap<string, string>> = signal(new Map<string, string>());
+  public readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+  public readonly seconds: WritableSignal<ReadonlyMap<string, string>> = signal(new Map<string, string>());
+  public readonly conditional: WritableSignal<string | null> = signal(null);
   public readonly hidden: WritableSignal<string | null> = signal(null);
   public readonly source: WritableSignal<ArrayVirtualListSource<string>> = signal(RowEndHostComponent.sourceOf(["a", "b", "c", "d", "e", "f"]));
   protected readonly isHidden = (item: string): boolean => item === this.hidden();
@@ -43,6 +51,10 @@ class RowEndHostComponent {
 
   protected endOf(item: string): string | null {
     return this.ends().get(item) ?? null;
+  }
+
+  protected secondOf(item: string): string | null {
+    return this.seconds().get(item) ?? null;
   }
 }
 
@@ -82,6 +94,20 @@ describe("VirtualRowEndDirective", () => {
     await settleAsync();
   }
 
+  async function changeAsync(change: () => void): Promise<void> {
+    change();
+    await settleAsync();
+  }
+
+  async function scrollAsync(top: number): Promise<void> {
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    viewport().scrollTop = top;
+    viewport().dispatchEvent(new Event("scroll"));
+    await settleAsync();
+  }
+
+  const items = (count: number): string[] => Array.from({ length: count }, (_, t) => `i${t}`);
+
   it("gives a row the end the row before it marks, and none to the first row or a row after an unmarked or hidden one", async () => {
     await markAsync([["a", "folded"], ["c", "line"], ["d", "folded"]]);
     const marked = previousOf(["a", "b", "c", "d", "e", "f"]);
@@ -112,6 +138,53 @@ describe("VirtualRowEndDirective", () => {
     await settleAsync();
 
     expect(previousOf(["z", "a", "b", "c", "d"])).toEqual([null, null, null, "folded", null]);
+  });
+
+  it("ends a row with several marks as the one that set a value last, and as the one before when that one clears", async () => {
+    const seen: (string | null)[] = [];
+    for (const change of [
+      (): void => host.ends.set(new Map([["c", "folded"]])),
+      (): void => host.seconds.set(new Map([["c", "line"]])),
+      (): void => host.ends.set(new Map([["c", "wide"]])),
+      (): void => host.seconds.set(new Map()),
+      (): void => host.ends.set(new Map())
+    ]) {
+      await changeAsync(change);
+      seen.push(...previousOf(["d"]));
+    }
+
+    expect(seen).toEqual(["folded", "line", "wide", "wide", null]);
+  });
+
+  it("drops a mark whose element leaves a row that stays rendered, without the mark first going to null", async () => {
+    await changeAsync(() => host.conditional.set("c"));
+    const marked = previousOf(["c", "d"]);
+    const top = line("e").getBoundingClientRect().top;
+    await changeAsync(() => host.conditional.set(null));
+
+    expect([marked, previousOf(["c", "d"])]).toEqual([[null, "folded"], [null, null]]);
+    expect(Math.round(top - line("e").getBoundingClientRect().top)).toBe(12);
+  });
+
+  it("keeps a row's end while the row is scrolled out of the rendered rows and the row after it is still rendered", async () => {
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(200))));
+    await markAsync([["i40", "folded"]]);
+    await scrollAsync(20 * 41 + 610);
+    const rendered = [root().querySelector('[data-line="i40"]') !== null, root().querySelector('[data-line="i41"]') !== null];
+
+    expect([rendered, previousOf(["i41"])]).toEqual([[false, true], ["folded"]]);
+  });
+
+  it("measures again a focused row's next row when the focused row's end changes after the next row left the rendered rows", async () => {
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(200))));
+    host.list().focusRow(0);
+    await settleAsync();
+    await scrollAsync(2000);
+    const before = rowsHeight();
+    await markAsync([["i0", "folded"]]);
+    const after = rowsHeight();
+
+    expect(Math.round(after - before)).toBe(12);
   });
 
   it("does nothing outside a list's row", () => {

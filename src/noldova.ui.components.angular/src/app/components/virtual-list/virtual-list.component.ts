@@ -40,6 +40,7 @@ import type { VirtualListSource } from "../../models/virtual-list-source.js";
 import { VirtualListState } from "../../models/virtual-list-state.js";
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { VirtualRowEnd } from "../../models/virtual-row-end.js";
+import { VirtualRowEnds } from "../../models/virtual-row-ends.js";
 import type { VirtualRange } from "../../models/virtual-range.js";
 import { Announcer } from "../../services/announcer.js";
 import { ButtonComponent } from "../button/button.component.js";
@@ -157,7 +158,8 @@ export class VirtualListComponent<T> {
     const source = this.source();
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
-  private readonly ends: WritableSignal<ReadonlyMap<string, string>> = signal(new Map<string, string>());
+  private readonly rowEnds: VirtualRowEnds = new VirtualRowEnds();
+  private readonly remeasured: Set<number> = new Set<number>();
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
   protected readonly heldTop: Signal<number | null> = computed(() => Object.isNull(this.heldHeight()) ? null : this.range().top - this.shift());
@@ -182,7 +184,8 @@ export class VirtualListComponent<T> {
     const part = this.partIndex();
     if (!Object.isNull(part) && part !== stop && (part < range.start || part >= range.end))
       indexes.push(part);
-    const ends = this.ends();
+    this.rowEnds.revision();
+    this.remeasure(indexes, source.length());
     const injectors = new Map<string, Injector>();
     const rows = indexes.map(index => {
       const item = cache.itemAt(index);
@@ -192,9 +195,10 @@ export class VirtualListComponent<T> {
       if (!Object.isUndefined(key) && !Object.isNull(injector))
         injectors.set(key, injector);
       return new VirtualListRow(this.id, index, item, key, top, ledger.heightOf(index), index === stop, index === selected, !Object.isUndefined(item) && hides(item),
-        this.endBefore(index, ends), injector);
+        this.endBefore(index), injector);
     });
     this.rowInjectors = injectors;
+    this.rowEnds.render(new Set<string>(injectors.keys()));
     return rows;
   });
   protected readonly gap: Signal<VirtualListGap | null> = computed(() => {
@@ -254,6 +258,8 @@ export class VirtualListComponent<T> {
       const state = this.state();
       state.cache.attach();
       state.source.observe(this.follower);
+      this.rowEnds.renew();
+      this.remeasured.clear();
       untracked(() => this.reset());
       onCleanup(() => {
         state.cache.dispose();
@@ -568,15 +574,32 @@ export class VirtualListComponent<T> {
   }
 
   private rowInjectorOf(key: string): Injector {
-    return Injector.create({ providers: [{ provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.ends) }], parent: this.injector });
+    return Injector.create({ providers: [{ provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.rowEnds) }], parent: this.injector });
   }
 
-  private endBefore(index: number, ends: ReadonlyMap<string, string>): string | null {
+  private endBefore(index: number): string | null {
     const { source, cache } = this.state();
     const item = index === 0 ? undefined : cache.itemAt(index - 1);
     if (Object.isUndefined(item) || this.hides()(item))
       return null;
-    return ends.get(source.keyOf(item)) ?? null;
+    return this.rowEnds.of(source.keyOf(item));
+  }
+
+  // A row whose end changed tells the row after it, which renders with its new gap; when that row is outside the rendered rows, it is rendered
+  // where the ledger puts it until it is measured, so the ledger never keeps the height it had with the old gap.
+  private remeasure(indexes: number[], count: number): void {
+    const { source, cache } = this.state();
+    const changed = new Set<string>(this.rowEnds.takeChanged());
+    for (const index of indexes) {
+      const item = cache.itemAt(index);
+      if (!Object.isUndefined(item) && changed.has(source.keyOf(item)) && index + 1 < count && !indexes.includes(index + 1))
+        this.remeasured.add(index + 1);
+    }
+    for (const index of this.remeasured)
+      if (index >= count)
+        this.remeasured.delete(index);
+      else if (!indexes.includes(index))
+        indexes.push(index);
   }
 
   private releaseJump(jump: VirtualListJump): void {
@@ -1152,6 +1175,7 @@ export class VirtualListComponent<T> {
       this.tell();
     }
     const clicked = this.clicked;
+    let isRemeasured = false;
     let isChanged = false;
     let kept: VirtualListAnchor | null = null;
     for (const { target, contentRect } of entries) {
@@ -1166,14 +1190,18 @@ export class VirtualListComponent<T> {
       // A row drawn before its item came holds the estimate's height until the item is rendered into it, which isn't a measure of the row.
       const isItem = !Object.isUndefined(cache.itemAt(index)) && !(target instanceof HTMLElement && target.style.height !== String.empty);
       this.isRowMeasured ||= isItem;
+      isRemeasured = isItem && this.remeasured.delete(index) || isRemeasured;
       if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
         isChanged = true;
         if (clicked?.index === index)
           kept = clicked;
       }
     }
-    if (!isChanged)
+    if (!isChanged) {
+      if (isRemeasured)
+        this.relayout();
       return false;
+    }
     if (this.latestDistance < 0)
       this.latestDistance = 0;
     const part = this.keepPart();
@@ -1239,6 +1267,7 @@ export class VirtualListComponent<T> {
   }
 
   private settle(): void {
+    this.rowEnds.settle();
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
     this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);

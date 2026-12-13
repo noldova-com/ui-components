@@ -6,26 +6,24 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { WritableSignal } from "@angular/core";
 import "@noldova/context.core";
+
+import type { VirtualRowEnds } from "./virtual-row-ends.js";
 
 export class VirtualRowEnd {
   private readonly key: string;
-  private readonly ends: WritableSignal<ReadonlyMap<string, string>>;
+  private readonly ends: VirtualRowEnds;
 
-  public constructor(key: string, ends: WritableSignal<ReadonlyMap<string, string>>) {
+  public constructor(key: string, ends: VirtualRowEnds) {
     this.key = key;
     this.ends = ends;
   }
 
-  public set(end: string | null): void {
-    if ((this.ends().get(this.key) ?? null) === end)
-      return;
-    const next = new Map(this.ends());
-    if (Object.isNull(end))
-      next.delete(this.key);
-    else
-      next.set(this.key, end);
-    this.ends.set(next);
+  public mark(owner: object, end: string | null): void {
+    this.ends.mark(this.key, owner, end);
+  }
+
+  public release(owner: object): void {
+    this.ends.release(this.key, owner);
   }
 }

@@ -499,6 +499,10 @@
   margin-block-start: var(--nol-message-block-gap);
 }
 
+.nol-message-part {
+  --nol-message-attached-gap: initial;
+}
+
 .nol-message-part:not(:empty) ~ .nol-message-part-attached {
   margin-block-start: var(--nol-message-attached-gap, var(--nol-space-1));
 }
