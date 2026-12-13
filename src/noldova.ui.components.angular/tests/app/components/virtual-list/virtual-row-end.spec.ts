@@ -109,7 +109,7 @@ describe("VirtualRowEndDirective", () => {
   const items = (count: number): string[] => Array.from({ length: count }, (_, t) => `i${t}`);
 
   it("gives a row the end the row before it marks, and none to the first row or a row after an unmarked or hidden one", async () => {
-    await markAsync([["a", "folded"], ["c", "line"], ["d", "folded"]]);
+    await markAsync([["a", "folded"], ["c", "line"], ["d", "folded"], ["f", "folded"]]);
     const marked = previousOf(["a", "b", "c", "d", "e", "f"]);
     host.hidden.set("d");
     await settleAsync();
@@ -182,6 +182,18 @@ describe("VirtualRowEndDirective", () => {
     host.list().focusRow(0);
     await settleAsync();
     await scrollAsync(2000);
+    const before = rowsHeight();
+    await markAsync([["i0", "folded"]]);
+    const after = rowsHeight();
+
+    expect(Math.round(after - before)).toBe(12);
+  });
+
+  it("reads again and measures a focused row's next row that the list dropped from its items when the focused row's end changes", async () => {
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(1000))));
+    host.list().focusRow(0);
+    await settleAsync();
+    await scrollAsync(10000);
     const before = rowsHeight();
     await markAsync([["i0", "folded"]]);
     const after = rowsHeight();

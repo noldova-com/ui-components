@@ -159,7 +159,7 @@ export class VirtualListComponent<T> {
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
   private readonly rowEnds: VirtualRowEnds = new VirtualRowEnds();
-  private readonly remeasured: Set<number> = new Set<number>();
+  private readonly remeasured: WritableSignal<ReadonlySet<number>> = signal(new Set<number>());
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
   protected readonly heldTop: Signal<number | null> = computed(() => Object.isNull(this.heldHeight()) ? null : this.range().top - this.shift());
@@ -185,7 +185,7 @@ export class VirtualListComponent<T> {
     if (!Object.isNull(part) && part !== stop && (part < range.start || part >= range.end))
       indexes.push(part);
     this.rowEnds.revision();
-    this.remeasure(indexes, source.length());
+    indexes.push(...[...this.remeasured()].filter(t => !indexes.includes(t)));
     const injectors = new Map<string, Injector>();
     const rows = indexes.map(index => {
       const item = cache.itemAt(index);
@@ -259,7 +259,7 @@ export class VirtualListComponent<T> {
       state.cache.attach();
       state.source.observe(this.follower);
       this.rowEnds.renew();
-      this.remeasured.clear();
+      this.remeasured.set(new Set<number>());
       untracked(() => this.reset());
       onCleanup(() => {
         state.cache.dispose();
@@ -270,11 +270,16 @@ export class VirtualListComponent<T> {
       const wanted = this.renderRange(VirtualListResources.virtualListOverscan + Math.max(0, this.readAhead()));
       const focus = this.focusIndex();
       const part = this.partIndex();
+      const remeasured = this.remeasured();
       untracked(() => {
         const { cache } = this.state();
-        cache.keep(focus, part);
+        cache.keep(focus, part, ...remeasured);
         cache.request(wanted.start, wanted.end);
       });
+    });
+    effect(() => {
+      this.rowEnds.revision();
+      untracked(() => this.remeasureAfter(this.rowEnds.takeChanged()));
     });
     effect(() => {
       if (this.isFollowing() !== this.toldFollowing)
@@ -585,21 +590,16 @@ export class VirtualListComponent<T> {
     return this.rowEnds.of(source.keyOf(item));
   }
 
-  // A row whose end changed tells the row after it, which renders with its new gap; when that row is outside the rendered rows, it is rendered
-  // where the ledger puts it until it is measured, so the ledger never keeps the height it had with the old gap.
-  private remeasure(indexes: number[], count: number): void {
-    const { source, cache } = this.state();
-    const changed = new Set<string>(this.rowEnds.takeChanged());
-    for (const index of indexes) {
-      const item = cache.itemAt(index);
-      if (!Object.isUndefined(item) && changed.has(source.keyOf(item)) && index + 1 < count && !indexes.includes(index + 1))
-        this.remeasured.add(index + 1);
-    }
-    for (const index of this.remeasured)
-      if (index >= count)
-        this.remeasured.delete(index);
-      else if (!indexes.includes(index))
-        indexes.push(index);
+  // A row whose end changed tells the row after it, which renders with its new gap; when that row is outside the rendered rows, the list keeps
+  // its item, reading it again if it was dropped, and renders it where the ledger puts it until it is measured, so the ledger never keeps the
+  // height it had with the old gap.
+  private remeasureAfter(changed: readonly string[]): void {
+    const rows = untracked(() => this.rows());
+    const count = this.state().source.length();
+    const shown = new Set<number>(rows.map(t => t.index));
+    const next = rows.filter(t => changed.some(u => u === t.key) && !shown.has(t.index + 1) && t.index + 1 < count).map(t => t.index + 1);
+    if (next.length > 0)
+      this.remeasured.update(t => new Set<number>([...t, ...next]));
   }
 
   private releaseJump(jump: VirtualListJump): void {
@@ -651,6 +651,7 @@ export class VirtualListComponent<T> {
   private inserted(at: number, count: number): void {
     const { ledger } = this.state();
     ledger.insert(at, count);
+    this.remeasured.set(new Set<number>());
     const isAtLatest = at === (this.isLatestAtStart() ? 0 : ledger.count - count);
     this.anchor = this.anchor.afterInsert(at, count);
     this.clicked = this.clicked?.afterInsert(at, count) ?? null;
@@ -681,6 +682,7 @@ export class VirtualListComponent<T> {
   private removed(at: number, count: number): void {
     const { source, ledger } = this.state();
     ledger.remove(at, count);
+    this.remeasured.set(new Set<number>());
     const isAtLatest = at === (this.isLatestAtStart() ? 0 : ledger.count);
     const first = this.arrivedFirst(ledger.count + count);
     this.arrived -= Math.max(0, Math.min(at + count, first + this.arrived) - Math.max(at, first));
@@ -1175,7 +1177,6 @@ export class VirtualListComponent<T> {
       this.tell();
     }
     const clicked = this.clicked;
-    let isRemeasured = false;
     let isChanged = false;
     let kept: VirtualListAnchor | null = null;
     for (const { target, contentRect } of entries) {
@@ -1190,18 +1191,16 @@ export class VirtualListComponent<T> {
       // A row drawn before its item came holds the estimate's height until the item is rendered into it, which isn't a measure of the row.
       const isItem = !Object.isUndefined(cache.itemAt(index)) && !(target instanceof HTMLElement && target.style.height !== String.empty);
       this.isRowMeasured ||= isItem;
-      isRemeasured = isItem && this.remeasured.delete(index) || isRemeasured;
+      if (isItem && this.remeasured().has(index))
+        this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
       if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
         isChanged = true;
         if (clicked?.index === index)
           kept = clicked;
       }
     }
-    if (!isChanged) {
-      if (isRemeasured)
-        this.relayout();
+    if (!isChanged)
       return false;
-    }
     if (this.latestDistance < 0)
       this.latestDistance = 0;
     const part = this.keepPart();

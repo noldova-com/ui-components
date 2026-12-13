@@ -34,17 +34,14 @@ export class VirtualRowEnds {
 
   public mark(key: string, owner: object, end: string | null): void {
     this.unconfirmed.delete(key);
-    const marks = this.marks.get(key) ?? new VirtualRowMarks();
-    this.marks.set(key, marks);
+    const marks = this.marksOf(key);
     const before = marks.end;
     marks.mark(owner, end);
     this.after(key, marks, before);
   }
 
   public release(key: string, owner: object): void {
-    const marks = this.marks.get(key);
-    if (Object.isUndefined(marks))
-      return;
+    const marks = this.marksOf(key);
     const before = marks.end;
     marks.release(owner, !this.rendered.has(key));
     this.after(key, marks, before);
@@ -73,8 +70,8 @@ export class VirtualRowEnds {
   }
 
   public renew(): void {
-    for (const key of this.unconfirmed)
-      if (this.marks.get(key)?.isOwned === false)
+    for (const key of this.marks.keys())
+      if (this.unconfirmed.has(key))
         this.marks.delete(key);
     this.unconfirmed = new Set<string>([...this.marks].filter(([, t]) => !t.isOwned).map(([t]) => t));
   }
@@ -83,6 +80,12 @@ export class VirtualRowEnds {
     const changed = [...this.changed];
     this.changed.clear();
     return changed;
+  }
+
+  private marksOf(key: string): VirtualRowMarks {
+    const marks = this.marks.get(key) ?? new VirtualRowMarks();
+    this.marks.set(key, marks);
+    return marks;
   }
 
   private after(key: string, marks: VirtualRowMarks, before: string | null): void {
