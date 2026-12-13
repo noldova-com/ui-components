@@ -34,7 +34,7 @@ The segments' menus keep the menu's own radius.
 
 ## Text role
 
-Panel, in the input's text color; chevrons muted; the rest of an active choice's label after the typed text muted.
+Panel, in the input's text color, or with `canEdit` false the earlier segments muted and the current one in `text-strong`; chevrons muted; the rest of an active choice's label after the typed text muted.
 The list's active row takes the list's active fill, `list-active`, with `list-active-text` on its label, icon and Remove button; a row under the pointer takes the hover fill.
 A recent location's Remove button is named "Remove", the path, then "from history".
 
@@ -76,6 +76,7 @@ The app clears the error on `queryChange` or once it navigates.
 ## Read-only
 
 With `canEdit` false, the bar shows a path the person goes along but doesn't type, such as a file's path in a panel header.
+Its folders' names are muted and the current segment's name is in `text-strong`, so the file or folder it names reads first.
 It has no history button and no Browse, even with `canBrowse`.
 `edit()`, a click after the last segment and `error` open no field, and the room after the last segment keeps the default cursor.
 The segments fold into More against the field's end, with no room kept for the buttons or the click target.
