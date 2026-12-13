@@ -1034,6 +1034,70 @@ describe("ToolCallComponent", () => {
       expect(box(body()).top).toBeGreaterThanOrEqual(box(header()).bottom - 0.5);
     });
 
+  const runningCommand = "Get-ChildItem -Path /c/Projects -Recurse -Filter *.log | Where-Object { $_.Length -gt 1MB } | Sort-Object Length -Descending\n| Select-Object -First 20 FullName";
+  const runningShapes = [
+    { name: "a childless call with a long title", title: runningCommand, children: [] as ToolCall[] },
+    { name: "a parent call with a short title and two nested calls", title: "Run the tests",
+      children: [new ToolCall("child-1", "Read a.ts", ToolCallKind.Read, ToolCallStatus.Succeeded), new ToolCall("child-2", "Read b.ts", ToolCallKind.Read, ToolCallStatus.Succeeded)] }
+  ];
+
+  for (const look of [ThemeMode.Light, ThemeMode.Dark, "forced colors" as const])
+    for (const panelSize of [13, 18])
+      for (const shape of runningShapes)
+        for (const isNarrow of [false, true])
+          it(`shows a running call's spinner without the word, which screen readers still hear, its header keeping its height, its title's width and first line and every shown item's edges in place as it opens, for ${shape.name} ${isNarrow ? "in a card narrowed until its kind's icon folds" : "in a 60rem card"}, in ${look} at panel size ${panelSize}`, async () => {
+            const source = provideTimeSource();
+            if (look === "forced colors")
+              await ForcedColorsFixture.activateAsync();
+            try {
+              await MotionFixture.reduceForTestAsync();
+              AppearanceFixture.apply(DefaultTheme.theme, look === "forced colors" ? ThemeMode.Light : look, panelSize);
+              await renderAsync(new ToolCall("call-1", shape.title, ToolCallKind.RunCommand, ToolCallStatus.Running,
+                { output: "done", startedAt: new Date(source.now() - 4200), target: "scripts/clean-logs.ps1", canCancel: true, children: shape.children }), t => t.width.set("60rem"));
+              if (isNarrow)
+                for (let rem = 40; rem >= 8 && !card().classList.contains(folds[2] as string); rem -= 0.5) {
+                  await changeAsync(() => host.width.set(`${rem}rem`));
+                  await settleAsync();
+                }
+              const header = (): HTMLElement => find(".nol-tool-call-header");
+              const title = (): HTMLElement => find(".nol-tool-call-title");
+              const status = find(".nol-tool-call-status");
+              const state = find(".nol-tool-call-state");
+              const shown = isNarrow ? [".nol-tool-call-twistie", ".nol-tool-call-spinner", ".nol-tool-call-cancel"]
+                : [".nol-tool-call-twistie", ".nol-tool-call-kind", ".nol-tool-call-target", ".nol-tool-call-spinner", ".nol-tool-call-duration", ".nol-tool-call-cancel",
+                  ...shape.children.length > 0 ? [".nol-tool-call-nested"] : []];
+              const firstLine = (): DOMRect => {
+                const range = document.createRange();
+                range.setStart(title().firstChild as Text, 0);
+                range.setEnd(title().firstChild as Text, 1);
+                return range.getClientRects()[0] as DOMRect;
+              };
+              const places = (): number[] => {
+                const top = box(header()).top;
+                const edges = shown.flatMap(t => [box(find(t)).left - box(header()).left, box(find(t)).top - top, box(find(t)).bottom - top]);
+                return [...edges, box(title()).left - box(header()).left, (firstLine().top + firstLine().bottom) / 2 - top];
+              };
+              const spinner = box(find(".nol-tool-call-spinner"));
+              const closed = places();
+              const closedTitle = box(title()).width;
+              const closedHeader = box(header()).height;
+              await clickAsync(toggle());
+              await settleAsync();
+
+              expect([card().classList.contains(folds[2] as string), status.textContent, getComputedStyle(status).opacity, getComputedStyle(status).position,
+                toggle().getAttribute("aria-describedby"), state.textContent?.includes("Running")]).toEqual([isNarrow, "Running", "0", "absolute", state.id, true]);
+              if (!isNarrow)
+                AppearanceFixture.expectPixels(box(find(".nol-tool-call-duration")).left - spinner.right, Number.parseFloat(getComputedStyle(state).columnGap));
+              AppearanceFixture.expectPixels(closedHeader, AppearanceFixture.measureLook("code-header-height"));
+              AppearanceFixture.expectPixels(box(title()).width, closedTitle);
+              places().forEach((t, i) => AppearanceFixture.expectPixels(t, closed[i] as number));
+            }
+            finally {
+              if (look === "forced colors")
+                await ForcedColorsFixture.resetAsync();
+            }
+          });
+
   it("wraps an opened unbroken path anywhere in a 12rem card, on several lines with nothing running past the card, its twistie, kind and state staying where they are", async () => {
     AppearanceFixture.apply();
     const path = "C:\\Work\\user-1\\Projects\\noldova\\ui-components\\src\\app\\components\\tool-call\\tool-call.component.spec.ts";
@@ -1431,7 +1495,7 @@ describe("ToolCallComponent", () => {
     expect(announcements).toEqual(["Read main.ts: Done"]);
   });
 
-  it("shows how many calls a closed call made, and its nested calls as cards of their own in a named group once open", async () => {
+  it("shows how many calls a closed call made, hiding that count in its place once open, and its nested calls as cards of their own in a named group once open", async () => {
     const first = new ToolCall("child-1", "Read a.ts", ToolCallKind.Read, ToolCallStatus.Succeeded);
     const children = [first, new ToolCall("child-2", "Read b.ts", ToolCallKind.Read, ToolCallStatus.Succeeded)];
     await renderAsync(callOf({ children }));
@@ -1441,7 +1505,7 @@ describe("ToolCallComponent", () => {
     await clickAsync(toggle());
     const group = find(".nol-tool-call-children");
 
-    expect([DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-nested"), group.getAttribute("role"), group.getAttribute("aria-label")]).toEqual([null, "group", "Calls in Read main.ts"]);
+    expect([getComputedStyle(find(".nol-tool-call-nested")).visibility, group.getAttribute("role"), group.getAttribute("aria-label")]).toEqual(["hidden", "group", "Calls in Read main.ts"]);
     expect(findAll(".nol-tool-call-children > nol-tool-call .nol-tool-call-title").map(t => t.textContent)).toEqual(["Read a.ts", "Read b.ts"]);
 
     await changeAsync(() => host.call.set(callOf({ children: [first] })));
@@ -1916,7 +1980,7 @@ describe("ToolCallComponent", () => {
     it(`folds its words, then its status word, then its kind's icon as the panel narrows, and unfolds them in turn as it widens, each at one width and with one class change, and again when its spacing changes, in the ${theme.id} theme`, async () => {
       const source = provideTimeSource();
       AppearanceFixture.apply(theme);
-      await renderAsync(narrowCallOf(source, true), t => t.width.set("24rem"));
+      await renderAsync(narrowCallOf(source, false), t => t.width.set("24rem"));
       await settleAsync();
       const widest = AppearanceFixture.toPixels(24);
       const narrowest = AppearanceFixture.toPixels(5);

@@ -222,7 +222,8 @@ describe("NativeStack", () => {
 
   it("kills a tool that ignores SIGTERM at its limit and doesn't wait for the pipes a process it started holds open", async () => {
     const holder = path.join(folder, "holder");
-    const holding = "const holder = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => undefined, 1000)'], { stdio: 'inherit' })";
+    const holding = "const holder = require('node:child_process')"
+      + ".spawn(process.execPath, ['-e', 'setInterval(() => undefined, 1000)'], { stdio: 'inherit', detached: true })";
     const ignoring = "process.on('SIGTERM', () => undefined); setInterval(() => undefined, 1000)";
     const timers = new StackTimers();
     const stack = new NativeStack([NodeTool.startedOf(holder, "holder.pid", `${holding}; ${ignoring}`)], 500, timers.start);

@@ -33,6 +33,9 @@ LICENSE file in the root directory of this source tree.
       <span class="nol-tool-call-kind material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallKindGlyphs[call().kind] }}</span>
     }
     <span #title class="nol-tool-call-title" data-truncates>{{ shownTitle() }}@if (call().note; as note) {<span class="nol-tool-call-note">{{ partResources.toolCallNoteSeparator }}{{ note }}</span>}</span>
+    @if (isExpanded() && !isStatic()) {
+      <span class="nol-tool-call-title-sizer" aria-hidden="true">{{ shownTitle() }}@if (call().note; as note) {<ng-container>{{ partResources.toolCallNoteSeparator }}{{ note }}</ng-container>}</span>
+    }
   </ng-template>
   @if (target(); as target) {
     <button type="button" class="nol-tool-call-target" [attr.aria-label]="partResources.formatToolCallOpenTarget(target.text)" [nolTooltip]="target.text" [nolTooltipTruncated]="true"
@@ -54,7 +57,7 @@ LICENSE file in the root directory of this source tree.
     @if (showsDepth()) {
       <span class="nol-tool-call-depth">{{ partResources.formatToolCallDepth(depth) }}</span>
     }
-    @if (!isExpanded() && call().children.length > 0) {
+    @if (call().children.length > 0) {
       <span class="nol-tool-call-nested">{{ partResources.formatToolCallNested(call().children.length) }}</span>
     }
   </span>
