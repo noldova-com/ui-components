@@ -16237,8 +16237,9 @@ export declare class TooltipComponent {
 
 /**
  * Shows a tooltip for its host element, `nolTooltip`: when the pointer rests
- * on the host or the host gets focus from the keyboard. It hides when the
- * pointer leaves both the host and the tooltip, on a press on the host, on
+ * on the host or the host gets focus from the keyboard. The tooltip takes no
+ * click, hover or wheel: each goes to what is under it. It hides when the
+ * pointer leaves the host, also onto the tooltip, on a press on the host, on
  * Escape, when the host loses focus, when the host is hidden or scrolled
  * away, and when a dialog opens, so the dialog's first Escape is the
  * dialog's own; a menu or popover that opens hides it only by the press or

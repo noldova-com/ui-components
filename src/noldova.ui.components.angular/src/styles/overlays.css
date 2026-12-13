@@ -33,6 +33,10 @@ nol-menu-group > .nol-menu-group-action {
   margin-block: calc(var(--nol-window-row-height) + var(--nol-space-2)) calc(var(--nol-status-bar-height) + var(--nol-space-2));
 }
 
+.cdk-overlay-pane.nol-tooltip-pane {
+  pointer-events: none;
+}
+
 .cdk-global-overlay-wrapper:has(> :is(.nol-dialog-pane, .nol-dropdown-pane, .nol-menu-pane, .nol-popover-pane, .nol-tooltip-pane, .nol-link-reference-card-pane), nol-quick-input) {
   container-type: size;
 }

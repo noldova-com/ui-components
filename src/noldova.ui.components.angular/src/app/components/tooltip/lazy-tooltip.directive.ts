@@ -26,7 +26,7 @@ import { TooltipEngineLoader } from "./tooltip-engine-loader.js";
   selector: "[nolTooltip]",
   host: {
     "(pointerenter)": "enter()",
-    "(pointerleave)": "leave($event)",
+    "(pointerleave)": "leave()",
     "(pointerdown)": "press()",
     "(focus)": "isFocusDismissed = false",
     "(keydown.escape)": "escape($event)"
@@ -72,9 +72,9 @@ export class LazyTooltipDirective implements ITooltipSource {
     this.engine?.scheduleShow();
   }
 
-  protected leave(event: PointerEvent): void {
+  protected leave(): void {
     this.isPointerOn = false;
-    this.engine?.leaveAnchor(event);
+    this.engine?.leaveAnchor();
   }
 
   // A press hides the tooltip, and one before the engine arrives keeps it from showing for the pointer until the pointer comes on again.

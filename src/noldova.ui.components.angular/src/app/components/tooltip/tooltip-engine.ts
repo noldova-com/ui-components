@@ -20,13 +20,11 @@ import type { ITooltipSource } from "../../interfaces/i-tooltip-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import type { OverlaySide } from "../../models/overlay-side.js";
-import { PointerGraceArea } from "../../models/pointer-grace-area.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { DomResources } from "../../../dom-resources.js";
 import { TooltipDirectiveResources } from "./tooltip-directive.resources.js";
-import { TooltipGrace } from "./tooltip-grace.js";
 import { TooltipComponent } from "./tooltip.component.js";
 
 // What a tooltip directive does for its host: it shows the tooltip on hover and keyboard focus, at the shared pace, describes the host with its
@@ -46,7 +44,6 @@ export class TooltipEngine {
   private readonly pace: TooltipPace = inject(TooltipPace);
   private cancelShow: (() => void) | null = null;
   private cancelHide: (() => void) | null = null;
-  private stopGrace: (() => void) | null = null;
   private isListening: boolean = false;
   // Escape cancels a scheduled tooltip and hides a shown one when the key comes from outside its host; from inside, it only
   // keeps the key from closing what holds the host, as before.
@@ -146,11 +143,10 @@ export class TooltipEngine {
     this.listenWhileActive();
   }
 
-  public leaveAnchor(event: PointerEvent): void {
-    if (Object.isNull(this.overlay) || !this.overlay.isOpen)
-      this.scheduleHide();
-    else
-      this.leave(event, this.overlay, true);
+  public leaveAnchor(): void {
+    this.cancelPending();
+    this.cancelHide = this.timeSource.after(() => this.hide(), TooltipDirectiveResources.tooltipHideDelay);
+    this.listenWhileActive();
   }
 
   public dismiss(event: Event): void {
@@ -182,12 +178,6 @@ export class TooltipEngine {
     this.listenWhileActive();
   }
 
-  private scheduleHide(): void {
-    this.cancelPending();
-    this.cancelHide = this.timeSource.after(() => this.hide(), TooltipDirectiveResources.tooltipHideDelay);
-    this.listenWhileActive();
-  }
-
   // Escape closes the tooltip, so the document listens for it only while the tooltip is scheduled, shown or about to hide:
   // a view of many hosts adds no listener for each (#402).
   private listenWhileActive(): void {
@@ -207,7 +197,6 @@ export class TooltipEngine {
 
   private createOverlay(): AnchoredOverlay {
     const overlay = new AnchoredOverlay(this.injector, TooltipDirectiveResources.tooltipPaneClass);
-    overlay.element.addEventListener(DomResources.pointerLeaveEvent, event => this.leave(event, overlay, false));
     overlay.detachments.subscribe(() => this.tooltip = null);
     overlay.originLost.subscribe(() => this.hide());
     this.overlay = overlay;
@@ -240,27 +229,6 @@ export class TooltipEngine {
     return (parts.length === 0 ? [this.host] : parts).some(t => t.scrollWidth > t.clientWidth);
   }
 
-  private leave(event: PointerEvent, overlay: AnchoredOverlay, isFromAnchor: boolean): void {
-    const target = event.relatedTarget;
-    const toward = isFromAnchor ? overlay.element : this.host;
-    if (target instanceof Node && toward.contains(target))
-      return;
-    const boxes = overlay.placedBoxes;
-    if (!(target instanceof Node) || Object.isNull(boxes)) {
-      this.scheduleHide();
-      return;
-    }
-    const point = TooltipEngine.pointOf(event);
-    const area = isFromAnchor ? new PointerGraceArea(point, boxes.origin, boxes.pane) : new PointerGraceArea(point, boxes.pane, boxes.origin);
-    if (!area.contains(point)) {
-      this.scheduleHide();
-      return;
-    }
-    this.cancelPending();
-    const grace = new TooltipGrace(this.document, area, toward, () => this.cancelPending(), () => this.scheduleHide());
-    this.stopGrace = () => grace.stop();
-  }
-
   private watchName(names: MutationObserver): void {
     names.disconnect();
     names.observe(this.host, TooltipDirectiveResources.tooltipNameChanges);
@@ -277,14 +245,8 @@ export class TooltipEngine {
   private cancelPending(): void {
     this.cancelShow?.();
     this.cancelHide?.();
-    this.stopGrace?.();
     this.cancelShow = null;
     this.cancelHide = null;
-    this.stopGrace = null;
-  }
-
-  private static pointOf(event: PointerEvent): DOMPoint {
-    return new DOMPoint(event.clientX, event.clientY);
   }
 
   private static labelsOf(host: HTMLElement): HTMLElement[] {

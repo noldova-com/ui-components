@@ -19,7 +19,7 @@ import { TooltipEngine } from "./tooltip-engine.js";
   selector: "[nolTooltip]",
   host: {
     "(pointerenter)": "scheduleShow()",
-    "(pointerleave)": "leaveAnchor($event)",
+    "(pointerleave)": "leaveAnchor()",
     "(pointerdown)": "hide()",
     "(keydown.escape)": "dismiss($event)"
   }
@@ -57,8 +57,8 @@ export class TooltipDirective implements ITooltipSource {
     this.engine.scheduleShow();
   }
 
-  protected leaveAnchor(event: PointerEvent): void {
-    this.engine.leaveAnchor(event);
+  protected leaveAnchor(): void {
+    this.engine.leaveAnchor();
   }
 
   protected dismiss(event: Event): void {

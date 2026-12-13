@@ -29,7 +29,6 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
-import { LayoutTraceFixture } from "../../../fixtures/layout-trace.fixture";
 import { OverlayWrapperFixture } from "../../../fixtures/overlay-wrapper.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
@@ -201,55 +200,35 @@ describe("TooltipDirective", () => {
       expect(measure(shown.getBoundingClientRect(), anchor().getBoundingClientRect())).toBeCloseTo(gap(), 0);
     });
 
-  it("stays while the pointer crosses the gap onto it and back, and hides once the pointer turns away from both", async () => {
-    await userEvent.hover(anchor());
-    const shown = await shownAsync();
-    const target = anchor().getBoundingClientRect();
-    const box = shown.getBoundingClientRect();
-    const inGap = new DOMPoint(target.left + target.width / 2, (box.bottom + target.top) / 2);
-    const isShownAt: boolean[] = [];
-
-    for (const point of [inGap, center(shown), inGap, center(anchor()), inGap]) {
-      await pointAsync(point);
-      isShownAt.push(tooltip() === shown);
+  it("hides once the pointer leaves its anchor, into the gap toward the tooltip and straight onto the tooltip", async () => {
+    const isShown: boolean[] = [];
+    for (const isOnto of [false, true]) {
+      await userEvent.hover(anchor());
+      const shown = await shownAsync();
+      isShown.push(tooltip() === shown);
+      const target = anchor().getBoundingClientRect();
+      await pointAsync(isOnto ? center(shown) : new DOMPoint(target.left + target.width / 2, target.top - gap() / 2));
+      await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeNull());
     }
-    await pointAsync(new DOMPoint(Math.max(box.right, target.right) + gap() * 4, inGap.y));
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeNull());
 
-    expect(target.top - box.bottom).toBeCloseTo(gap(), 0);
-    expect(isShownAt).toEqual([true, true, true, true, true]);
+    expect(isShown).toEqual([true, true]);
   });
 
-  it("stays while the pointer crosses the wider gap to a tooltip kept clear of an enclosing element", async () => {
-    update(() => {
-      host.beside.set(".frame");
-      host.side.set(OverlaySide.end);
-    });
-    await userEvent.hover(anchor());
+  it("takes no pointer event, on its pane or its surface, so a click at its spot reaches the control under it while it shows", async () => {
+    const other = DomFixture.one(DomFixture.host(fixture), ".other");
+    const isShownAtClick: boolean[] = [];
+    other.addEventListener("click", () => isShownAtClick.push(!Object.isNull(tooltip())));
+    host.tooltip().show();
     const shown = await shownAsync();
-    const target = anchor().getBoundingClientRect();
     const box = shown.getBoundingClientRect();
-    const frame = fixture.nativeElement.querySelector(".frame").getBoundingClientRect();
+    other.style.cssText = `position: fixed; left: ${box.left}px; top: ${box.top}px; width: ${box.width}px; height: ${box.height}px;`;
+    const spot = center(shown);
 
-    await pointAsync(new DOMPoint((target.right + box.left) / 2, target.top + target.height / 2));
-    const isShownInGap = tooltip() === shown;
-    await pointAsync(center(shown));
+    const under = document.elementFromPoint(spot.x, spot.y);
+    const events = [shown, DomFixture.present(shown.closest(".nol-tooltip-pane"))].map(t => getComputedStyle(t).pointerEvents);
+    await userEvent.click(other);
 
-    expect(box.left - target.right).toBeCloseTo(frame.right - target.right + gap(), 0);
-    expect([isShownInGap, tooltip() === shown]).toEqual([true, true]);
-  });
-
-  it("hides once the pointer leaves it away from its anchor, after reaching it straight from the anchor", async () => {
-    await userEvent.hover(anchor());
-    const shown = await shownAsync();
-    await pointAsync(center(shown));
-    const isShownOnTooltip = tooltip() === shown;
-    const box = shown.getBoundingClientRect();
-
-    await pointAsync(new DOMPoint(box.left + box.width / 2, box.top - gap() * 4));
-    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeNull());
-
-    expect(isShownOnTooltip).toBe(true);
+    expect([under, events, isShownAtClick]).toEqual([other, ["none", "none"], [true]]);
   });
 
   it("hides when the pointer leaves the page from its anchor, and stays hidden when the pointer leaves after Escape", async () => {
@@ -264,29 +243,6 @@ describe("TooltipDirective", () => {
     await pointAsync(center(fixture.nativeElement.querySelector(".other")));
 
     expect(tooltip()).toBeNull();
-  });
-
-  describe(LayoutTraceFixture.suite, () => {
-    it("reads no layout when a change on the page covers its anchor and the pointer leaves for the cover, and hides once the pointer moves on away from both", async () => {
-      host.tooltip().show();
-      await shownAsync();
-      const point = center(anchor());
-      const cover = document.body.appendChild(document.createElement("div"));
-      try {
-        const passes = await LayoutTraceFixture.forcedPassesAsync(() => {
-          cover.style.cssText = "position: fixed; inset: 0;";
-          anchor().dispatchEvent(new PointerEvent("pointerleave", { relatedTarget: cover, clientX: point.x, clientY: point.y }));
-        });
-        const isShownAfterLeave = tooltip() !== null;
-        await pointAsync(new DOMPoint(point.x, point.y + gap() * 20));
-        await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeNull());
-
-        expect(passes).toEqual([]);
-        expect(isShownAfterLeave).toBe(true);
-      } finally {
-        cover.remove();
-      }
-    });
   });
 
   it("hides when something around its anchor scrolls it away, but not for a scroll that leaves it in place", async () => {
@@ -769,18 +725,6 @@ describe("TooltipDirective beside another", () => {
     source.advance(1);
 
     expect([waiting, shown(), isAboveAndCentred("shell")]).toEqual([[["New terminal"], 1], ["Choose a shell"], [true, true]]);
-  });
-
-  it("waits out its hide delay, as for a pointer leaving away from both, when a pointer leaves its pane after it closed", () => {
-    button("new").dispatchEvent(new PointerEvent("pointerenter"));
-    source.advance(500);
-    const pane = DomFixture.present(DomFixture.one(document, ".cdk-overlay-container nol-tooltip").parentElement);
-    fixture.componentInstance.tooltips()[0]?.hide();
-    const waiting = source.timerCount;
-
-    pane.dispatchEvent(new PointerEvent("pointerleave", { relatedTarget: document.body }));
-
-    expect([source.timerCount - waiting, shown()]).toEqual([1, []]);
   });
 
   it("hides the first control's tooltip at once, while it waits out its hide delay, when the keyboard moves to the next control and that one's tooltip shows", async () => {

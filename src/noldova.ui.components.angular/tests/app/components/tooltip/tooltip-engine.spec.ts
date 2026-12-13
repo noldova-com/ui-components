@@ -127,11 +127,11 @@ describe("TooltipEngine", () => {
   it("keeps its listener through a pending hide, with none shown or shown, and removes it once the hide ends", async () => {
     await engines.renderAsync();
     engines.watchListeners();
-    engines.first.engine.leaveAnchor(new PointerEvent("pointerleave"));
+    engines.first.engine.leaveAnchor();
     const pending = engines.listeners();
     await expect.poll(() => engines.listeners()).toEqual([1, 1]);
     engines.first.engine.show();
-    engines.first.engine.leaveAnchor(new PointerEvent("pointerleave"));
+    engines.first.engine.leaveAnchor();
     const shownPending = [...engines.listeners(), engines.first.engine.isShown];
     await DomChangeFixture.untilAsync(() => expect(engines.first.engine.isShown).toBe(false));
 
@@ -170,7 +170,7 @@ describe("TooltipEngine", () => {
     engines.pressEscapeOutside();
     const scheduled = [...engines.listeners(), TestBed.inject(TooltipPace).isWaiting, engines.first.engine.isShown];
     engines.second.engine.show();
-    engines.second.engine.leaveAnchor(new PointerEvent("pointerleave"));
+    engines.second.engine.leaveAnchor();
     const taken = !engines.pressEscapeOutside();
 
     expect([scheduled, [...engines.listeners(), taken, engines.second.engine.isShown]]).toEqual([[1, 1, false, false], [2, 2, true, false]]);
