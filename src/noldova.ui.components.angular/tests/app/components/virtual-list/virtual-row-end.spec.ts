@@ -213,12 +213,14 @@ describe("VirtualRowEndDirective", () => {
   it("reads no more of a still source whose every row is marked than of one with no marks", async () => {
     const plain = new CountedSource(items(1000), t => t, 20);
     await changeAsync(() => host.source.set(plain));
+    await scrollAsync(0);
     const keys = items(1000).map(t => `${t}-marked`);
     const marked = new CountedSource(keys, t => t, 20);
     await changeAsync(() => {
       host.ends.set(new Map(keys.map(t => [t, "folded"] as const)));
       host.source.set(marked);
     });
+    await scrollAsync(0);
 
     expect([plain.reads > 0, marked.reads]).toEqual([true, plain.reads]);
   });
