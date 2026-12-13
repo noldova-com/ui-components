@@ -24,6 +24,12 @@
   position: relative;
 }
 
+.nol-virtual-list-rows::after {
+  content: "";
+  display: block;
+  height: var(--nol-virtual-list-rows-end);
+}
+
 .nol-virtual-list-slot {
   box-sizing: border-box;
   padding-block-end: var(--nol-virtual-list-slot-gap, var(--nol-space-1));

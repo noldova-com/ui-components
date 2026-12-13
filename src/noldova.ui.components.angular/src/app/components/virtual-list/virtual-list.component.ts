@@ -163,6 +163,9 @@ export class VirtualListComponent<T> {
     const top = this.range().top - this.shift();
     return top - VirtualListComponent.wholePixelsOf(top);
   });
+  // The space below the range, as whole pixels of padding and the part of a pixel left, which the rows' end takes, as the space above them does.
+  protected readonly bottomPadding: Signal<number> = computed(() => Object.isNull(this.heldHeight()) ? VirtualListComponent.wholePixelsOf(this.range().bottom) : 0);
+  protected readonly endPart: Signal<number> = computed(() => Object.isNull(this.heldHeight()) ? this.range().bottom - this.bottomPadding() : 0);
   protected readonly stop: Signal<number | null> = computed(() => {
     const count = this.state().source.length();
     const focus = this.focusIndex();
@@ -1366,7 +1369,7 @@ export class VirtualListComponent<T> {
     const shown = this.slots().map(t => Number(t.nativeElement.getAttribute(Resources.virtualListRowAttribute)));
     const wanted = this.rows();
     return Object.isNull(this.heldHeight()) && shown.length === wanted.length && wanted.every((t, index) => t.index === shown[index] && Object.isNull(t.top))
-      && this.list().nativeElement.style.paddingBottom === `${this.range().bottom}px`;
+      && this.list().nativeElement.style.paddingBottom === `${this.bottomPadding()}px` && this.list().nativeElement.style.getPropertyValue(VirtualListResources.virtualListRowsEndProperty) === `${this.endPart()}px`;
   }
 
   // The browser delivers sizes in a frame's later passes only to boxes deeper than the shallowest it just delivered, and reports a ResizeObserver
