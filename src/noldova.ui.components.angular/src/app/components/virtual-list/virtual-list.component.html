@@ -22,7 +22,7 @@ LICENSE file in the root directory of this source tree.
           [attr.tabindex]="row.isStop && !isFeed() ? 0 : row.context ? -1 : null" (focusin)="enter(row.index)" (keydown)="press($event, row.index)"
           (click)="choose(row.index, $event.target)">
           @if (row.context; as context) {
-            <ng-container *ngTemplateOutlet="rowTemplate().template; context: context" />
+            <ng-container *ngTemplateOutlet="rowTemplate().template; context: context; injector: row.injector" />
           }
         </div>
       </div>

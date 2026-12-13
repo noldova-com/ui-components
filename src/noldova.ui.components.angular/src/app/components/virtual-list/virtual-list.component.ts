@@ -38,6 +38,8 @@ import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
 import type { VirtualListSource } from "../../models/virtual-list-source.js";
 import { VirtualListState } from "../../models/virtual-list-state.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
+import { VirtualRowEnd } from "../../models/virtual-row-end.js";
 import type { VirtualRange } from "../../models/virtual-range.js";
 import { Announcer } from "../../services/announcer.js";
 import { ButtonComponent } from "../button/button.component.js";
@@ -155,6 +157,8 @@ export class VirtualListComponent<T> {
     const source = this.source();
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
+  private readonly ends: WritableSignal<ReadonlyMap<string, string>> = signal(new Map<string, string>());
+  private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
   protected readonly heldTop: Signal<number | null> = computed(() => Object.isNull(this.heldHeight()) ? null : this.range().top - this.shift());
   protected readonly stop: Signal<number | null> = computed(() => {
@@ -178,12 +182,20 @@ export class VirtualListComponent<T> {
     const part = this.partIndex();
     if (!Object.isNull(part) && part !== stop && (part < range.start || part >= range.end))
       indexes.push(part);
-    return indexes.map(index => {
+    const ends = this.ends();
+    const injectors = new Map<string, Injector>();
+    const rows = indexes.map(index => {
       const item = cache.itemAt(index);
       const key = Object.isUndefined(item) ? undefined : source.keyOf(item);
       const top = index < range.start || index >= range.end ? ledger.offsetOf(index) : null;
-      return new VirtualListRow(this.id, index, item, key, top, ledger.heightOf(index), index === stop, index === selected, !Object.isUndefined(item) && hides(item));
+      const injector = Object.isUndefined(key) ? null : this.rowInjectors.get(key) ?? this.rowInjectorOf(key);
+      if (!Object.isUndefined(key) && !Object.isNull(injector))
+        injectors.set(key, injector);
+      return new VirtualListRow(this.id, index, item, key, top, ledger.heightOf(index), index === stop, index === selected, !Object.isUndefined(item) && hides(item),
+        this.endBefore(index, ends), injector);
     });
+    this.rowInjectors = injectors;
+    return rows;
   });
   protected readonly gap: Signal<VirtualListGap | null> = computed(() => {
     const { cache } = this.state();
@@ -553,6 +565,18 @@ export class VirtualListComponent<T> {
     this.follow(this.distanceOf(clamped));
     this.scrollTo(clamped);
     this.tell();
+  }
+
+  private rowInjectorOf(key: string): Injector {
+    return Injector.create({ providers: [{ provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.ends) }], parent: this.injector });
+  }
+
+  private endBefore(index: number, ends: ReadonlyMap<string, string>): string | null {
+    const { source, cache } = this.state();
+    const item = index === 0 ? undefined : cache.itemAt(index - 1);
+    if (Object.isUndefined(item) || this.hides()(item))
+      return null;
+    return ends.get(source.keyOf(item)) ?? null;
   }
 
   private releaseJump(jump: VirtualListJump): void {

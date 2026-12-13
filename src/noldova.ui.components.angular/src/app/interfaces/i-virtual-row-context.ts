@@ -12,4 +12,5 @@ export interface IVirtualRowContext<T> {
   readonly height: number;
   readonly labelId: string;
   readonly descriptionId: string;
+  readonly previousEnd: string | null;
 }

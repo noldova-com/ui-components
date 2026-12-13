@@ -2115,6 +2115,17 @@ export interface IVirtualRowContext<T> {
    * described by it (`aria-describedby`).
    */
   readonly descriptionId: string;
+
+  /**
+   * How the row before this one ends, as that row's template marks it with
+   * {@link VirtualRowEndDirective}, such as `"folded"`; null when the row
+   * before marks no end, is hidden, is not loaded, or this is the first row.
+   * The list keeps a row's last mark by its item's key while the row is not
+   * rendered, and across a new source that holds the same key, so a row's
+   * spacing doesn't change as the row before it scrolls out. When the mark changes the row is drawn again, and a change in
+   * its height is measured like any other.
+   */
+  readonly previousEnd: string | null;
 }
 
 /**
@@ -17803,11 +17814,57 @@ export declare abstract class VirtualListSource<T> {
 }
 
 /**
+ * Marks how a row of a {@link VirtualListComponent} ends, for the row after
+ * it, as `<my-row [nolVirtualRowEnd]="folded() ? 'folded' : null" />` on an
+ * element of the row's template. The next row's template reads the mark as
+ * its `previousEnd` ({@link IVirtualRowContext.previousEnd}) and can space
+ * itself by it with a class of its own, such as more room under a folded
+ * line, so an app never styles the list's slots or rows for a gap that
+ * depends on two rows. Each row has one end: when several elements of a row
+ * mark it, the last change counts. Outside a list's row it has no effect.
+ *
+ * @example
+ * ```html
+ * <nol-virtual-list [source]="source" kind="Feed" label="Messages">
+ *   <ng-template [nolVirtualRow]="source" let-item let-previousEnd="previousEnd">
+ *     <my-message [message]="item" [class.after-folded]="previousEnd === 'folded'" [nolVirtualRowEnd]="item.folded ? 'folded' : null" />
+ *   </ng-template>
+ * </nol-virtual-list>
+ * ```
+ */
+export declare class VirtualRowEndDirective {
+  /**
+   * Creates the mark, which Angular does for each element with
+   * `nolVirtualRowEnd`; it tells its row's list the end each time it changes.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { VirtualRowEndDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-folded-line",
+   *   imports: [VirtualRowEndDirective],
+   *   template: "<p nolVirtualRowEnd=\"folded\">Sent: notes.txt</p>"
+   * })
+   * export class FoldedLineComponent {}
+   * ```
+   */
+  public constructor();
+
+  /**
+   * The row's end, `nolVirtualRowEnd`: a name the app chooses, such as
+   * `"folded"` or `"line"`, or null for none.
+   */
+  public readonly end: InputSignal<string | null>;
+}
+
+/**
  * Marks the `ng-template` that draws each loaded row of a
  * {@link VirtualListComponent}, as `<ng-template [nolVirtualRow]="source"
  * let-item>`. Binding the list's source lets the template checker type the
- * item; the template also receives the row's `index`, `height`, `labelId`
- * and `descriptionId` ({@link IVirtualRowContext}).
+ * item; the template also receives the row's `index`, `height`, `labelId`,
+ * `descriptionId` and `previousEnd` ({@link IVirtualRowContext}).
  *
  * @typeParam T The type of the source's items.
  */
