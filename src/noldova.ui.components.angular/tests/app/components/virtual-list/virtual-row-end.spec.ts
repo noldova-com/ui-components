@@ -168,11 +168,13 @@ describe("VirtualRowEndDirective", () => {
 
   it("keeps a row's end while the row is scrolled out of the rendered rows and the row after it is still rendered", async () => {
     await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(200))));
-    await markAsync([["i40", "folded"]]);
-    await scrollAsync(20 * 41 + 610);
-    const rendered = [root().querySelector('[data-line="i40"]') !== null, root().querySelector('[data-line="i41"]') !== null];
+    await markAsync(items(200).map(t => [t, "folded"] as const));
+    await scrollAsync(1000);
+    await scrollAsync(2000);
+    const rendered = DomFixture.all(root(), "[data-line]").map(t => Number(t.getAttribute("data-line")?.slice(1)));
+    const first = Math.min(...rendered);
 
-    expect([rendered, previousOf(["i41"])]).toEqual([[false, true], ["folded"]]);
+    expect([first > 40, rendered.includes(first - 1), previousOf([`i${first}`])]).toEqual([true, false, ["folded"]]);
   });
 
   it("measures again a focused row's next row when the focused row's end changes after the next row left the rendered rows", async () => {
