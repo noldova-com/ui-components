@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.84
+
+- `@noldova/ui.components.angular`: `nol-tab` takes `closeShown`, false by default. With it true the close button also shows while the tab is neither selected, hovered nor focused, as a browser's tabs do; a spinner, raised hand, work dot or marker in the slot still takes its place until hover or focus (#578).
+
 ## 0.0.83
 
 - `@noldova/ui.components.angular`: in a guttered message, a muted line part keeps the text gap next to a text run, and the block gap next to a code block that starts or ends a run, whatever parts that draw nothing sit between them; the footer keeps the text gap under a line part the same way. The message reads which parts meet once per change of its parts, not per pair (#562).
