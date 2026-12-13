@@ -1041,7 +1041,7 @@ describe("ToolCallComponent", () => {
     for (const panelSize of [13, 18])
       for (const shape of runningShapes)
         for (const isNarrow of [false, true])
-          it(`shows a running call's spinner without the word, which screen readers still hear, its header keeping its height, its title's width and every shown item in place as it opens, for ${shape.name} ${isNarrow ? "in a card narrowed until its kind's icon folds" : "in a 60rem card"}, in ${look} at panel size ${panelSize}`, async () => {
+          it(`shows a running call's spinner without the word, which screen readers still hear, its header keeping its height, its title's width and first line and every shown item's edges in place as it opens, for ${shape.name} ${isNarrow ? "in a card narrowed until its kind's icon folds" : "in a 60rem card"}, in ${look} at panel size ${panelSize}`, async () => {
             const source = provideTimeSource();
             if (look === "forced colors")
               await ForcedColorsFixture.activateAsync();
@@ -1059,10 +1059,20 @@ describe("ToolCallComponent", () => {
               const title = (): HTMLElement => find(".nol-tool-call-title");
               const status = find(".nol-tool-call-status");
               const state = find(".nol-tool-call-state");
-              const shown = isNarrow ? [".nol-tool-call-twistie", ".nol-tool-call-title", ".nol-tool-call-spinner", ".nol-tool-call-cancel"]
-                : [".nol-tool-call-twistie", ".nol-tool-call-kind", ".nol-tool-call-title", ".nol-tool-call-target", ".nol-tool-call-spinner", ".nol-tool-call-duration", ".nol-tool-call-cancel",
+              const shown = isNarrow ? [".nol-tool-call-twistie", ".nol-tool-call-spinner", ".nol-tool-call-cancel"]
+                : [".nol-tool-call-twistie", ".nol-tool-call-kind", ".nol-tool-call-target", ".nol-tool-call-spinner", ".nol-tool-call-duration", ".nol-tool-call-cancel",
                   ...shape.children.length > 0 ? [".nol-tool-call-nested"] : []];
-              const places = (): number[] => headerPlacesOf(shown).filter((_, i) => i % 2 === 0);
+              const firstLine = (): DOMRect => {
+                const range = document.createRange();
+                range.setStart(title().firstChild as Text, 0);
+                range.setEnd(title().firstChild as Text, 1);
+                return range.getClientRects()[0] as DOMRect;
+              };
+              const places = (): number[] => {
+                const top = box(header()).top;
+                const edges = shown.flatMap(t => [box(find(t)).left - box(header()).left, box(find(t)).top - top, box(find(t)).bottom - top]);
+                return [...edges, box(title()).left - box(header()).left, (firstLine().top + firstLine().bottom) / 2 - top];
+              };
               const spinner = box(find(".nol-tool-call-spinner"));
               const closed = places();
               const closedTitle = box(title()).width;

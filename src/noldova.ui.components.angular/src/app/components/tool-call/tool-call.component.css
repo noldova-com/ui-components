@@ -174,7 +174,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   flex: 0 1000 auto;
   align-items: center;
   min-width: 0;
-  min-height: var(--nol-pointer-target);
+  min-height: var(--nol-tool-call-first-line);
   padding-inline: var(--nol-space-1);
   border: 0;
   border-radius: var(--nol-radius-hover);
