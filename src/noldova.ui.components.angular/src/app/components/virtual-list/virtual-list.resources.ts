@@ -29,6 +29,7 @@ export class VirtualListResources {
   public static readonly virtualListReturnTag: string = "nol-virtual-list-return";
   public static readonly virtualListReturnEvent: string = "nol-virtual-list-return";
   public static readonly virtualListTabIndexAttribute: string = "tabindex";
+  public static readonly virtualListRowsEndProperty: string = "--nol-virtual-list-rows-end";
   public static readonly virtualListRowSelector: string = ".nol-virtual-list-slot > .nol-virtual-list-row";
   public static readonly virtualListPressEnds: readonly string[] = ["pointerup", "pointercancel"];
   public static readonly virtualListJumpLabel: string = "Jump to latest";
