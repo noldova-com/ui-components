@@ -928,7 +928,7 @@ describe("AddressBarComponent", () => {
     expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right + gap).toBeLessThanOrEqual(button("history").getBoundingClientRect().left + 1);
   });
 
-  it("shows no history button or Browse while it can't edit, keeps the default cursor after the last segment, and opens no field from edit(), a click there or an error", async () => {
+  it("shows no history button or Browse and keeps the default cursor while it can't edit, and opens no field from edit(), a click or an error", async () => {
     const host = fixture.componentInstance;
     host.canBrowse.set(true);
     host.canEdit.set(false);
@@ -941,8 +941,9 @@ describe("AddressBarComponent", () => {
     host.error.set("The drive isn't ready.");
     await renderedAsync();
 
-    expect([DomFixture.all(bar(), ".nol-address-bar-history, .nol-address-bar-browse").length, cursor, DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length,
-      chevrons().length, host.ended]).toEqual([0, "default", 0, 5, 4, []]);
+    const buttons = DomFixture.all(bar(), ".nol-address-bar-history, .nol-address-bar-browse").length;
+    expect([buttons, cursor, DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length, chevrons().length, host.ended])
+      .toEqual([0, "default", 0, 5, 4, []]);
   });
 
   it("reports a clicked segment, a chevron's menu row and a More menu row as navigated while it can't edit", async () => {
@@ -985,16 +986,41 @@ describe("AddressBarComponent", () => {
 
     await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
     expect(readOnlyMore).toBe(0);
-    expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right).toBeLessThanOrEqual(field().getBoundingClientRect().right - inset + 1);
+    const end = field().getBoundingClientRect().right - inset;
+    expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right).toBeLessThanOrEqual(end + 1);
   });
 
-  it("puts the segments back and reports a cancelled edit when it stops being editable while editing", async () => {
+  it("ends an edit, cancelled, with the focus on the current segment when it stops being editable while editing", async () => {
     const host = fixture.componentInstance;
     await editAsync();
     host.canEdit.set(false);
-    await settleAsync();
+    await renderedAsync();
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(DomFixture.at(segments(), 4)));
+    await userEvent.keyboard("{ArrowLeft}");
 
-    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
-    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, host.ended]).toEqual([0, ["cancelled after 0"]]);
+    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length, document.activeElement === DomFixture.at(chevrons(), 3), host.ended])
+      .toEqual([0, 5, true, ["cancelled after 0"]]);
+  });
+
+  it("leaves the focus where the app moved it, or on the page with keepsFocus false, when it stops being editable while editing", async () => {
+    const host = fixture.componentInstance;
+    const before = DomFixture.one(DomFixture.host(fixture), ".before");
+    const endAsync = async (keeps: boolean, moves: boolean): Promise<string> => {
+      host.canEdit.set(true);
+      host.keepsFocus.set(keeps);
+      host.focusesBefore = moves;
+      await settleAsync();
+      await editAsync();
+      host.canEdit.set(false);
+      await renderedAsync();
+      await renderedAsync();
+      if (document.activeElement === before)
+        return "before";
+      return document.activeElement === document.body ? "body" : "elsewhere";
+    };
+
+    const focused = [await endAsync(true, true), await endAsync(false, false)];
+
+    expect([focused, host.ended]).toEqual([["before", "body"], ["cancelled after 0", "cancelled after 0"]]);
   });
 });

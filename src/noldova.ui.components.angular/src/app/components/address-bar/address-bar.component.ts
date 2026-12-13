@@ -158,7 +158,7 @@ export class AddressBarComponent {
     });
     effect(() => {
       if (!this.canEdit())
-        untracked(() => this.stopEditing(false, true));
+        untracked(() => this.endEditable());
     });
     effect(() => {
       const isShown = this.isOpen() && (this.choices().length > 0 || this.isEmptyShown());
@@ -373,8 +373,25 @@ export class AddressBarComponent {
     this.isHistoryShown.set(false);
     this.roving.set(-1);
     if (isFocusKept && this.keepsFocus())
-      afterNextRender(() => this.crumbList()?.nativeElement.querySelector<HTMLElement>(AddressBarResources.rovingSelector)?.focus(), { injector: this.injector });
+      afterNextRender(() => this.focusCurrent(), { injector: this.injector });
     this.editingEnded.emit(isCancelled);
+  }
+
+  // Ends an edit the app's canEdit turned off, cancelled; the input it removes leaves the focus on the page's body, so while the bar keeps the
+  // focus it moves it to the current segment, unless the app put it somewhere on editingEnded.
+  private endEditable(): void {
+    if (!this.isEditing())
+      return;
+    this.stopEditing(false, true);
+    if (this.keepsFocus())
+      afterNextRender(() => {
+        if (new Set<Element | null>([null, document.body]).has(document.activeElement))
+          this.focusCurrent();
+      }, { injector: this.injector });
+  }
+
+  private focusCurrent(): void {
+    this.crumbList()?.nativeElement.querySelector<HTMLElement>(AddressBarResources.rovingSelector)?.focus();
   }
 
   private focusInput(): void {
