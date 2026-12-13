@@ -597,7 +597,7 @@ export class VirtualListComponent<T> {
     const rows = untracked(() => this.rows());
     const count = this.state().source.length();
     const shown = new Set<number>(rows.map(t => t.index));
-    const next = rows.filter(t => changed.some(u => u === t.key) && !shown.has(t.index + 1) && t.index + 1 < count).map(t => t.index + 1);
+    const next = rows.filter(t => changed.some(u => u === t.track) && !shown.has(t.index + 1) && t.index + 1 < count).map(t => t.index + 1);
     if (next.length > 0)
       this.remeasured.update(t => new Set<number>([...t, ...next]));
   }
