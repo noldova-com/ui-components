@@ -756,7 +756,7 @@ describe("SiteHeaderComponent", () => {
     await renderAsync();
     const settings = (element: Element): string[] => getComputedStyle(element).fontVariationSettings.split(",").map(t => t.trim().replaceAll("'", "\"")).toSorted();
 
-    expect(settings(part(".nol-site-download-icon"))).toEqual(["\"FILL\" 0", "\"GRAD\" 0", "\"opsz\" 24", "\"wght\" 400"]);
+    expect(settings(part(".nol-site-download-icon"))).toEqual(["\"FILL\" 0", "\"GRAD\" 0", "\"opsz\" 24", "\"wght\" 300"]);
   });
 
   for (const mode of AppearanceFixture.modes)

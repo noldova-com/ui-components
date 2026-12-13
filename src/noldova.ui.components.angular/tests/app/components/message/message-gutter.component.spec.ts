@@ -15,6 +15,7 @@ import { IconButtonComponent } from "../../../../src/app/components/icon-button/
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageActionDirective } from "../../../../src/app/components/message/message-action.directive";
 import { MessageFooterEndDirective } from "../../../../src/app/components/message/message-footer-end.directive";
+import { MessageImageDirective } from "../../../../src/app/components/message/message-image.directive";
 import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
 import { AvatarColor } from "../../../../src/app/enums/avatar-color";
 import { ChipKind } from "../../../../src/app/enums/chip-kind";
@@ -40,13 +41,14 @@ import { GalleryFixture } from "../../../fixtures/gallery.fixture";
 import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture";
 
 @Component({
-  imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective, MessageSlotDirective],
+  imports: [ChipComponent, IconButtonComponent, MessageActionDirective, MessageComponent, MessageFooterEndDirective, MessageImageDirective, MessageSlotDirective],
   template: `
     <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()"
       [style.--nol-message-footer-gap]="footerGap()">
       <nol-message [layout]="layout" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
-        [flashStart]="flashStart()" [timeFormat]="clock" labelId="label">
+        [flashStart]="flashStart()" [timeFormat]="clock" [footer]="footer()" [copyable]="copyable()" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
+        <ng-template nolMessageImage><span class="picture" style="display: inline-block; width: 3rem; height: 2rem"></span></ng-template>
         <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (work()) {
@@ -77,6 +79,8 @@ class GutterHostComponent {
   public readonly hanging: WritableSignal<boolean> = signal(true);
   public readonly scrolling: WritableSignal<boolean> = signal(false);
   public readonly footerGap: WritableSignal<string | null> = signal(null);
+  public readonly footer: WritableSignal<boolean> = signal(true);
+  public readonly copyable: WritableSignal<boolean> = signal(true);
 }
 
 class GutterMessageFixture {
@@ -132,6 +136,33 @@ class GutterMessageFixture {
   public childNames(selector: string): string[] {
     return [...this.find(selector).children].map(t => GutterMessageFixture.nameOf(t));
   }
+
+  public textGap(): number {
+    return Number.parseFloat(getComputedStyle(this.find("nol-message")).getPropertyValue("--nol-message-text-gap"));
+  }
+
+  public baselineOf(element: Element, atEnd: boolean): number {
+    const probe = document.createElement("span");
+    probe.style.display = "inline-block";
+    if (atEnd)
+      element.append(probe);
+    else
+      element.prepend(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    return baseline;
+  }
+
+  public capOf(element: Element): number {
+    const probe = document.createElement("span");
+    probe.style.display = "inline-block";
+    probe.style.setProperty("text-box", "trim-both cap alphabetic");
+    probe.textContent = "H";
+    element.append(probe);
+    const cap = probe.getBoundingClientRect().height;
+    probe.remove();
+    return cap;
+  }
 }
 
 describe("MessageComponent in a gutter", () => {
@@ -171,14 +202,15 @@ describe("MessageComponent in a gutter", () => {
     expect([shown.find(".nol-message-gutter").children.length, shown.find(".nol-message-author").textContent?.trim()]).toEqual([0, "App"]);
   });
 
-  it("starts 0.5rem down with its text on its own edges, the avatar ending 0.75rem before them in a lane twice its width, a 24px name line 0.5rem above the text, and a continuation starts at its top with no name line or avatar", async () => {
+  it("starts 0.5rem down with its text on its own edges, the avatar ending 0.75rem before them in a lane twice its width, a 24px name line whose centered capitals stand the text gap above the text, and a continuation starts at its top with no name line or avatar", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync();
     const message = shown.rect("nol-message");
     const main = shown.rect(".nol-message-main");
     const top = main.top - message.top;
     const headerHeight = shown.rect(".nol-message-header").height;
-    const nameToText = shown.rect(".nol-message-content").top - shown.rect(".nol-message-author").bottom;
+    const nameToText = shown.rect(".nol-message-content").top - shown.rect(".nol-message-header").bottom
+      + (AppearanceFixture.measureLook("pointer-target") - shown.capOf(shown.find(".nol-message-header"))) / 2;
     const avatarMiddle = (shown.rect("nol-avatar").top + shown.rect("nol-avatar").bottom) / 2 - (shown.rect(".nol-message-header").top + shown.rect(".nol-message-header").bottom) / 2;
     const gap = main.left - shown.rect(".nol-message-gutter").right;
     const gutterWidth = shown.rect(".nol-message-gutter").width;
@@ -187,7 +219,7 @@ describe("MessageComponent in a gutter", () => {
 
     AppearanceFixture.expectPixels(top, AppearanceFixture.measureLook("message-sender-gap"));
     AppearanceFixture.expectPixels(headerHeight, AppearanceFixture.measureLook("pointer-target"));
-    AppearanceFixture.expectPixels(nameToText, AppearanceFixture.measureLook("message-block-gap"));
+    AppearanceFixture.expectPixels(nameToText, shown.textGap());
     AppearanceFixture.expectPixels(avatarMiddle, 0);
     AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("space-3"));
     AppearanceFixture.expectPixels(gutterWidth, AppearanceFixture.measureLook("avatar") * 2);
@@ -324,23 +356,84 @@ describe("MessageComponent in a gutter", () => {
   });
 
   it.each([
-    { name: "a plain message", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: null, step: "space-4" },
-    { name: "a message whose last row is a note", blocks: [new MessageText("Hello **there**"), new MessageSlot("note")], last: ".note", gap: null, step: "space-4" },
+    { name: "a plain message", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: null, step: null },
+    { name: "a message whose last row is a note", blocks: [new MessageText("Hello **there**"), new MessageSlot("note")], last: ".note", gap: null, step: null },
     { name: "a message whose app sets the footer gap", blocks: [new MessageText("Hello **there**")], last: ".nol-message-content p", gap: "0.5rem", step: "space-2" }
-  ])("stands its footer line's icons the footer gap below the last row of $name", async ({ blocks, last, gap, step }) => {
+  ])("stands its footer line the footer gap below the last row of $name, its icons centered on it", async ({ blocks, last, gap, step }) => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => {
       t.blocks.set(blocks);
       t.footerGap.set(gap);
     });
-    const rows = shown.all(last);
-    const bottom = rows.at(-1)?.getBoundingClientRect().bottom ?? Number.NaN;
+    const bottom = shown.all(last).at(-1)?.getBoundingClientRect().bottom ?? Number.NaN;
+    const expected = Object.isNull(step) ? shown.textGap() : AppearanceFixture.measureLook(step);
 
-    AppearanceFixture.expectPixels(shown.rect(".rewind .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
-    AppearanceFixture.expectPixels(shown.rect(".nol-message-copy .nol-icon-button-glyph").top - bottom, AppearanceFixture.measureLook(step));
+    const footer = shown.rect(".nol-message-footer");
+    const middle = (rect: DOMRect): number => (rect.top + rect.bottom) / 2;
+
+    AppearanceFixture.expectPixels(footer.top - bottom, expected);
+    AppearanceFixture.expectPixels(middle(shown.rect(".rewind .nol-icon-button-glyph")), middle(footer));
+    AppearanceFixture.expectPixels(middle(shown.rect(".nol-message-copy .nol-icon-button-glyph")), middle(footer));
   });
 
-  it("draws its footer line 24px high, its icon buttons 1rem under its text and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
+  it.each([
+    { name: "the default footer gap", gap: null, step: null },
+    { name: "a footer gap its app sets", gap: "0.5rem", step: "space-2" }
+  ])("puts its footer's start text capitals $name under its last text's baseline, its icon glyphs centered on those capitals", async ({ gap: set, step }) => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => {
+      t.work.set(true);
+      t.footerGap.set(set);
+    });
+    const text = shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content");
+    const baseline = shown.baselineOf(text, true);
+    const work = shown.find(".work");
+    const gap = Object.isNull(step) ? shown.textGap() : AppearanceFixture.measureLook(step);
+
+    AppearanceFixture.expectPixels(text.getBoundingClientRect().bottom, baseline);
+    AppearanceFixture.expectPixels(shown.baselineOf(work, false) - shown.capOf(work) - baseline, gap);
+    AppearanceFixture.expectPixels(work.getBoundingClientRect().top - baseline, gap);
+    const glyph = shown.rect(".rewind .nol-icon-button-glyph");
+    AppearanceFixture.expectPixels((glyph.top + glyph.bottom) / 2, shown.baselineOf(work, false) - shown.capOf(work) / 2);
+  });
+
+  it("trims the last line of each text run to its baseline, so the next part counts its gap from it, and keeps a last line with an image whole", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("note"), new MessageText("Here is ![a chart](chart.png) inline.")]));
+    const first = shown.all(".nol-message-content p").at(0) ?? shown.find(".nol-message-content");
+    const pictured = shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content");
+
+    AppearanceFixture.expectPixels(first.getBoundingClientRect().bottom, shown.baselineOf(first, true));
+    AppearanceFixture.expectPixels(shown.rect(".note").top - first.getBoundingClientRect().bottom, AppearanceFixture.measureLook("message-block-gap"));
+    expect(shown.rect(".picture").bottom).toBeLessThanOrEqual(pictured.getBoundingClientRect().bottom + 0.5);
+  });
+
+  it("puts its footer's start text under its last text by the same gap as between two of its paragraphs, baseline to capitals", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => {
+      t.blocks.set([new MessageText("Hello **there**\n\nAnd **again**")]);
+      t.work.set(true);
+    });
+    const [first, last] = [shown.all(".nol-message-content p").at(0), shown.all(".nol-message-content p").at(-1)];
+    const paragraphs = Object.isUndefined(first) || Object.isUndefined(last) ? Number.NaN : shown.baselineOf(last, false) - shown.capOf(last) - shown.baselineOf(first, true);
+    const footer = shown.rect(".work").top - (last?.getBoundingClientRect().bottom ?? Number.NaN);
+
+    AppearanceFixture.expectPixels(footer, paragraphs);
+    AppearanceFixture.expectPixels(shown.textGap(), paragraphs);
+  });
+
+  it("trims a text run after a slot to its capitals at the top and its baseline at the bottom, so its gaps count to them", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("note"), new MessageText("After **the note**")]));
+    const after = shown.all(".nol-message-content p").at(-1) ?? shown.find(".nol-message-content");
+    const box = after.getBoundingClientRect();
+
+    AppearanceFixture.expectPixels(box.top, shown.baselineOf(after, false) - shown.capOf(after));
+    AppearanceFixture.expectPixels(box.bottom, shown.baselineOf(after, true));
+    AppearanceFixture.expectPixels(box.top - shown.rect(".note").bottom, AppearanceFixture.measureLook("message-block-gap"));
+  });
+
+  it("draws its footer line as tall as its label's capitals, the footer gap under its text, its icon buttons' glyphs centered on it and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));
     const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
@@ -349,9 +442,9 @@ describe("MessageComponent in a gutter", () => {
     await shown.changeAsync(t => t.work.set(true));
     const [work, after] = [shown.rect(".work"), shown.rect(".rewind")];
 
-    AppearanceFixture.expectPixels(footer.height, AppearanceFixture.measureLook("icon-button-target"));
-    AppearanceFixture.expectPixels(rewind.top + inset + (AppearanceFixture.measureLook("icon-button") - AppearanceFixture.measureLook("icon")) / 2 - content.bottom,
-      AppearanceFixture.measureLook("space-4"));
+    AppearanceFixture.expectPixels(footer.height, shown.capOf(shown.find(".nol-message-footer")));
+    AppearanceFixture.expectPixels(footer.top - content.bottom, shown.textGap());
+    AppearanceFixture.expectPixels((rewind.top + rewind.bottom) / 2, (footer.top + footer.bottom) / 2);
     AppearanceFixture.expectPixels(rewind.left + inset, content.left);
     AppearanceFixture.expectPixels(copy.left - rewind.right, 0);
     AppearanceFixture.expectPixels(stats.left - copy.right, 0);
@@ -441,5 +534,20 @@ describe("MessageComponent in a gutter", () => {
       .filter(t => [...t.cssRules].some(r => r instanceof CSSStyleRule && r.selectorText.includes(".nol-virtual-list-scrolling .nol-message")));
 
     expect([rules.length, media.map(t => t.conditionText)]).toEqual([0, ["(hover: hover)"]]);
+  });
+
+  it("draws no footer line when its app turns the footer off", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.footer.set(false));
+
+    expect([shown.all(".nol-message-footer").length, shown.all(".nol-message-content").length]).toEqual([0, 1]);
+  });
+
+  it("leaves Copy out of its actions while it isn't copyable, and counts only the app's actions", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.copyable.set(false));
+    const count = (): string => shown.find("nol-message").style.getPropertyValue("--nol-message-action-count");
+    const hidden = [shown.all(".nol-message-copy").length, shown.all(".rewind").length, count()];
+    await shown.changeAsync(t => t.copyable.set(true));
+
+    expect([hidden, [shown.all(".nol-message-copy").length, count()]]).toEqual([[0, 1, "1"], [1, "2"]]);
   });
 });

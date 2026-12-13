@@ -23,6 +23,7 @@ import { ClipboardWriterFixture } from "../../../../src/testing/services/clipboa
 import type { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 @Component({
@@ -175,6 +176,8 @@ describe("MarkdownDocumentComponent", () => {
     const code = [body.tabIndex, body.getAttribute("role"), body.getAttribute("aria-label")];
     body.focus();
     const scrolled = new Promise(resolve => body.addEventListener("scroll", resolve, { once: true }));
+    // The browser scrolls with a key only once the scroller is in a drawn frame, so the key waits for the next one, as the tool call's scroll spec does (#451).
+    await RenderedFrameFixture.nextAsync();
     await userEvent.keyboard("{PageDown}");
     await scrolled;
     const moved = body.scrollTop > 0;

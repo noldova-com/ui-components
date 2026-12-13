@@ -17,7 +17,7 @@ A code block is the kit's [code block](code-block.md) at its own geometry, with 
 
 ## Text role
 
-Message, at the message line height, 1.6, in the text color; long words break anywhere rather than widen the view, except in a table's cells.
+Message, at the message line height, 1.5, in the text color; long words break anywhere rather than widen the view, except in a table's cells.
 Headings at the text's size with a 1.25 line height, and headings, bold text and table headers at the emphasis weight in `text-strong`, which in a quote or a link keep the quote's or the link's color; quotes muted; code blocks in the code block's role, and inline code in the [inline code](inline-code.md)'s.
 
 ## Surface and behavior

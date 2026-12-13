@@ -13,4 +13,5 @@ export class MessageSlotDirective {
   public readonly template: TemplateRef<unknown> = inject<TemplateRef<unknown>>(TemplateRef);
   public readonly id = input.required<string>({ alias: "nolMessageSlot" });
   public readonly isAttached = input<boolean>(false, { alias: "nolMessageSlotAttached" });
+  public readonly isLine = input<boolean>(false, { alias: "nolMessageSlotLine" });
 }
