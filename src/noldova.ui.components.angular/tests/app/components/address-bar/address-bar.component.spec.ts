@@ -311,6 +311,52 @@ describe("AddressBarComponent", () => {
     expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova\\commander"]);
   });
 
+  for (const opener of ["a click", "Enter"])
+    it(`moves the focus into a chevron's menu the first time ${opener} opens it, on Loading, then on the row on the path, and closes it on Escape with the focus back on the chevron`, async () => {
+      const chevron = DomFixture.at(chevrons(), 2);
+      if (opener === "Enter") {
+        chevron.focus();
+        await userEvent.keyboard("{Enter}");
+      }
+      else
+        await userEvent.click(chevron);
+      await settleAsync();
+      const first = document.activeElement?.textContent?.trim();
+      fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander"),
+        new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components")]);
+      await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(2));
+      await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(DomFixture.at(menuRows(), 1)));
+      await userEvent.keyboard("{ArrowUp}");
+      const above = document.activeElement;
+
+      expect([first, above]).toEqual(["Loading", DomFixture.at(menuRows(), 0)]);
+      await userEvent.keyboard("{Escape}");
+      await settleAsync();
+      expect([menuRows().length, document.activeElement]).toEqual([0, chevron]);
+    });
+
+  it("closes a chevron's menu on Escape while it shows Loading, with the focus back on the chevron, and keeps it closed once its rows come", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 2));
+    await settleAsync();
+    const loading = menuRows().length;
+    await userEvent.keyboard("{Escape}");
+    fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander")]);
+    await renderedAsync();
+
+    expect([loading, menuRows().length, document.activeElement]).toEqual([1, 0, DomFixture.at(chevrons(), 2)]);
+  });
+
+  it("leaves the focus where the person moved it while a chevron's menu shows Loading", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 2));
+    await settleAsync();
+    const before = DomFixture.one(document, ".before");
+    before.focus();
+    fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander")]);
+    await renderedAsync();
+
+    expect([menuRows().map(t => t.textContent?.replace(/check/gu, String.empty).trim()), document.activeElement]).toEqual([["commander"], before]);
+  });
+
   it("says a chevron's folder holds nothing when it has no children", async () => {
     await userEvent.click(DomFixture.at(chevrons(), 0));
     fixture.componentInstance.answer([]);

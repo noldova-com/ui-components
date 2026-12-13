@@ -47,6 +47,7 @@ At rest the bar is a toolbar, named by its `label`, of a button per segment, the
 A segment's tooltip is its full path, and a click on it reports `navigated` with that path.
 One tab stop sits on the current segment, or on the item the focus last left; Left and Right move it across the More button, the segments and the chevrons, swapped in a right-to-left layout, and Home and End move it to the first and the last.
 A chevron opens a [menu](menu.md) of its segment's children, which the app's `childrenOf` gives: a disabled Loading row with a spinner until they come, then a row per child, the one on the path checked; a disabled No folders row when there are none or the promise rejects.
+The menu takes the focus as it opens, on the Loading row until the rows come, then on the row on the path or the first one, unless the focus has left the menu meanwhile; Escape closes it at any time, with the focus back on the chevron.
 An answer that comes after another chevron opened is dropped.
 While its menu is open the chevron turns down.
 The More button's menu lists the folded segments nearest first, each with its icon, or a folder's.
