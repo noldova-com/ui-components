@@ -946,6 +946,23 @@ describe("AddressBarComponent", () => {
       .toEqual([0, "default", 0, 5, 4, []]);
   });
 
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`draws the folders muted and the current segment in the strong text color while it can't edit, where an editable bar draws every segment in the `
+        + `input's text color, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        const host = fixture.componentInstance;
+        await settleAsync();
+        const editable = segments().map(t => getComputedStyle(t).color);
+        host.canEdit.set(false);
+        await settleAsync();
+        const colors = segments().map(t => getComputedStyle(t).color);
+        const muted = textColor("--nol-text-muted");
+        const strong = textColor("--nol-text-strong");
+
+        expect([editable, colors, muted !== strong]).toEqual([Array(5).fill(textColor("--nol-input-text")), [muted, muted, muted, muted, strong], true]);
+      });
+
   it("reports a clicked segment, a chevron's menu row and a More menu row as navigated while it can't edit", async () => {
     const host = fixture.componentInstance;
     host.canEdit.set(false);

@@ -105,6 +105,14 @@
   flex: 0 1 auto;
 }
 
+:host(.nol-address-bar-read-only) .nol-address-bar-segment {
+  color: var(--nol-text-muted);
+}
+
+:host(.nol-address-bar-read-only) .nol-address-bar-segment[aria-current="location"] {
+  color: var(--nol-text-strong);
+}
+
 .nol-address-bar-segment-icon {
   flex: none;
   color: var(--nol-icon-color);
