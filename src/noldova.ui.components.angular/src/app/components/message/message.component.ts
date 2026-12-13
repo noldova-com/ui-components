@@ -121,7 +121,8 @@ export class MessageComponent {
   private readonly slotTemplates: Signal<ReadonlyMap<string, TemplateRef<unknown>>> = computed(() =>
     new Map([...this.slots()].reverse().map(t => [t.id(), t.template])));
   private readonly lineSlots: Signal<ReadonlySet<string>> = computed(() => new Set(this.slots().filter(t => t.isLine()).map(t => t.id())));
-  private readonly attachedSlots: Signal<ReadonlySet<string>> = computed(() => new Set(this.slots().filter(t => t.isAttached()).map(t => t.id())));
+  private readonly attachedGaps: Signal<ReadonlyMap<string, string | null>> = computed(() =>
+    new Map([...this.slots()].filter(t => t.isAttached()).reverse().map(t => [t.id(), t.attachedGap()])));
   private readonly actions: Signal<readonly MessageActionDirective[]> = contentChildren(MessageActionDirective);
   private readonly footerEnds: Signal<readonly MessageFooterEndDirective[]> = contentChildren(MessageFooterEndDirective);
   private readonly tools: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("tools");
@@ -280,15 +281,15 @@ export class MessageComponent {
 
   protected isAttached(part: MessagePart): boolean {
     const block = part.blocks.at(0);
-    return block instanceof MessageSlot && this.attachedSlots().has(block.id);
+    return block instanceof MessageSlot && this.attachedGaps().has(block.id);
   }
 
   protected attachedGapOf(part: MessagePart): string | null {
     const block = part.blocks.at(0);
     if (!(block instanceof MessageSlot))
       return null;
-    const slot = this.slots().find(t => t.id() === block.id && t.isAttached());
-    return Object.isUndefined(slot) ? null : slot.attachedGap();
+    const gap = this.attachedGaps().get(block.id);
+    return Object.isUndefined(gap) ? null : gap;
   }
 
   protected sizeOf(attachment: MessageAttachment): string {
