@@ -15737,9 +15737,11 @@ export declare class ToolCall {
  * width of its body. The header's toggle, named by the call's title, opens
  * and closes the body; beside it are the kind's icon, the target, a button
  * of its own cut in the middle so the end of a path stays in view, then the
- * status, the time taken, which counts up each second while the call runs,
+ * status, shown by the spinner alone while the call runs and read out by its
+ * word, the time taken, which counts up each second while the call runs,
  * and, while closed, how many calls it made, then Cancel while the call can
- * be cancelled. A failed call opens by default. In a narrow panel, down to
+ * be cancelled. Opening the card leaves every header part in its place. A
+ * failed call opens by default. In a narrow panel, down to
  * `--nol-dock-min-size`, the header gives way rather than scroll: the
  * target, then the title down to 3rem, then the time taken and the other
  * counts, then the status text, then the kind's icon, then the rest of the

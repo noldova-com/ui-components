@@ -124,6 +124,9 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 }
 
 .nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-toggle {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, auto);
+  row-gap: 0;
   box-sizing: border-box;
   align-items: flex-start;
   padding-block: calc((var(--nol-tool-call-first-line) - var(--nol-line-panel)) / 2);
@@ -131,6 +134,14 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 
 .nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-twistie, .nol-tool-call-kind, .nol-tool-call-state-glyph) {
   margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
+}
+
+.nol-tool-call-title-sizer {
+  grid-column: 3;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: nowrap;
 }
 
 .nol-tool-call-expanded > .nol-tool-call-header .nol-tool-call-title {
@@ -226,6 +237,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 
 .nol-tool-call-fold-extras > .nol-tool-call-header > .nol-tool-call-state > :is(.nol-tool-call-duration, .nol-tool-call-depth, .nol-tool-call-nested),
 .nol-tool-call-fold-status > .nol-tool-call-header > .nol-tool-call-state > .nol-tool-call-status,
+.nol-tool-call-header > .nol-tool-call-state.nol-tool-call-running > .nol-tool-call-status,
 .nol-tool-call-compact > .nol-tool-call-header > .nol-tool-call-state > .nol-tool-call-status,
 .nol-tool-call-fold-kind > .nol-tool-call-header > .nol-tool-call-toggle > .nol-tool-call-kind {
   position: absolute;

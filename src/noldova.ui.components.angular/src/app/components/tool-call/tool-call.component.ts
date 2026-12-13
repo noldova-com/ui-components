@@ -329,7 +329,7 @@ export class ToolCallComponent {
     const compact = this.compact();
     const glyph = state.querySelector(ToolCallComponentResources.toolCallStatusGlyphPartSelector);
     const statusText = state.querySelector(ToolCallComponentResources.toolCallStatusPartSelector);
-    const status = compact ? null : statusText;
+    const status = compact || this.isRunning() ? null : statusText;
     const extras = [...state.children].filter(t => t !== glyph && t !== statusText);
     const words = (shown: readonly (Element | null)[]): number => shown.reduce((sum, t) => sum + (Object.isNull(t) ? 0 : width(t) + gap(state)), 0);
     const lead = width(header.querySelector(compact ? ToolCallComponentResources.toolCallStateGlyphSelector : ToolCallComponentResources.toolCallKindSelector)) + gap(toggle);

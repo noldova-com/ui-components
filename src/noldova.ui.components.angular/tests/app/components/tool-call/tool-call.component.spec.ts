@@ -1030,6 +1030,40 @@ describe("ToolCallComponent", () => {
       expect(box(body()).top).toBeGreaterThanOrEqual(box(header()).bottom - 0.5);
     });
 
+  for (const look of [ThemeMode.Light, ThemeMode.Dark, "forced colors" as const])
+    for (const panelSize of [13, 18])
+      it(`shows a running call's spinner without the word, which screen readers still hear, its header keeping its height and every item in place as it opens, in ${look} at panel size ${panelSize}`, async () => {
+        const source = provideTimeSource();
+        if (look === "forced colors")
+          await ForcedColorsFixture.activateAsync();
+        try {
+          await MotionFixture.reduceForTestAsync();
+          AppearanceFixture.apply(DefaultTheme.theme, look === "forced colors" ? ThemeMode.Light : look, panelSize);
+          const command = "Get-ChildItem -Path /c/Projects -Recurse -Filter *.log | Where-Object { $_.Length -gt 1MB } | Sort-Object Length -Descending\n| Select-Object -First 20 FullName";
+          await renderAsync(new ToolCall("call-1", command, ToolCallKind.RunCommand, ToolCallStatus.Running,
+            { output: "done", startedAt: new Date(source.now() - 4200), target: "scripts/clean-logs.ps1", canCancel: true }), t => t.width.set("60rem"));
+          const header = (): HTMLElement => find(".nol-tool-call-header");
+          const status = find(".nol-tool-call-status");
+          const state = find(".nol-tool-call-state");
+          const places = (): number[] => headerPlacesOf([".nol-tool-call-twistie", ".nol-tool-call-kind", ".nol-tool-call-target", ".nol-tool-call-spinner", ".nol-tool-call-duration",
+            ".nol-tool-call-cancel"]);
+          const spinner = box(find(".nol-tool-call-spinner"));
+          const closed = places();
+          const closedHeader = box(header()).height;
+          await clickAsync(toggle());
+
+          expect([status.textContent, getComputedStyle(status).opacity, getComputedStyle(status).position, toggle().getAttribute("aria-describedby"), state.textContent?.includes("Running")])
+            .toEqual(["Running", "0", "absolute", state.id, true]);
+          AppearanceFixture.expectPixels(box(find(".nol-tool-call-duration")).left - spinner.right, Number.parseFloat(getComputedStyle(state).columnGap));
+          AppearanceFixture.expectPixels(closedHeader, AppearanceFixture.measureLook("code-header-height"));
+          places().forEach((t, i) => AppearanceFixture.expectPixels(t, closed[i] as number));
+        }
+        finally {
+          if (look === "forced colors")
+            await ForcedColorsFixture.resetAsync();
+        }
+      });
+
   it("wraps an opened unbroken path anywhere in a 12rem card, on several lines with nothing running past the card, its twistie, kind and state staying where they are", async () => {
     AppearanceFixture.apply();
     const path = "C:\\Work\\user-1\\Projects\\noldova\\ui-components\\src\\app\\components\\tool-call\\tool-call.component.spec.ts";
@@ -1891,7 +1925,7 @@ describe("ToolCallComponent", () => {
     it(`folds its words, then its status word, then its kind's icon as the panel narrows, and unfolds them in turn as it widens, each at one width and with one class change, and again when its spacing changes, in the ${theme.id} theme`, async () => {
       const source = provideTimeSource();
       AppearanceFixture.apply(theme);
-      await renderAsync(narrowCallOf(source, true), t => t.width.set("24rem"));
+      await renderAsync(narrowCallOf(source, false), t => t.width.set("24rem"));
       await settleAsync();
       const widest = AppearanceFixture.toPixels(24);
       const narrowest = AppearanceFixture.toPixels(5);
