@@ -136,8 +136,20 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
 }
 
+.nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-title, .nol-tool-call-title-sizer) {
+  grid-column: -2;
+}
+
+.nol-tool-call-fold-kind.nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-toggle {
+  grid-template-columns: auto minmax(0, auto);
+}
+
+.nol-tool-call-expanded > .nol-tool-call-header > .nol-tool-call-state > .nol-tool-call-nested {
+  visibility: hidden;
+}
+
 .nol-tool-call-title-sizer {
-  grid-column: 3;
+  grid-row: 2;
   block-size: 0;
   overflow: hidden;
   visibility: hidden;

@@ -15739,7 +15739,7 @@ export declare class ToolCall {
  * of its own cut in the middle so the end of a path stays in view, then the
  * status, shown by the spinner alone while the call runs and read out by its
  * word, the time taken, which counts up each second while the call runs,
- * and, while closed, how many calls it made, then Cancel while the call can
+ * and how many calls it made, hidden in its place while open, then Cancel while the call can
  * be cancelled. Opening the card leaves every header part in its place. A
  * failed call opens by default. In a narrow panel, down to
  * `--nol-dock-min-size`, the header gives way rather than scroll: the

@@ -57,7 +57,7 @@ LICENSE file in the root directory of this source tree.
     @if (showsDepth()) {
       <span class="nol-tool-call-depth">{{ partResources.formatToolCallDepth(depth) }}</span>
     }
-    @if (!isExpanded() && call().children.length > 0) {
+    @if (call().children.length > 0) {
       <span class="nol-tool-call-nested">{{ partResources.formatToolCallNested(call().children.length) }}</span>
     }
   </span>
