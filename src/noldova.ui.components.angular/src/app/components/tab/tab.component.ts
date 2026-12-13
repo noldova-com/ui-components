@@ -43,6 +43,7 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
     "[class.nol-tab-preview]": "preview()",
     "[class.nol-tab-working]": "working() && !hasLeadingMark()",
     "[class.nol-tab-close-marked]": "closeMarker() !== null",
+    "[class.nol-tab-close-shown]": "closeShown()",
     "[class.nol-tab-underlined]": "underline() !== null",
     "[class.nol-tab-waiting]": "waiting() && !hasLeadingMark()",
     "[class.nol-tab-editing]": "editing()",
@@ -81,6 +82,7 @@ export class TabComponent {
   public readonly working = input<boolean>(false);
   public readonly waiting = input<boolean>(false);
   public readonly closable = input<boolean>(true);
+  public readonly closeShown = input<boolean>(false);
   public readonly badge = input<string | null>(null);
   public readonly badgeCount = input<number | null>(null);
   public readonly image = input<string | null>(null);
