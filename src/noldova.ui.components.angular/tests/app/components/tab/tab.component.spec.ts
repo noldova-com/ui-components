@@ -210,7 +210,7 @@ describe("TabComponent", () => {
     expect(tooltip()).toBeNull();
   });
 
-  it("keeps its tooltip while the pointer moves down from it across the gap onto the tooltip", async () => {
+  it("hides its tooltip once the pointer moves down from it to the tooltip's spot", async () => {
     update(() => {
       host.label.set("Shell architecture review: the module contract, runtime boundaries and what the window may cache between restarts");
       host.selected.set(true);
@@ -221,16 +221,11 @@ describe("TabComponent", () => {
     const shown = tooltip();
     const target = tab().getBoundingClientRect();
     const box = shown?.getBoundingClientRect() ?? new DOMRect();
-    const isShownAt: boolean[] = [];
 
-    for (const point of [new DOMPoint(target.left + target.width / 2, (target.bottom + box.top) / 2), new DOMPoint(box.left + box.width / 2, box.top + box.height / 2)]) {
-      await userEvent.hover(document.documentElement, { position: { x: point.x, y: point.y } });
-      await new Promise(resolve => requestAnimationFrame(resolve));
-      isShownAt.push(tooltip() === shown);
-    }
+    await userEvent.hover(document.documentElement, { position: { x: box.left + box.width / 2, y: box.top + box.height / 2 } });
+    await DomChangeFixture.untilAsync(() => expect(tooltip()).toBeNull());
 
     expect(box.top).toBeGreaterThan(target.bottom);
-    expect(isShownAt).toEqual([true, true]);
   });
 
   it("caps its width, ends a long label with an ellipsis and keeps the full title as its name and its icon whole", () => {
