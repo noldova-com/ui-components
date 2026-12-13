@@ -69,6 +69,9 @@ function linesOf(count: number): string {
           @if (hasControl()) {
             <ng-template nolToolCallOutput let-call><span class="control">{{ call.id }}</span></ng-template>
           }
+          @if (hasAction()) {
+            <button type="button" class="action" nolToolCallAction style="inline-size: 1.5rem; block-size: 1.5rem; padding: 0" aria-label="Open the run"></button>
+          }
         </nol-tool-call>
       }
     </div>
@@ -82,6 +85,7 @@ class ToolCallHostComponent {
   public readonly width: WritableSignal<string> = signal("30rem");
   public readonly isShown: WritableSignal<boolean> = signal(true);
   public readonly hasControl: WritableSignal<boolean> = signal(false);
+  public readonly hasAction: WritableSignal<boolean> = signal(false);
   public readonly shownTitles: WritableSignal<ReadonlyMap<string, string>> = signal(new Map());
   public readonly compact: WritableSignal<boolean> = signal(false);
   public readonly cancelled: ToolCall[] = [];
@@ -1759,6 +1763,27 @@ describe("ToolCallComponent", () => {
     const shown = foldsOf(fitted.className);
     expect([shown.length > 0, shown]).toEqual([true, folds.slice(0, shown.length)]);
   }
+
+  it("counts an action the app projects, its gap and the state's as the header gives way, so its title keeps 3rem until the kind's icon folds", async () => {
+    const source = provideTimeSource();
+    AppearanceFixture.apply();
+    const call = new ToolCall("call-1", longTitle, ToolCallKind.RunCommand, ToolCallStatus.Running,
+      { output: "checking", startedAt: new Date(source.now() - 4200), canCancel: true, target: "src/app/release/checks.ts" });
+    await renderAsync(call, t => t.hasAction.set(true));
+    const floor = AppearanceFixture.toPixels(3);
+    const kept: string[] = [];
+
+    AppearanceFixture.expectPixels(box(find(".nol-tool-call-state")).left - box(find(".action")).right, AppearanceFixture.measureLook("space-3"));
+    for (let rem = 34; rem >= 18; rem--) {
+      await changeAsync(() => host.width.set(`${rem}rem`));
+      await settleAsync();
+      const title = box(find(".nol-tool-call-title")).width;
+      if (title < floor - 0.5 && !card().classList.contains(folds[2] as string))
+        kept.push(`${rem}rem: ${title}px`);
+    }
+
+    expect(kept).toEqual([]);
+  });
 
   for (const theme of AppearanceFixture.themes)
     for (const isRunning of [true, false])

@@ -1,0 +1,16 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-message [author]="guide" [time]="time" [blocks]="blocks" [layout]="layouts.Gutter" [hanging]="false" [copyable]="false">
+  <ng-template nolMessageSlot="call">
+    <nol-tool-call [call]="call">
+      <button type="button" nol-icon-button nolToolCallAction icon="open_in_new" label="Open the plan"></button>
+    </nol-tool-call>
+  </ng-template>
+  <ng-template nolMessageSlot="steps" [nolMessageSlotLine]="true"><p class="nol-docs-message-steps">Working for 2m · 3 steps so far</p></ng-template>
+</nol-message>

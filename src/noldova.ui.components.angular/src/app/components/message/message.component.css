@@ -212,20 +212,19 @@
   margin-block-start: var(--nol-message-line-trim);
 }
 
-.nol-message-guttered :is(.nol-message-part-run, .nol-message-part-line) + .nol-message-part-line:not(.nol-message-part-attached) {
+.nol-message-guttered .nol-message-part-line.nol-message-part-prose-before:not(.nol-message-part-attached) {
   margin-block-start: calc(var(--nol-message-text-gap) + var(--nol-message-line-trim));
 }
 
-.nol-message-guttered .nol-message-part-line:has(+ :is(.nol-message-part-run, .nol-message-part-line:not(.nol-message-part-attached))) {
+.nol-message-guttered .nol-message-part-line.nol-message-part-prose-after {
   margin-block-end: var(--nol-message-line-trim);
 }
 
-.nol-message-guttered .nol-message-content:has(> .nol-message-part-line:not(:empty):last-child, > .nol-message-part-line:not(:empty) + .nol-message-part:empty:last-child,
-  > .nol-message-part-line:not(:empty) + .nol-message-part:empty + .nol-message-part:empty:last-child) ~ .nol-message-footer {
+.nol-message-guttered .nol-message-content:has(> .nol-message-part-line.nol-message-part-last-shown) ~ .nol-message-footer {
   margin-top: calc(var(--nol-message-footer-gap, var(--nol-message-text-gap)) + (1cap - var(--nol-line-label)) / 2);
 }
 
-.nol-message-guttered .nol-message-part.nol-message-part-line + .nol-message-part.nol-message-part-run {
+.nol-message-guttered .nol-message-part.nol-message-part-run.nol-message-part-prose-before {
   margin-block-start: var(--nol-message-text-gap);
 }
 

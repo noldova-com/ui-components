@@ -120,6 +120,7 @@ export class MessageComponent {
   private readonly actions: Signal<readonly MessageActionDirective[]> = contentChildren(MessageActionDirective);
   private readonly footerEnds: Signal<readonly MessageFooterEndDirective[]> = contentChildren(MessageFooterEndDirective);
   private readonly tools: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("tools");
+  private readonly content: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("content");
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
@@ -246,6 +247,7 @@ export class MessageComponent {
     afterRenderEffect(() => this.showFlash(this.flashStart()));
     afterRenderEffect(onCleanup => this.measureTools(onCleanup));
     afterEveryRender({ write: () => this.holdFlashDelay() });
+    afterEveryRender({ write: () => this.markShownNeighbours() });
     afterNextRender(() => {
       this.firstTextCount = this.blocks().filter(t => t instanceof MessageText).length;
     });
@@ -400,6 +402,36 @@ export class MessageComponent {
     });
   }
 
+  private startsInProse(part: MessagePart): boolean {
+    return part.isRun ? !part.blocks.slice(0, 1).some(t => t.kind === MessageBlockKind.Code) : this.isLine(part) && !this.isAttached(part);
+  }
+
+  private endsInProse(part: MessagePart): boolean {
+    return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) : this.isLine(part);
+  }
+
+  private meetsInProse(before: MessagePart, after: MessagePart): boolean {
+    return (this.isLine(before) || this.isLine(after)) && this.endsInProse(before) && this.startsInProse(after);
+  }
+
+  private markShownNeighbours(): void {
+    const parts = this.parts();
+    const elements = [...this.content().nativeElement.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
+    const shown: (readonly [Element, MessagePart])[] = [];
+    parts.forEach((part, index) => elements.slice(index, index + 1).filter(t => MessageComponent.isShown(t)).forEach(t => shown.push([t, part])));
+    const meets = (before: number, after: number): boolean => {
+      const first = shown[before];
+      const second = shown[after];
+      return !Object.isUndefined(first) && !Object.isUndefined(second) && this.meetsInProse(first[1], second[1]);
+    };
+    for (const element of elements) {
+      const index = shown.findIndex(t => t[0] === element);
+      element.classList.toggle(MessageResources.messagePartProseBeforeClass, index >= 0 && meets(index - 1, index));
+      element.classList.toggle(MessageResources.messagePartProseAfterClass, index >= 0 && meets(index, index + 1));
+      element.classList.toggle(MessageResources.messagePartLastShownClass, index >= 0 && index === shown.length - 1);
+    }
+  }
+
   private holdFlashDelay(): void {
     const start = this.flashStart();
     const delay = Object.isNull(start) ? null : -Math.min(this.timeSource.now() - start.getTime(), MessageResources.messageFlashDuration);
@@ -463,5 +495,9 @@ export class MessageComponent {
   private clearCopyTimer(): void {
     this.cancelCopy?.();
     this.cancelCopy = null;
+  }
+
+  private static isShown(element: Element): boolean {
+    return [...element.childNodes].some(t => t instanceof Element || (t instanceof Text && t.length > 0));
   }
 }

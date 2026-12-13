@@ -2058,6 +2058,18 @@ describe("ComponentPageComponent", () => {
       expect(space("2") - space("1")).toBeGreaterThan(1);
     });
 
+    it("shows a grouped reply with no Copy, a tool call with its own action before its state, and a muted steps line part", async () => {
+      const host = await renderAsync(expectPage("MessageComponent"));
+      const message = DocsFixture.one(section(host, "Examples"), "nol-docs-message-gutter-example nol-message");
+      const header = DocsFixture.one(message, "nol-tool-call .nol-tool-call-header");
+      const action = DocsFixture.one(header, "button[nolToolCallAction]");
+      const steps = DocsFixture.one(message, ".nol-docs-message-steps");
+
+      expect([message.classList.contains("nol-message-guttered"), message.querySelector(".nol-message-copy"), action.getAttribute("aria-label")]).toEqual([true, null, "Open the plan"]);
+      expect(action.getBoundingClientRect().right).toBeLessThan(DocsFixture.one(header, ".nol-tool-call-state").getBoundingClientRect().left);
+      expect([steps.textContent?.trim(), steps.closest(".nol-message-part")?.classList.contains("nol-message-part-line")]).toEqual(["Working for 2m · 3 steps so far", true]);
+    });
+
     it("opens its owner's menu on Shift+F10 below the focused part, and gives that part the focus back on Escape", async () => {
       const host = await renderAsync(expectPage("MessageComponent"));
       const menued = DocsFixture.one(section(host, "Examples"), ".nol-docs-example-preview .nol-docs-message-menu");

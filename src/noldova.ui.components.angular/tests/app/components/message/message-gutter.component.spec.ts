@@ -27,6 +27,7 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
+import { MessageCode } from "../../../../src/app/models/message-code";
 import { MessageSlot } from "../../../../src/app/models/message-slot";
 import { MessageText } from "../../../../src/app/models/message-text";
 import { TimeFormats } from "../../../../src/app/models/time-formats";
@@ -50,6 +51,8 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         <ng-template nolMessageImage><span class="picture" style="display: inline-block; width: 3rem; height: 2rem"></span></ng-template>
         <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
+        <ng-template nolMessageSlot="steps" [nolMessageSlotLine]="true"><p class="steps" style="margin: 0">Worked for 2m · 3 steps</p></ng-template>
+        <ng-template nolMessageSlot="nothing"></ng-template>
         <button type="button" nol-icon-button nolMessageAction class="rewind" icon="history" label="Rewind to here"></button>
         @if (work()) {
           <span nolMessageFooterStart class="work">Worked for 30s</span>
@@ -151,6 +154,13 @@ class GutterMessageFixture {
     const baseline = probe.getBoundingClientRect().bottom;
     probe.remove();
     return baseline;
+  }
+
+  public centredCapsOf(element: Element): readonly [number, number] {
+    const box = element.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    const cap = this.capOf(element);
+    return [middle - cap / 2, middle + cap / 2];
   }
 
   public capOf(element: Element): number {
@@ -431,6 +441,46 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(box.top, shown.baselineOf(after, false) - shown.capOf(after));
     AppearanceFixture.expectPixels(box.bottom, shown.baselineOf(after, true));
     AppearanceFixture.expectPixels(box.top - shown.rect(".note").bottom, AppearanceFixture.measureLook("message-block-gap"));
+  });
+
+  for (const between of [0, 3]) {
+    it(`keeps the text gap between a text run's glyphs and a muted line part's, either way, with ${between} parts that draw nothing on each side of the line part`, async () => {
+      AppearanceFixture.apply();
+      const nothing = [new MessageSlot("nothing"), new MessageSlot("missing"), new MessageSlot("nothing")].slice(0, between);
+      const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), ...nothing, new MessageSlot("steps"), ...nothing,
+        new MessageText("After **the steps**")]));
+      const before = shown.all("nol-message-run p").at(0) ?? shown.find(".nol-message-content");
+      const after = shown.all("nol-message-run p").at(-1) ?? shown.find(".nol-message-content");
+      const caps = shown.centredCapsOf(shown.find(".steps"));
+
+      expect(shown.all(".nol-message-part").length).toBe(3 + between * 2);
+      AppearanceFixture.expectPixels(caps[0] - shown.baselineOf(before, true), shown.textGap());
+      AppearanceFixture.expectPixels(shown.baselineOf(after, false) - shown.capOf(after) - caps[1], shown.textGap());
+    });
+  }
+
+  for (const between of [0, 2])
+    it(`keeps the block gap between a muted line part's box and a code block that ends the text run before it or starts the one after it, with ${between} parts that draw nothing on each side of the line part`, async () => {
+      AppearanceFixture.apply();
+      const nothing = [new MessageSlot("nothing"), new MessageSlot("missing")].slice(0, between);
+      const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Run this:"), new MessageCode("npm test", "bash"), ...nothing,
+        new MessageSlot("steps"), ...nothing, new MessageCode("npm run build", "bash"), new MessageText("Then **this**.")]));
+      const first = shown.all("nol-code-block").at(0) ?? shown.find(".nol-message-content");
+      const last = shown.all("nol-code-block").at(-1) ?? shown.find(".nol-message-content");
+      const steps = shown.rect(".steps");
+
+      AppearanceFixture.expectPixels(steps.top - first.getBoundingClientRect().bottom, AppearanceFixture.measureLook("message-block-gap"));
+      AppearanceFixture.expectPixels(last.getBoundingClientRect().top - steps.bottom, AppearanceFixture.measureLook("message-block-gap"));
+    });
+
+  it("puts its footer's start text the text gap under a muted line part that ends the message, past any number of parts that draw nothing", async () => {
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => {
+      t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("steps"), new MessageSlot("nothing"), new MessageSlot("missing"), new MessageSlot("nothing")]);
+      t.work.set(true);
+    });
+
+    AppearanceFixture.expectPixels(shown.rect(".work").top - shown.centredCapsOf(shown.find(".steps"))[1], shown.textGap());
   });
 
   it("draws its footer line as tall as its label's capitals, the footer gap under its text, its icon buttons' glyphs centered on it and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
