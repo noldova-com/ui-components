@@ -10373,6 +10373,16 @@ export declare class MessageSlotDirective {
    * False when not bound.
    */
   public readonly isLine: InputSignal<boolean>;
+
+  /**
+   * The gap an attached slot is drawn after the part before it,
+   * `nolMessageSlotAttachedGap`, as a CSS length such as
+   * `var(--nol-space-2)`, in place of `space-1`; the kit sets it on the
+   * slot's part as `--nol-message-attached-gap`. It has no effect on a slot
+   * that is not attached, or that is the message's first part. Null, the
+   * `space-1` gap, when not bound.
+   */
+  public readonly attachedGap: InputSignal<string | null>;
 }
 
 /**

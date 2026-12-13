@@ -500,7 +500,7 @@
 }
 
 .nol-message-part:not(:empty) ~ .nol-message-part-attached {
-  margin-block-start: var(--nol-space-1);
+  margin-block-start: var(--nol-message-attached-gap, var(--nol-space-1));
 }
 
 .nol-message-empty {
