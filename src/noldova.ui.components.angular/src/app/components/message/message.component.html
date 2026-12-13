@@ -80,7 +80,7 @@ LICENSE file in the root directory of this source tree.
   } @else if (isColumn() && !isBubble() && !hasFooter()) {
     <ng-container *ngTemplateOutlet="actionsTemplate" />
   }
-  <div class="nol-message-content">
+  <div #content class="nol-message-content">
     @if (isEmpty()) {
       @if (!isStreaming()) {
         <p class="nol-message-empty">{{ partResources.messageEmptyText }}</p>

@@ -26,6 +26,7 @@ export class ToolCallComponentResources {
   public static readonly toolCallTitleSelector: string = ".nol-tool-call-title";
   public static readonly toolCallTargetSelector: string = ".nol-tool-call-target";
   public static readonly toolCallCancelSelector: string = ".nol-tool-call-cancel";
+  public static readonly toolCallActionsSelector: string = ".nol-tool-call-actions";
   public static readonly toolCallKindSelector: string = ".nol-tool-call-kind";
   public static readonly toolCallStateGlyphSelector: string = ".nol-tool-call-state-glyph";
   public static readonly toolCallStatusGlyphPartSelector: string = ":scope > .nol-tool-call-status-glyph, :scope > .nol-tool-call-spinner";

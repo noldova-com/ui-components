@@ -711,7 +711,8 @@ export declare enum MessageLayout {
    * time, then the content, with the text on the message's own edges, then a
    * footer line of the parts the app projects with `nolMessageFooterStart`,
    * the app's actions, Copy and its footer-end items, the capitals of its text
-   * and the top of its icons `--nol-message-footer-gap` below the last block's baseline when that block is text;
+   * `--nol-message-footer-gap` below the last block's baseline when that block is text,
+   * with its icons centred on those capitals;
    * unless the app sets that, the gap is the one between two paragraphs, from one's baseline to the next one's capitals. The footer line keeps its space whether it shows or not, and is the space between one message
    * and a continuation under it; a message with a name line starts
    * `--nol-message-sender-gap` down. A continuation has no avatar or name
@@ -10377,10 +10378,14 @@ export declare class MessageSlotDirective {
    * Whether the slot is a muted line, such as a folded steps line, set with
    * `nolMessageSlotLine`, on the label's line at the label size. In a
    * guttered message it gives back that line's half-leading next to a text
-   * run or another unattached line part, so `--nol-message-text-gap`, the gap
-   * between two paragraphs, stands between their glyphs, and the footer keeps
-   * the same gap below a line part that ends the message. Next to any other
-   * block it keeps the usual block gap, and `space-1` when attached.
+   * run's text or another unattached line part, past any part that draws
+   * nothing, so `--nol-message-text-gap`, the gap between two paragraphs,
+   * stands between their glyphs, and the footer keeps the same gap below a
+   * line part that ends the message. Next to any other block, such as a code
+   * block that starts or ends a run, a Markdown fence included, it keeps the
+   * usual block gap, and `space-1` when attached. A line slot that draws
+   * nothing right between two text runs still gives the second one the text
+   * gap, as an ordinary slot that draws nothing leaves them the block gap.
    * False when not bound.
    */
   public readonly isLine: InputSignal<boolean>;
@@ -15781,6 +15786,11 @@ export declare class ToolCall {
  * window provides, with the kit's Copy feedback. Nested calls are cards of their own, indented up to depth
  * 3 and labeled with their depth below it, shown
  * {@link ToolCallComponent.childrenStep} at a time.
+ *
+ * Controls the app projects with `nolToolCallAction`, such as an icon button
+ * that opens the call elsewhere, stand in the header after the target and
+ * 0.75rem before the state, and never fold; the header counts them, their
+ * gap and the state's, as it gives way, so the title keeps its 3rem.
  *
  * When a call the card saw unfinished ends, the card announces it once,
  * politely, through the {@link Announcer}, as the title and the status. Up,

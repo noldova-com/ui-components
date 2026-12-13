@@ -326,6 +326,8 @@ export class ToolCallComponent {
     const state = header.querySelector(ToolCallComponentResources.toolCallStateSelector) as HTMLElement;
     const target = header.querySelector(ToolCallComponentResources.toolCallTargetSelector);
     const cancel = header.querySelector(ToolCallComponentResources.toolCallCancelSelector);
+    const projected = header.querySelector(ToolCallComponentResources.toolCallActionsSelector);
+    const actions = Object.isNull(projected) || projected.childElementCount === 0 ? null : projected;
     const compact = this.compact();
     const glyph = state.querySelector(ToolCallComponentResources.toolCallStatusGlyphPartSelector);
     const statusText = state.querySelector(ToolCallComponentResources.toolCallStatusPartSelector);
@@ -336,9 +338,10 @@ export class ToolCallComponent {
     const kind = compact ? 0 : lead;
     const floor = ToolCallComponentResources.toolCallTitleFloor * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const titleNeed = getComputedStyle(title).whiteSpace === ToolCallComponentResources.toolCallTitleNoWrap ? Math.min(floor, title.scrollWidth) : floor;
-    const parts = 2 + (Object.isNull(target) ? 0 : 1) + (Object.isNull(cancel) ? 0 : 1);
+    const parts = 2 + (Object.isNull(target) ? 0 : 1) + (Object.isNull(actions) ? 0 : 1) + (Object.isNull(cancel) ? 0 : 1);
+    const actionsNeed = Object.isNull(actions) ? 0 : width(actions) + Number.parseFloat(getComputedStyle(state).marginInlineStart);
     const fixed = insets(header) + (parts - 1) * gap(header) + insets(toggle) + width(header.querySelector(ToolCallComponentResources.toolCallTwistieSelector)) + gap(toggle) + titleNeed
-      + insets(target) + width(glyph) + width(cancel) + (compact ? lead : 0);
+      + insets(target) + width(glyph) + width(cancel) + actionsNeed + (compact ? lead : 0);
     const needs = [fixed + kind + words([status, ...extras]), fixed + kind + words([status]), fixed + kind];
     const room = header.getBoundingClientRect().width;
     this.foldedNeed.set(fixed - titleNeed);

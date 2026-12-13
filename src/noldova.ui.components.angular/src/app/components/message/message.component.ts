@@ -45,6 +45,7 @@ import type { MessageAuthor } from "../../models/message-author.js";
 import type { MessageBlock } from "../../models/message-block.js";
 import { MessageMenuRequest } from "../../models/message-menu-request.js";
 import { MessagePart } from "../../models/message-part.js";
+import { MessageShownPart } from "../../models/message-shown-part.js";
 import { MessageSlot } from "../../models/message-slot.js";
 import { MessageText } from "../../models/message-text.js";
 import { MessageTime } from "../../models/message-time.js";
@@ -117,9 +118,15 @@ export class MessageComponent {
   private readonly clock: ClockTicker = inject(SharedClock).every(Resources.messageClockInterval);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly slots: Signal<readonly MessageSlotDirective[]> = contentChildren(MessageSlotDirective);
+  private readonly slotTemplates: Signal<ReadonlyMap<string, TemplateRef<unknown>>> = computed(() =>
+    new Map([...this.slots()].reverse().map(t => [t.id(), t.template])));
+  private readonly lineSlots: Signal<ReadonlySet<string>> = computed(() => new Set(this.slots().filter(t => t.isLine()).map(t => t.id())));
+  private readonly attachedGaps: Signal<ReadonlyMap<string, string | null>> = computed(() =>
+    new Map([...this.slots()].filter(t => t.isAttached()).reverse().map(t => [t.id(), t.attachedGap()])));
   private readonly actions: Signal<readonly MessageActionDirective[]> = contentChildren(MessageActionDirective);
   private readonly footerEnds: Signal<readonly MessageFooterEndDirective[]> = contentChildren(MessageFooterEndDirective);
   private readonly tools: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("tools");
+  private readonly content: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("content");
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
@@ -246,6 +253,7 @@ export class MessageComponent {
     afterRenderEffect(() => this.showFlash(this.flashStart()));
     afterRenderEffect(onCleanup => this.measureTools(onCleanup));
     afterEveryRender({ write: () => this.holdFlashDelay() });
+    afterEveryRender({ write: () => this.markShownNeighbours() });
     afterNextRender(() => {
       this.firstTextCount = this.blocks().filter(t => t instanceof MessageText).length;
     });
@@ -262,26 +270,26 @@ export class MessageComponent {
     return block instanceof MessageSlot;
   }
 
-  protected slotOf(id: string): TemplateRef<unknown> | null {
-    return this.slots().find(t => t.id() === id)?.template ?? null;
+  protected slotOf(id: string): TemplateRef<unknown> | undefined {
+    return this.slotTemplates().get(id);
   }
 
   protected isLine(part: MessagePart): boolean {
     const block = part.blocks.at(0);
-    return block instanceof MessageSlot && this.slots().some(t => t.id() === block.id && t.isLine());
+    return block instanceof MessageSlot && this.lineSlots().has(block.id);
   }
 
   protected isAttached(part: MessagePart): boolean {
     const block = part.blocks.at(0);
-    return block instanceof MessageSlot && this.slots().some(t => t.id() === block.id && t.isAttached());
+    return block instanceof MessageSlot && this.attachedGaps().has(block.id);
   }
 
   protected attachedGapOf(part: MessagePart): string | null {
     const block = part.blocks.at(0);
     if (!(block instanceof MessageSlot))
       return null;
-    const slot = this.slots().find(t => t.id() === block.id && t.isAttached());
-    return Object.isUndefined(slot) ? null : slot.attachedGap();
+    const gap = this.attachedGaps().get(block.id);
+    return Object.isUndefined(gap) ? null : gap;
   }
 
   protected sizeOf(attachment: MessageAttachment): string {
@@ -408,6 +416,45 @@ export class MessageComponent {
     });
   }
 
+  private startsInProse(element: Element, part: MessagePart): boolean {
+    return part.isRun ? !part.blocks.slice(0, 1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, false)
+      : this.isLine(part) && !this.isAttached(part);
+  }
+
+  private endsInProse(element: Element, part: MessagePart): boolean {
+    return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, true) : this.isLine(part);
+  }
+
+  private meetsInProse(before: MessageShownPart, after: MessageShownPart): boolean {
+    return (this.isLine(before.part) || this.isLine(after.part) || after.afterLine) && this.endsInProse(before.element, before.part)
+      && this.startsInProse(after.element, after.part);
+  }
+
+  private markShownNeighbours(): void {
+    if (!this.isGutter())
+      return;
+    const parts = this.parts();
+    const elements = [...this.content().nativeElement.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
+    const shown: MessageShownPart[] = [];
+    let afterLine = false;
+    parts.forEach((part, index) => elements.slice(index, index + 1).forEach(element => {
+      if (MessageComponent.isShown(element)) {
+        shown.push(new MessageShownPart(element, part, afterLine));
+        afterLine = false;
+        return;
+      }
+      afterLine = this.isLine(part);
+      MessageComponent.mark(element, false, false, false);
+    }));
+    let before = false;
+    shown.forEach((current, index) => {
+      const next = shown[index + 1];
+      const after = !Object.isUndefined(next) && this.meetsInProse(current, next);
+      MessageComponent.mark(current.element, before, after, Object.isUndefined(next));
+      before = after;
+    });
+  }
+
   private holdFlashDelay(): void {
     const start = this.flashStart();
     const delay = Object.isNull(start) ? null : -Math.min(this.timeSource.now() - start.getTime(), MessageResources.messageFlashDuration);
@@ -471,5 +518,22 @@ export class MessageComponent {
   private clearCopyTimer(): void {
     this.cancelCopy?.();
     this.cancelCopy = null;
+  }
+
+  private static isShown(element: Element): boolean {
+    return [...element.childNodes].some(t => !(t instanceof Comment));
+  }
+
+  private static endsInCode(element: Element, atEnd: boolean): boolean {
+    let edge = element.querySelector(MessageResources.messageRunContentSelector);
+    while (!Object.isNull(edge) && !edge.matches(MessageResources.messageCodeEdgeSelector))
+      edge = atEnd ? edge.lastElementChild : edge.firstElementChild;
+    return !Object.isNull(edge);
+  }
+
+  private static mark(element: Element, proseBefore: boolean, proseAfter: boolean, lastShown: boolean): void {
+    element.classList.toggle(MessageResources.messagePartProseBeforeClass, proseBefore);
+    element.classList.toggle(MessageResources.messagePartProseAfterClass, proseAfter);
+    element.classList.toggle(MessageResources.messagePartLastShownClass, lastShown);
   }
 }
