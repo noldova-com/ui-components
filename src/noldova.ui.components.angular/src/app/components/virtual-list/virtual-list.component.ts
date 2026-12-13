@@ -156,7 +156,13 @@ export class VirtualListComponent<T> {
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
-  protected readonly heldTop: Signal<number | null> = computed(() => Object.isNull(this.heldHeight()) ? null : this.range().top - this.shift());
+  // A held drag's rows' offset below the whole pixels of their padding.
+  protected readonly heldTop: Signal<number | null> = computed(() => {
+    if (Object.isNull(this.heldHeight()))
+      return null;
+    const top = this.range().top - this.shift();
+    return top - VirtualListComponent.wholePixelsOf(top);
+  });
   protected readonly stop: Signal<number | null> = computed(() => {
     const count = this.state().source.length();
     const focus = this.focusIndex();
@@ -1102,7 +1108,7 @@ export class VirtualListComponent<T> {
       if (this.isRangeRendered())
         return;
       this.changeDetector.detectChanges();
-      this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
+      this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
       this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
     }
@@ -1217,7 +1223,7 @@ export class VirtualListComponent<T> {
   private settle(): void {
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
-    this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? this.range().top - this.shift() : 0);
+    this.padRows();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
       this.viewHeight.set(viewport.getBoundingClientRect().height);
       this.correct();
@@ -1278,15 +1284,28 @@ export class VirtualListComponent<T> {
     return Object.isNull(active) || active === this.document.body;
   }
 
+  // A held drag places the rows inside the held height: whole pixels of padding, and the part of a pixel left as each rendered row's own offset.
+  private padRows(): void {
+    const top = this.range().top - this.shift();
+    this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? top : VirtualListComponent.wholePixelsOf(top));
+  }
+
   // While a gesture scrolls, the shift takes on every measure, as setting the scroll position would stop a smooth scroll. Rows near the start that grow
   // can need more room above them than their padding gives: the rows then begin above the scroll's top, out of sight, until the gesture ends and the
-  // list sets the scroll position, which moves nothing shown. The rows drawn outside the range are placed from the rows' top, so they take that
-  // overhang back to stay in the scroll's place.
+  // list sets the scroll position, which moves nothing shown. The browser keeps a length to a float's precision, an eighth of a pixel past 2^20px, which
+  // would end the rows of a long list up to a sixteenth of a pixel off their height, so its end, which the browser rounds, would no longer be the one
+  // the list computes: the padding takes the whole pixels and the rows' top margin the part of a pixel, or the overhang. The rows drawn outside the range
+  // are placed from the rows' top, so they take that margin back to stay in the scroll's place.
   private padRowsWithoutBinding(top: number): void {
     const list = this.list().nativeElement;
-    list.style.paddingTop = `${Math.max(0, top)}px`;
-    list.style.marginTop = top < 0 ? `${top}px` : String.empty;
-    this.overhang.set(Math.max(0, -top));
+    const whole = VirtualListComponent.wholePixelsOf(top);
+    list.style.paddingTop = `${whole}px`;
+    list.style.marginTop = top === whole ? String.empty : `${top - whole}px`;
+    this.overhang.set(whole - top);
+  }
+
+  private static wholePixelsOf(top: number): number {
+    return Math.max(0, Math.floor(top));
   }
 
   // A view taken out of the document and put back, as an app moves a page, comes back scrolled to 0, and within one task no size change or scroll

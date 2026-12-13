@@ -43,6 +43,7 @@
 }
 
 .nol-virtual-list-rows-held {
+  box-sizing: border-box;
   overflow: clip;
 }
 

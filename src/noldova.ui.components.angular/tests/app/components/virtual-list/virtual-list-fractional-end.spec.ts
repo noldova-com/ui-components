@@ -60,6 +60,26 @@ class FractionalLongHostComponent {
   public readonly source: ArrayVirtualListSource<string> = new ArrayVirtualListSource(Array.from({ length: 9_999 }, (_, t) => `m${t}`), t => t, 19.5);
 }
 
+// A history over a million pixels tall, as 10,000 long messages are, whose rows' heights are 64ths of a pixel and whose end falls between two pixels.
+// Past 2^20px the browser keeps a length to an eighth of a pixel, so its padding above the rows rendered at the end lands up to a sixteenth away.
+@Component({
+  imports: [VirtualListComponent, VirtualRowDirective],
+  template: `
+    <nol-virtual-list label="Messages" [kind]="kind()" [latest]="latest()" [source]="source" [position]="position">
+      <ng-template [nolVirtualRow]="source" let-item>
+        <div class="message">{{ item }}</div>
+      </ng-template>
+    </nol-virtual-list>
+  `,
+  styles: "nol-virtual-list { width: 400px; height: 600px; --nol-virtual-list-slot-gap: 0px; } .message { box-sizing: border-box; height: 23.859375px; overflow: hidden; }"
+})
+class FractionalTallHostComponent {
+  public readonly kind = signal(VirtualListKind.Feed);
+  public readonly latest = signal(VirtualListEdge.End);
+  public readonly position: VirtualListPosition = new VirtualListPosition(0, null, 0);
+  public readonly source: ArrayVirtualListSource<string> = new ArrayVirtualListSource(Array.from({ length: 68_064 }, (_, t) => `m${t}`), t => t, 23.859375);
+}
+
 class ListCase {
   public readonly name: string;
   public readonly kind: VirtualListKind;
@@ -178,4 +198,44 @@ describe("VirtualListComponent with rows a part of a pixel tall", () => {
         expect([viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop, released.row]).toEqual([0, held.row]);
         AppearanceFixture.expectPixels(released.offset, held.offset);
       });
+
+  for (const { name, kind, latest } of lists)
+    it(`ends a scrollbar thumb's drag to the end of ${name} over a million pixels tall at the browser's end, moving nothing in view on release, with its last row's bottom half a pixel above the view's bottom, though its rows' height falls between two pixels`, async () => {
+      const created = TestBed.createComponent(FractionalTallHostComponent);
+      created.componentInstance.kind.set(kind);
+      created.componentInstance.latest.set(latest);
+      created.autoDetectChanges();
+      await created.whenStable();
+      const viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+      const settledAsync = (what: string): Promise<void> => LayoutSettleFixture.settledAsync(what,
+        () => `${viewport.scrollTop} ${viewport.scrollHeight} ${[...viewport.querySelectorAll("[data-nol-row]")].map(t => t.getAttribute("data-nol-row")).join(",")}`,
+        async () => {
+          await RenderedFrameFixture.nextAsync();
+          await created.whenStable();
+        });
+      const slotAtTop = (): TopSlot => {
+        const top = viewport.getBoundingClientRect().top;
+        const slot = [...viewport.querySelectorAll<HTMLElement>(".nol-virtual-list-slot")].find(t => t.getBoundingClientRect().top <= top && t.getBoundingClientRect().bottom > top);
+        return Object.isUndefined(slot) ? new TopSlot(-1, 0) : new TopSlot(Number(slot.getAttribute("data-nol-row")), slot.getBoundingClientRect().top - top);
+      };
+      await settledAsync("The opened list");
+      const box = viewport.getBoundingClientRect();
+      const gutter = viewport.clientLeft > 0 ? box.left + viewport.clientLeft / 2 : box.left + (viewport.clientWidth + box.width) / 2;
+      viewport.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: gutter, clientY: box.top + 8, button: 0, buttons: 1 }));
+      viewport.dispatchEvent(new Event("scroll"));
+      for (const share of [0.5, 1]) {
+        viewport.scrollTop = Math.round((viewport.scrollHeight - viewport.clientHeight) * share);
+        await settledAsync(`The list held at ${share * 100}% of its scrollbar`);
+      }
+      const held = slotAtTop();
+
+      document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await settledAsync("The released list");
+      const released = slotAtTop();
+      const last = DomFixture.one(viewport, "[data-nol-row=\"68063\"]").getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+
+      expect([viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop, released.row]).toEqual([0, held.row]);
+      AppearanceFixture.expectPixels(released.offset, held.offset);
+      AppearanceFixture.expectPixels(last, -0.5);
+    });
 });
