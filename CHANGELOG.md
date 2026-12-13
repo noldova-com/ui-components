@@ -8,6 +8,8 @@ Each version's section is written by the pull request that changes the version, 
 
 - `@noldova/ui.components.angular`: in a guttered message, a muted line part keeps the text gap next to a text run, and the block gap next to a code block that starts or ends a run, whatever parts that draw nothing sit between them; the footer keeps the text gap under a line part the same way. The message reads which parts meet once per change of its parts, not per pair (#562).
 - `@noldova/ui.components.angular`: a tool call header's fitting counts projected `nolToolCallAction` controls, their gap and the state's margin, so a narrow running call's title keeps its 3rem until the kind's icon folds (#562).
+- `@noldova/ui.components.angular`: a read-only `AddressBarComponent` draws its folders muted and its current segment in the strong text color; an editable bar keeps the input's text color (#569).
+- `@noldova/ui.components.angular`: a virtual list's scrollable height follows its rows: what a row draws past the rows' end, such as a button hanging below its last line, no longer adds to it, so a feed that follows its latest rests exactly at the browser's end (#572).
 
 ## 0.0.82
 
