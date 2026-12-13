@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.83
+
+- `@noldova/ui.components.angular`: in a guttered message, a muted line part keeps the text gap next to a text run, and the block gap next to a code block that starts or ends a run, whatever parts that draw nothing sit between them; the footer keeps the text gap under a line part the same way. The message reads which parts meet once per change of its parts, not per pair (#562).
+- `@noldova/ui.components.angular`: a tool call header's fitting counts projected `nolToolCallAction` controls, their gap and the state's margin, so a narrow running call's title keeps its 3rem until the kind's icon folds (#562).
+
 ## 0.0.82
 
 - `@noldova/ui.components.angular`: a running tool call's header shows its spinner alone; the word "Running" stays hidden in place, so screen readers still read it. An open call's title keeps the width of its closed one-line title, and a parent call's nested count keeps its room, so no header item moves when a call opens (#557).
