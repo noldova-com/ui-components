@@ -498,6 +498,6 @@ export class MessageComponent {
   }
 
   private static isShown(element: Element): boolean {
-    return [...element.childNodes].some(t => t instanceof Element || (t instanceof Text && t.length > 0));
+    return [...element.childNodes].some(t => !(t instanceof Comment));
   }
 }
