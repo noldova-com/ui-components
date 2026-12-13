@@ -280,7 +280,7 @@ describe("ComponentPageComponent", () => {
         "button.nol-address-bar-chevron[aria-label^=\"Folders in \"] > .nol-address-bar-chevron-glyph[aria-hidden=\"true\"]",
         "button.nol-address-bar-history[aria-expanded=\"false\"]"],
       keys: ["Tab", "Arrow Left", "Arrow Right", "Home", "End", "Enter", "Arrow Down", "Arrow Up", "Delete", "Escape"],
-      inputs: ["label", "segments", "path", "history", "suggestions", "childrenOf", "canBrowse", "error", "keepsFocus", "border", "dropdownRadius"],
+      inputs: ["label", "segments", "path", "history", "suggestions", "childrenOf", "canBrowse", "canEdit", "error", "keepsFocus", "border", "dropdownRadius"],
       outputs: ["navigated", "historyRemoved", "browsed", "queryChange", "editingEnded"]
     },
     AvatarComponent: {
