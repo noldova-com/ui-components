@@ -442,8 +442,9 @@ describe("TabComponent", () => {
         AppearanceFixture.expectLook(tabStyle.maxWidth, theme, "tab-max-width", "max-width");
         AppearanceFixture.expectLook(getComputedStyle(part(".nol-tab-action") ?? tab()).marginLeft, theme, "space-1", "margin-left");
         AppearanceFixture.expectLook(pill.minHeight, theme, "tab-pill", "min-height");
-        AppearanceFixture.expectLook(pill.paddingLeft, theme, "pill-padding", "padding-left");
-        AppearanceFixture.expectLook(pill.paddingRight, theme, "pill-padding", "padding-right");
+        const side = (AppearanceFixture.measureLook("tab-pill") - AppearanceFixture.measureLook("icon")) / 2;
+        AppearanceFixture.expectPixels(Number.parseFloat(pill.paddingLeft), side);
+        AppearanceFixture.expectPixels(Number.parseFloat(pill.paddingRight), side);
         AppearanceFixture.expectLook(pill.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
         AppearanceFixture.expectLook(getComputedStyle(part(".nol-tab-action") ?? tab()).width, theme, "tab-action-slot", "width");
         AppearanceFixture.expectLook(getComputedStyle(part(".nol-tab-close") ?? tab(), "::before").width, theme, "tab-close", "width");
@@ -458,8 +459,8 @@ describe("TabComponent", () => {
 
       AppearanceFixture.expectRem(getComputedStyle(tab()).minHeight, 2, panelSize);
       AppearanceFixture.expectRem(getComputedStyle(pill).minHeight, 1.5, panelSize);
-      AppearanceFixture.expectRem(getComputedStyle(pill).paddingLeft, 0.375, panelSize);
-      AppearanceFixture.expectRem(getComputedStyle(pill).paddingRight, 0.375, panelSize);
+      AppearanceFixture.expectRem(getComputedStyle(pill).paddingLeft, 0.25, panelSize);
+      AppearanceFixture.expectRem(getComputedStyle(pill).paddingRight, 0.25, panelSize);
       AppearanceFixture.expectRem(getComputedStyle(tab()).fontSize, 0.8125, panelSize);
       AppearanceFixture.expectPixels(tab().getBoundingClientRect().height, AppearanceFixture.toPixels(2, panelSize));
       const close = (part(".nol-tab-close") ?? tab()).getBoundingClientRect();
@@ -482,7 +483,19 @@ describe("TabComponent", () => {
     const afterLabel = edges().right - (part(".nol-tab-label") ?? tab()).getBoundingClientRect().right;
 
     expect([afterGlyph, afterLabel].map(t => Math.round(t - start))).toEqual([0, 0]);
-    AppearanceFixture.expectRem(`${start}px`, 0.375);
+    AppearanceFixture.expectRem(`${start}px`, 0.25);
+  });
+
+  it("stands its close button's hover square as far from the pill's end as from its top and bottom", async () => {
+    update(() => host.selected.set(true));
+    const pill = (part(".nol-tab-pill") ?? tab()).getBoundingClientRect();
+    const square = getComputedStyle(part(".nol-tab-close") ?? tab(), "::before");
+    const close = (part(".nol-tab-close") ?? tab()).getBoundingClientRect();
+    const size = Number.parseFloat(square.width);
+    const [left, top] = [close.left + (close.width - size) / 2, close.top + (close.height - size) / 2];
+
+    AppearanceFixture.expectPixels(pill.right - (left + size), top - pill.top);
+    AppearanceFixture.expectPixels(pill.bottom - (top + size), top - pill.top);
   });
 
   function field(): HTMLInputElement | null {
@@ -560,7 +573,7 @@ describe("TabComponent", () => {
       const pill = part(".nol-tab-pill") ?? tab();
       const fill = pill.getBoundingClientRect();
       const label = (part(".nol-tab-label") ?? tab()).getBoundingClientRect();
-      const room = AppearanceFixture.measureLook(Object.isNull(shape) ? "tab-inset" : "pill-padding");
+      const room = Object.isNull(shape) ? AppearanceFixture.measureLook("tab-inset") : (AppearanceFixture.measureLook("tab-pill") - AppearanceFixture.measureLook("icon")) / 2;
 
       expect(getComputedStyle(pill).backgroundColor).toBe(ForcedColorsFixture.resolve("Highlight"));
       AppearanceFixture.expectPixels(label.left - fill.left, room);

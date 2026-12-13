@@ -551,7 +551,7 @@ export class DefaultTheme {
       ["section-header-height", "1.75rem"],
       ["section-header-caret", "0.875rem"],
       ["section-header-space-above", "var(--nol-space-3)"],
-      ["content-padding-inline", "calc(3 * var(--nol-tab-inset) + var(--nol-pill-padding))"],
+      ["content-padding-inline", "calc(3 * var(--nol-tab-inset) + (var(--nol-tab-pill) - var(--nol-icon)) / 2)"],
       ["document-padding-block", "1rem"],
       ["view-padding-block", "0.5rem"],
       ["view-padding-inline", "0.625rem"],
