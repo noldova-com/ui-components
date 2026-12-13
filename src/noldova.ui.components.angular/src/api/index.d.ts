@@ -2766,6 +2766,15 @@ export declare class AddressBarComponent {
   public readonly canBrowse: InputSignal<boolean>;
 
   /**
+   * Whether the person can edit the path; true, the default. False shows
+   * the segments, their chevrons and More only: no history button and no
+   * Browse, and {@link AddressBarComponent.edit}, a click after the last
+   * segment and {@link AddressBarComponent.error} open no field. Turning it
+   * off while editing puts the segments back, as a cancelled edit.
+   */
+  public readonly canEdit: InputSignal<boolean>;
+
+  /**
    * The app's message for the path it couldn't open, or null, the default,
    * for none. While it is set the bar edits the path last reported by
    * {@link AddressBarComponent.navigated}, with the error border and the
@@ -2865,7 +2874,8 @@ export declare class AddressBarComponent {
 
   /**
    * Turns the bar into its field, holding the whole path, selected and
-   * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager.
+   * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager; does
+   * nothing while {@link AddressBarComponent.canEdit} is false.
    */
   public edit(): void;
 }

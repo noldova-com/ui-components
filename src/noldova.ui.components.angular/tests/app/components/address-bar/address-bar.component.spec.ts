@@ -31,7 +31,7 @@ import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
   template: `
     <button type="button" class="before">Before</button>
     <nol-address-bar class="bar" [style.width]="width()" [attr.dir]="dir()" label="Location" [segments]="segments()" [path]="path()" [history]="history()" [suggestions]="suggestions()"
-      [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
+      [childrenOf]="childrenOf" [canBrowse]="canBrowse()" [canEdit]="canEdit()" [error]="error()" (navigated)="navigated.push($event)" (historyRemoved)="removed.push($event)"
       (browsed)="browsed.push(true)" (queryChange)="queries.push($event)" [keepsFocus]="keepsFocus()" [border]="border()" (editingEnded)="end($event)" />
   `,
   styles: ".bar { margin: 2rem; }"
@@ -47,6 +47,7 @@ class AddressBarHostComponent {
   public readonly history: WritableSignal<readonly string[]> = signal(["D:\\Projects\\noldova\\ui-components\\src", "D:\\Projects\\noldova\\commander", "C:\\Shared\\Reports"]);
   public readonly suggestions: WritableSignal<readonly string[]> = signal([]);
   public readonly canBrowse: WritableSignal<boolean> = signal(false);
+  public readonly canEdit: WritableSignal<boolean> = signal(true);
   public readonly error: WritableSignal<string | null> = signal(null);
   public readonly keepsFocus: WritableSignal<boolean> = signal(true);
   public readonly border: WritableSignal<AddressBarBorder> = signal(AddressBarBorder.Default);
@@ -925,5 +926,75 @@ describe("AddressBarComponent", () => {
 
     await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
     expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right + gap).toBeLessThanOrEqual(button("history").getBoundingClientRect().left + 1);
+  });
+
+  it("shows no history button or Browse while it can't edit, keeps the default cursor after the last segment, and opens no field from edit(), a click there or an error", async () => {
+    const host = fixture.componentInstance;
+    host.canBrowse.set(true);
+    host.canEdit.set(false);
+    await settleAsync();
+    const gap = DomFixture.one(bar(), ".nol-address-bar-gap");
+    const cursor = getComputedStyle(gap).cursor;
+    fixture.debugElement.query(By.directive(AddressBarComponent)).injector.get(AddressBarComponent).edit();
+    await settleAsync();
+    await userEvent.click(gap);
+    host.error.set("The drive isn't ready.");
+    await renderedAsync();
+
+    expect([DomFixture.all(bar(), ".nol-address-bar-history, .nol-address-bar-browse").length, cursor, DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length,
+      chevrons().length, host.ended]).toEqual([0, "default", 0, 5, 4, []]);
+  });
+
+  it("reports a clicked segment, a chevron's menu row and a More menu row as navigated while it can't edit", async () => {
+    const host = fixture.componentInstance;
+    host.canEdit.set(false);
+    await settleAsync();
+    await userEvent.click(DomFixture.at(segments(), 2));
+    await userEvent.click(DomFixture.at(chevrons(), 2));
+    host.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander")]);
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.replace(/check/gu, String.empty).trim())).toEqual(["commander"]));
+    await userEvent.click(DomFixture.at(menuRows(), 0));
+    await settleAsync();
+    host.width.set("16rem");
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-more"));
+    await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBeGreaterThan(0));
+    await userEvent.click(DomFixture.at(menuRows(), menuRows().length - 1));
+
+    expect(host.navigated).toEqual(["D:\\Projects\\noldova", "D:\\Projects\\noldova\\commander", "D:\\"]);
+  });
+
+  it("folds the segments against the field's end while it can't edit, where an editable bar keeps room for the history button", async () => {
+    const host = fixture.componentInstance;
+    host.canEdit.set(false);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
+    const inset = AppearanceFixture.measureLook("border-width") + AppearanceFixture.measureLook("tab-inset");
+    const needed = DomFixture.at(segments(), 4).getBoundingClientRect().right - bar().getBoundingClientRect().left + inset;
+    host.width.set(`${(needed + 2).toString()}px`);
+    await renderedAsync();
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
+    const readOnlyMore = DomFixture.all(bar(), ".nol-address-bar-more").length;
+    host.canEdit.set(true);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    host.canEdit.set(false);
+    host.width.set(`${(needed - 8).toString()}px`);
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(bar(), ".nol-address-bar-more").length).toBe(1));
+    expect(readOnlyMore).toBe(0);
+    expect(DomFixture.at(segments(), segments().length - 1).getBoundingClientRect().right).toBeLessThanOrEqual(field().getBoundingClientRect().right - inset + 1);
+  });
+
+  it("puts the segments back and reports a cancelled edit when it stops being editable while editing", async () => {
+    const host = fixture.componentInstance;
+    await editAsync();
+    host.canEdit.set(false);
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(segments().length).toBe(5));
+    expect([DomFixture.all(bar(), ".nol-address-bar-input").length, host.ended]).toEqual([0, ["cancelled after 0"]]);
   });
 });

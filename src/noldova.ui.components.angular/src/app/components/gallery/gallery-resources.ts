@@ -749,6 +749,7 @@ export class GalleryResources {
     addressLabel: "Location",
     addressFolded: "Folded, with Browse",
     addressBorderless: "No border",
+    addressReadOnly: "Read-only, no border",
     addressLead: "With a places menu",
     addressLeadIcon: "hard_drive",
     addressLeadLabel: "Drives and places",

@@ -45,7 +45,8 @@ import { Resources } from "../../../resources.js";
   styleUrl: "./address-bar.component.css",
   host: {
     "class": "nol-address-bar",
-    "[class.nol-address-bar-browsable]": "canBrowse()",
+    "[class.nol-address-bar-browsable]": "canBrowse() && canEdit()",
+    "[class.nol-address-bar-read-only]": "!canEdit()",
     "[class.nol-address-bar-borderless]": "isBorderless()"
   }
 })
@@ -96,6 +97,7 @@ export class AddressBarComponent {
   public readonly suggestions = input<readonly string[]>([]);
   public readonly childrenOf = input.required<(path: string) => Promise<readonly AddressSegment[]>>();
   public readonly canBrowse = input<boolean>(false);
+  public readonly canEdit = input<boolean>(true);
   public readonly error = input<string | null>(null);
   public readonly keepsFocus = input<boolean>(true);
   public readonly border = input<AddressBarBorder>(AddressBarBorder.Default);
@@ -153,6 +155,10 @@ export class AddressBarComponent {
     effect(() => {
       if (!Object.isNull(this.error()))
         untracked(() => this.editAgain());
+    });
+    effect(() => {
+      if (!this.canEdit())
+        untracked(() => this.stopEditing(false, true));
     });
     effect(() => {
       const isShown = this.isOpen() && (this.choices().length > 0 || this.isEmptyShown());
@@ -319,6 +325,8 @@ export class AddressBarComponent {
   }
 
   private startEditing(text: string, isHistoryShown: boolean): void {
+    if (!this.canEdit())
+      return;
     this.text.set(text);
     this.active.set(-1);
     this.isHistoryShown.set(isHistoryShown);
