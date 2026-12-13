@@ -778,9 +778,10 @@ export class VirtualListComponent<T> {
 
   private targetTop(): number {
     const { ledger } = this.state();
-    if (!this.isFeed() || !this.isFollowing())
-      return Math.max(0, ledger.topOf(this.anchor));
-    return Math.max(0, this.isLatestAtStart() ? this.arrivedHeight() + this.latestDistance : this.latestEndTop() - this.latestDistance);
+    let top = ledger.topOf(this.anchor);
+    if (this.isFeed() && this.isFollowing())
+      top = this.isLatestAtStart() ? this.arrivedHeight() + this.latestDistance : this.latestEndTop() - this.latestDistance;
+    return top >= ledger.total - this.viewHeight() ? Math.max(top, this.endTop()) : Math.max(0, top);
   }
 
   private distanceOf(top: number): number {
@@ -788,8 +789,8 @@ export class VirtualListComponent<T> {
   }
 
   // The browser's end is the rows' height and the view's, each rounded to the nearer whole pixel, apart, and it keeps a scroll there through later
-  // layouts, at any device pixel ratio, so the list takes that end: one rounded down, or from the view's own height, can leave up to a pixel of the
-  // last row out of the view.
+  // layouts, at any device pixel ratio, so the list takes that end, also for a place at or past the end before either is rounded: one rounded down,
+  // or from the view's own height, can leave up to a pixel of the last row out of the view.
   private endTop(): number {
     return Math.max(0, Math.round(this.state().ledger.total) - Math.round(this.viewHeight()));
   }
@@ -934,7 +935,7 @@ export class VirtualListComponent<T> {
   private drag(top: number, moved: number, held: number): void {
     const arrived = this.arrivedHeight();
     const start = this.isLatestAtStart() ? arrived : 0;
-    const end = Math.max(start, this.state().ledger.total - this.viewHeight() - arrived + start);
+    const end = Math.max(start, this.isLatestAtStart() ? this.endTop() : this.latestEndTop());
     const from = Math.min(Math.max(this.scrollTop(), start), end);
     const was = top - moved;
     const step = moved > 0 ? moved * (end - from) / Math.max(held - this.viewHeight() - was, moved) : moved * (from - start) / Math.max(was, -moved);

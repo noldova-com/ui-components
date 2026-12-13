@@ -10,7 +10,7 @@ import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { ApplicationRef, Component, Directive, ElementRef, afterNextRender, inject, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { onTestFinished } from "vitest";
-import { cdp, userEvent } from "vitest/browser";
+import { userEvent } from "vitest/browser";
 
 import { TabComponent } from "../../../../src/app/components/tab/tab.component";
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
@@ -39,6 +39,7 @@ import { HeldImageLoadsFixture } from "../../../fixtures/held-image-loads.fixtur
 import { HoldingResizeObserversFixture } from "../../../fixtures/holding-resize-observers.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { LayoutTraceFixture } from "../../../fixtures/layout-trace.fixture";
+import { PixelRatioFixture } from "../../../fixtures/pixel-ratio.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 import type { VirtualListReadFixture } from "../../../fixtures/virtual-list-read.fixture";
@@ -1269,35 +1270,30 @@ describe("VirtualListComponent", () => {
 
   for (const [ratio, view, tail] of [[1, 300, 46.1875], [2, 300, 46.1875], [1.5, 300, 46.1875], [1.5, 300, 46.171875], [1.5, 300, 46.25], [1, 300.4, 46.0625], [1, 300.4, 46.1875]] as const)
     it(`rests a following feed whose end falls between two pixels at the browser's end, so its last row ends less than a pixel from the view's bottom and never moves after it came there, at a device pixel ratio of ${ratio} in a ${view}px view whose last rows grow to ${tail}px`, async () => {
-      await cdp().send("Emulation.setDeviceMetricsOverride", { width: 0, height: 0, deviceScaleFactor: ratio, mobile: false });
-      try {
-        AppearanceFixture.apply();
-        fixture = TestBed.createComponent(ShrinkingHostComponent);
-        DomFixture.one(element(), "nol-virtual-list").style.height = `${view}px`;
-        await settleAsync();
-        const last = element().querySelector<HTMLElement>(`[${Resources.virtualListRowAttribute}="33"]`);
-        if (Object.isNull(last))
-          throw new Error("The feed renders no last row.");
-        const samples: [number, number][] = [];
-        const sample = (): void => {
-          samples.push([viewport().scrollTop, last.getBoundingClientRect().bottom - viewport().getBoundingClientRect().bottom]);
-        };
-        const sizes = new ResizeObserver(sample);
-        sizes.observe(last);
+      await PixelRatioFixture.emulateAsync(ratio);
+      AppearanceFixture.apply();
+      fixture = TestBed.createComponent(ShrinkingHostComponent);
+      DomFixture.one(element(), "nol-virtual-list").style.height = `${view}px`;
+      await settleAsync();
+      const last = element().querySelector<HTMLElement>(`[${Resources.virtualListRowAttribute}="33"]`);
+      if (Object.isNull(last))
+        throw new Error("The feed renders no last row.");
+      const samples: [number, number][] = [];
+      const sample = (): void => {
+        samples.push([viewport().scrollTop, last.getBoundingClientRect().bottom - viewport().getBoundingClientRect().bottom]);
+      };
+      const sizes = new ResizeObserver(sample);
+      sizes.observe(last);
 
-        element().style.setProperty("--tail-height", `${tail}px`);
-        for (let frame = 0; frame < 6; frame++) {
-          await RenderedFrameFixture.nextAsync();
-          sample();
-        }
-        sizes.disconnect();
+      element().style.setProperty("--tail-height", `${tail}px`);
+      for (let frame = 0; frame < 6; frame++) {
+        await RenderedFrameFixture.nextAsync();
+        sample();
+      }
+      sizes.disconnect();
 
-        expect([devicePixelRatio, samples.length > 6, samples.filter(t => t[0] !== samples.at(-1)?.[0] || Math.abs(t[1]) >= 1),
-          viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop]).toEqual([ratio, true, [], 0]);
-      }
-      finally {
-        await cdp().send("Emulation.clearDeviceMetricsOverride");
-      }
+      expect([devicePixelRatio, samples.length > 6, samples.filter(t => t[0] !== samples.at(-1)?.[0] || Math.abs(t[1]) >= 1),
+        viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop]).toEqual([ratio, true, [], 0]);
     });
 
   async function renderBetweenPixelsAsync(): Promise<ShrinkingHostComponent> {
