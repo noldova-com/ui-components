@@ -69,18 +69,18 @@ export class FileMark {
     this.names = names;
   }
 
+  public static of(fileName: string): FileMark {
+    const path = fileName.trim().toLowerCase();
+    const name = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+    const dot = name.lastIndexOf(".");
+    return FileMark.byName.get(name) ?? (dot > 0 ? FileMark.ofExtension(name.slice(0, dot), name.slice(dot + 1)) : undefined) ?? FileMark.plain;
+  }
+
   private static letters(text: string, hue: string, extensions: readonly string[]): FileMark {
     return new FileMark(FileMarkShape.Letters, text, hue, extensions, []);
   }
 
   private static ofExtension(stem: string, extension: string): FileMark | undefined {
     return (FileMarkResources.testName.test(stem) ? FileMark.byTestExtension.get(extension) : undefined) ?? FileMark.byExtension.get(extension);
-  }
-
-  public static of(fileName: string): FileMark {
-    const path = fileName.trim().toLowerCase();
-    const name = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
-    const dot = name.lastIndexOf(".");
-    return FileMark.byName.get(name) ?? (dot > 0 ? FileMark.ofExtension(name.slice(0, dot), name.slice(dot + 1)) : undefined) ?? FileMark.plain;
   }
 }
