@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { CdkMenu } from "@angular/cdk/menu";
 import { TemplatePortal } from "@angular/cdk/portal";
 import {
   Component, DestroyRef, ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, afterRenderEffect, computed,
@@ -63,6 +64,7 @@ export class AddressBarComponent {
   private readonly measureEnd: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("measureEnd");
   private readonly lead: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("lead");
   private readonly input: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild<ElementRef<HTMLInputElement>>("input");
+  private readonly childrenList: Signal<CdkMenu | undefined> = viewChild("childrenList", { read: CdkMenu });
   private readonly dropdown: Signal<TemplateRef<unknown>> = viewChild.required<TemplateRef<unknown>>("dropdown");
   private readonly idPrefix: string = AddressBarResources.formatAddressBarIdPrefix(AddressBarComponent.count++);
   private readonly room: WritableSignal<number> = signal(0);
@@ -314,8 +316,17 @@ export class AddressBarComponent {
   }
 
   private showChildren(request: number, rows: readonly AddressSegment[]): void {
-    if (request === this.childrenRequest)
-      this.children.set(rows);
+    if (request !== this.childrenRequest)
+      return;
+    const list = this.childrenList();
+    const hasFocus = list?.nativeElement.contains(document.activeElement) === true;
+    this.children.set(rows);
+    if (hasFocus)
+      afterNextRender(() => {
+        const active = document.activeElement;
+        if (active === document.body || list.nativeElement.contains(active))
+          list.focusFirstItem();
+      }, { injector: this.injector });
   }
 
   private measureFolds(room: number): number {

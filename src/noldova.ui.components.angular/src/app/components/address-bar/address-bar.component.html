@@ -31,7 +31,7 @@ LICENSE file in the root directory of this source tree.
           @case (crumbKinds.Chevron) {
             @if (crumb.segment; as segment) {
               <button type="button" class="nol-address-bar-chevron" [attr.aria-label]="childrenLabel(segment)" [tabindex]="$index === focusAt() ? 0 : -1"
-                [attr.data-nol-roving]="$index === focusAt()" [nolMenuTriggerFor]="childrenMenu" (click)="openChildren(segment)" (focus)="focusCrumb($index)"
+                [attr.data-nol-roving]="$index === focusAt()" [nolMenuTriggerFor]="childrenMenu" (cdkMenuOpened)="openChildren(segment)" (focus)="focusCrumb($index)"
                 ><span class="nol-address-bar-chevron-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.addressChevronGlyph }}</span></button>
             }
           }
@@ -78,7 +78,7 @@ LICENSE file in the root directory of this source tree.
 
 <ng-template #childrenMenu>
   @if (childrenOwner(); as owner) {
-    <nol-menu [attr.aria-label]="childrenLabel(owner)">
+    <nol-menu #childrenList [attr.aria-label]="childrenLabel(owner)">
       @if (children(); as rows) {
         @for (row of rows; track row.path) {
           <button type="button" nol-menu-item [label]="row.label" [checked]="onPath().has(row.path)" (triggered)="navigated.emit(row.path)"></button>
