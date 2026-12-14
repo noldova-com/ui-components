@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type WritableSignal, signal } from "@angular/core";
+import { Component, type WritableSignal, getDebugNode, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
@@ -49,19 +49,29 @@ describe("MessageComponent's reads of its flash", () => {
 
   it("reads no animations for a flash while it has no start: when it is drawn, when its start is cleared, and when a flash animation starts", async () => {
     AppearanceFixture.apply();
-    const reads = vi.spyOn(Element.prototype, "getAnimations");
+    const starts: (Date | null | undefined)[] = [];
+    const getAnimations = Element.prototype.getAnimations;
+    vi.spyOn(Element.prototype, "getAnimations").mockImplementation(function (this: Element, options?: GetAnimationsOptions): Animation[] {
+      if (this.localName === "nol-message")
+        starts.push(getDebugNode(this)?.injector.get(MessageComponent).flashStart());
+
+      return getAnimations.call(this, options);
+    });
+    const start = new Date();
     fixture = TestBed.createComponent(FlashHostComponent);
     await fixture.whenStable();
     const message = DomFixture.one(DomFixture.host(fixture), "nol-message");
     const host = fixture.componentInstance;
-    const drawn = reads.mock.contexts.filter(t => t === message).length;
-    await changeAsync(() => host.flashStart.set(new Date()));
-    const started = reads.mock.contexts.filter(t => t === message).length;
-    await changeAsync(() => host.flashStart.set(null));
-    const cleared = reads.mock.contexts.filter(t => t === message).length;
+    const drawn = starts.length;
+    await changeAsync(() => host.flashStart.set(start));
+    const shown = starts.length;
     message.dispatchEvent(new AnimationEvent("animationstart", { animationName: "nol-message-flash" }));
-    const restarted = reads.mock.contexts.filter(t => t === message).length;
+    const begun = starts.length;
+    await changeAsync(() => host.flashStart.set(null));
+    const cleared = starts.length;
+    message.dispatchEvent(new AnimationEvent("animationstart", { animationName: "nol-message-flash" }));
 
-    expect([drawn, started > 0, cleared - started, restarted - cleared]).toEqual([0, true, 0, 0]);
+    expect([drawn, shown > 0, begun - shown, starts.length - cleared]).toEqual([0, true, 1, 0]);
+    expect(starts.every(t => t === start)).toBe(true);
   });
 });
