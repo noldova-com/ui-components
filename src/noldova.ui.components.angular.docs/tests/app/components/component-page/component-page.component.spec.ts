@@ -385,7 +385,7 @@ describe("ComponentPageComponent", () => {
       controls: "nol-chip",
       roles: ["nol-chip.nol-chip-count:not([role])", "nol-chip.nol-chip-removed", "nol-chip.nol-chip-on .nol-chip-dot[aria-hidden=\"true\"]", "nol-chip.nol-chip-key [data-truncates]"],
       keys: [],
-      inputs: ["kind", "count"],
+      inputs: ["kind", "count", "small"],
       outputs: []
     },
     ViewBadgeComponent: {

@@ -113,6 +113,20 @@ body {
   }
 }
 
+/* A control that is all a chip holds shows its focus on the chip's own border; the chip's styles reach only its own template. */
+.nol-chip.nol-chip-filled:has(> .nol-chip-text > :is(:focus-visible, [data-nol-state="Focus"])) {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+  outline-offset: calc(var(--nol-border-width) * -1);
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
+.nol-chip.nol-chip-filled > .nol-chip-text > :is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: none;
+}
+
 @keyframes nol-copied-pop {
   from {
     opacity: 0.4;

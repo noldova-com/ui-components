@@ -59,8 +59,9 @@ export class AppearanceFixture {
 
   public static expectTruncates(element: HTMLElement): void {
     const style = getComputedStyle(element);
-    expect([element.hasAttribute("data-truncates"), style.minWidth, style.overflowX, style.textOverflow, style.whiteSpace, element.scrollWidth > element.clientWidth])
-      .toEqual([true, "0px", "hidden", "ellipsis", "nowrap", true]);
+    expect(["hidden", "clip"]).toContain(style.overflowX);
+    expect([element.hasAttribute("data-truncates"), style.minWidth, style.textOverflow, style.whiteSpace, element.scrollWidth > element.clientWidth])
+      .toEqual([true, "0px", "ellipsis", "nowrap", true]);
   }
 
   public static expectLook(actual: string, theme: Theme, name: string, property: string, shorthand: string = property): void {

@@ -11,6 +11,8 @@ Each version's section is written by the pull request that changes the version, 
 - `@noldova/ui.components.angular`: the changed words of a Markdown document with an earlier text are marked by their fill alone, without the underline; forced colors and the document's description still mark them (#607).
 - `@noldova/ui.components.angular`: a menu row's or a tab's own tooltip stands. While a menu row has one, the tooltips for its cut texts and for its keys step back, so the row's own should include a title that can be cut; a preview tab says "Preview" through `aria-describedby`, beside the tooltip's text, instead of `aria-description`. A shown tooltip for cut texts only closes once its text fits (#605).
 - `@noldova/ui.components.angular`: a TypeScript or JavaScript file whose name ends in `.test` or `.spec` before its extension has an orange `FileBadgeComponent` mark, with the same letters (#608).
+- `@noldova/ui.components.angular`: `nol-chip` takes `small`, off by default: 0.125rem lower, with its text in the small role. A button that is all a chip holds shows its focus on the chip's own border, and a button beside other text shows its whole ring; before, the chip cut it (#600).
+- `@noldova/ui.components.angular`: a section header's detail shrinks first, and once it has no room left the title ends with an ellipsis instead of running past the header (#600).
 
 ## 0.0.86
 
