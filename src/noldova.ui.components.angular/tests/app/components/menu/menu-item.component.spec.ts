@@ -106,7 +106,7 @@ class RadioHostComponent {
     <ng-template #root>
       <nol-menu class="root" style="width: 16rem;">
         <button nol-menu-item class="cut" [label]="label" nolTooltip="Chief, Engineering" [nolTooltipSide]="beside" [nolTooltipDisabled]="!hasOwnTooltip()"></button>
-        <button nol-menu-item class="parent" label="Move to" [nolMenuTriggerFor]="submenu"></button>
+        <button nol-menu-item class="parent" label="Move to" nolTooltip="Another group" [nolTooltipDisabled]="!hasParentTooltip()" [nolMenuTriggerFor]="submenu"></button>
       </nol-menu>
     </ng-template>
     <ng-template #submenu>
@@ -119,6 +119,7 @@ class RadioHostComponent {
 class PopupHostComponent {
   public readonly beside: OverlaySide = OverlaySide.end;
   public readonly hasOwnTooltip = signal(false);
+  public readonly hasParentTooltip = signal(false);
   public readonly label: string = "Astra, who reviews every change before it merges ".repeat(4).trim();
 }
 
@@ -138,7 +139,7 @@ class AloneHostComponent {
 }
 
 @Component({
-  imports: [MenuComponent, MenuItemComponent, MenuTriggerDirective, TooltipDirective],
+  imports: [MenuComponent, MenuItemComponent, TooltipDirective],
   template: `
     <div style="display: flex; justify-content: center; padding-top: 6rem;">
       <nol-menu style="width: 10rem;">
@@ -146,12 +147,8 @@ class AloneHostComponent {
         <button nol-menu-item class="cut" [label]="label" description="Reviews every change, small or large" detail="Anthropic Opus 5.5, Medium, on this computer" nolTooltip="Not here"
           [nolTooltipDisabled]="isDisabled()" [nolTooltipTruncated]="isTruncatedOnly()"></button>
         <button nol-menu-item class="plain" label="Help"></button>
-        <button nol-menu-item class="parent" label="Move to" nolTooltip="Another group" [nolMenuTriggerFor]="submenu"></button>
       </nol-menu>
     </div>
-    <ng-template #submenu>
-      <nol-menu class="submenu"><button nol-menu-item label="Left"></button></nol-menu>
-    </ng-template>
   `
 })
 class RowTooltipHostComponent {
@@ -953,6 +950,17 @@ describe("MenuItemComponent's key-focus tooltip in a popup menu", () => {
     await settledAsync();
     expect([shownTooltip(), menu("submenu") !== null, document.activeElement]).toEqual([undefined, true, cut]);
   });
+
+  it("keeps a submenu row's own tooltip under the pointer while the submenu the same hover opens is open", async () => {
+    popup.componentInstance.hasParentTooltip.set(true);
+    await userEvent.click(DomFixture.one(popup.nativeElement, ".trigger"));
+    await DomChangeFixture.untilAsync(() => expect(menu("root")).not.toBeNull());
+
+    await userEvent.hover(DomFixture.one(document, ".cdk-overlay-container .parent"));
+    await DomChangeFixture.untilAsync(() => expect([shownTooltip(), menu("submenu") !== null]).toEqual(["Another group", true]));
+    await settledAsync();
+    expect([shownTooltip(), menu("submenu") !== null]).toEqual(["Another group", true]);
+  });
 });
 
 describe("MenuItemComponent's key-focus tooltip on a submenu trigger outside any menu", () => {
@@ -1063,16 +1071,6 @@ describe("MenuItemComponent with a tooltip of its own", () => {
     await new Promise(resolve => requestAnimationFrame(resolve));
 
     expect([shownTooltip(), document.activeElement]).toEqual([undefined, plain]);
-  });
-
-  it("keeps its row's tooltip under the pointer while the submenu the same hover opens is open", async () => {
-    await userEvent.hover(DomFixture.one(rows.nativeElement, ".parent"));
-    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container .submenu")).not.toBeNull());
-    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe("Another group"));
-    await rows.whenStable();
-    await new Promise(resolve => requestAnimationFrame(resolve));
-
-    expect([shownTooltip(), document.querySelector(".cdk-overlay-container .submenu") !== null]).toEqual(["Another group", true]);
   });
 
   for (const [state, turn] of [["disabled", "isDisabled"], ["for cut texts only", "isTruncatedOnly"]] as const)
