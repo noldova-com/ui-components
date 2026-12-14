@@ -133,11 +133,13 @@
   border-block-start-color: var(--nol-selected);
 }
 
-/* Without a heading row nothing draws a line above the first row. */
-.nol-configuration-table-grid:not(:has(> thead)) > tbody:first-of-type > tr:first-child > :is(th, td):first-child::before,
-.nol-configuration-table-grid:not(:has(> thead)) > tbody:first-of-type > tr:first-child > :is(th, td):last-child::after {
-  inset-block-start: 0;
-  border-block-start: 0;
+/* Without a heading row nothing draws a line above the first row; forced colors draw the band's own. */
+@media (forced-colors: none) {
+  .nol-configuration-table-grid:not(:has(> thead)) > tbody:first-of-type > tr:first-child > :is(th, td):first-child::before,
+  .nol-configuration-table-grid:not(:has(> thead)) > tbody:first-of-type > tr:first-child > :is(th, td):last-child::after {
+    inset-block-start: 0;
+    border-block-start: 0;
+  }
 }
 
 .nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td) {
@@ -239,6 +241,7 @@
   max-width: 0;
   padding-block: var(--nol-space-3);
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .nol-configuration-table-grid > thead > tr > th {

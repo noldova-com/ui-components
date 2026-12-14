@@ -490,6 +490,8 @@ export class GalleryResources {
     messageGutter: "Gutter hanging in the margins, grouped, the continuation hovered",
     messageColumnApp: "Column, the app's own",
     messageFooterEnd: "Column, after the time and at the end",
+    messageFooterStart: "Gutter, text before the footer's button, hovered",
+    messageElapsed: "Worked for 39s",
     messageStats: "Show stats",
     messageStatsGlyph: "query_stats",
     messageStop: "Stop",

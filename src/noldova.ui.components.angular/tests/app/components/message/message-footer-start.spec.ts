@@ -112,6 +112,21 @@ describe("MessageComponent with footer-start content", () => {
     AppearanceFixture.expectPixels(gapBefore(".nol-message-copy"), AppearanceFixture.measureLook("space-2"));
   });
 
+  for (const [name, end] of [["icon", "stats"], ["text", "tokens"]] as const)
+    for (const direction of ["ltr", "rtl"] as const)
+      it(`ends 0.5rem before the time under a person's bubble whose only button is a footer-end ${name} button, which follows the time, ${direction}`, async () => {
+        fixture.componentInstance.buttons.set([end]);
+        fixture.componentInstance.direction.set(direction);
+        fixture.componentInstance.layout.set(MessageLayout.Column);
+        fixture.componentInstance.author.set(new MessageAuthor("me", "You", MessageAuthorKind.Person));
+        await fixture.whenStable();
+        const [time, button] = [find(".nol-message-footer > time").getBoundingClientRect(), find(`.${end}`).getBoundingClientRect()];
+
+        expect(find("nol-message").classList.contains("nol-message-bubble")).toBe(true);
+        AppearanceFixture.expectPixels(gapBefore(".nol-message-footer > time"), AppearanceFixture.measureLook("space-2"));
+        expect(direction === "rtl" ? time.left - button.right : button.left - time.right).toBeGreaterThanOrEqual(-0.5);
+      });
+
   it("moves nothing when the footer line shows, and keeps its buttons touching", async () => {
     fixture.componentInstance.buttons.set(["tokens", "stats"]);
     await fixture.whenStable();

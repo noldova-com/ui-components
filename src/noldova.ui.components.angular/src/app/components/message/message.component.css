@@ -268,6 +268,11 @@
   margin-inline-start: var(--nol-space-3);
 }
 
+/* With no action or Copy the time comes next under a bubble, so it keeps the gap instead. */
+.nol-message-column.nol-message-bubble .nol-message-footer > [nolMessageFooterStart] + .nol-message-actions:empty + .nol-message-time {
+  margin-inline-start: var(--nol-space-2);
+}
+
 .nol-message-guttered .nol-message-footer > .nol-message-actions:first-child {
   margin-inline-start: calc((var(--nol-icon-button) - var(--nol-icon-button-target)) / 2);
 }

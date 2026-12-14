@@ -6,11 +6,16 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { Component } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { page } from "vitest/browser";
 
 import "@noldova/context.core";
 
+import { ConfigurationTableDetailsDirective } from "../../../../src/app/components/configuration-table/configuration-table-details.directive";
+import { ConfigurationTableShareDirective } from "../../../../src/app/components/configuration-table/configuration-table-share.directive";
+import { ConfigurationTableComponent } from "../../../../src/app/components/configuration-table/configuration-table.component";
+import { ConfigurationTableDirective } from "../../../../src/app/components/configuration-table/configuration-table.directive";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import type { Theme } from "../../../../src/app/models/theme";
@@ -19,6 +24,24 @@ import { PointerFixture } from "../../../../src/testing/services/pointer-fixture
 import { ConfigurationTableDetailsHostComponent } from "../../../fixtures/configuration-table-details-host.component";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+
+@Component({
+  imports: [ConfigurationTableComponent, ConfigurationTableDetailsDirective, ConfigurationTableDirective, ConfigurationTableShareDirective],
+  template: `
+    <nol-configuration-table style="width: 20rem" label="Templates">
+      <table nolConfigurationTable>
+        <thead><tr><th scope="col" [nolConfigurationTableShare]="1">Name</th><th scope="col" [nolConfigurationTableShare]="2">Used for</th></tr></thead>
+        <tbody>
+          <tr class="open"><td>Weekly note</td><td>Mondays</td></tr>
+          <tr class="details" nolConfigurationTableDetails><td colspan="2">{{ token }}</td></tr>
+        </tbody>
+      </table>
+    </nol-configuration-table>
+  `
+})
+class SharedDetailsHostComponent {
+  public readonly token: string = "0123456789abcdef".repeat(16);
+}
 
 describe("ConfigurationTableDetailsDirective", () => {
   let fixture: ComponentFixture<ConfigurationTableDetailsHostComponent>;
@@ -146,29 +169,47 @@ describe("ConfigurationTableDetailsDirective", () => {
     AppearanceFixture.expectPixels(table.width, closed.width);
   });
 
+  it("breaks one long word of the details inside the band, in a table whose columns have shares", async () => {
+    AppearanceFixture.apply();
+    const shared = TestBed.createComponent(SharedDetailsHostComponent);
+    await shared.whenStable();
+    const host = DomFixture.host(shared);
+    const cell = DomFixture.one(host, ".details td");
+    const text = document.createRange();
+    text.selectNodeContents(cell);
+
+    expect(text.getClientRects().length).toBeGreaterThan(1);
+    expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(cell.getBoundingClientRect().right + 0.5);
+    AppearanceFixture.expectPixels(DomFixture.one(host, "table").getBoundingClientRect().width, AppearanceFixture.toPixels(20));
+  });
+
   for (const mode of AppearanceFixture.modes)
-    it(`draws one solid Highlight line around an open row and its details, with no fill and none between them, the pointer on them or not, under forced colors in ${mode} mode`, async () => {
-      await renderAsync(DefaultTheme.theme, mode);
-      await ForcedColorsFixture.activateAsync();
-      const line = `${AppearanceFixture.measureLook("border-width")}px solid ${ForcedColorsFixture.resolve("Highlight")}`;
-      const sides = (row: string): string[] => {
-        const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
-        return [[style.borderTopWidth, style.borderTopStyle, style.borderTopColor], [style.borderRightWidth, style.borderRightStyle, style.borderRightColor],
-          [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor], [style.borderLeftWidth, style.borderLeftStyle, style.borderLeftColor]]
-          .map(t => t[0] === "0px" ? "none" : t.join(" "));
-      };
-
-      for (const isHovered of [false, true]) {
-        if (isHovered)
-          for (const row of [".open", ".details"])
-            find(row).setAttribute("data-nol-state", "Hover");
-
-        expect([sides(".open"), sides(".details")]).toEqual([[line, line, "none", line], ["none", line, line, line]]);
-        for (const row of [".open", ".details"]) {
+    for (const isFirst of [false, true])
+      it(`draws one solid Highlight line around an open row and its details, with no fill and none between them, the pointer on them or not, ${isFirst ? "the first row of a table without a heading" : "between other rows"}, under forced colors in ${mode} mode`, async () => {
+        await renderAsync(DefaultTheme.theme, mode);
+        if (isFirst)
+          for (const row of ["thead", ".above"])
+            find(row).remove();
+        await ForcedColorsFixture.activateAsync();
+        const line = `${AppearanceFixture.measureLook("border-width")}px solid ${ForcedColorsFixture.resolve("Highlight")}`;
+        const sides = (row: string): string[] => {
           const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
-          expect([style.outlineStyle, style.backgroundColor.endsWith(", 0)"), getComputedStyle(cells(row).at(-1) as HTMLElement, "::after").content]).toEqual(["none", true, "none"]);
+          return [[style.borderTopWidth, style.borderTopStyle, style.borderTopColor], [style.borderRightWidth, style.borderRightStyle, style.borderRightColor],
+            [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor], [style.borderLeftWidth, style.borderLeftStyle, style.borderLeftColor]]
+            .map(t => t[0] === "0px" ? "none" : t.join(" "));
+        };
+
+        for (const isHovered of [false, true]) {
+          if (isHovered)
+            for (const row of [".open", ".details"])
+              find(row).setAttribute("data-nol-state", "Hover");
+
+          expect([sides(".open"), sides(".details")]).toEqual([[line, line, "none", line], ["none", line, line, line]]);
+          for (const row of [".open", ".details"]) {
+            const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
+            expect([style.outlineStyle, style.backgroundColor.endsWith(", 0)"), getComputedStyle(cells(row).at(-1) as HTMLElement, "::after").content]).toEqual(["none", true, "none"]);
+          }
+          expect(getComputedStyle(cells(".open")[0] as HTMLElement).borderBottomColor).toBe(ForcedColorsFixture.resolve("Canvas"));
         }
-        expect(getComputedStyle(cells(".open")[0] as HTMLElement).borderBottomColor).toBe(ForcedColorsFixture.resolve("Canvas"));
-      }
-    });
+      });
 });
