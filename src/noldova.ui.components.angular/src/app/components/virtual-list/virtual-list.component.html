@@ -29,11 +29,13 @@ LICENSE file in the root directory of this source tree.
     }
   </div>
 </div>
-<div class="nol-virtual-list-status" [class.nol-virtual-list-edge-end]="gap()?.isAtStart === false" [class.nol-virtual-list-status-shown]="gap()?.isFailed === false && gap()?.isSlow">
-  @if (gap()?.isFailed === false && gap()?.isSlow) {
-    {{ partResources.virtualListLoading }}
-  }
-</div>
+@if (!isFeed()) {
+  <div class="nol-virtual-list-status" [class.nol-virtual-list-edge-end]="gap()?.isAtStart === false" [class.nol-virtual-list-status-shown]="gap()?.isFailed === false && gap()?.isSlow">
+    @if (gap()?.isFailed === false && gap()?.isSlow) {
+      {{ partResources.virtualListLoading }}
+    }
+  </div>
+}
 @if (gap()?.isFailed) {
   <div class="nol-virtual-list-failure" [class.nol-virtual-list-edge-end]="gap()?.isAtStart === false">
     <nol-field-message>{{ partResources.virtualListFailed }}</nol-field-message>
