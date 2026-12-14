@@ -8,7 +8,7 @@
 
 import { Component, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { IconButtonComponent } from "../../../../src/app/components/icon-button/icon-button.component";
 import { SectionHeaderActionDirective } from "../../../../src/app/components/section-header/section-header-action.directive";
@@ -189,6 +189,98 @@ describe("SectionHeaderComponent with a detail", () => {
         expect([hovered.left, hovered.top].map(Math.round)).toEqual([place.left, place.top].map(Math.round));
         AppearanceFixture.expectPixels(box.right - place.right, AppearanceFixture.measureLook("space-1"));
       });
+});
+
+@Component({
+  imports: [IconButtonComponent, SectionHeaderActionDirective, SectionHeaderComponent, SectionHeaderDetailDirective],
+  template: `
+    <div [attr.dir]="direction()" [style.width]="width()">
+      <nol-section-header label="Changes" [uppercase]="true" [collapsible]="collapsible()" [caretPosition]="position" [icon]="icon()" [actionsShown]="true">
+        <span nolSectionHeaderDetail>128</span>
+        <button type="button" nol-icon-button nolSectionHeaderAction icon="undo" label="Discard all"></button>
+        <button type="button" nol-icon-button nolSectionHeaderAction icon="add" label="Stage all"></button>
+        <button type="button" nol-icon-button nolSectionHeaderAction icon="more_horiz" label="More"></button>
+      </nol-section-header>
+    </div>
+  `
+})
+class NarrowSectionHeaderHostComponent {
+  public readonly position: SectionHeaderCaretPosition = SectionHeaderCaretPosition.Start;
+  public readonly collapsible = signal(true);
+  public readonly direction = signal("ltr");
+  public readonly icon = signal<IconName | null>(null);
+  public readonly width = signal("var(--nol-dock-min-size)");
+}
+
+describe("SectionHeaderComponent with a detail and three actions in the narrowest dock", () => {
+  let fixture: ComponentFixture<NarrowSectionHeaderHostComponent>;
+  let host: NarrowSectionHeaderHostComponent;
+
+  beforeEach(async () => {
+    AppearanceFixture.apply();
+    fixture = TestBed.createComponent(NarrowSectionHeaderHostComponent);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  const one = (selector: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), selector);
+
+  function expectActionsInside(): void {
+    const box = one("nol-section-header").getBoundingClientRect();
+    const buttons = [...DomFixture.host(fixture).querySelectorAll("[nolSectionHeaderAction]")].map(t => t.getBoundingClientRect());
+
+    expect(buttons.length).toBe(3);
+    for (const button of buttons) {
+      AppearanceFixture.expectPixels(button.width, AppearanceFixture.measureLook("icon-button-target"));
+      expect(button.left).toBeGreaterThanOrEqual(box.left);
+      expect(button.right).toBeLessThanOrEqual(box.right);
+    }
+  }
+
+  for (const direction of ["ltr", "rtl"])
+    it(`keeps the three buttons whole and inside it and cuts its label with an ellipsis, its name whole, in a ${direction} layout`, async () => {
+      host.direction.set(direction);
+      await fixture.whenStable();
+      const label = one(".nol-section-header-label");
+
+      expectActionsInside();
+      expect([label.scrollWidth > label.clientWidth, label.clientWidth > 0, getComputedStyle(label).textOverflow, getComputedStyle(label).overflowX]).toEqual([true, true, "ellipsis", "hidden"]);
+      expect(one(".nol-section-header-detail").clientWidth).toBe(0);
+      await expect.element(page.getByRole("button", { name: "Changes", exact: true })).toBeVisible();
+    });
+
+  for (const icon of [null, "inventory_2"] satisfies readonly (IconName | null)[])
+    it(`cuts the label of a header that doesn't collapse the same way, ${icon === null ? "without" : "with"} an icon`, async () => {
+      host.collapsible.set(false);
+      host.icon.set(icon);
+      host.width.set("7rem");
+      await fixture.whenStable();
+      const text = one(icon === null ? ".nol-section-header-heading" : ".nol-section-header-label");
+
+      expectActionsInside();
+      expect([text.scrollWidth > text.clientWidth, getComputedStyle(text).textOverflow, getComputedStyle(text).overflowX]).toEqual([true, "ellipsis", "hidden"]);
+    });
+
+  it("cuts its detail first, with its label whole, while the label fits", async () => {
+    const label = one(".nol-section-header-label");
+    const detail = one(".nol-section-header-detail");
+    const cut: boolean[][] = [];
+    for (let width = 14; width >= 8; width -= 0.25) {
+      host.width.set(`${width}rem`);
+      await fixture.whenStable();
+      expectActionsInside();
+      cut.push([detail.scrollWidth > detail.clientWidth, label.scrollWidth > label.clientWidth]);
+    }
+
+    expect(cut[0]).toEqual([false, false]);
+    expect(cut.some(([isDetailCut, isLabelCut]) => isDetailCut === true && isLabelCut === false)).toBe(true);
+    expect(cut.filter(([isDetailCut, isLabelCut]) => isDetailCut === false && isLabelCut === true)).toEqual([]);
+  });
 });
 
 @Component({
