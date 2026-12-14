@@ -147,6 +147,18 @@ describe("VirtualListComponent whose own scroll the browser clamps", () => {
       expect([short, ...readings]).toEqual([3, ...Array.from({ length: 10 }, () => 0)]);
     });
 
+  it("leaves the scroll a wheel handler makes in the animation frame after the clamped write, before the scroll's event tells the list", async () => {
+    const short = clamp();
+    const end = viewport.scrollTop;
+    viewport.dispatchEvent(new WheelEvent("wheel"));
+    requestAnimationFrame(() => {
+      viewport.scrollTop -= 30;
+    });
+    const readings = await paintedAsync(() => end - viewport.scrollTop);
+
+    expect([short, ...readings]).toEqual([3, ...Array.from({ length: 10 }, () => 30)]);
+  });
+
   it("leaves the view where the person holds its scrollbar when the press comes between the clamped write and the frame's layout", async () => {
     const short = clamp();
     const box = viewport.getBoundingClientRect();

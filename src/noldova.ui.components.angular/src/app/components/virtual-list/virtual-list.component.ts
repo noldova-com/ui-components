@@ -1395,13 +1395,14 @@ export class VirtualListComponent<T> {
   // list to measure; a list that took that clamp while following its end goes back to its end once the frame is laid out.
   // The list's own write is clamped the same way when a row's content gets its last height only after the write, as a part that takes its gap a
   // layout later does: the list sets that place again once the frame is laid out, before it's painted. A clamp to rows that stay short clamps again.
+  // A view found elsewhere has been scrolled since, such as by a script in an animation frame, whose scroll event comes only a frame later.
   private checkClamp(viewport: HTMLElement): void {
     this.keepClamp(viewport);
     const clamped = this.clampedTop;
     this.clampedTop = null;
-    if (!Object.isNull(clamped) && Object.isNull(this.pendingTop)) {
+    if (!Object.isNull(clamped) && Object.isNull(this.pendingTop) && Math.abs(viewport.scrollTop - this.domTop) < 1) {
       viewport.scrollTop = clamped;
-      this.domTop = Math.max(this.domTop, viewport.scrollTop);
+      this.domTop = viewport.scrollTop;
     }
     if (!this.isClampFollowed)
       return;
