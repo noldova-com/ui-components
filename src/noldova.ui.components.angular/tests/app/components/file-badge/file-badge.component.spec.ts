@@ -36,7 +36,8 @@ class FileBadgeLinesHostComponent {
 }
 
 describe("FileBadgeComponent", () => {
-  const files: readonly string[] = [...FileMark.all.map(t => t.names[0] ?? `file.${t.extensions[0]}`), "LICENSE"];
+  const files: readonly string[] = [...FileMark.all.map(t => t.names[0] ?? `file.${t.extensions[0]}`),
+    ...FileMark.tests.map(t => `file.test.${t.extensions[0]}`), "LICENSE"];
   let fixture: ComponentFixture<FileBadgeHostComponent>;
 
   const badge = (): HTMLElement => DomFixture.one(DomFixture.host(fixture), "nol-file-badge");
@@ -185,7 +186,7 @@ describe("FileBadgeComponent", () => {
         const plain = [style().color, style().width, style().height];
         fixture.componentInstance.isFolder.set(true);
         const shown: string[] = [];
-        for (const name of ["icon-preview", "src/", "main.ts"]) {
+        for (const name of ["icon-preview", "src/", "x.test.ts", "main.ts"]) {
           await showAsync(name);
           shown.push(`${badge().textContent?.trim()} ${badge().className}`);
         }
@@ -196,7 +197,7 @@ describe("FileBadgeComponent", () => {
         fixture.componentInstance.isFolder.set(false);
         await fixture.whenStable();
 
-        expect([shown, folder, ratio >= 3, badge().textContent?.trim()]).toEqual([["folder nol-file-badge", "folder nol-file-badge", "folder nol-file-badge"], plain, true, "TS"]);
+        expect([shown, folder, ratio >= 3, badge().textContent?.trim()]).toEqual([Array.from({ length: 4 }, () => "folder nol-file-badge"), plain, true, "TS"]);
       });
 
   for (const mode of AppearanceFixture.modes)

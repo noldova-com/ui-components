@@ -6918,7 +6918,9 @@ export declare class FieldMessageComponent {
  * and a plain file for a name the kit doesn't know; a folder, when the app
  * says the path is one, has a folder glyph in the plain file's color. The type is found by the
  * whole name, such as `Dockerfile` or `.gitignore`, then by the last
- * extension, ignoring case and any folders. It is hidden from assistive
+ * extension, ignoring case and any folders. A TypeScript or JavaScript file
+ * whose name ends in `.test` or `.spec` before its extension, such as
+ * `main.test.ts`, keeps its letters and is orange. It is hidden from assistive
  * technology, since the name beside it is the text, and copies as nothing,
  * not even a line break, so a line it sits in copies whole.
  *

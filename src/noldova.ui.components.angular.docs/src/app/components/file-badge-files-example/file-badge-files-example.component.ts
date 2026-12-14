@@ -16,5 +16,5 @@ import { FileBadgeComponent } from "@noldova/ui.components.angular";
   styleUrl: "./file-badge-files-example.component.css"
 })
 export class FileBadgeFilesExampleComponent {
-  protected readonly names: readonly string[] = ["src/app/notes.ts", "styles/theme.css", "README.md", "package-lock.json", "notes.backup"];
+  protected readonly names: readonly string[] = ["src/app/notes.ts", "tests/app/notes.spec.ts", "styles/theme.css", "README.md", "package-lock.json", "notes.backup"];
 }

@@ -40,6 +40,26 @@ describe("FileMark", () => {
     expect(groups.map(([, extensions]) => extensions.map(read))).toEqual(groups.map(([mark, extensions]) => extensions.map(() => mark)));
   });
 
+  for (const ending of ["test", "spec"])
+    it(`draws a TypeScript or JavaScript file ending in .${ending} with its letters in orange, whatever its extension, its case or its folders`, () => {
+      const readAll = (extension: string): string[] => [`opcode.${ending}.${extension}`, `src/app/Button.Component.${ending.toUpperCase()}.${extension.toUpperCase()}`,
+        String.raw`C:\work\.hidden.${ending}.${extension}`].map(read);
+
+      expect(["ts", "tsx", "mts", "cts"].flatMap(readAll)).toEqual(Array.from({ length: 12 }, () => "Letters TS orange"));
+      expect(["js", "jsx", "mjs", "cjs"].flatMap(readAll)).toEqual(Array.from({ length: 12 }, () => "Letters JS orange"));
+    });
+
+  it("leaves the mark of every name that isn't a TypeScript or JavaScript test as it is", () => {
+    const marks = ["test.ts", "spec.ts", "src/test.js", "latest.ts", "contest.js", "my-test.ts", "main.test.helper.ts", "main.tests.ts", "x.test.ts/main.ts",
+      "data.test.json", "main.test.py", "main.spec.rb", ".test.ts", "src/.spec.js"].map(read);
+    const plain = ["test", "main.test", "main.spec", "main.test."].map(read);
+
+    expect(marks).toEqual(["Letters TS default", "Letters TS default", "Letters JS amber", "Letters TS default", "Letters JS amber", "Letters TS default", "Letters TS default",
+      "Letters TS default", "Letters TS default", "Glyph data_object amber", "Letters PY indigo", "Letters RB red",
+      "Letters TS default", "Letters JS amber"]);
+    expect(plain).toEqual(plain.map(() => "Plain draft muted"));
+  });
+
   it("draws scripts as a glyph on a square and other kinds as a glyph alone", () => {
     const marks = ["run.sh", "setup.PS1", "README.md", "config.yml", "package.json", "Cargo.toml", "logo.svg", "deps.lock"].map(read);
 
