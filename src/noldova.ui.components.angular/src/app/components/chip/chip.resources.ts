@@ -11,4 +11,5 @@ export class ChipResources {
   public static readonly chipRemovedSign: string = "−";
   public static readonly focusEvent: "focus" = "focus";
   public static readonly focusVisibleSelector: string = ":focus-visible";
+  public static readonly onlyChildSelector: string = ":scope > :only-child";
 }

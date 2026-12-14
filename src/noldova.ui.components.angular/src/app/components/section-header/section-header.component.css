@@ -52,6 +52,8 @@
 
 .nol-section-header-label {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 :host(.nol-section-header-collapsible) {
@@ -149,13 +151,18 @@
   padding: 0;
 }
 
-.nol-section-header-heading:has(+ .nol-section-header-detail) {
-  flex-basis: 0;
-  min-width: min-content;
+:host(:not(.nol-section-header-collapsible)) .nol-section-header-heading {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+.nol-section-header-heading:has(+ .nol-section-header-detail) {
+  flex-basis: min-content;
+}
+
+/* Shrinks so much faster than the heading that the label keeps its longest word until the detail has no room left. */
 .nol-section-header-detail {
-  flex: 0 1 auto;
+  flex: 0 100000 auto;
   min-width: 0;
   overflow: hidden;
   margin-inline-end: var(--nol-space-1);

@@ -35,6 +35,18 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
     <div class="narrow" style="width: 5rem"><nol-chip class="long-on" [kind]="onKind">The second agent of the team</nol-chip></div>
     <button type="button" class="before">Before</button>
     <button type="button" class="owner" style="width: 6rem"><nol-chip class="owned" [kind]="keyKind">Ctrl+Alt+Shift+Page Down</nol-chip></button>
+    <nol-chip class="small" [kind]="statusKind()" [small]="true">Reviewing</nol-chip>
+    <nol-chip class="holder" [kind]="statusKind()" [small]="small()"><button type="button" class="held" style="padding: 0; border: 0; outline: 2px solid red; outline-offset: 1px">2 running</button> in all</nol-chip>
+    <button type="button" class="before-ring">Before</button>
+    <nol-chip class="ringed" [kind]="statusKind()" [small]="small()"><button type="button" class="own">2 running</button>{{ beside() }}</nol-chip>
+    <nol-chip class="worded" [kind]="statusKind()"><span>2 running</span></nol-chip>
+    <div style="width: 6rem">
+      <nol-chip class="long-holder" [kind]="statusKind()" [small]="small()"><button type="button" style="padding: 0; border: 0">2 running</button> and a long text after it</nol-chip>
+    </div>
+  `,
+  styles: `
+    .own { padding: 0; border: 0; }
+    .own:focus-visible { outline: 2px dashed red; outline-offset: 1px; }
   `
 })
 class ChipHostComponent {
@@ -44,6 +56,8 @@ class ChipHostComponent {
   public readonly kind = signal<ChipKind>(ChipKind.Count);
   public readonly count = signal<number>(3);
   public readonly statusKind = signal<ChipKind>(ChipKind.Status);
+  public readonly small = signal<boolean>(false);
+  public readonly beside = signal<string>("");
 }
 
 describe("ChipComponent", () => {
@@ -323,6 +337,117 @@ describe("ChipComponent", () => {
 
       expect([getComputedStyle(chip(".on")).borderTopColor, getComputedStyle(dot).borderTopColor, getComputedStyle(dot).borderTopStyle, dot.getBoundingClientRect().width > 0])
         .toEqual([canvas, canvas, "solid", true]);
+    }
+    finally {
+      await ForcedColorsFixture.resetAsync();
+    }
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      for (const direction of ["ltr", "rtl"])
+        it(`draws a small chip 0.125rem lower with small text centred in it, and its other geometry as it was, in the ${theme.id} theme in ${mode} mode, ${direction}`, () => {
+          AppearanceFixture.apply(theme, mode);
+          DomFixture.host(fixture).dir = direction;
+          const small = chip(".small");
+          const [style, usual] = [getComputedStyle(small), getComputedStyle(chip(".status"))];
+          const height = AppearanceFixture.measureLook("chip") - AppearanceFixture.measureLook("space-half");
+          const [box, text] = [small.getBoundingClientRect(), DomFixture.one(small, ".nol-chip-text").getBoundingClientRect()];
+          const probe = document.body.appendChild(document.createElement("span"));
+          probe.style.fontSize = "var(--nol-text-small)";
+          const fontSize = getComputedStyle(probe).fontSize;
+          probe.remove();
+
+          AppearanceFixture.expectPixels(box.height, height);
+          AppearanceFixture.expectPixels(Number.parseFloat(style.minWidth), height);
+          AppearanceFixture.expectPixels((text.top + text.bottom) / 2, (box.top + box.bottom) / 2);
+          AppearanceFixture.expectPixels((text.left + text.right) / 2, (box.left + box.right) / 2);
+          expect(style.fontSize).toBe(fontSize);
+          expect([style.paddingLeft, style.paddingRight, style.borderTopWidth, style.borderTopLeftRadius, style.borderTopColor, style.color])
+            .toEqual([usual.paddingLeft, usual.paddingRight, usual.borderTopWidth, usual.borderTopLeftRadius, usual.borderTopColor, usual.color]);
+        });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const direction of ["ltr", "rtl"])
+      for (const small of [false, true])
+        it(`leaves room for a button's whole focus ring and ends a long text with an ellipsis in a ${small ? "small" : "usual"} chip in ${mode} mode, ${direction}`, async () => {
+          AppearanceFixture.apply(undefined, mode);
+          DomFixture.host(fixture).dir = direction;
+          fixture.componentInstance.small.set(small);
+          await fixture.whenStable();
+          const button = DomFixture.one(chip(".holder"), ".held");
+          const ring = button.getBoundingClientRect();
+          const text = DomFixture.one(chip(".holder"), ".nol-chip-text");
+          const [box, style] = [text.getBoundingClientRect(), getComputedStyle(text)];
+          const margin = AppearanceFixture.measureLook("space-1");
+          const reach = Number.parseFloat(getComputedStyle(button).outlineWidth) + Number.parseFloat(getComputedStyle(button).outlineOffset);
+          const long = chip(".long-holder");
+          const longText = DomFixture.one(long, ".nol-chip-text");
+
+          expect([style.overflowX, style.overflowY, reach]).toEqual(["clip", "clip", 3]);
+          AppearanceFixture.expectPixels(Number.parseFloat(style.getPropertyValue("overflow-clip-margin")), margin);
+          expect(Math.min(ring.top - box.top, box.bottom - ring.bottom, ring.left - box.left, box.right - ring.right) + margin).toBeGreaterThanOrEqual(reach);
+          expect(long.getBoundingClientRect().width).toBeLessThanOrEqual((long.parentElement as HTMLElement).getBoundingClientRect().width + 0.5);
+          expect([longText.scrollWidth > longText.clientWidth, getComputedStyle(longText).textOverflow]).toEqual([true, "ellipsis"]);
+          fixture.debugElement.query(By.css(".long-holder [data-truncates]")).injector.get(TooltipDirective).show();
+          const shown = (): HTMLElement | null => document.querySelector<HTMLElement>(".cdk-overlay-container nol-tooltip");
+          await DomChangeFixture.untilAsync(() => expect(shown()?.textContent?.trim()).toBe("2 running and a long text after it"));
+        });
+
+  const ringOf = (element: HTMLElement): string => {
+    const style = getComputedStyle(element);
+    return style.outlineStyle === "none" ? "none" : [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor].join(" ");
+  };
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      for (const small of [false, true])
+        it(`draws the focus of a button that is all a ${small ? "small" : "usual"} chip holds on the chip's border, in the ${theme.id} theme in ${mode} mode`, async () => {
+          AppearanceFixture.apply(theme, mode);
+          fixture.componentInstance.small.set(small);
+          await fixture.whenStable();
+          const ringed = chip(".ringed");
+          const button = DomFixture.one(ringed, ".own");
+          const unfocused = ringOf(ringed);
+          await userEvent.click(chip(".before-ring"));
+          await userEvent.tab();
+          const border = Number.parseFloat(getComputedStyle(ringed).borderTopWidth);
+
+          expect(document.activeElement).toBe(button);
+          expect([unfocused, ringOf(ringed), ringOf(button)])
+            .toEqual(["none", `solid ${border}px ${-border}px ${AppearanceFixture.readColor(theme, mode, "accent")}`, "none"]);
+        });
+
+  it("leaves a button's own focus ring on it while text stands beside it, and takes it to the border again once the text is gone", async () => {
+    await userEvent.click(chip(".before-ring"));
+    await userEvent.tab();
+    const button = DomFixture.one(chip(".ringed"), ".own");
+    const own = "dashed 2px 1px rgb(255, 0, 0)";
+    const rings: string[][] = [];
+    for (const beside of [" and 3 waiting", ""]) {
+      fixture.componentInstance.beside.set(beside);
+      await fixture.whenStable();
+      rings.push([getComputedStyle(chip(".ringed")).outlineStyle, ringOf(button)]);
+    }
+
+    expect(rings).toEqual([["none", own], ["solid", "none"]]);
+  });
+
+  it("takes only a control as filling a chip, not other content", async () => {
+    await fixture.whenStable();
+
+    expect([".ringed", ".worded", ".holder", ".key"].map(t => chip(t).classList.contains("nol-chip-filled"))).toEqual([true, false, false, false]);
+  });
+
+  it("draws the ring on the chip's border twice as wide in the highlight color under forced colors", async () => {
+    await ForcedColorsFixture.activateAsync();
+    try {
+      await userEvent.click(chip(".before-ring"));
+      await userEvent.tab();
+      const border = Number.parseFloat(getComputedStyle(chip(".ringed")).borderTopWidth);
+
+      expect([ringOf(chip(".ringed")), ringOf(DomFixture.one(chip(".ringed"), ".own"))])
+        .toEqual([`solid ${border * 2}px ${-border}px ${ForcedColorsFixture.resolve("Highlight")}`, "none"]);
     }
     finally {
       await ForcedColorsFixture.resetAsync();
