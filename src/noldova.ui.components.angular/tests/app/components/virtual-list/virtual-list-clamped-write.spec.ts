@@ -1,0 +1,190 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { afterNextRender, ApplicationRef, Component, Directive, ElementRef, inject, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
+import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
+import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
+import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
+import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import { DomFixture } from "../../../fixtures/dom.fixture";
+import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
+
+// A part that takes its gap only after the render that draws it has been laid out, as a message's part does.
+@Directive({ selector: "[lateGap]" })
+class LateGapDirective {
+  public constructor() {
+    const { nativeElement } = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender({ read: () => nativeElement.classList.add("gapped") });
+  }
+}
+
+// A reply history whose last reply ends on a step, which is drawn anew once it has run.
+@Component({
+  imports: [LateGapDirective, VirtualListComponent, VirtualRowDirective],
+  template: `
+    <nol-virtual-list label="Replies" [kind]="kind" [latest]="latest" [source]="source">
+      <ng-template [nolVirtualRow]="source" let-item>
+        <div class="reply">{{ item }}</div>
+        @if (item === "r39") {
+          @switch (step()) {
+            @case ("running") { <p class="step" lateGap>Running</p> }
+            @case ("ran") { <p class="step" lateGap>Ran</p> }
+            @case ("plain") { <p class="step">Ran</p> }
+          }
+        }
+      </ng-template>
+    </nol-virtual-list>
+  `,
+  styles: `nol-virtual-list { width: 400px; height: 300px; } .reply { height: 40px; } .step { height: 20px; margin: 0; }
+    .gapped { padding-top: 3px; }`
+})
+class StepHostComponent {
+  public readonly kind: VirtualListKind = VirtualListKind.Feed;
+  public readonly latest: VirtualListEdge = VirtualListEdge.End;
+  public readonly step = signal("running");
+  public readonly source: ArrayVirtualListSource<string> = new ArrayVirtualListSource(Array.from({ length: 40 }, (_, t) => `r${t}`), t => t, 40);
+}
+
+describe("VirtualListComponent whose own scroll the browser clamps", () => {
+  let created: ComponentFixture<StepHostComponent>;
+  let viewport: HTMLElement;
+
+  beforeEach(async () => {
+    created = TestBed.createComponent(StepHostComponent);
+    created.autoDetectChanges();
+    await created.whenStable();
+    viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+    await settledAsync("The opened feed");
+  });
+
+  function settledAsync(what: string): Promise<void> {
+    return LayoutSettleFixture.settledAsync(what, () => `${viewport.scrollTop} ${viewport.scrollHeight}`, () => RenderedFrameFixture.nextAsync());
+  }
+
+  function fromEnd(): number {
+    return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+  }
+
+  // What the given reading is after each of the next ten painted frames.
+  async function paintedAsync(read: () => number): Promise<readonly number[]> {
+    const readings: number[] = [];
+    for (let frame = 0; frame < 10; frame++) {
+      await RenderedFrameFixture.nextAsync();
+      readings.push(Math.round(read()));
+    }
+    return readings;
+  }
+
+  function change(step: string): void {
+    created.componentInstance.step.set(step);
+    created.componentInstance.source.replace(39, ["r39"]);
+  }
+
+  function offsetOf(row: number): number {
+    return DomFixture.one(viewport, `[data-nol-row="${row}"]`).getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+  }
+
+  it("keeps a following feed's last row at the view's end in every painted frame as a part of it is replaced by one that takes its gap a layout later", async () => {
+    change("ran");
+    const readings = await paintedAsync(() => offsetOf(39));
+
+    expect(DomFixture.one(viewport, ".step").textContent).toBe("Ran");
+    expect([...readings, fromEnd()]).toEqual(Array.from({ length: 11 }, () => 0));
+  });
+
+  it("rests at the end of rows that stay shorter", async () => {
+    change("plain");
+    const readings = await paintedAsync(() => offsetOf(39));
+
+    expect([...readings, fromEnd()]).toEqual(Array.from({ length: 11 }, () => 0));
+  });
+
+  it("moves nothing in a feed the person has scrolled up", async () => {
+    viewport.dispatchEvent(new WheelEvent("wheel"));
+    viewport.scrollTop -= 200;
+    await settledAsync("The feed scrolled up");
+    const before = Math.round(offsetOf(33));
+    change("ran");
+    const readings = await paintedAsync(() => offsetOf(33));
+
+    expect(readings).toEqual(Array.from({ length: 10 }, () => before));
+    expect(Math.round(fromEnd())).toBe(200);
+  });
+
+  // Renders the new step in one task, so the list's write is clamped and no frame has been laid out since, and says how far short of the end it is.
+  function clamp(): number {
+    change("ran");
+    TestBed.inject(ApplicationRef).tick();
+    return fromEnd();
+  }
+
+  it("shows the last row's end in the next painted frame when that row grows between the clamped write and the frame's layout", async () => {
+    const short = clamp();
+    DomFixture.one(viewport, "[data-nol-row=\"39\"] .reply").style.height = "60px";
+    await RenderedFrameFixture.nextAsync();
+
+    expect([short, Math.round(offsetOf(39)), fromEnd()]).toEqual([3, 0, 0]);
+  });
+
+  for (const distance of [30, 200])
+    it(`leaves the person's scroll of ${distance}px where it goes when it comes between the clamped write and the frame's layout`, async () => {
+      const short = clamp();
+      viewport.dispatchEvent(new WheelEvent("wheel"));
+      viewport.scrollTop -= distance;
+      viewport.dispatchEvent(new Event("scroll"));
+      const left = viewport.scrollTop;
+      const readings = await paintedAsync(() => viewport.scrollTop - left);
+
+      expect([short, ...readings]).toEqual([3, ...Array.from({ length: 10 }, () => 0)]);
+    });
+
+  it("leaves the scroll a wheel handler makes in the animation frame after the clamped write, before the scroll's event tells the list", async () => {
+    const short = clamp();
+    const end = viewport.scrollTop;
+    viewport.dispatchEvent(new WheelEvent("wheel"));
+    requestAnimationFrame(() => {
+      viewport.scrollTop -= 30;
+    });
+    const readings = await paintedAsync(() => end - viewport.scrollTop);
+
+    expect([short, ...readings]).toEqual([3, ...Array.from({ length: 10 }, () => 30)]);
+  });
+
+  it("leaves the view where the person holds its scrollbar when the press comes between the clamped write and the frame's layout", async () => {
+    const short = clamp();
+    const box = viewport.getBoundingClientRect();
+    const gutter = viewport.clientLeft > 0 ? box.left + viewport.clientLeft / 2 : box.left + (viewport.clientWidth + box.width) / 2;
+    viewport.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: gutter, clientY: box.top + 8, button: 0, buttons: 1 }));
+    const pressed = viewport.scrollTop;
+    await RenderedFrameFixture.nextAsync();
+    await RenderedFrameFixture.nextAsync();
+    const held = viewport.scrollTop;
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    await settledAsync("The released feed");
+
+    expect([short, held, fromEnd()]).toEqual([3, pressed, 0]);
+  });
+
+  it("keeps the place it wants when the view leaves the document between the clamped write and the frame's layout", async () => {
+    const page = DomFixture.host(created);
+    const parent = DomFixture.one(document.documentElement, "body");
+    const short = clamp();
+    page.remove();
+    await RenderedFrameFixture.nextAsync();
+    await RenderedFrameFixture.nextAsync();
+    parent.append(page);
+    const back = fromEnd();
+    await settledAsync("The feed put back");
+
+    expect([short, back <= 3, Math.round(offsetOf(39)), fromEnd()]).toEqual([3, true, 0, 0]);
+  });
+});
