@@ -379,6 +379,8 @@ export class GalleryResources {
     configurationRemove: "Remove",
     configurationSharedCaption: "Shared columns, row actions",
     configurationCompactCaption: "Compact",
+    configurationOpenCaption: "Open row with its details",
+    configurationDetails: "Every terminal reads this variable when it starts, so a change shows in the next one you open.",
     glyphEdit: "edit",
     configurationWideTable: { heading: "Environment variables", label: "Environment variables", explanation: "Each variable is set for the programs the shell starts, after the system's own.", rowCount: 3, isNarrow: false, hasAdd: true, isCompact: false },
     configurationCompactTable: { heading: "Environment variables", label: "Compact environment variables", explanation: "Each variable is set for the programs the shell starts, after the system's own.", rowCount: 3, isNarrow: false, hasAdd: true, isCompact: true },

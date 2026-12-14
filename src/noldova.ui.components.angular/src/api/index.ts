@@ -25,6 +25,7 @@ export { ColorChooserComponent } from "../app/components/color-chooser/color-cho
 export { ColorPickerComponent } from "../app/components/color-picker/color-picker.component.js";
 export { CompletionListComponent } from "../app/components/completion-list/completion-list.component.js";
 export { ConfigurationTableActionDirective } from "../app/components/configuration-table/configuration-table-action.directive.js";
+export { ConfigurationTableDetailsDirective } from "../app/components/configuration-table/configuration-table-details.directive.js";
 export { ConfigurationTableFillDirective } from "../app/components/configuration-table/configuration-table-fill.directive.js";
 export { ConfigurationTableRowActionsDirective } from "../app/components/configuration-table/configuration-table-row-actions.directive.js";
 export { ConfigurationTableShareDirective } from "../app/components/configuration-table/configuration-table-share.directive.js";

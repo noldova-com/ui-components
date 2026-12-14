@@ -254,8 +254,14 @@
   gap: 0;
 }
 
-:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer > .nol-message-actions:not(:first-child) {
-  margin-inline-start: var(--nol-space-2);
+/* The gap after the app's footer-start content ends at the first button's fill, which an icon button draws inside its target. */
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer > [nolMessageFooterStart] + .nol-message-actions,
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer > [nolMessageFooterStart] + .nol-message-actions:empty + .nol-message-footer-end {
+  margin-inline-start: calc(var(--nol-space-2) - var(--nol-message-footer-fill-inset, 0px));
+}
+
+.nol-message-footer > :has(> .nol-icon-button:first-child) {
+  --nol-message-footer-fill-inset: calc((var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
 }
 
 :is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer > .nol-message-time {
