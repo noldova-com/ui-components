@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.86
+
+- `@noldova/ui.components.angular`: a virtual list that follows its end comes to rest at the end when its last row grows in the same frame the list scrolls, such as a chat whose reply ends on a finished step; before, it could stop a few pixels short. A scroll the person made meanwhile stays (#590).
+
 ## 0.0.85
 
 0.0.84 was tagged but never published: npm refused its publish as "previously staged". This version holds what 0.0.84 would have, and the address bar's fix.
