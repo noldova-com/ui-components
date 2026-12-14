@@ -7,6 +7,7 @@
  */
 
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { page } from "vitest/browser";
 
 import "@noldova/context.core";
 
@@ -49,6 +50,18 @@ describe("ConfigurationTableDetailsDirective", () => {
       getComputedStyle(all.at(-1) as HTMLElement, "::after").backgroundColor])];
   };
 
+  const pixelsAsync = async (element: HTMLElement): Promise<ImageData> => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${await page.screenshot({ element, save: false })}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height);
+  };
+
   afterEach(async () => {
     AppearanceFixture.reset();
     await ForcedColorsFixture.resetAsync();
@@ -77,6 +90,38 @@ describe("ConfigurationTableDetailsDirective", () => {
           }
           expect(open[3]).toBeGreaterThanOrEqual((details[2] ?? 0) - 0.5);
           expect([colors(".above"), colors(".below")]).toEqual([["rgba(0, 0, 0, 0)"], ["rgba(0, 0, 0, 0)"]]);
+        }
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const headed of [true, false])
+      it(`ends the band square at its four corners, the lines above and below it as long as the band, with${headed ? "" : "out"} a heading row, the pointer on any row, in ${mode} mode`, async () => {
+        await renderAsync(DefaultTheme.theme, mode);
+        const host = DomFixture.host(fixture);
+        if (!headed)
+          find("thead").remove();
+        const table = find("table").getBoundingClientRect();
+        const origin = host.getBoundingClientRect();
+        const room = AppearanceFixture.measureLook("space-2");
+
+        for (const [hovered, rows] of [[null, [".open", ".details"]], [".above", [".above"]], [".details", [".open", ".details"]], [".below", [".below"]]] as const) {
+          if (!Object.isNull(hovered)) {
+            await PointerFixture.hoverAsync(find(`${hovered} td`), { isForced: true });
+            expect(find(hovered).matches(":hover")).toBe(true);
+          }
+          const image = await pixelsAsync(host);
+          const scale = image.width / origin.width;
+          const colorAt = (x: number, y: number): string => {
+            const at = (y * image.width + Math.round((x - origin.left) * scale)) * 4;
+            return [...image.data.slice(at, at + 3)].join(" ");
+          };
+          const uneven = [find(rows[0]).getBoundingClientRect().top, find(rows.at(-1) as string).getBoundingClientRect().bottom].flatMap(edge => {
+            const middle = Math.round((edge - origin.top) * scale);
+            return [-2, -1, 0, 1, 2].map(t => middle + t)
+              .filter(t => new Set([table.left - room / 2, table.left + room, table.right - room, table.right + room / 2].map(u => colorAt(u, t))).size > 1);
+          });
+
+          expect(uneven.length, `Rows of pixels that differ across the band's edges with the pointer on ${hovered ?? "nothing"}`).toBe(0);
         }
       });
 

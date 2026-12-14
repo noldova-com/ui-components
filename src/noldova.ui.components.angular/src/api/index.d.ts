@@ -4391,7 +4391,8 @@ export declare class ConfigurationTableDirective {
  * {@link ConfigurationTableDirective} table, `tr[nolConfigurationTableDetails]`,
  * with one cell that spans every column. While it is there, the row above is
  * open: the two show one band in the selected color, reaching 0.5rem past
- * both ends of the table, with no line between them, and the band keeps its
+ * both ends of the table, with no line between them and the lines above and
+ * below them as long as the band, and the band keeps its
  * color and ends while the pointer is on either row. The details wrap inside
  * the table's width and never widen it, 0.75rem from the band's bottom. Under
  * forced colors one solid `Highlight` line runs around both rows instead. The
