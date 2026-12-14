@@ -30,7 +30,8 @@ import { Resources } from "../../../resources.js";
     "[class.nol-chip-failed]": "kind() === kinds.Failed",
     "[class.nol-chip-warning]": "kind() === kinds.Warning",
     "[class.nol-chip-on]": "kind() === kinds.On",
-    "[class.nol-chip-small]": "small()"
+    "[class.nol-chip-small]": "small()",
+    "[class.nol-chip-filled]": "filled()"
   }
 })
 export class ChipComponent {
@@ -41,6 +42,7 @@ export class ChipComponent {
 
   protected readonly kinds: typeof ChipKind = ChipKind;
   protected readonly fullText: WritableSignal<string> = signal(String.empty);
+  protected readonly filled: WritableSignal<boolean> = signal(false);
   protected readonly text: Signal<string> = computed(() => {
     const count = this.count();
     switch (this.kind()) {
@@ -64,8 +66,16 @@ export class ChipComponent {
   public readonly small = input<boolean>(false);
 
   public constructor() {
-    afterEveryRender({ read: () => this.fullText.set(this.label().nativeElement.textContent.trim()) });
+    afterEveryRender({ read: () => this.readContent() });
     afterNextRender(() => this.followOwnerFocus());
+  }
+
+  private readContent(): void {
+    const label = this.label().nativeElement;
+    const text = label.textContent.trim();
+    const only = label.querySelector<HTMLElement>(ChipResources.onlyChildSelector);
+    this.fullText.set(text);
+    this.filled.set(!Object.isNull(only) && only.matches(Resources.focusableSelector) && only.textContent.trim() === text);
   }
 
   private followOwnerFocus(): void {

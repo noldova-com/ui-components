@@ -3810,8 +3810,9 @@ export declare class RadioGroupComponent {
  * it replaces the text it composes, which is how a key chip shows its key.
  * It never grows wider than its container: text too long for it ends with an
  * ellipsis, and a tooltip shows the whole text while it is cut, on hover and
- * while the control holding the chip has keyboard focus. A button projected
- * into it shows its focus ring whole, up to `--nol-space-1` past its text.
+ * while the control holding the chip has keyboard focus. A button that is
+ * all it holds shows its focus ring on the chip's own border; one beside other
+ * text shows its ring around itself, whole up to `--nol-space-1` past the text.
  *
  * @example
  * ```ts
