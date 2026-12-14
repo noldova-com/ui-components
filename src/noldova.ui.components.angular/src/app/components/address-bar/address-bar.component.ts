@@ -322,7 +322,11 @@ export class AddressBarComponent {
     const hasFocus = list?.nativeElement.contains(document.activeElement) === true;
     this.children.set(rows);
     if (hasFocus)
-      afterNextRender(() => list.focusFirstItem(), { injector: this.injector });
+      afterNextRender(() => {
+        const active = document.activeElement;
+        if (active === document.body || list.nativeElement.contains(active))
+          list.focusFirstItem();
+      }, { injector: this.injector });
   }
 
   private measureFolds(room: number): number {

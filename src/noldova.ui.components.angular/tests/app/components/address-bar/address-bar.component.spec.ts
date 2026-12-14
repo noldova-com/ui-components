@@ -357,6 +357,19 @@ describe("AddressBarComponent", () => {
     expect([menuRows().map(t => t.textContent?.replace(/check/gu, String.empty).trim()), document.activeElement]).toEqual([["commander"], before]);
   });
 
+  it("leaves the focus where the person moved it after a chevron's children came but before their rows show", async () => {
+    await userEvent.click(DomFixture.at(chevrons(), 2));
+    await settleAsync();
+    const before = DomFixture.one(document, ".before");
+    fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander")]);
+    await Promise.resolve();
+    const loading = menuRows().map(t => t.textContent?.trim());
+    before.focus();
+    await renderedAsync();
+
+    expect([loading, menuRows().map(t => t.textContent?.replace(/check/gu, String.empty).trim()), document.activeElement]).toEqual([["Loading"], ["commander"], before]);
+  });
+
   it("says a chevron's folder holds nothing when it has no children", async () => {
     await userEvent.click(DomFixture.at(chevrons(), 0));
     fixture.componentInstance.answer([]);
