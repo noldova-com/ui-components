@@ -14,6 +14,7 @@ import { ConfigurationTableDensity } from "../../enums/configuration-table-densi
 import { GallerySize } from "../../enums/gallery-size.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { ConfigurationTableActionDirective } from "../configuration-table/configuration-table-action.directive.js";
+import { ConfigurationTableDetailsDirective } from "../configuration-table/configuration-table-details.directive.js";
 import { ConfigurationTableFillDirective } from "../configuration-table/configuration-table-fill.directive.js";
 import { ConfigurationTableRowActionsDirective } from "../configuration-table/configuration-table-row-actions.directive.js";
 import { ConfigurationTableShareDirective } from "../configuration-table/configuration-table-share.directive.js";
@@ -27,8 +28,8 @@ import { GalleryStateDirective } from "./gallery-state.directive.js";
 
 @Component({
   selector: "nol-gallery-configuration-table",
-  imports: [ButtonComponent, ConfigurationTableActionDirective, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsDirective,
-    ConfigurationTableShareDirective, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, IconButtonComponent, NgTemplateOutlet],
+  imports: [ButtonComponent, ConfigurationTableActionDirective, ConfigurationTableComponent, ConfigurationTableDetailsDirective, ConfigurationTableDirective, ConfigurationTableFillDirective,
+    ConfigurationTableRowActionsDirective, ConfigurationTableShareDirective, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, IconButtonComponent, NgTemplateOutlet],
   templateUrl: "./gallery-configuration-table.component.html",
   styleUrl: "./gallery-forms.component.css"
 })

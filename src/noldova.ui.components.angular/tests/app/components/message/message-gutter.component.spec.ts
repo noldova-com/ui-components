@@ -573,7 +573,7 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(shown.rect(".work").top - shown.centredCapsOf(shown.find(".steps")).bottom, shown.textGap());
   });
 
-  it("draws its footer line as tall as its label's capitals, the footer gap under its text, its icon buttons' glyphs centered on it and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before them", async () => {
+  it("draws its footer line as tall as its label's capitals, the footer gap under its text, its icon buttons' glyphs centered on it and touching, the first fill on the text's edge, the footer-end items right after them, and footer-start content 0.5rem before the first fill", async () => {
     AppearanceFixture.apply();
     const shown = await GutterMessageFixture.renderAsync(t => t.stats.set(true));
     const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
@@ -589,7 +589,7 @@ describe("MessageComponent in a gutter", () => {
     AppearanceFixture.expectPixels(copy.left - rewind.right, 0);
     AppearanceFixture.expectPixels(stats.left - copy.right, 0);
     AppearanceFixture.expectPixels(work.left, content.left);
-    AppearanceFixture.expectPixels(after.left - work.right, AppearanceFixture.measureLook("space-2"));
+    AppearanceFixture.expectPixels(after.left + inset - work.right, AppearanceFixture.measureLook("space-2"));
   });
 
   it("keeps its footer line's space at rest, shows it on hover without moving anything, and draws it in the faint text color, an icon taking its own color only on its own hover", async () => {

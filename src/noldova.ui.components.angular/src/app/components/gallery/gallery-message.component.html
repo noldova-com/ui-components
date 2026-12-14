@@ -131,6 +131,14 @@ LICENSE file in the root directory of this source tree.
       </nol-message>
     </div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.messageFooterStart">
+    <div class="nol-gallery-message">
+      <nol-message nolGalleryHover="" [author]="assistant" [time]="time" [blocks]="continued" [layout]="layouts.Gutter" [copyable]="false">
+        <span nolMessageFooterStart>{{ text.messageElapsed }}</span>
+        <button type="button" nol-icon-button nolMessageFooterEnd [icon]="text.messageStatsGlyph" [label]="text.messageStats"></button>
+      </nol-message>
+    </div>
+  </nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">
     <div class="nol-gallery-message nol-gallery-narrow"><nol-message [author]="person" [time]="time" [blocks]="long" [timeFormat]="timeFormats.Clock" /></div>
   </nol-gallery-cell>

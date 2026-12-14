@@ -33,12 +33,9 @@
   background-color: var(--nol-code);
 }
 
-/* A changed word is underlined as well as filled, so the mark doesn't rest on color alone; the document's description names the
-   changed passages for a screen reader. */
+/* A changed word is filled; the document's description names the changed passages for a screen reader. */
 .nol-markdown-document ::highlight(nol-markdown-change) {
   background-color: var(--nol-added-background);
-  text-decoration-line: underline;
-  text-decoration-thickness: 0.125em;
 }
 
 .nol-markdown-document-changes {

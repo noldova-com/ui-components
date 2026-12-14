@@ -25,9 +25,12 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.hover">
     <ng-container [ngTemplateOutlet]="sharedTable" [ngTemplateOutletContext]="{ $implicit: true }" />
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.configurationOpenCaption">
+    <ng-container [ngTemplateOutlet]="sharedTable" [ngTemplateOutletContext]="{ $implicit: false, isOpen: true }" />
+  </nol-gallery-cell>
 </nol-gallery-specimen>
 
-<ng-template #sharedTable let-hover>
+<ng-template #sharedTable let-hover let-isOpen="isOpen">
   <div class="nol-gallery-table-holder">
     <nol-configuration-table class="nol-gallery-table" [level]="4" [label]="text.configurationSharedCaption" [nolGalleryHover]="hover ? 'tbody > tr' : undefined">
       <table nolConfigurationTable>
@@ -50,6 +53,11 @@ LICENSE file in the root directory of this source tree.
                 <button type="button" nol-icon-button [danger]="true" [icon]="text.glyphClose" [label]="row.remove"></button>
               </td>
             </tr>
+            @if (isOpen && $first) {
+              <tr nolConfigurationTableDetails>
+                <td colspan="4">{{ text.configurationDetails }}</td>
+              </tr>
+            }
           }
         </tbody>
       </table>

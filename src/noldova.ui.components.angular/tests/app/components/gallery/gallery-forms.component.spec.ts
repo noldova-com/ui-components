@@ -181,7 +181,7 @@ describe("GalleryFormsComponent", () => {
     const holder = DomFixture.closest(row, ".nol-gallery-table-holder").getBoundingClientRect();
 
     expect(holders.map(t => [Number.parseFloat(getComputedStyle(t).paddingInlineStart), Number.parseFloat(getComputedStyle(t).paddingInlineEnd), t.scrollWidth <= t.clientWidth]))
-      .toEqual([[room, room, true], [room, room, true]]);
+      .toEqual([[room, room, true], [room, room, true], [room, room, true]]);
     expect(forms.bandStart(DomFixture.present(row.firstElementChild), "::before")).toBeGreaterThanOrEqual(holder.left - 0.5);
     expect(forms.bandEnd(DomFixture.present(row.lastElementChild), "::after")).toBeLessThanOrEqual(holder.right + 0.5);
   });

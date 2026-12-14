@@ -76,7 +76,7 @@ describe("ConfigurationTableComponent's row hover", () => {
   ] as const)
     for (const mode of AppearanceFixture.modes)
       for (const theme of AppearanceFixture.themes)
-        it(`paints the hovered row in the hover color from half a rem before the table to half a rem after it, from its top down to its line, with its text still on the heading's line, in a table ${name} in the ${theme.id} theme in ${mode} mode`, async () => {
+        it(`paints the hovered row in the hover color from half a rem before the table to half a rem after it, from the line above it down to its own line, with its text still on the heading's line, in a table ${name} in the ${theme.id} theme in ${mode} mode`, async () => {
           await renderAsync(host, theme, mode);
           const hovered = find(row);
           const table = find("table").getBoundingClientRect();
@@ -89,8 +89,8 @@ describe("ConfigurationTableComponent's row hover", () => {
           const [left = 0, right = 0, top = 0, bottom = 0] = edges(hovered);
           AppearanceFixture.expectPixels(left, table.left - room);
           AppearanceFixture.expectPixels(right, table.right + room);
-          AppearanceFixture.expectPixels(top, hovered.getBoundingClientRect().top);
-          AppearanceFixture.expectPixels(bottom, hovered.getBoundingClientRect().bottom - AppearanceFixture.measureLook("border-width"));
+          AppearanceFixture.expectPixels(top, hovered.getBoundingClientRect().top - AppearanceFixture.measureLook("border-width"));
+          AppearanceFixture.expectPixels(bottom, hovered.getBoundingClientRect().bottom);
           AppearanceFixture.expectPixels(cells(hovered)[0]?.getBoundingClientRect().left ?? 0, table.left);
           AppearanceFixture.expectPixels(cells(hovered).at(-1)?.getBoundingClientRect().right ?? 0, table.right);
           AppearanceFixture.expectPixels(text(cells(hovered)[0] as HTMLElement).left, find(".nol-configuration-table-heading").getBoundingClientRect().left);
