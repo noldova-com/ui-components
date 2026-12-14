@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.87
+
+- `@noldova/ui.components.angular`: a row in a configuration table can open on its details: the row under it, marked with the new `tr[nolConfigurationTableDetails]` (`ConfigurationTableDetailsDirective`), and the open row share one band in the `selected` color, with the same ends and no line between them, the pointer on them or not. Under forced colors one outline runs around both. The lines above and below a hovered row's band are now as long as the band (#607).
+- `@noldova/ui.components.angular`: in a message's footer, the `nolMessageFooterStart` content stands 0.5rem before the first button's fill, whichever button comes first, and 0.5rem before the time under a bubble with no action or Copy; before, the gap to the button was 0, 1 or 9px, depending on which came first (#607).
+- `@noldova/ui.components.angular`: the changed words of a Markdown document with an earlier text are marked by their fill alone, without the underline; forced colors and the document's description still mark them (#607).
+- `@noldova/ui.components.angular`: a menu row's or a tab's own tooltip stands. While a menu row has one, the tooltips for its cut texts and for its keys step back, so the row's own should include a title that can be cut; a preview tab says "Preview" through `aria-describedby`, beside the tooltip's text, instead of `aria-description`. A shown tooltip for cut texts only closes once its text fits (#605).
+- `@noldova/ui.components.angular`: a TypeScript or JavaScript file whose name ends in `.test` or `.spec` before its extension has an orange `FileBadgeComponent` mark, with the same letters (#608).
+
 ## 0.0.86
 
 - `@noldova/ui.components.angular`: a virtual list that follows its end comes to rest at the end when its last row grows in the same frame the list scrolls, such as a chat whose reply ends on a finished step; before, it could stop a few pixels short. A scroll the person made meanwhile stays (#590).
