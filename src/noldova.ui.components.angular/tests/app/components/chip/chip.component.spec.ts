@@ -401,22 +401,24 @@ describe("ChipComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      for (const small of [false, true])
-        it(`draws the focus of a button that is all a ${small ? "small" : "usual"} chip holds on the chip's border, in the ${theme.id} theme in ${mode} mode`, async () => {
-          AppearanceFixture.apply(theme, mode);
-          fixture.componentInstance.small.set(small);
-          await fixture.whenStable();
-          const ringed = chip(".ringed");
-          const button = DomFixture.one(ringed, ".own");
-          const unfocused = ringOf(ringed);
-          await userEvent.click(chip(".before-ring"));
-          await userEvent.tab();
-          const border = Number.parseFloat(getComputedStyle(ringed).borderTopWidth);
+      for (const direction of ["ltr", "rtl"])
+        for (const small of [false, true])
+          it(`draws the focus of a button that is all a ${small ? "small" : "usual"} chip holds on the chip's border, in the ${theme.id} theme in ${mode} mode, ${direction}`, async () => {
+            AppearanceFixture.apply(theme, mode);
+            DomFixture.host(fixture).dir = direction;
+            fixture.componentInstance.small.set(small);
+            await fixture.whenStable();
+            const ringed = chip(".ringed");
+            const button = DomFixture.one(ringed, ".own");
+            const unfocused = ringOf(ringed);
+            await userEvent.click(chip(".before-ring"));
+            await userEvent.tab();
+            const border = Number.parseFloat(getComputedStyle(ringed).borderTopWidth);
 
-          expect(document.activeElement).toBe(button);
-          expect([unfocused, ringOf(ringed), ringOf(button)])
-            .toEqual(["none", `solid ${border}px ${-border}px ${AppearanceFixture.readColor(theme, mode, "accent")}`, "none"]);
-        });
+            expect(document.activeElement).toBe(button);
+            expect([getComputedStyle(ringed).direction, unfocused, ringOf(ringed), ringOf(button)])
+              .toEqual([direction, "none", `solid ${border}px ${-border}px ${AppearanceFixture.readColor(theme, mode, "accent")}`, "none"]);
+          });
 
   it("leaves a button's own focus ring on it while text stands beside it, and takes it to the border again once the text is gone", async () => {
     await userEvent.click(chip(".before-ring"));
