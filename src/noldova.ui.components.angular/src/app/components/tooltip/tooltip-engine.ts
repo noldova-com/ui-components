@@ -105,6 +105,11 @@ export class TooltipEngine {
       if (this.source.isDisabled())
         this.hide();
     });
+    afterRenderEffect(() => {
+      this.source.text();
+      if (this.source.isTruncatedOnly() && this.isShown && !this.isTruncated())
+        this.hide();
+    });
     inject(DestroyRef).onDestroy(() => {
       this.stopListening();
       subscription.unsubscribe();

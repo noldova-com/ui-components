@@ -42,6 +42,7 @@ import { MenuTriggerDirective } from "./menu-trigger.directive.js";
 })
 export class MenuItemComponent {
   private readonly keyTooltip: Signal<TooltipDirective> = viewChild.required("body", { read: TooltipDirective });
+  private readonly rowTooltip: TooltipDirective | null = inject(TooltipDirective, { self: true, optional: true });
 
   protected readonly partResources: typeof MenuItemResources = MenuItemResources;
   protected readonly tagKind: ChipKind = ChipKind.Status;
@@ -49,6 +50,11 @@ export class MenuItemComponent {
   protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
   protected readonly isKeyFocused: WritableSignal<boolean> = signal(false);
   protected readonly isSubmenuOpen: WritableSignal<boolean> = signal(false);
+  // The tooltip the app gave the whole row, while it shows whatever the row's texts fit: it stands in place of the ones for the cut texts.
+  protected readonly ownTooltip: Signal<TooltipDirective | null> = computed(() => {
+    const tooltip = this.rowTooltip;
+    return Object.isNull(tooltip) || tooltip.isDisabled() || tooltip.isTruncatedOnly() ? null : tooltip;
+  });
   protected readonly keyTooltipText: Signal<string> = computed(() => Resources.formatJoinedTooltip(Resources.formatJoinedTooltip(this.label(), this.description()), this.detail()));
 
   public readonly label = input.required<string>();
@@ -75,7 +81,7 @@ export class MenuItemComponent {
         || (origin === Resources.programFocusOrigin && modality.mostRecentModality === Resources.keyboardModality);
       this.isKeyFocused.set(byKey);
       if (byKey)
-        afterNextRender(() => this.keyTooltip().show(), { injector });
+        afterNextRender(() => (this.ownTooltip() ?? this.keyTooltip()).show(), { injector });
     });
     const menu = inject(CdkMenu, { optional: true });
     const destroy = inject(DestroyRef);
@@ -85,7 +91,10 @@ export class MenuItemComponent {
       const opened = menu.items.changes.pipe(
         startWith(menu.items),
         switchMap((items: QueryList<CdkMenuItem>) => merge(...items.toArray().flatMap(t => t.getMenuTrigger() ?? []).map(t => t.opened.pipe(map(() => t))))),
-        tap(() => this.isSubmenuOpen.set(true)),
+        tap(() => {
+          this.isSubmenuOpen.set(true);
+          this.ownTooltip()?.hide();
+        }),
         switchMap((trigger: CdkMenuTrigger) => trigger.closed)
       ).subscribe(() => this.isSubmenuOpen.set(false));
       destroy.onDestroy(() => opened.unsubscribe());
