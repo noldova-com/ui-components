@@ -8,17 +8,20 @@
 
 import { Component, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { ContextMenuTriggerDirective } from "../../../../src/app/components/menu/context-menu-trigger.directive";
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
 import { TabComponent } from "../../../../src/app/components/tab/tab.component";
+import { TooltipDirective } from "../../../../src/app/components/tooltip/tooltip.directive";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import type { IconName } from "../../../../src/app/models/icon-name";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { AccessibilityFixture } from "../../../fixtures/accessibility.fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
@@ -58,6 +61,14 @@ class TabHostComponent {
   public closes: number = 0;
   public cancels: number = 0;
   public readonly kept: string[] = [];
+}
+
+@Component({
+  imports: [TabComponent, TooltipDirective],
+  template: `<div role="tablist"><nol-tab label="Builder" [preview]="preview()" nolTooltip="Builds" [nolTooltipTruncated]="false" /></div>`
+})
+class DescribedTabHostComponent {
+  public readonly preview = signal(true);
 }
 
 class TooltipRevealCase {
@@ -416,14 +427,32 @@ describe("TabComponent", () => {
     expect([".nol-tab-spinner", ".nol-tab-close"].map(t => getComputedStyle(part(t) ?? tab()).visibility)).toEqual(["hidden", "visible"]);
   });
 
-  it("shows a preview in italic and describes it as a preview", () => {
+  it("shows a preview in italic and describes it as a preview", async () => {
     expect(getComputedStyle(part(".nol-tab-label") ?? tab()).fontStyle).toBe("normal");
-    expect(tab().hasAttribute("aria-description")).toBe(false);
+    expect(await AccessibilityFixture.descriptionAsync("tab", "Readme")).toBeNull();
 
     update(() => host.preview.set(true));
+    await fixture.whenStable();
 
     expect(getComputedStyle(part(".nol-tab-label") ?? tab()).fontStyle).toBe("italic");
-    expect(tab().getAttribute("aria-description")).toBe("Preview");
+    expect(await AccessibilityFixture.descriptionAsync("tab", "Readme")).toBe("Preview");
+
+    update(() => host.preview.set(false));
+    await fixture.whenStable();
+
+    expect(await AccessibilityFixture.descriptionAsync("tab", "Readme")).toBeNull();
+  });
+
+  it("describes a preview with a tooltip of its own by both, and by the tooltip alone once it is kept", async () => {
+    const described = TestBed.createComponent(DescribedTabHostComponent);
+    onTestFinished(() => described.destroy());
+    await described.whenStable();
+    const description = (await AccessibilityFixture.descriptionAsync("tab", "Builder"))?.split(" ").toSorted();
+    described.componentInstance.preview.set(false);
+    await described.whenStable();
+
+    expect(description).toEqual(["Builds", "Preview"]);
+    expect(await AccessibilityFixture.descriptionAsync("tab", "Builder")).toBe("Builds");
   });
 
   it("keeps a visible focus outline after keyboard focus", async () => {

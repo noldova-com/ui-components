@@ -7,11 +7,11 @@
  */
 
 import { Component } from "@angular/core";
-import { TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone } from "@noldova/ui.components.angular";
+import { TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone, TooltipDirective } from "@noldova/ui.components.angular";
 
 @Component({
   selector: "nol-docs-tab-states-example",
-  imports: [TabComponent],
+  imports: [TabComponent, TooltipDirective],
   templateUrl: "./tab-states-example.component.html",
   styleUrl: "./tab-states-example.component.css"
 })

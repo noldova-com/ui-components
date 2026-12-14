@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { AriaDescriber } from "@angular/cdk/a11y";
 import { Component, DOCUMENT, DestroyRef, ElementRef, type Signal, ViewEncapsulation, type WritableSignal, afterRenderEffect, computed, inject, input, linkedSignal, output, untracked,
   viewChild } from "@angular/core";
 
@@ -37,7 +38,6 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
     "[attr.aria-label]": "accessibleName()",
     "[attr.aria-selected]": "selected()",
     "[attr.aria-busy]": "working() && !waiting() || null",
-    "[attr.aria-description]": "preview() ? partResources.previewDescription : null",
     "[attr.tabindex]": "selected() ? 0 : -1",
     "[class.nol-tab-selected]": "selected()",
     "[class.nol-tab-preview]": "preview()",
@@ -110,6 +110,13 @@ export class TabComponent {
 
   public constructor() {
     inject(DestroyRef).onDestroy(() => this.stopWaitingOnMenu());
+    const describer = inject(AriaDescriber);
+    afterRenderEffect(onCleanup => {
+      if (!this.preview())
+        return;
+      describer.describe(this.host, TabResources.previewDescription);
+      onCleanup(() => describer.removeDescription(this.host, TabResources.previewDescription));
+    });
     afterRenderEffect(() => {
       const field = this.fieldElement()?.nativeElement;
       const hadField = this.hadField;

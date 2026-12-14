@@ -11,20 +11,20 @@ LICENSE file in the root directory of this source tree.
 }
 <span class="nol-menu-item-lead"><ng-content select="[nolMenuItemLead]" /></span>
 <span #body class="nol-menu-item-body" [nolTooltip]="keyTooltipText()" [nolTooltipSide]="keyTooltipSide"
-  [nolTooltipBeside]="partResources.menuSelector" [nolTooltipTruncated]="true" [nolTooltipDisabled]="!isKeyFocused() || isSubmenuOpen()">
+  [nolTooltipBeside]="partResources.menuSelector" [nolTooltipTruncated]="true" [nolTooltipDisabled]="!isKeyFocused() || isSubmenuOpen() || ownTooltip() !== null">
 @if (tag(); as text) {
   <span class="nol-menu-item-heading">
-    <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipTruncated]="true">{{ label() }}</span>
+    <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ label() }}</span>
     <nol-chip class="nol-menu-item-tag" [kind]="tagKind">{{ text }}</nol-chip>
   </span>
 } @else {
-  <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipTruncated]="true">{{ label() }}</span>
+  <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ label() }}</span>
 }
 @if (description(); as text) {
-  <span class="nol-menu-item-description" data-truncates [nolTooltip]="text" [nolTooltipTruncated]="true">{{ text }}</span>
+  <span class="nol-menu-item-description" data-truncates [nolTooltip]="text" [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ text }}</span>
 }
 @if (detail(); as text) {
-  <span class="nol-menu-item-detail" data-truncates [nolTooltip]="text" [nolTooltipTruncated]="true">{{ text }}</span>
+  <span class="nol-menu-item-detail" data-truncates [nolTooltip]="text" [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ text }}</span>
 }
 <span class="nol-menu-item-trail">
 @if (value(); as chosen) {
