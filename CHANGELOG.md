@@ -4,9 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
-## 0.0.84
+## 0.0.85
+
+0.0.84 was tagged but never published: npm refused its publish as "previously staged". This version holds what 0.0.84 would have, and the address bar's fix.
 
 - `@noldova/ui.components.angular`: `nol-tab` takes `closeShown`, false by default. With it true the close button also shows while the tab is neither selected, hovered nor focused, as a browser's tabs do; a spinner, raised hand, work dot or marker in the slot still takes its place until hover or focus (#578).
+- `@noldova/ui.components.angular`: a folder's list in `AddressBarComponent` takes the focus the first time its chevron opens it too, on the Loading row until the rows come, then on the row on the path or the first one, so the arrow keys and Escape work at once; a focus moved elsewhere meanwhile stays there (#583).
 
 ## 0.0.83
 
