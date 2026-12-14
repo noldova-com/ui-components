@@ -18,4 +18,6 @@ export class FileMarkResources {
   public static readonly fileBadgeSettingsGlyph: IconName = "settings";
   public static readonly fileBadgeImageGlyph: IconName = "image";
   public static readonly fileBadgeLockGlyph: IconName = "lock";
+  public static readonly fileBadgeTestHue: string = "orange";
+  public static readonly testName: RegExp = /.\.(?:test|spec)$/u;
 }

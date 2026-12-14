@@ -14,9 +14,13 @@ import { FileMarkResources } from "./file-mark.resources.js";
 export class FileMark {
   public static readonly plain: FileMark = new FileMark(FileMarkShape.Plain, FileMarkResources.fileBadgePlainGlyph, null, [], []);
   public static readonly folder: FileMark = new FileMark(FileMarkShape.Glyph, FileMarkResources.fileBadgeFolderGlyph, null, [], []);
+  private static readonly typeScript: FileMark = FileMark.letters("TS", "default", ["ts", "tsx", "mts", "cts"]);
+  private static readonly javaScript: FileMark = FileMark.letters("JS", "amber", ["js", "jsx", "mjs", "cjs"]);
+  public static readonly tests: readonly FileMark[] = [FileMark.typeScript, FileMark.javaScript]
+    .map(t => FileMark.letters(t.text, FileMarkResources.fileBadgeTestHue, t.extensions));
   public static readonly all: readonly FileMark[] = [
-    FileMark.letters("TS", "default", ["ts", "tsx", "mts", "cts"]),
-    FileMark.letters("JS", "amber", ["js", "jsx", "mjs", "cjs"]),
+    FileMark.typeScript,
+    FileMark.javaScript,
     FileMark.letters("PY", "indigo", ["py", "pyi"]),
     FileMark.letters("RS", "orange", ["rs"]),
     FileMark.letters("GO", "cyan", ["go"]),
@@ -48,6 +52,8 @@ export class FileMark {
 
   private static readonly byName: ReadonlyMap<string, FileMark> = new Map(FileMark.all.flatMap(t => t.names.map((name): [string, FileMark] => [name, t])));
   private static readonly byExtension: ReadonlyMap<string, FileMark> = new Map(FileMark.all.flatMap(t => t.extensions.map((extension): [string, FileMark] => [extension, t])));
+  private static readonly byTestExtension: ReadonlyMap<string, FileMark> = new Map(FileMark.tests
+    .flatMap(t => t.extensions.map((extension): [string, FileMark] => [extension, t])));
 
   public readonly shape: FileMarkShape;
   public readonly text: string;
@@ -67,10 +73,14 @@ export class FileMark {
     return new FileMark(FileMarkShape.Letters, text, hue, extensions, []);
   }
 
+  private static ofExtension(stem: string, extension: string): FileMark | undefined {
+    return (FileMarkResources.testName.test(stem) ? FileMark.byTestExtension.get(extension) : undefined) ?? FileMark.byExtension.get(extension);
+  }
+
   public static of(fileName: string): FileMark {
     const path = fileName.trim().toLowerCase();
     const name = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
     const dot = name.lastIndexOf(".");
-    return FileMark.byName.get(name) ?? (dot > 0 ? FileMark.byExtension.get(name.slice(dot + 1)) : undefined) ?? FileMark.plain;
+    return FileMark.byName.get(name) ?? (dot > 0 ? FileMark.ofExtension(name.slice(0, dot), name.slice(dot + 1)) : undefined) ?? FileMark.plain;
   }
 }
