@@ -220,7 +220,7 @@ describe("MarkdownDocumentComponent", () => {
       .toEqual([["Keep blue then blue.", 15]]));
   });
 
-  it("underlines its changed words as well as filling them, and names the changed passages in its description in either view", async () => {
+  it("fills its changed words without underlining them, and names the changed passages in its description in either view", async () => {
     await renderAsync(() => host().markFrom.set("Keep notes in {scratch folder}."));
     const describedBy = (): string | null => document$().getAttribute("aria-describedby");
     const description = (): string | null | undefined => document.getElementById(describedBy() ?? "")?.textContent;
@@ -228,8 +228,8 @@ describe("MarkdownDocumentComponent", () => {
     const code = description();
     await toggleAsync();
 
-    expect([code, description(), styleRuleOf("::highlight(nol-markdown-change)")?.style.textDecorationLine])
-      .toEqual(["Changed from the earlier text: “**short**”.", "Changed from the earlier text: “**short**”.", "underline"]);
+    expect([code, description(), styleRuleOf("::highlight(nol-markdown-change)")?.style.textDecorationLine, styleRuleOf("::highlight(nol-markdown-change)")?.style.backgroundColor])
+      .toEqual(["Changed from the earlier text: “**short**”.", "Changed from the earlier text: “**short**”.", "", "var(--nol-added-background)"]);
     host().markFrom.set(null);
     await fixture.whenStable();
     expect(describedBy()).toBeNull();

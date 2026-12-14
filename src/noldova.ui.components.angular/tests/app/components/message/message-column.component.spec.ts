@@ -228,14 +228,15 @@ describe("MessageComponent in a column", () => {
     AppearanceFixture.expectPixels(time.left - copy.right, AppearanceFixture.measureLook("space-3"));
   });
 
-  it("starts its footer with the app's footer-start content, before its actions, 0.25rem from them in a column and 0.5rem from them under a person's bubble", async () => {
+  it("starts its footer with the app's footer-start content, before its actions, 0.25rem from them in a column and 0.5rem from the first one's fill under a person's bubble", async () => {
     AppearanceFixture.apply();
     await renderAsync(t => t.work.set(true));
     const columnParts = [...find(".nol-message-footer").children].map(nameOf);
     const columnGap = rect(".nol-message-actions").left - rect(".work").right;
     await changeAsync(() => host.author.set(new MessageAuthor("me", "Me", MessageAuthorKind.Person)));
     const bubbleParts = [...find(".nol-message-footer").children].map(nameOf);
-    const bubbleGap = rect(".nol-message-actions").left - rect(".work").right;
+    const inset = (AppearanceFixture.measureLook("icon-button-target") - AppearanceFixture.measureLook("icon-button")) / 2;
+    const bubbleGap = rect(".nol-message-actions").left + inset - rect(".work").right;
 
     expect([columnParts, bubbleParts]).toEqual([["work", "nol-message-actions", "nol-message-time"], ["work", "nol-message-actions", "nol-message-time"]]);
     AppearanceFixture.expectPixels(columnGap, AppearanceFixture.measureLook("space-1"));

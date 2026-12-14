@@ -21,6 +21,7 @@ Panel.
 ## Surface and behavior
 
 Selected/hover fill; selected text or opaque tab text; the icon never shrinks and a long label truncates, keeping its full title as its accessible name, which a view badge's description joins, and in a tooltip below the tab shown only while truncated; accessible close target fits the action slot.
+A preview tab's title is italic, and a screen reader reads "Preview" after its name, beside the text of a tooltip the app gives the tab.
 While working, a spinner at the icon size stands in the action slot and the tab is busy; while waiting for the person, a raised hand (`pan_tool`) at the same place and size stands there instead, in the tab's text color, the tab is not busy, and the accessible name ends with "waiting for your answer".
 Either way, the close button takes the slot on hover and keyboard focus; a tab that can't close keeps its spinner or hand there.
 The close button shows on the selected tab and on hover and keyboard focus; a tab with `closeShown` shows it at rest too, as a browser's tabs do, while a spinner, raised hand, work dot or marker in the slot still takes its place until hover or focus.

@@ -428,8 +428,8 @@ export declare enum MarkdownDocumentView {
  * {@link MarkdownDocumentComponent.linkActivate} and is never followed.
  *
  * With {@link MarkdownDocumentComponent.markFrom}, the words of the text
- * that differ from that earlier text are marked on the added background and
- * underlined, in the code as they are and in the preview where the drawn
+ * that differ from that earlier text are marked on the added background, in
+ * the code as they are and in the preview where the drawn
  * text shows them, and the document's description names the changed
  * passages, the first 20 of them, for a screen reader; texts that
  * share less than half their words' characters, or of which one is longer

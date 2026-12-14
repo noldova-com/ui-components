@@ -20,6 +20,7 @@ import { MenuComponent } from "../../../../src/app/components/menu/menu.componen
 import { TooltipDirective } from "../../../../src/app/components/tooltip/tooltip.directive";
 import { AvatarSize } from "../../../../src/app/enums/avatar-size";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { OverlaySide } from "../../../../src/app/models/overlay-side";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { ComponentStyleFixture } from "../../../fixtures/component-style.fixture";
@@ -99,13 +100,13 @@ class RadioHostComponent {
 }
 
 @Component({
-  imports: [MenuComponent, MenuItemComponent, MenuTriggerDirective],
+  imports: [MenuComponent, MenuItemComponent, MenuTriggerDirective, TooltipDirective],
   template: `
     <button type="button" class="trigger" [nolMenuTriggerFor]="root">Open</button>
     <ng-template #root>
       <nol-menu class="root" style="width: 16rem;">
-        <button nol-menu-item class="cut" [label]="label"></button>
-        <button nol-menu-item class="parent" label="Move to" [nolMenuTriggerFor]="submenu"></button>
+        <button nol-menu-item class="cut" [label]="label" nolTooltip="Chief, Engineering" [nolTooltipSide]="beside" [nolTooltipDisabled]="!hasOwnTooltip()"></button>
+        <button nol-menu-item class="parent" label="Move to" nolTooltip="Another group" [nolTooltipDisabled]="!hasParentTooltip()" [nolMenuTriggerFor]="submenu"></button>
       </nol-menu>
     </ng-template>
     <ng-template #submenu>
@@ -116,6 +117,9 @@ class RadioHostComponent {
   `
 })
 class PopupHostComponent {
+  public readonly beside: OverlaySide = OverlaySide.end;
+  public readonly hasOwnTooltip = signal(false);
+  public readonly hasParentTooltip = signal(false);
   public readonly label: string = "Astra, who reviews every change before it merges ".repeat(4).trim();
 }
 
@@ -140,12 +144,16 @@ class AloneHostComponent {
     <div style="display: flex; justify-content: center; padding-top: 6rem;">
       <nol-menu style="width: 10rem;">
         <button nol-menu-item class="fits" label="Sign out" nolTooltip="Signed in elsewhere"></button>
-        <button nol-menu-item class="cut" [label]="label" nolTooltip="Not here"></button>
+        <button nol-menu-item class="cut" [label]="label" description="Reviews every change, small or large" detail="Anthropic Opus 5.5, Medium, on this computer" nolTooltip="Not here"
+          [nolTooltipDisabled]="isDisabled()" [nolTooltipTruncated]="isTruncatedOnly()"></button>
+        <button nol-menu-item class="plain" label="Help"></button>
       </nol-menu>
     </div>
   `
 })
 class RowTooltipHostComponent {
+  public readonly isDisabled = signal(false);
+  public readonly isTruncatedOnly = signal(false);
   public readonly label: string = "Astra, who reviews every change";
 }
 
@@ -886,14 +894,14 @@ describe("MenuItemComponent's key-focus tooltip in a popup menu", () => {
     await new Promise(resolve => requestAnimationFrame(resolve));
   }
 
-  async function openOnCutRowAsync(): Promise<HTMLElement> {
+  async function openOnCutRowAsync(shown: string = popup.componentInstance.label): Promise<HTMLElement> {
     DomFixture.one(popup.nativeElement, ".trigger").focus();
     await userEvent.keyboard("{Enter}");
     popup.detectChanges();
     await popup.whenStable();
     await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(document.querySelector(".cdk-overlay-container .cut")));
     const cut = DomFixture.one(document, ".cdk-overlay-container .cut");
-    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(popup.componentInstance.label));
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(shown));
     return cut;
   }
 
@@ -918,6 +926,40 @@ describe("MenuItemComponent's key-focus tooltip in a popup menu", () => {
     await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBeUndefined());
     await settledAsync();
     expect([shownTooltip(), menu("submenu") !== null, document.activeElement]).toEqual([undefined, true, cut]);
+  });
+
+  it("shows a cut row's own tooltip in place of its label when the keys open the menu on it, and hides it on the first Escape, leaving the menu open", async () => {
+    popup.componentInstance.hasOwnTooltip.set(true);
+    const cut = await openOnCutRowAsync("Chief, Engineering");
+    await settledAsync();
+    expect(shownTooltip()).toBe("Chief, Engineering");
+
+    await userEvent.keyboard("{Escape}");
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBeUndefined());
+    await settledAsync();
+    expect([shownTooltip(), menu("root") !== null, document.activeElement]).toEqual([undefined, true, cut]);
+  });
+
+  it("hides a row's own tooltip, shown for the keys, while a submenu opened on hover is open", async () => {
+    popup.componentInstance.hasOwnTooltip.set(true);
+    const cut = await openOnCutRowAsync("Chief, Engineering");
+
+    await userEvent.hover(DomFixture.one(document, ".cdk-overlay-container .parent"));
+    await DomChangeFixture.untilAsync(() => expect(menu("submenu")).not.toBeNull());
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBeUndefined());
+    await settledAsync();
+    expect([shownTooltip(), menu("submenu") !== null, document.activeElement]).toEqual([undefined, true, cut]);
+  });
+
+  it("keeps a submenu row's own tooltip under the pointer while the submenu the same hover opens is open", async () => {
+    popup.componentInstance.hasParentTooltip.set(true);
+    await userEvent.click(DomFixture.one(popup.nativeElement, ".trigger"));
+    await DomChangeFixture.untilAsync(() => expect(menu("root")).not.toBeNull());
+
+    await userEvent.hover(DomFixture.one(document, ".cdk-overlay-container .parent"));
+    await DomChangeFixture.untilAsync(() => expect([shownTooltip(), menu("submenu") !== null]).toEqual(["Another group", true]));
+    await settledAsync();
+    expect([shownTooltip(), menu("submenu") !== null]).toEqual(["Another group", true]);
   });
 });
 
@@ -984,16 +1026,66 @@ describe("MenuItemComponent with a tooltip of its own", () => {
     expect(placement(label)[1]).toBeGreaterThan(gap + 1);
   });
 
-  it("shows a cut label's full text above the label, centered on it, in place of its row's tooltip when the pointer rests on that label", async () => {
-    const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
-    const label = DomFixture.one(rows.nativeElement, ".cut .nol-menu-item-label");
+  function cutPart(name: string): HTMLElement {
+    const part = DomFixture.one(rows.nativeElement, `.cut .nol-menu-item-${name}`);
+    expect(part.scrollWidth).toBeGreaterThan(part.clientWidth);
+    return part;
+  }
 
-    await userEvent.hover(label);
-    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label));
+  for (const name of ["label", "description", "detail"])
+    it(`shows its row's tooltip above the row, centered on it, when the pointer rests on its cut ${name}`, async () => {
+      const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
 
-    const [across, above] = placement(label);
-    expect(across).toBeCloseTo(0, 0);
-    expect(above).toBeCloseTo(gap, 0);
-    expect(placement(DomFixture.one(rows.nativeElement, ".cut"))[1]).toBeLessThan(gap - 1);
+      await userEvent.hover(cutPart(name));
+      await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe("Not here"));
+      await rows.whenStable();
+
+      const [across, above] = placement(DomFixture.one(rows.nativeElement, ".cut"));
+      expect(shownTooltip()).toBe("Not here");
+      expect(across).toBeCloseTo(0, 0);
+      expect(above).toBeCloseTo(gap, 0);
+    });
+
+  it("shows its row's tooltip, not its cut texts, when the keys rest on it", async () => {
+    cutPart("label");
+
+    await userEvent.keyboard("{Tab}{ArrowDown}");
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe("Not here"));
+    await rows.whenStable();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    expect([shownTooltip(), document.activeElement]).toEqual(["Not here", DomFixture.one(rows.nativeElement, ".cut")]);
   });
+
+  it("shows no tooltip of a row the keys left before the next render", async () => {
+    await userEvent.keyboard("{Tab}{ArrowDown}");
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe("Not here"));
+    const plain = DomFixture.one(rows.nativeElement, ".plain");
+    plain.focus();
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBeUndefined());
+
+    DomFixture.one(rows.nativeElement, ".cut").focus();
+    plain.focus();
+    rows.detectChanges();
+    await rows.whenStable();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    expect([shownTooltip(), document.activeElement]).toEqual([undefined, plain]);
+  });
+
+  for (const [state, turn] of [["disabled", "isDisabled"], ["for cut texts only", "isTruncatedOnly"]] as const)
+    it(`shows a cut label's full text above the label, centered on it, while its row's tooltip is ${state}`, async () => {
+      rows.componentInstance[turn].set(true);
+      rows.detectChanges();
+      await rows.whenStable();
+      const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
+      const label = cutPart("label");
+
+      await userEvent.hover(label);
+      await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label));
+
+      const [across, above] = placement(label);
+      expect(across).toBeCloseTo(0, 0);
+      expect(above).toBeCloseTo(gap, 0);
+    });
 });

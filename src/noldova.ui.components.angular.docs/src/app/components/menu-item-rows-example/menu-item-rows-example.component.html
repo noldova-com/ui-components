@@ -10,6 +10,8 @@ LICENSE file in the root directory of this source tree.
   <button type="button" nol-menu-item label="New chat" icon="add" shortcut="Ctrl+N" (triggered)="chosen.set('New chat')"></button>
   <button type="button" nol-menu-item label="Export" icon="download" tag="New" (triggered)="chosen.set('Export')"></button>
   <button type="button" nol-menu-item label="Rename" icon="edit" description="Only you see the name" (triggered)="chosen.set('Rename')"></button>
+  <button type="button" nol-menu-item label="Move to Release notes of every version" icon="folder_open"
+    nolTooltip="Move to Release notes of every version, in the Noldova project" (triggered)="chosen.set('Move')"></button>
   <nol-menu-separator />
   <button type="button" nol-menu-item label="Delete" icon="delete" [danger]="true" (triggered)="chosen.set('Delete')"></button>
 </nol-menu>

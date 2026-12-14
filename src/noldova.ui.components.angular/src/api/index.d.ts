@@ -4261,6 +4261,9 @@ export declare class ConfigurationTableActionDirective {
  * table while the text stays on the heading's line, so the owner leaves at
  * least 0.5rem beside the component; under forced colors a dashed `Highlight`
  * line runs just inside the row's edges instead, with no band.
+ * A row opened by details under it, marked
+ * {@link ConfigurationTableDetailsDirective}, shares one band with them in
+ * the selected color, the pointer on them or not.
  *
  * @example
  * ```ts
@@ -4381,6 +4384,48 @@ export declare class ConfigurationTableDirective {
    * ```
    */
   public constructor();
+}
+
+/**
+ * Marks the row that holds the details of the row above it in a
+ * {@link ConfigurationTableDirective} table, `tr[nolConfigurationTableDetails]`,
+ * with one cell that spans every column. While it is there, the row above is
+ * open: the two show one band in the selected color, reaching 0.5rem past
+ * both ends of the table, with no line between them and the lines above and
+ * below them as long as the band, and the band keeps its
+ * color and ends while the pointer is on either row. The details wrap inside
+ * the table's width and never widen it, 0.75rem from the band's bottom. Under
+ * forced colors one solid `Highlight` line runs around both rows instead. The
+ * owner adds and removes the row, and sets `aria-expanded` on the control
+ * that does.
+ *
+ * @example
+ * ```ts
+ * import { Component, signal } from "@angular/core";
+ * import { ConfigurationTableComponent, ConfigurationTableDetailsDirective, ConfigurationTableDirective } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-templates",
+ *   imports: [ConfigurationTableComponent, ConfigurationTableDetailsDirective, ConfigurationTableDirective],
+ *   template: `
+ *     <nol-configuration-table label="Templates">
+ *       <table nolConfigurationTable>
+ *         <thead><tr><th scope="col">Name</th><th scope="col">Used for</th></tr></thead>
+ *         <tbody>
+ *           <tr><td><button type="button" [attr.aria-expanded]="isOpen()" (click)="isOpen.set(!isOpen())">Weekly note</button></td><td>Mondays</td></tr>
+ *           @if (isOpen()) {
+ *             <tr nolConfigurationTableDetails><td colspan="2">Goals, then what is left from last week.</td></tr>
+ *           }
+ *         </tbody>
+ *       </table>
+ *     </nol-configuration-table>`
+ * })
+ * export class TemplatesComponent {
+ *   protected readonly isOpen = signal(false);
+ * }
+ * ```
+ */
+export declare class ConfigurationTableDetailsDirective {
 }
 
 /**
@@ -6918,7 +6963,9 @@ export declare class FieldMessageComponent {
  * and a plain file for a name the kit doesn't know; a folder, when the app
  * says the path is one, has a folder glyph in the plain file's color. The type is found by the
  * whole name, such as `Dockerfile` or `.gitignore`, then by the last
- * extension, ignoring case and any folders. It is hidden from assistive
+ * extension, ignoring case and any folders. A TypeScript or JavaScript file
+ * whose name ends in `.test` or `.spec` before its extension, such as
+ * `main.test.ts`, keeps its letters and is orange. It is hidden from assistive
  * technology, since the name beside it is the text, and copies as nothing,
  * not even a line break, so a line it sits in copies whole.
  *
