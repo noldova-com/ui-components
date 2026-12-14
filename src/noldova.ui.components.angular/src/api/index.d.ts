@@ -3810,7 +3810,8 @@ export declare class RadioGroupComponent {
  * it replaces the text it composes, which is how a key chip shows its key.
  * It never grows wider than its container: text too long for it ends with an
  * ellipsis, and a tooltip shows the whole text while it is cut, on hover and
- * while the control holding the chip has keyboard focus.
+ * while the control holding the chip has keyboard focus. A button projected
+ * into it shows its focus ring whole, up to `--nol-space-1` past its text.
  *
  * @example
  * ```ts
@@ -3860,6 +3861,12 @@ export declare class ChipComponent {
    * chip ignores it.
    */
   public readonly count: InputSignal<number>;
+
+  /**
+   * Whether the chip takes its small size, 0.125rem lower with its text in the
+   * small role, as beside a message's time; false when not bound.
+   */
+  public readonly small: InputSignal<boolean>;
 }
 
 /**

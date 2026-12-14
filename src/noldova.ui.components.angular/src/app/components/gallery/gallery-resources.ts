@@ -344,6 +344,7 @@ export class GalleryResources {
     chipWarning: "Same account as Agent 1",
     chipOnCaption: "On",
     chipOn: "Agent 1",
+    chipSmallCaption: "Small",
     chipLong: "Ctrl+Alt+Shift+Page Down, then Ctrl+Alt+Shift+Page Up",
     choicePills: "Choice pills",
     choicePillsLabel: "Mode",

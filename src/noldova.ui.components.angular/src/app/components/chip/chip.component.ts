@@ -29,7 +29,8 @@ import { Resources } from "../../../resources.js";
     "[class.nol-chip-status]": "kind() === kinds.Status || kind() === kinds.Failed || kind() === kinds.Warning || kind() === kinds.On",
     "[class.nol-chip-failed]": "kind() === kinds.Failed",
     "[class.nol-chip-warning]": "kind() === kinds.Warning",
-    "[class.nol-chip-on]": "kind() === kinds.On"
+    "[class.nol-chip-on]": "kind() === kinds.On",
+    "[class.nol-chip-small]": "small()"
   }
 })
 export class ChipComponent {
@@ -60,6 +61,7 @@ export class ChipComponent {
 
   public readonly kind = input<ChipKind>(ChipKind.Count);
   public readonly count = input<number>(0);
+  public readonly small = input<boolean>(false);
 
   public constructor() {
     afterEveryRender({ read: () => this.fullText.set(this.label().nativeElement.textContent.trim()) });
