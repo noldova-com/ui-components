@@ -81,7 +81,10 @@ export class MenuItemComponent {
         || (origin === Resources.programFocusOrigin && modality.mostRecentModality === Resources.keyboardModality);
       this.isKeyFocused.set(byKey);
       if (byKey)
-        afterNextRender(() => (this.ownTooltip() ?? this.keyTooltip()).show(), { injector });
+        afterNextRender(() => {
+          if (this.isKeyFocused() && !this.isSubmenuOpen())
+            (this.ownTooltip() ?? this.keyTooltip()).show();
+        }, { injector });
     });
     const menu = inject(CdkMenu, { optional: true });
     const destroy = inject(DestroyRef);
@@ -93,7 +96,8 @@ export class MenuItemComponent {
         switchMap((items: QueryList<CdkMenuItem>) => merge(...items.toArray().flatMap(t => t.getMenuTrigger() ?? []).map(t => t.opened.pipe(map(() => t))))),
         tap(() => {
           this.isSubmenuOpen.set(true);
-          this.ownTooltip()?.hide();
+          if (this.isKeyFocused())
+            this.ownTooltip()?.hide();
         }),
         switchMap((trigger: CdkMenuTrigger) => trigger.closed)
       ).subscribe(() => this.isSubmenuOpen.set(false));

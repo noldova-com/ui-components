@@ -7,11 +7,11 @@
  */
 
 import { Component, type WritableSignal, signal } from "@angular/core";
-import { MenuComponent, MenuItemComponent, MenuSeparatorComponent } from "@noldova/ui.components.angular";
+import { MenuComponent, MenuItemComponent, MenuSeparatorComponent, TooltipDirective } from "@noldova/ui.components.angular";
 
 @Component({
   selector: "nol-docs-menu-item-rows-example",
-  imports: [MenuComponent, MenuItemComponent, MenuSeparatorComponent],
+  imports: [MenuComponent, MenuItemComponent, MenuSeparatorComponent, TooltipDirective],
   templateUrl: "./menu-item-rows-example.component.html",
   styleUrl: "./menu-item-rows-example.component.css"
 })

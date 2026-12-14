@@ -587,6 +587,16 @@ describe("TooltipDirective", () => {
     expect([isKept, tooltip()]).toEqual([true, null]);
   });
 
+  it("hides a tooltip the pointer shows once it may show only while its marked text is truncated, the text unchanged and fitting", async () => {
+    await userEvent.hover(anchor());
+    await shownAsync();
+
+    update(() => host.isTruncatedOnly.set(true));
+    await fixture.whenStable();
+
+    expect(tooltip()).toBeNull();
+  });
+
   it("shows when asked while a marked text after the first is truncated, though the first fits", async () => {
     update(() => {
       host.isTruncatedOnly.set(true);

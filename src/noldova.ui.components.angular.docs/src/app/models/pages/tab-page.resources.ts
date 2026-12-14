@@ -26,7 +26,7 @@ export class TabPageResources {
   ];
   public static readonly roles: readonly string[] = [
     "Each tab has the tab role, inside an element its owner gives the tablist role and a name; it is marked selected or not, and only the selected tab is in the Tab order.",
-    "Its accessible name is its whole title, then what its status, its marker, its underline and its badge say, and waiting for your answer while it waits, each after a comma; a preview tab is described as Preview.",
+    "Its accessible name is its whole title, then what its status, its marker, its underline and its badge say, and waiting for your answer while it waits, each after a comma; a preview tab is described as Preview, beside the text of a tooltip of its own.",
     "A working tab is busy unless it waits for the person; its spinner, icon and glyphs are hidden from assistive technology.",
     "Its close button is named Close and the title, and is out of the Tab order; Delete closes the focused tab instead.",
     "While its title is cut, a tooltip below the tab shows the whole title on hover and on keyboard focus."

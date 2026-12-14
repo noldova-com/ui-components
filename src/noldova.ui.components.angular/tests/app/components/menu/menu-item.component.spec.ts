@@ -138,15 +138,20 @@ class AloneHostComponent {
 }
 
 @Component({
-  imports: [MenuComponent, MenuItemComponent, TooltipDirective],
+  imports: [MenuComponent, MenuItemComponent, MenuTriggerDirective, TooltipDirective],
   template: `
     <div style="display: flex; justify-content: center; padding-top: 6rem;">
       <nol-menu style="width: 10rem;">
         <button nol-menu-item class="fits" label="Sign out" nolTooltip="Signed in elsewhere"></button>
         <button nol-menu-item class="cut" [label]="label" description="Reviews every change, small or large" detail="Anthropic Opus 5.5, Medium, on this computer" nolTooltip="Not here"
           [nolTooltipDisabled]="isDisabled()" [nolTooltipTruncated]="isTruncatedOnly()"></button>
+        <button nol-menu-item class="plain" label="Help"></button>
+        <button nol-menu-item class="parent" label="Move to" nolTooltip="Another group" [nolMenuTriggerFor]="submenu"></button>
       </nol-menu>
     </div>
+    <ng-template #submenu>
+      <nol-menu class="submenu"><button nol-menu-item label="Left"></button></nol-menu>
+    </ng-template>
   `
 })
 class RowTooltipHostComponent {
@@ -1042,6 +1047,32 @@ describe("MenuItemComponent with a tooltip of its own", () => {
     await new Promise(resolve => requestAnimationFrame(resolve));
 
     expect([shownTooltip(), document.activeElement]).toEqual(["Not here", DomFixture.one(rows.nativeElement, ".cut")]);
+  });
+
+  it("shows no tooltip of a row the keys left before the next render", async () => {
+    await userEvent.keyboard("{Tab}{ArrowDown}");
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe("Not here"));
+    const plain = DomFixture.one(rows.nativeElement, ".plain");
+    plain.focus();
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBeUndefined());
+
+    DomFixture.one(rows.nativeElement, ".cut").focus();
+    plain.focus();
+    rows.detectChanges();
+    await rows.whenStable();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    expect([shownTooltip(), document.activeElement]).toEqual([undefined, plain]);
+  });
+
+  it("keeps its row's tooltip under the pointer while the submenu the same hover opens is open", async () => {
+    await userEvent.hover(DomFixture.one(rows.nativeElement, ".parent"));
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container .submenu")).not.toBeNull());
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe("Another group"));
+    await rows.whenStable();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    expect([shownTooltip(), document.querySelector(".cdk-overlay-container .submenu") !== null]).toEqual(["Another group", true]);
   });
 
   for (const [state, turn] of [["disabled", "isDisabled"], ["for cut texts only", "isTruncatedOnly"]] as const)
