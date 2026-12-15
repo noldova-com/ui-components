@@ -1528,6 +1528,20 @@ describe("VirtualListComponent", () => {
     expect(announced).toEqual([["These items couldn't load.", "assertive"]]);
   });
 
+  it("says a feed's items couldn't load with a Retry button when their read fails, though it showed no loading line", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    time.advance(250);
+    await settleAsync();
+    const waited = [viewport().getAttribute("aria-busy"), element().querySelector(".nol-virtual-list-status"), failure()];
+
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+    await settleAsync();
+
+    expect([waited, failure()?.querySelector("nol-field-message")?.textContent, failure()?.querySelector("button")?.textContent, viewport().getAttribute("aria-busy")])
+      .toEqual([["true", null, null], "These items couldn't load.", "Retry", "false"]);
+  });
+
   it("lets the focus leave a row that waits for its items for Retry once its read fails, announcing the wait and then the failure, joined while the region hasn't spoken the wait", async () => {
     const source = new VirtualListSourceFixture(200, 30);
     await renderAsync(source);
@@ -1689,7 +1703,6 @@ describe("VirtualListComponent", () => {
     const frames = 90;
     const steps = 30;
 
-    const isLoadingShown = (): boolean => status().classList.contains("nol-virtual-list-status-shown");
     const blankInView = (): number => {
       const view = viewport().getBoundingClientRect();
       return articles().filter(t => {
@@ -1709,16 +1722,14 @@ describe("VirtualListComponent", () => {
       return index + offset / height;
     };
 
-    async function frameAsync(): Promise<[boolean, number]> {
+    async function frameAsync(): Promise<number> {
       await fixture.whenStable();
       const blank = blankInView();
-      let shown = isLoadingShown();
       time.advance(16);
       await fixture.whenStable();
-      shown ||= isLoadingShown();
       await RenderedFrameFixture.nextAsync();
       await fixture.whenStable();
-      return [shown, blank];
+      return blank;
     }
 
     async function renderAtTopAsync(frames: number, index: number = 0): Promise<void> {
@@ -1760,14 +1771,12 @@ describe("VirtualListComponent", () => {
       }
     }
 
-    async function framesUntilFilledAsync(): Promise<boolean> {
-      let shown = false;
+    async function framesUntilFilledAsync(): Promise<void> {
       for (let frame = 0, filled = 0; frame < 3 && filled < 2; frame++) {
-        shown ||= (await frameAsync())[0];
+        await frameAsync();
         if (blankInView() === 0)
           filled++;
       }
-      return shown;
     }
 
     async function dragUntilFilledAsync(thumb: ReturnType<typeof grabThumb>, top: number): Promise<void> {
@@ -1781,29 +1790,31 @@ describe("VirtualListComponent", () => {
     };
 
     for (const [from, reach] of [[0, 500], [500, 1000]] as const)
-      it(`never shows the loading line or a blank row in view on any frame of a fast wheel, 800 px a frame, over rows of mixed heights from a source that answers two frames later, from row ${from} past row ${reach}`, async () => {
+      it(`never shows a blank row in view on any frame of a fast wheel, 800 px a frame, over rows of mixed heights from a source that answers two frames later, from row ${from} past row ${reach}`, async () => {
         await renderAtTopAsync(2, from);
-        const seen: [number, boolean, number][] = [];
+        const blankFrames: number[] = [];
 
         for (let frame = 0; frame < frames / 2; frame++) {
           scrollTo(viewport().scrollTop + 800);
-          seen.push([frame, ...await frameAsync()]);
+          if (await frameAsync() > 0)
+            blankFrames.push(frame);
         }
 
-        expect([seen.filter(([, shown, blank]) => shown || blank > 0), Number(articles()[0]?.getAttribute("aria-posinset")) > reach]).toEqual([[], true]);
+        expect([blankFrames, Number(articles()[0]?.getAttribute("aria-posinset")) > reach]).toEqual([[], true]);
       });
 
-    it("never shows the loading line on any frame of a scrollbar drag from the top to the end over rows of mixed heights from a source that answers within a frame, and fills the rows in view within three frames of each step", async () => {
+    it("fills the rows in view within three frames of each step of a scrollbar drag from the top to the end over rows of mixed heights from a source that answers within a frame", async () => {
       await renderAtTopAsync(1);
-      const seen: [number, boolean, number][] = [];
+      const blankSteps: number[] = [];
 
       for (let step = 1; step <= steps; step++) {
         scrollTo(Math.round((viewport().scrollHeight - viewport().clientHeight) * step / steps));
-        const shown = await framesUntilFilledAsync();
-        seen.push([step, shown, blankInView()]);
+        await framesUntilFilledAsync();
+        if (blankInView() > 0)
+          blankSteps.push(step);
       }
 
-      expect([seen.filter(([, shown, blank]) => shown || blank > 0), articles().some(t => t.getAttribute("aria-posinset") === "10000")]).toEqual([[], true]);
+      expect([blankSteps, articles().some(t => t.getAttribute("aria-posinset") === "10000")]).toEqual([[], true]);
     });
 
     for (const direction of ["ltr", "rtl"] as const)
@@ -1973,7 +1984,7 @@ describe("VirtualListComponent", () => {
         AppearanceFixture.expectPixels(releasedOffset, offset);
       });
 
-    it("shows the loading line once a read of rows in view has stalled for 250 ms, after a fast wheel stops over them", async () => {
+    it("stays busy and shows no loading line when a read of rows in view has stalled for 250 ms, after a fast wheel stops over them", async () => {
       const source = new VirtualListSourceFixture(10_000, 30);
       await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
       for (const read of [...source.reads])
@@ -1983,14 +1994,12 @@ describe("VirtualListComponent", () => {
         scrollTo(viewport().scrollTop + 800);
         await frameAsync();
       }
-      const shown: boolean[] = [];
 
-      for (let frame = 0; frame < 16; frame++) {
+      for (let frame = 0; frame < 16; frame++)
         await frameAsync();
-        shown.push(isLoadingShown());
-      }
 
-      expect([blankInView() > 0, shown[0], shown.at(-1), shown.slice(shown.indexOf(true)).every(t => t)]).toEqual([true, false, true, true]);
+      expect([blankInView() > 0, viewport().getAttribute("aria-busy"), element().querySelector(".nol-virtual-list-status"), failure()]).toEqual([true, "true", null, null]);
+      expect(element().textContent).not.toContain(VirtualListResources.virtualListLoading);
     });
   });
 

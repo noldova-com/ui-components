@@ -26,10 +26,12 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 class FeedStart {
   public readonly isFirstShown: boolean;
-  public readonly status: string | undefined;
+  public readonly busy: string | null;
+  public readonly status: Element | null;
 
-  public constructor(isFirstShown: boolean, status: string | undefined) {
+  public constructor(isFirstShown: boolean, busy: string | null, status: Element | null) {
     this.isFirstShown = isFirstShown;
+    this.busy = busy;
     this.status = status;
   }
 }
@@ -125,13 +127,13 @@ describe("GalleryVirtualFeedComponent", () => {
     expect(feed().getAttribute("aria-busy")).toBe("false");
   });
 
-  it("reads older messages at a local store's speed, and shows a slow source in a cell of its own, marked with a class of its own, whose loading line shows once a read has taken 250 ms", async () => {
+  it("reads older messages at a local store's speed, and shows a slow source in a cell of its own, marked with a class of its own, whose feed stays busy without a loading line once a read has taken 250 ms", async () => {
     const source = await renderOnSourceAsync(GalleryResources.text.defaultState, GalleryResources.text.virtualFeedSlow);
     const cell = (caption: string): HTMLElement => DomFixture.one(element(), `.nol-gallery-specimen[aria-label="Virtual feed"] nol-gallery-cell[aria-label="${caption}"]`);
     const fast = cell("Default");
     const slow = cell("Slow source");
     const shown = (list: HTMLElement): FeedStart => new FeedStart(
-      !Object.isNull(list.querySelector("[aria-posinset=\"1\"] nol-message")), list.querySelector(".nol-virtual-list-status")?.textContent?.trim()
+      !Object.isNull(list.querySelector("[aria-posinset=\"1\"] nol-message")), DomFixture.one(list, "[role=feed]").getAttribute("aria-busy"), list.querySelector(".nol-virtual-list-status")
     );
     for (const list of [fast, slow]) {
       const feed = DomFixture.one(list, ".nol-virtual-list-viewport");
@@ -149,7 +151,7 @@ describe("GalleryVirtualFeedComponent", () => {
     source.advance(GalleryResources.feedSlowDelay);
     await settleAsync();
 
-    expect([quick, waiting, shown(slow)]).toEqual([new FeedStart(true, String.empty), [new FeedStart(true, String.empty), new FeedStart(false, "Loading…")], new FeedStart(true, String.empty)]);
+    expect([quick, waiting, shown(slow)]).toEqual([new FeedStart(true, "false", null), [new FeedStart(true, "false", null), new FeedStart(false, "true", null)], new FeedStart(true, "false", null)]);
     expect([fast.querySelector(".nol-gallery-feed-slow"), slow.querySelector("nol-virtual-list")?.classList.contains("nol-gallery-feed-slow")]).toEqual([null, true]);
   });
 
