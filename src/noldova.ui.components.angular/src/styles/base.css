@@ -9,6 +9,7 @@
 :root {
   --nol-type-scale: 1;
   --nol-message-scale: 1;
+  --nol-panel-scale: 1;
   --nol-font-sans: "Noldova Sans", system-ui, "Segoe UI", Roboto, sans-serif;
   --nol-font-mono: "Noldova Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --nol-text-panel: 0.8125rem;

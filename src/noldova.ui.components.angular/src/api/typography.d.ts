@@ -143,8 +143,9 @@ export declare class Typography {
 /**
  * Paints typography on an element: its font size, and the CSS custom
  * properties of the message and code sizes, the message scale
- * (`--nol-message-scale`, see {@link Typography.messageScale}) and the
- * interface and code fonts. On the document's root, the font size sets the size of 1rem.
+ * (`--nol-message-scale`, see {@link Typography.messageScale}), the panel
+ * size divided by its default (`--nol-panel-scale`) and the interface and
+ * code fonts. On the document's root, the font size sets the size of 1rem.
  * Without it, the kit's base stylesheet gives the default typography's
  * fonts and sizes, and leaves the root's font size to the browser.
  */

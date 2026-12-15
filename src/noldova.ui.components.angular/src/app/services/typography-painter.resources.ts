@@ -11,6 +11,7 @@ export class TypographyPainterResources {
   public static readonly messageSizeVariable: string = "--nol-text-message";
   public static readonly codeSizeVariable: string = "--nol-text-code";
   public static readonly messageScaleVariable: string = "--nol-message-scale";
+  public static readonly panelScaleVariable: string = "--nol-panel-scale";
   public static readonly sansFontVariable: string = "--nol-font-sans";
   public static readonly monoFontVariable: string = "--nol-font-mono";
   public static readonly systemSansFonts: string = "system-ui, \"Segoe UI\", Roboto, sans-serif";

@@ -219,7 +219,8 @@ The kit's sizes follow the interface size, which the root's font size sets.
 A part of a window that shows longer reading, such as a chat's history and its message box, can follow the message size instead: an element with the class `nol-type-scope` and `--nol-type-scale: var(--nol-message-scale)` grows every size of the kit inside it, its spaces, radii, controls, icons and text, in the proportions they have at the default sizes.
 
 - `TypographyPainter.paint` paints `--nol-message-scale`, `Typography.messageScale`: the message size divided by the panel size, so 1 at the default sizes, where the part looks as it did without the class.
-- A code block's text keeps the code size inside the part, while its spaces grow; inline code grows with the text around it.
+  It also paints `--nol-panel-scale`, the panel size divided by its default, 13, which inline code uses.
+- A code block's text keeps the code size inside the part, while its spaces grow; inline code grows with the text around it, from the code size: the code size times the message size divided by the default message size, 13, whatever the interface size.
 - What opens outside the part, such as menus, tooltips and dialogs in the overlay, and what sits beside it, such as the window's header and tabs, keeps the interface size.
 - A theme's look values grow inside the part too, since the stylesheet gives each `--nol-<key>` from the painted `--nol-look-<key>` there; a look a theme gives as a list of sizes, such as a `tooltip-padding` of its own, stays as the theme gives it inside the part, since a list can't be multiplied, and the painter paints it once more for that as `--nol-look-fixed-<key>`.
   A theme's one size for a look the kit gives as a list or a formula of its own, such as a `reference-card-padding` of `8px`, grows as any size does; the painter paints it once more as `--nol-look-single-<key>`.

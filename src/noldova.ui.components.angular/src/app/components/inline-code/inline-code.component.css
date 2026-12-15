@@ -12,8 +12,14 @@
   background-color: var(--nol-inline-code);
   color: inherit;
   font-family: var(--nol-font-mono);
-  font-size: calc(var(--nol-text-code) * var(--nol-type-scale));
+  font-size: var(--nol-text-code);
   line-height: 0;
   overflow-wrap: anywhere;
   box-decoration-break: slice;
+}
+
+/* In a part that grows its sizes, code grows from the code size as the words around it grow from the default size; the panel scale
+ * takes out the interface size that the type scale is divided by. */
+:host-context(.nol-type-scope) {
+  font-size: calc(var(--nol-text-code) * var(--nol-type-scale) * var(--nol-panel-scale));
 }
