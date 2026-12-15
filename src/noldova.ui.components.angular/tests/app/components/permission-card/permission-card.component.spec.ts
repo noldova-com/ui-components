@@ -866,13 +866,13 @@ describe("PermissionCardComponent", () => {
     expect([more(), document.activeElement]).toEqual([null, card()]);
   });
 
-  it("moves the focus from the button to the card when the request loses its details", async () => {
+  it.each([linesOf(5), WRAPPING])("moves the focus from the button to the card when the request loses its details, choosing nothing (case %#)", async details => {
     AppearanceFixture.apply();
-    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(5) }));
+    await renderAsync(requestOf(PermissionRisk.Low, { details }));
     DomFixture.present(more()).focus();
     await showAsync(requestOf(PermissionRisk.Low));
 
-    expect([more(), document.activeElement]).toEqual([null, card()]);
+    expect([more(), document.activeElement, host.decided]).toEqual([null, card(), []]);
   });
 
   it("shows no button for wrapped text of exactly as many lines as its owner asks for, and one at a line less", async () => {

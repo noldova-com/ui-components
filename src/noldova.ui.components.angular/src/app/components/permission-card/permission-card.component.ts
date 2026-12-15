@@ -119,7 +119,7 @@ export class PermissionCardComponent {
   });
   protected readonly lines: Signal<readonly string[]> = computed(() => this.request().details?.split(Resources.permissionLineBreak) ?? []);
   protected readonly hasMoreLines: Signal<boolean> = computed(() => this.lines().length > this.detailLines());
-  protected readonly isCut: Signal<boolean> = computed(() => this.hasMoreLines() || this.isWrapped());
+  protected readonly isCut: Signal<boolean> = computed(() => this.hasMoreLines() || this.isWrapped() && this.lines().length > 0);
   protected readonly scrollLines: Signal<number> = computed(() => Math.max(PermissionCardResources.permissionScrollLines, this.detailLines()));
   protected readonly shownDetails: Signal<string> = computed(() =>
     (this.hasMoreLines() && !this.detailsExpanded() ? this.lines().slice(0, this.detailLines()) : this.lines()).join(Resources.permissionLineBreak));
