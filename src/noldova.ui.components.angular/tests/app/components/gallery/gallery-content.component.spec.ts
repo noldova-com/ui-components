@@ -138,12 +138,13 @@ describe("GalleryContentComponent's specimens", () => {
     const permission = (caption: string): HTMLElement =>
       DomFixture.one(DomFixture.host(fixture), `.nol-gallery-specimen[aria-label="Permission card"] nol-gallery-cell[aria-label="${caption}"] nol-permission-card`);
     const captions = ["Default", "Medium risk", "High risk", "Confirming always allow", "The app's options", "Sending", "Send failed", "Allowed once", "Always allowed", "Denied",
-      "Always denied", "Decided, without a scope", "Expired", "Withdrawn", "Long details", "Long details, expanded", "Hover", "Focus", "Long text"];
+      "Always denied", "Decided, without a scope", "Expired", "Withdrawn", "Long details", "Long details, expanded", "One long line", "Hover", "Focus", "Long text"];
     const lines = (caption: string): number | undefined => permission(caption).querySelector(".nol-permission-card-code")?.textContent?.split("\n").length;
 
     expect(captions.filter(t => permission(t) === null)).toEqual([]);
     expect([...permission("Confirming always allow").querySelectorAll(".nol-permission-card-answer button")].map(t => t.textContent)).toEqual(["Confirm", "Cancel"]);
     expect(permission("Confirming always allow").contains(document.activeElement)).toBe(false);
     expect([lines("Long details"), lines("Long details, expanded")]).toEqual([3, 12]);
+    expect(DomFixture.one(permission("One long line"), ".nol-permission-card-more").textContent).toBe("Show all");
   });
 });

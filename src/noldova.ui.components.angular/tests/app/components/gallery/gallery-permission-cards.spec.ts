@@ -14,13 +14,13 @@ describe("GalleryPermissionCards", () => {
   const now = new Date("2026-10-13T09:00:00Z");
   const cards = new GalleryPermissionCards(now);
   const shown = [cards.pending, cards.medium, cards.high, cards.confirming, cards.appOptions, cards.sending, cards.sendFailed, cards.allowedOnce, cards.alwaysAllowed, cards.denied,
-    cards.alwaysDenied, cards.unscoped, cards.expired, cards.withdrawn, cards.longDetails, cards.expanded, cards.hover, cards.focus, cards.long];
+    cards.alwaysDenied, cards.unscoped, cards.expired, cards.withdrawn, cards.longDetails, cards.expanded, cards.longLine, cards.hover, cards.focus, cards.long];
 
   it("gives a request for each state the Gallery shows, each with an id of its own", () => {
     expect(shown.map(t => t.status)).toEqual([PermissionStatus.Pending, PermissionStatus.Pending, PermissionStatus.Pending, PermissionStatus.Pending, PermissionStatus.Pending,
       PermissionStatus.Sending, PermissionStatus.SendFailed, PermissionStatus.Decided, PermissionStatus.Decided, PermissionStatus.Decided, PermissionStatus.Decided,
       PermissionStatus.Decided, PermissionStatus.Expired, PermissionStatus.Withdrawn, PermissionStatus.Pending, PermissionStatus.Pending, PermissionStatus.Pending, PermissionStatus.Pending,
-      PermissionStatus.Pending]);
+      PermissionStatus.Pending, PermissionStatus.Pending]);
     expect(new Set(shown.map(t => t.id)).size).toBe(shown.length);
   });
 

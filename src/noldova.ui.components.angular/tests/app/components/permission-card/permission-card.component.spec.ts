@@ -25,13 +25,18 @@ import { PermissionDecision } from "../../../../src/app/models/permission-decisi
 import { PermissionOption } from "../../../../src/app/models/permission-option";
 import { PermissionRequest } from "../../../../src/app/models/permission-request";
 import { PermissionRequester } from "../../../../src/app/models/permission-requester";
+import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { TimeFormats } from "../../../../src/app/models/time-formats";
 import { provideTimeFormats } from "../../../../src/app/services/provide-time-formats";
 import { FixtureTheme } from "../../../../src/testing/models/fixture-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { PartChangesFixture } from "../../../fixtures/part-changes.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
+import { TrackingResizeObserversFixture } from "../../../fixtures/tracking-resize-observers.fixture";
 
 const REQUESTER: PermissionRequester = new PermissionRequester("Build agent", "Agent");
 const ALLOW_ONCE: PermissionOption = new PermissionOption("allow", "Allow", PermissionEffect.Allow, PermissionScope.Once);
@@ -40,6 +45,7 @@ const NEVER: PermissionOption = new PermissionOption("never", "Never", Permissio
 const ALLOW_SESSION: PermissionOption = new PermissionOption("allow-session", "Allow for this session", PermissionEffect.Allow, null);
 const REJECT_SESSION: PermissionOption = new PermissionOption("reject-session", "Reject for this session", PermissionEffect.Deny, null);
 const DECIDED_AT: Date = new Date("2026-10-13T09:00:00Z");
+const WRAPPING: string = "rm build/chunk.js ".repeat(12).trim();
 const ANNOUNCED: string = "Permission request from Build agent, Agent: Delete the build folder";
 
 function requestOf(risk: PermissionRisk | null = PermissionRisk.Low, options: IPermissionRequestOptions = {}, id: string = "request-1"): PermissionRequest {
@@ -75,6 +81,16 @@ class PermissionCardHostComponent {
   public readonly detailLines: WritableSignal<number> = signal(3);
   public readonly decided: string[] = [];
   public readonly heard: string[] = [];
+}
+
+class WrappedDetails {
+  public readonly name: string;
+  public readonly details: string;
+
+  public constructor(name: string, details: string) {
+    this.name = name;
+    this.details = details;
+  }
 }
 
 class Announcement {
@@ -133,6 +149,8 @@ describe("PermissionCardComponent", () => {
   const option = (label: string, within: ParentNode = card()): HTMLElement => DomFixture.present(options(within).find(t => t.textContent === label));
   const answerButtons = (within: ParentNode = card()): (string | null)[] => [...within.querySelectorAll(".nol-permission-card-answer button")].map(t => t.textContent);
   const component = (index: number = 0): PermissionCardComponent => fixture.debugElement.queryAll(By.directive(PermissionCardComponent))[index]?.componentInstance;
+  const code = (): HTMLElement => find(".nol-permission-card-code");
+  const more = (): HTMLElement | null => DomFixture.maybe(DomFixture.host(fixture), ".nol-permission-card-more");
   const text = (selector: string, within: ParentNode = card()): string | undefined => find(selector, within)?.textContent?.trim();
   const box = (element: Element): DOMRect => element.getBoundingClientRect();
   const channels = (color: string): string[] => (color.match(/[\d.]+/gu) ?? []).slice(0, 3);
@@ -694,7 +712,7 @@ describe("PermissionCardComponent", () => {
 
     expect([code.tagName, code.textContent, DomFixture.maybe(DomFixture.host(fixture), ".nol-permission-card-details-label"), DomFixture.maybe(DomFixture.host(fixture), ".nol-permission-card-more")]).toEqual(["PRE", "rm -rf build/\nrm -rf out/", null, null]);
     expect(getComputedStyle(code).fontFamily).toBe(getComputedStyle(document.documentElement).getPropertyValue("--nol-font-mono"));
-    expect([code.getAttribute("role"), code.getAttribute("tabindex"), code.getAttribute("aria-label")]).toEqual([null, null, null]);
+    expect([code.getAttribute("role"), code.getAttribute("tabindex"), code.getAttribute("aria-label")]).toEqual([null, "-1", null]);
   });
 
   it("collapses long details to their first 3 lines behind Show all, which shows every line in a named region that scrolls inside the card", async () => {
@@ -754,6 +772,145 @@ describe("PermissionCardComponent", () => {
     await fixture.whenStable();
 
     expect([find(".nol-permission-card-code").textContent, find(".nol-permission-card-more").textContent]).toEqual([linesOf(shown), "Show all 5 lines"]);
+  });
+
+  for (const mode of AppearanceFixture.modes) {
+    it.each([
+      new WrappedDetails("a long line", "rm build/chunk.js ".repeat(200)),
+      new WrappedDetails("a long word without spaces", "x".repeat(3000)),
+      new WrappedDetails("two lines, one of them long", `rm -rf out/\n${"rm build/chunk.js ".repeat(200)}`)
+    ])(`folds $name at the height of 3 short lines behind Show all, which opens it in a region that scrolls and folds it again, in the ${mode} mode`, async ({ details }) => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(3) }));
+      const short = box(code()).height;
+
+      expect(more()).toBeNull();
+
+      await showAsync(requestOf(PermissionRisk.Low, { details }));
+
+      expect([box(code()).height, code().textContent, more()?.textContent, more()?.getAttribute("aria-expanded"), code().getAttribute("role")]).toEqual([short, details, "Show all", "false", null]);
+
+      await clickAsync(DomFixture.present(more()));
+
+      expect([more()?.textContent, more()?.getAttribute("aria-expanded"), code().getAttribute("role"), code().tabIndex]).toEqual(["Show fewer lines", "true", "region", 0]);
+      expect(Math.abs(box(code()).height - 4 * short)).toBeLessThanOrEqual(1);
+      expect(code().scrollHeight).toBeGreaterThan(code().clientHeight);
+
+      await clickAsync(DomFixture.present(more()));
+
+      expect([box(code()).height, more()?.textContent]).toEqual([short, "Show all"]);
+    });
+  }
+
+  it("keeps the count of lines on the button, and the height of 3 lines, when details past 3 line breaks wrap too", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(3) }));
+    const short = box(code()).height;
+    await showAsync(requestOf(PermissionRisk.Low, { details: `${"rm build/chunk.js ".repeat(200)}\n${linesOf(4)}` }));
+
+    expect([box(code()).height, more()?.textContent]).toEqual([short, "Show all 5 lines"]);
+  });
+
+  for (const mode of AppearanceFixture.modes) {
+    it.each([false, true])(`drops the button once when a wider card fits the text and brings it back once when a narrower one doesn't, in the ${mode} mode with its details expanded: %s`, async expanded => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      await renderAsync(requestOf(PermissionRisk.Low, { details: WRAPPING }));
+      host.expanded.set(expanded);
+      const frame = find(".frame");
+      frame.style.width = "12rem";
+      await DomChangeFixture.untilAsync(() => expect(more()?.textContent).toBe(expanded ? "Show fewer lines" : "Show all"));
+      const narrow = box(card()).height;
+
+      const widened = await PartChangesFixture.duringAsync(card(), ".nol-permission-card-more", () => frame.style.setProperty("width", "60rem"), () => expect(more()).toBeNull());
+      const wide = box(card()).height;
+      const narrowed = await PartChangesFixture.duringAsync(card(), ".nol-permission-card-more", () => frame.style.setProperty("width", "12rem"), () => expect(more()).not.toBeNull());
+
+      expect([widened.seen, widened.heights, narrowed.seen, narrowed.heights]).toEqual([["gone"], [wide], ["shown"], [narrow]]);
+      expect(more()?.textContent).toBe(expanded ? "Show fewer lines" : "Show all");
+    });
+  }
+
+  it.each([false, true])("moves the focus from the button to the details when a wider card drops it, choosing nothing, with its details expanded: %s", async expanded => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: WRAPPING }));
+    host.expanded.set(expanded);
+    await fixture.whenStable();
+    DomFixture.present(more()).focus();
+
+    find(".frame").style.width = "60rem";
+    await DomChangeFixture.untilAsync(() => expect([more(), document.activeElement]).toEqual([null, code()]));
+
+    expect(host.decided).toEqual([]);
+
+    await pressAsync("{Tab}");
+
+    expect(document.activeElement).toBe(option("Allow once"));
+  });
+
+  it("leaves the focus where it is when a wider card drops a button without it", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: WRAPPING }));
+    option("Deny").focus();
+
+    const widened = await PartChangesFixture.duringAsync(card(), ".nol-permission-card-more", () => find(".frame").style.setProperty("width", "60rem"), () => expect(more()).toBeNull());
+
+    expect([widened.seen, document.activeElement]).toEqual([["gone"], option("Deny")]);
+  });
+
+  it("moves the focus from the button to the card, not the details, when the request is answered as its button goes", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(5) }));
+    DomFixture.present(more()).focus();
+    await showAsync(answeredOf(PermissionStatus.Decided, "allow-once", PermissionRisk.Low, { details: linesOf(1) }));
+
+    expect([more(), document.activeElement]).toEqual([null, card()]);
+  });
+
+  it.each([linesOf(5), WRAPPING])("moves the focus from the button to the card when the request loses its details, choosing nothing (case %#)", async details => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details }));
+    DomFixture.present(more()).focus();
+    await showAsync(requestOf(PermissionRisk.Low));
+
+    expect([more(), document.activeElement, host.decided]).toEqual([null, card(), []]);
+  });
+
+  it("shows no button for wrapped text of exactly as many lines as its owner asks for, and one at a line less", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: WRAPPING }));
+    host.expanded.set(true);
+    await fixture.whenStable();
+    const wrapped = Math.round(box(find(".nol-permission-card-text")).height / Number.parseFloat(getComputedStyle(code()).lineHeight));
+    host.expanded.set(false);
+    host.detailLines.set(wrapped);
+    await fixture.whenStable();
+
+    expect([wrapped > 1, more()]).toEqual([true, null]);
+
+    host.detailLines.set(wrapped - 1);
+    await fixture.whenStable();
+
+    expect(more()?.textContent).toBe("Show all");
+  });
+
+  it("keeps its button while it is hidden, so it doesn't jump when it shows again", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: "x".repeat(3000) }));
+    const frame = find(".frame");
+    frame.style.display = "none";
+    await RenderedFrameFixture.animationFramesAsync(3);
+    await fixture.whenStable();
+
+    expect(more()?.textContent).toBe("Show all");
+  });
+
+  it("stops watching its details once it is gone", async () => {
+    const observers = new TrackingResizeObserversFixture();
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: observers }] });
+    await renderAsync(requestOf(PermissionRisk.Low, { details: "rm -rf build/" }));
+    await showAsync();
+
+    expect(observers.made.map(t => t.disconnects)).toEqual([1]);
   });
 
   it("shows every line of long details when its owner kept them expanded", async () => {

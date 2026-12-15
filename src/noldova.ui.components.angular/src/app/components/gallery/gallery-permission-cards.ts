@@ -35,6 +35,7 @@ export class GalleryPermissionCards {
   public readonly withdrawn: PermissionRequest;
   public readonly longDetails: PermissionRequest;
   public readonly expanded: PermissionRequest;
+  public readonly longLine: PermissionRequest;
   public readonly hover: PermissionRequest;
   public readonly focus: PermissionRequest;
   public readonly long: PermissionRequest;
@@ -76,6 +77,7 @@ export class GalleryPermissionCards {
     this.withdrawn = ask(text.permissionWithdrawnCaption, PermissionRisk.Low, { ...command, status: PermissionStatus.Withdrawn });
     this.longDetails = ask(text.permissionLongDetailsCaption, PermissionRisk.Medium, { details: log });
     this.expanded = ask(text.permissionExpandedCaption, PermissionRisk.Medium, { details: log });
+    this.longLine = ask(text.permissionLongLineCaption, PermissionRisk.Medium, { details: text.permissionLongLine });
     this.hover = ask(text.hover, PermissionRisk.Low, command);
     this.focus = ask(text.focus, PermissionRisk.Low, command);
     this.long = new PermissionRequest(text.longCaption, new PermissionRequester(text.permissionLongRequester, text.permissionLongKind), text.permissionLongHeading, PermissionRisk.High,

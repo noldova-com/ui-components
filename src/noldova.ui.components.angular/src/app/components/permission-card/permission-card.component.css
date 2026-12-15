@@ -142,6 +142,15 @@
   unicode-bidi: isolate;
 }
 
+.nol-permission-card-text {
+  display: block;
+}
+
+.nol-permission-card-code-folds {
+  max-height: calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-fold-lines));
+  overflow: clip;
+}
+
 .nol-permission-card-code-scrolls {
   max-height: calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-scroll-lines));
   overflow-y: auto;

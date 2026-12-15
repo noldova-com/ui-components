@@ -10862,7 +10862,8 @@ export declare class PanelCardComponent {
  * request expires, updated each minute and formatted for `LOCALE_ID`. The
  * description and the details follow, the details as plain code in the mono
  * font. Details longer than {@link PermissionCardComponent.detailLines},
- * 3 lines by default, show that many lines and a Show all button, and then
+ * 3 lines by default, by their line breaks or by how their text wraps at the
+ * card's width, show that many lines and a Show all button, and then
  * scroll inside the card; details as long or shorter show whole. The
  * requester's line, its name and kind, or its name alone when it has no
  * kind, isn't shown, since the card sits in the requester's message, but is
@@ -10909,8 +10910,11 @@ export declare class PermissionCardComponent {
   public readonly detailsExpanded: ModelSignal<boolean>;
 
   /**
-   * How many lines of details show before the Show all button; details with
-   * that many lines or fewer show whole. Once Show all is pressed, the details
+   * How many lines of details show before the Show all button, counted as
+   * the card's width wraps them; details with that many lines or fewer show
+   * whole. The button says how many lines there are only when the details'
+   * own line breaks pass the count. When a wider card fits the text, the
+   * button goes and the details take its focus. Once Show all is pressed, the details
    * scroll inside a block as high as the larger of 12 lines and this count.
    * A value is rounded down to a whole number of at least 1, and one that
    * isn't a finite number counts as 3. 3 when not bound.

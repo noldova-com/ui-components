@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ElementRef, Injector, LOCALE_ID, type Signal, ViewEncapsulation, type WritableSignal, afterNextRender, computed, effect, inject, input,
+import { Component, ElementRef, Injector, LOCALE_ID, type Signal, ViewEncapsulation, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject, input,
   model, output, signal, untracked, viewChild } from "@angular/core";
 
 import "@noldova/context.core";
@@ -16,11 +16,13 @@ import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { ButtonVariant } from "../../enums/button-variant.js";
 import { PermissionRisk } from "../../enums/permission-risk.js";
 import { PermissionStatus } from "../../enums/permission-status.js";
+import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import type { PermissionDecision } from "../../models/permission-decision.js";
 import type { PermissionOption } from "../../models/permission-option.js";
 import type { PermissionRequest } from "../../models/permission-request.js";
+import { ResizeTokens } from "../../models/resize-tokens.js";
 import { TimeFormatTokens } from "../../models/time-format-tokens.js";
 import type { TimeFormats } from "../../models/time-formats.js";
 import { Announcer } from "../../services/announcer.js";
@@ -63,6 +65,10 @@ export class PermissionCardComponent {
   private readonly times: Intl.DateTimeFormat = new Intl.DateTimeFormat(inject(LOCALE_ID), { timeStyle: "short" });
   private readonly dates: Intl.DateTimeFormat = new Intl.DateTimeFormat(inject(LOCALE_ID), { dateStyle: "medium", timeStyle: "short" });
   private readonly formats: Signal<TimeFormats> = inject(TimeFormatTokens.formats);
+  private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly detailsText: Signal<ElementRef<HTMLElement> | undefined> = viewChild("details", { read: ElementRef });
+  private readonly code: Signal<ElementRef<HTMLElement> | undefined> = viewChild("code", { read: ElementRef });
+  private readonly moreButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("more", { read: ElementRef });
   private readonly cancelButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("cancel", { read: ElementRef });
   private readonly status: Signal<PermissionStatus> = computed(() => this.request().status);
   private readonly pendingId: Signal<string | null> = computed(() => this.status() === PermissionStatus.Pending ? this.request().id : null);
@@ -76,6 +82,7 @@ export class PermissionCardComponent {
   });
   private readonly confirming: WritableSignal<string | null> = signal(null);
   private readonly isAnswered: WritableSignal<boolean> = signal(false);
+  private readonly isWrapped: WritableSignal<boolean> = signal(false);
 
   protected readonly partResources: typeof PermissionCardResources = PermissionCardResources;
   protected readonly statuses: typeof PermissionStatus = PermissionStatus;
@@ -111,10 +118,11 @@ export class PermissionCardComponent {
     return PermissionCardResources.formatPermissionExpiry(this.minutes.format(minutes));
   });
   protected readonly lines: Signal<readonly string[]> = computed(() => this.request().details?.split(Resources.permissionLineBreak) ?? []);
-  protected readonly isCut: Signal<boolean> = computed(() => this.lines().length > this.detailLines());
+  protected readonly hasMoreLines: Signal<boolean> = computed(() => this.lines().length > this.detailLines());
+  protected readonly isCut: Signal<boolean> = computed(() => this.hasMoreLines() || this.isWrapped() && this.lines().length > 0);
   protected readonly scrollLines: Signal<number> = computed(() => Math.max(PermissionCardResources.permissionScrollLines, this.detailLines()));
   protected readonly shownDetails: Signal<string> = computed(() =>
-    (this.isCut() && !this.detailsExpanded() ? this.lines().slice(0, this.detailLines()) : this.lines()).join(Resources.permissionLineBreak));
+    (this.hasMoreLines() && !this.detailsExpanded() ? this.lines().slice(0, this.detailLines()) : this.lines()).join(Resources.permissionLineBreak));
 
   public readonly request = input.required<PermissionRequest>();
   public readonly detailsExpanded = model<boolean>(false);
@@ -154,6 +162,26 @@ export class PermissionCardComponent {
         if (!this.hasFocus())
           this.host.focus();
       }, { injector: this.injector });
+    });
+    // The button goes once the text fits, as in a wider card, so the details take its focus and the keyboard keeps its place.
+    effect(() => {
+      const more = untracked(() => this.moreButton())?.nativeElement;
+      if (this.isCut() || Object.isUndefined(more) || more !== this.host.ownerDocument.activeElement)
+        return;
+      afterNextRender(() => {
+        if (!this.hasFocus())
+          (this.code()?.nativeElement ?? this.host).focus({ preventScroll: true });
+      }, { injector: this.injector });
+    });
+    afterRenderEffect(onCleanup => {
+      const text = this.detailsText()?.nativeElement;
+      this.shownDetails();
+      if (Object.isUndefined(text))
+        return;
+      const observer = this.observers.create(() => this.measureDetails(text));
+      observer.observe(text);
+      onCleanup(() => observer.disconnect());
+      this.measureDetails(text);
     });
   }
 
@@ -213,6 +241,12 @@ export class PermissionCardComponent {
 
   protected toggleDetails(): void {
     this.detailsExpanded.update(t => !t);
+  }
+
+  // The text keeps its whole height inside the block that cuts it, so the cut and its button never change what is measured.
+  private measureDetails(text: HTMLElement): void {
+    if (text.getClientRects().length > 0)
+      this.isWrapped.set(Math.round(text.offsetHeight / Number.parseFloat(getComputedStyle(text).lineHeight)) > this.detailLines());
   }
 
   private answer(option: PermissionOption): void {

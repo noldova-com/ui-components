@@ -1059,6 +1059,8 @@ export class GalleryResources {
     permissionWithdrawnCaption: "Withdrawn",
     permissionLongDetailsCaption: "Long details",
     permissionExpandedCaption: "Long details, expanded",
+    permissionLongLineCaption: "One long line",
+    permissionLongLine: "rm build/chunk-1.js build/chunk-2.js build/chunk-3.js build/chunk-4.js build/chunk-5.js build/chunk-6.js build/chunk-7.js build/chunk-8.js",
     permissionRequester: "Build agent",
     permissionKind: "Agent",
     permissionHeading: "Delete the build folder",
