@@ -65,7 +65,7 @@ describe("ChromiumTrace", () => {
   });
 
   it("lets commands go on past its limit when the start never answers, then lets go of that session and reads the next one's trace", async () => {
-    const browser = new TracingBrowser([null, TraceEvents.stalled("Frame", 3)], async () => await new Promise<never>(() => undefined));
+    const browser = new TracingBrowser([null, TraceEvents.stalled("Frame", 3)], async t => t === "Tracing.start" ? await new Promise<never>(() => undefined) : {});
     const trace = new ChromiumTrace(50, 1_000, 50);
     await trace.startAsync(browser);
     await trace.startAsync(browser);
@@ -89,6 +89,29 @@ describe("ChromiumTrace", () => {
     assert.deepEqual([browser.sent.slice(0, 6), late, read.slice(1)], [["session", "Tracing.start", "Tracing.end", "detach", "session", "Tracing.start"],
       ["Chromium's trace: not read within 50 ms"], ["  Renderer 30:", "    main thread:", "      Second, for 3000 ms"]]);
   });
+
+  for (const stalled of ["session", "detach"])
+    it(`reads the next trace though the first one's ${stalled} doesn't answer, and closes a session that opens late without starting its trace`, async () => {
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>(resolve => {
+        answer = resolve;
+      });
+      const browser = new TracingBrowser([null, TraceEvents.stalled("Frame", 3)], async t => t === stalled ? await answered : {});
+      const trace = new ChromiumTrace(200, 1_000, 50);
+      await trace.startAsync(browser);
+
+      const late = await trace.describeAsync(new Map());
+      const read = await trace.describeAsync(new Map());
+      await new Promise(resolve => setImmediate(resolve));
+      const before = browser.sent.filter(t => t === "Tracing.start" || t === "detach");
+      answer();
+      await new Promise(resolve => setImmediate(resolve));
+      const after = browser.sent.filter(t => t === "Tracing.start" || t === "detach");
+
+      const isOpening = stalled === "session";
+      assert.deepEqual([late, read.slice(1), before.length, after.slice(before.length)], [["Chromium's trace: not read within 200 ms"],
+        ["  Renderer 30:", "    main thread:", "      Frame, for 3000 ms"], isOpening ? 3 : 5, isOpening ? ["detach"] : []]);
+    });
 
   it("names why a trace couldn't end, lets go of its session and reads the next one's trace", async () => {
     const browser = new TracingBrowser([null, TraceEvents.stalled("Frame", 3)], async t => t === "Tracing.end" ? await Promise.reject(new Error("Tracing is not started")) : {});

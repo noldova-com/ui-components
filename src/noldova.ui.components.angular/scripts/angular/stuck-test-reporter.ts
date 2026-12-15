@@ -85,7 +85,7 @@ export default class StuckTestReporter {
   }
 
   // Every command a page sends runs through its project's triggerCommand, which Vitest looks up on each call and awaits, so a wrapper records each
-  // one and its session's browser and renderer process, starts the trace, if any, and, when arming early, runs a session's first command once its page's debugger is on, while the page, which
+  // one and its session's browser and renderer process, starts the trace, if any, holds a session's first command until its page's requests are heard, and, when arming early, runs a session's first command once its page's debugger is on, while the page, which
   // awaits the command, still answers.
   public onBrowserInit(project: IVitestTestProject): void {
     const browser = project.browser;
@@ -98,6 +98,7 @@ export default class StuckTestReporter {
       try {
         await this.traceAsync(browser);
         void this.renderers.watchAsync(context.sessionId, () => StuckTestReporter.openPageAsync(browser, context.sessionId));
+        await this.renderers.startedAsync(context.sessionId);
         if (this.isArmedEarly)
           await this.armAsync(browser, context.sessionId);
         return await trigger(name, context, ...payload);

@@ -59,6 +59,30 @@ describe("RendererProcesses", () => {
     assert.deepEqual([processes.processOf("session"), page.sent], [2844, ["Network.requestWillBeSent", "Network.enable", "detach"]]);
   });
 
+  it("holds a session until its page's network events are on, or for its limit when they don't turn on, and one it doesn't watch not at all", async () => {
+    let open: (page: IPageDebugger) => void = () => undefined;
+    const opening = new Promise<IPageDebugger>(resolve => {
+      open = resolve;
+    });
+    const page = new RequestingPage([]);
+    const processes = new RendererProcesses(50);
+    const limited = new RendererProcesses(50, 50);
+    const watched = processes.watchAsync("session", async () => await opening);
+    void limited.watchAsync("session", async () => await new Promise<never>(() => undefined));
+    let isHeld = true;
+    const started = processes.startedAsync("session").then(() => {
+      isHeld = false;
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    const before = isHeld;
+    open(page);
+    await started;
+    const sent = [...page.sent];
+    await Promise.all([watched, limited.startedAsync("session"), processes.startedAsync("other")]);
+
+    assert.deepEqual([before, sent], [true, ["Network.requestWillBeSent", "Network.enable"]]);
+  });
+
   it("leaves a session without a renderer, its page detached, when no request names one within the limit or its network events don't turn on", async () => {
     const quiet = new RequestingPage(["8F0C22"]);
     const refused = new RequestingPage(["2844.11"], new Error("Target closed"));

@@ -15,10 +15,16 @@ import { fileURLToPath } from "node:url";
 import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts";
 import { ChromiumProcesses } from "../../scripts/angular/chromium-processes.ts";
 import { ChromiumTrace } from "../../scripts/angular/chromium-trace.ts";
+import type { IChromiumBrowser } from "../../scripts/angular/interfaces/i-chromium-browser.ts";
 import type { IDebuggerPausedEvent } from "../../scripts/angular/interfaces/i-debugger-paused-event.ts";
 import type { IDebuggerScriptParsedEvent } from "../../scripts/angular/interfaces/i-debugger-script-parsed-event.ts";
 import type { INetworkRequestEvent } from "../../scripts/angular/interfaces/i-network-request-event.ts";
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
+import type { IVitestBrowser } from "../../scripts/angular/interfaces/i-vitest-browser.ts";
+import type { IVitestBrowserProvider } from "../../scripts/angular/interfaces/i-vitest-browser-provider.ts";
+import type { IVitestProjectConfig } from "../../scripts/angular/interfaces/i-vitest-project-config.ts";
+import type { IVitestTestCase } from "../../scripts/angular/interfaces/i-vitest-test-case.ts";
+import type { IVitestTestChildren } from "../../scripts/angular/interfaces/i-vitest-test-children.ts";
 import type { IVitestTestModule } from "../../scripts/angular/interfaces/i-vitest-test-module.ts";
 import type { IVitestTestProject } from "../../scripts/angular/interfaces/i-vitest-test-project.ts";
 import { PageStack } from "../../scripts/angular/page-stack.ts";
@@ -126,6 +132,62 @@ class LimitedReporter extends StuckTestReporter {
   }
 }
 
+// A browser provider that gives the given browser and opens each session's page as the given function does, when there is one.
+class FakeProvider implements IVitestBrowserProvider {
+  public readonly browser: IChromiumBrowser | null;
+  public readonly getCDPSession: ((session: string) => Promise<IPageDebugger>) | undefined;
+
+  public constructor(browser: IChromiumBrowser | null, openAsync?: (session: string) => Promise<IPageDebugger>) {
+    this.browser = browser;
+    this.getCDPSession = openAsync;
+  }
+}
+
+// A project's browser that runs each command as the given function does. The reporter replaces how it runs them.
+class FakeVitestBrowser implements IVitestBrowser {
+  public readonly provider: IVitestBrowserProvider;
+  public triggerCommand: (name: string) => unknown;
+
+  public constructor(provider: IVitestBrowserProvider, trigger: (name: string) => unknown = () => "done") {
+    this.provider = provider;
+    this.triggerCommand = trigger;
+  }
+}
+
+// A project whose tests and hooks have the given limit.
+class WaitingProject implements IVitestTestProject {
+  public readonly config: IVitestProjectConfig;
+  public readonly browser: IVitestBrowser | undefined;
+
+  public constructor(limit: number, browser?: IVitestBrowser) {
+    this.config = { root: "/repository", testTimeout: limit, hookTimeout: limit };
+    this.browser = browser;
+  }
+
+  // Runs a command of the session that loads the waiting file.
+  public async commandAsync(name: string): Promise<void> {
+    await this.browser?.triggerCommand(name, { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+  }
+}
+
+// A test file whose tests Vitest's main process hasn't heard of.
+class WaitingModule implements IVitestTestModule, IVitestTestChildren {
+  public readonly type: "module" = "module";
+  public readonly id: string = "waiting";
+  public readonly moduleId: string = "/repository/waiting.spec.ts";
+  public readonly relativeModuleId: string = "waiting.spec.ts";
+  public readonly project: IVitestTestProject;
+  public readonly children: IVitestTestChildren = this;
+
+  public constructor(project: IVitestTestProject) {
+    this.project = project;
+  }
+
+  public allTests(): readonly IVitestTestCase[] {
+    return [];
+  }
+}
+
 // The exit code a stopped run set and the lines its reporter wrote after the first.
 class StoppedRun {
   public readonly exitCode: typeof process.exitCode;
@@ -138,7 +200,7 @@ class StoppedRun {
 
   // Stops a run of the given reporter on a file that never starts.
   public static async ofAsync(t: TestContext, reporter: StuckTestReporter): Promise<StoppedRun> {
-    const project: IVitestTestProject = { config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 } };
+    const project = new WaitingProject(1_000);
     let exited: () => void = () => undefined;
     const exiting = new Promise<void>(resolve => {
       exited = resolve;
@@ -327,16 +389,10 @@ describe("StuckTestReporter", () => {
     const page = new FakePageDebugger(true, null);
     const opened: string[] = [];
     const reporter = new StuckTestReporter(new StuckTestLimits(50, 1_000, 200, 200), false, new ChromiumProcesses("/proc", "win32"));
-    const project: IVitestTestProject = {
-      config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 },
-      browser: {
-        provider: { getCDPSession: async (session: string) => {
-          opened.push(session);
-          return page;
-        } },
-        triggerCommand: async () => "done"
-      }
-    };
+    const project = new WaitingProject(1_000, new FakeVitestBrowser(new FakeProvider(null, async session => {
+      opened.push(session);
+      return page;
+    })));
     let exited: () => void = () => undefined;
     const exiting = new Promise<void>(resolve => {
       exited = resolve;
@@ -347,7 +403,7 @@ describe("StuckTestReporter", () => {
     });
     reporter.onInit({ config: { root: "/repository", reporters: [] }, exit: async () => exited() });
     reporter.onBrowserInit(project);
-    await project.browser?.triggerCommand("readFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+    await project.commandAsync("readFile");
     const before = [...opened, ...page.sent];
     reporter.onTestRunStart([{ moduleId: "/repository/waiting.spec.ts", project }]);
     await exiting;
@@ -372,15 +428,10 @@ describe("StuckTestReporter", () => {
     const trace = new NamedTrace();
     const reporter = new StuckTestReporter(new StuckTestLimits(50, 1_000, 200, 200), false, processes, trace);
     const triggered: string[] = [];
-    const project: IVitestTestProject = {
-      config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 },
-      browser: {
-        provider: { browser: { newBrowserCDPSession: async () => await Promise.reject(new Error("unused")) }, getCDPSession: async () => page },
-        triggerCommand: async (name: string) => triggered.push(`${name} after ${trace.started} start`)
-      }
-    };
+    const project = new WaitingProject(1_000, new FakeVitestBrowser(new FakeProvider(new TracingBrowser([]), async () => page),
+      name => triggered.push(`${name} after ${trace.started} start`)));
     reporter.onBrowserInit(project);
-    await project.browser?.triggerCommand("nameTestFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+    await project.commandAsync("nameTestFile");
     await new Promise(resolve => setImmediate(resolve));
     page.request("2844.7");
 
@@ -400,8 +451,7 @@ describe("StuckTestReporter", () => {
   it("reads the trace as soon as a file is silent for the trace's limit, again once it was heard since, and gives the last at the stop", async t => {
     const trace = new NamedTrace();
     const reporter = new StuckTestReporter(new StuckTestLimits(20, 400, 60_000, 200, 60), false, new NamedProcesses(), trace);
-    const project: IVitestTestProject = { config: { root: "/repository", testTimeout: 100, hookTimeout: 100 } };
-    const module: IVitestTestModule = { type: "module", id: "waiting", moduleId: "/repository/waiting.spec.ts", relativeModuleId: "waiting.spec.ts", project, children: { allTests: () => [] } };
+    const module = new WaitingModule(new WaitingProject(100));
     reporter.onTestModuleQueued(module);
     const stopped = StoppedRun.ofAsync(t, reporter);
     await StuckFixture.untilAsync(() => trace.read === 1, stopped);
@@ -415,13 +465,10 @@ describe("StuckTestReporter", () => {
   it("reads the trace of a file that went quiet, was heard again and then stopped, without another command between", async t => {
     const browser = new TracingBrowser([TraceEvents.stalled("Slow", 3), TraceEvents.stalled("Stopped", 9)]);
     const reporter = new StuckTestReporter(new StuckTestLimits(20, 400, 60_000, 200, 60), false, new NamedProcesses(), new ChromiumTrace());
-    const project: IVitestTestProject = {
-      config: { root: "/repository", testTimeout: 100, hookTimeout: 100 },
-      browser: { provider: { browser }, triggerCommand: async () => "done" }
-    };
-    const module: IVitestTestModule = { type: "module", id: "waiting", moduleId: "/repository/waiting.spec.ts", relativeModuleId: "waiting.spec.ts", project, children: { allTests: () => [] } };
+    const project = new WaitingProject(100, new FakeVitestBrowser(new FakeProvider(browser)));
+    const module = new WaitingModule(project);
     reporter.onBrowserInit(project);
-    await project.browser?.triggerCommand("nameTestFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+    await project.commandAsync("nameTestFile");
     reporter.onTestModuleQueued(module);
     const stopped = StoppedRun.ofAsync(t, reporter);
     await StuckFixture.untilAsync(() => browser.count("Tracing.start") === 2, stopped);

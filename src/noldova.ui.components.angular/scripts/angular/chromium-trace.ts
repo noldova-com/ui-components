@@ -35,7 +35,8 @@ export class ChromiumTrace {
   private starting: Promise<void> | null = null;
   private reading: Promise<readonly string[]> | null = null;
 
-  // The limits, in milliseconds: how long a read may take, how long work was open to be named, and how long the first command waits for the start.
+  // The limits, in milliseconds: how long a read may take, how long work was open to be named, and how long the first command waits for the start and
+  // the next recording for the last one to let go of the browser.
   public constructor(wait: number = 30_000, open: number = 1_000, start: number = 5_000) {
     this.wait = wait;
     this.open = open;
@@ -75,8 +76,12 @@ export class ChromiumTrace {
       return [`${ChromiumTrace.FAILED}${String(error)}`];
     }
     finally {
-      this.recording = new TraceRecording(browser, recording.releaseAsync());
+      this.recording = new TraceRecording(browser, this.releaseAsync(recording));
     }
+  }
+
+  private async releaseAsync(recording: TraceRecording): Promise<void> {
+    await TimeLimit.withinAsync(recording.releaseAsync(), this.start);
   }
 
   private async linesOfAsync(recording: TraceRecording, names: ReadonlyMap<number, string>): Promise<readonly string[]> {

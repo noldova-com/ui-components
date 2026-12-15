@@ -55,11 +55,12 @@ export class TracingSession implements IBrowserTracer {
 
   public async detach(): Promise<void> {
     this.sent.push("detach");
+    await this.answerAsync("detach");
   }
 }
 
 // A browser whose sessions' traces hold the given events in turn, or never end where the events are null, as they do past the last; the function
-// answers the first session's methods, and the others answer at once.
+// answers the first session's opening, as "session", its methods and its detach, and the others answer at once.
 export class TracingBrowser implements IChromiumBrowser {
   public readonly sent: string[] = [];
   public readonly sessions: TracingSession[] = [];
@@ -73,8 +74,10 @@ export class TracingBrowser implements IChromiumBrowser {
 
   public async newBrowserCDPSession(): Promise<IBrowserTracer> {
     this.sent.push("session");
-    const session = new TracingSession(this.sent, this.traces[this.sessions.length] ?? null, this.sessions.length === 0 ? this.answerAsync : async () => ({}));
+    const answerAsync = this.sessions.length === 0 ? this.answerAsync : async (): Promise<unknown> => ({});
+    const session = new TracingSession(this.sent, this.traces[this.sessions.length] ?? null, answerAsync);
     this.sessions.push(session);
+    await answerAsync("session");
     return session;
   }
 

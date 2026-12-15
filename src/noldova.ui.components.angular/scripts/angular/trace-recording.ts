@@ -19,6 +19,7 @@ import { TracedThread } from "./traced-thread.ts";
 export class TraceRecording {
   private static readonly CATEGORIES: readonly string[] = ["toplevel", "cc", "blink", "viz", "base"];
   private static readonly BUFFER: number = 100_000;
+  private static readonly RELEASED: string = "the recording was given up before it started";
 
   // Ends once the browser records, or fails with why it doesn't.
   public readonly started: Promise<void>;
@@ -27,10 +28,11 @@ export class TraceRecording {
   private readonly session: Promise<IBrowserTracer>;
   private first: number = Number.POSITIVE_INFINITY;
   private last: number = 0;
+  private isReleased: boolean = false;
 
   // Starts recording once the one before it, if any, let go of the browser, which records one trace at a time.
   public constructor(browser: IChromiumBrowser, released: Promise<void> = Promise.resolve()) {
-    this.session = released.then(async () => await browser.newBrowserCDPSession());
+    this.session = this.openAsync(browser, released);
     this.started = this.startAsync();
     // A start nobody waits for may fail: whoever reads the recording gets the error from the same promise.
     this.started.catch(() => undefined);
@@ -56,8 +58,10 @@ export class TraceRecording {
     await complete;
   }
 
-  // Closes the recording's session, which ends a recording still running, even one whose session opens only later; a closed browser has closed it.
+  // Gives the recording up and closes its session, which ends a recording still running. A session that opens only later is closed without recording;
+  // a closed browser has closed it.
   public async releaseAsync(): Promise<void> {
+    this.isReleased = true;
     try {
       const tracer = await this.session;
       await tracer.detach();
@@ -67,8 +71,20 @@ export class TraceRecording {
     }
   }
 
+  private async openAsync(browser: IChromiumBrowser, released: Promise<void>): Promise<IBrowserTracer> {
+    await released;
+    this.throwOnceReleased();
+    return await browser.newBrowserCDPSession();
+  }
+
+  private throwOnceReleased(): void {
+    if (this.isReleased)
+      throw new Error(TraceRecording.RELEASED);
+  }
+
   private async startAsync(): Promise<void> {
     const tracer = await this.session;
+    this.throwOnceReleased();
     await tracer.send("Tracing.start", {
       transferMode: "ReportEvents",
       traceConfig: { recordMode: "recordContinuously", traceBufferSizeInKb: TraceRecording.BUFFER, includedCategories: TraceRecording.CATEGORIES }
