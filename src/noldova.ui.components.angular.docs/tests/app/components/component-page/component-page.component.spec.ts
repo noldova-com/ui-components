@@ -1703,6 +1703,24 @@ describe("ComponentPageComponent", () => {
       await DomChangeFixture.untilAsync(() => expect(DocsFixture.all(examples, "nol-chip.nol-chip-count, nol-chip.nol-chip-added, nol-chip.nol-chip-removed").map(t => t.textContent?.trim()))
         .toEqual(["3", "99+", "+12", "−4"]));
     });
+
+    it("rings the chip of a lone button on Tab, then only the button beside a text", async () => {
+      const host = await renderAsync(expectPage("ChipComponent"));
+      const examples = section(host, "Examples");
+      const buttons = (): readonly HTMLElement[] => DocsFixture.all(examples, "nol-chip button");
+      await DomChangeFixture.untilAsync(() => expect(buttons()).toHaveLength(2));
+      const chips = buttons().map(t => t.closest("nol-chip")).filter(t => t instanceof HTMLElement);
+      const ringed = (): readonly string[] => [...chips, ...buttons()].filter(t => getComputedStyle(t).outlineStyle !== "none").map(t => `${t.localName} ${t.textContent?.trim()}`);
+      const rings: (readonly string[])[] = [];
+      DocsFixture.byText(examples, "nol-chip button", "2 running").focus();
+      await userEvent.tab({ shift: true });
+      for (let index = 0; index < 2; index++) {
+        await userEvent.tab();
+        rings.push(ringed());
+      }
+
+      expect(rings).toEqual([["nol-chip 2 running"], ["button Resume"]]);
+    });
   });
 
   describe("the texts the kit shows, quoted on a page", () => {
