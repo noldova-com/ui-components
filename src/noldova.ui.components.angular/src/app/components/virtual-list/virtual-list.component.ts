@@ -838,8 +838,10 @@ export class VirtualListComponent<T> {
   }
 
   // After a slow frame the wait can end once the view has moved again and before the list hears so; the rows ahead are what that move shows.
+  // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
   private restAhead(): void {
-    if (Math.abs(this.viewport().nativeElement.scrollTop - this.domTop) >= 1) {
+    const viewport = this.viewport().nativeElement;
+    if (viewport.getClientRects().length > 0 && Math.abs(viewport.scrollTop - this.domTop) >= 1) {
       this.waitToRestAhead();
       return;
     }

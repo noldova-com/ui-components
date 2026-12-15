@@ -121,6 +121,17 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
     expect([empty, drawn.rows()]).toEqual([0, "436-482"]);
   });
 
+  it("leaves nothing waiting when it is taken out of the document before the rows drawn ahead were let go", async () => {
+    await stepAsync(1200);
+    const waiting = time.timerCount;
+    DomFixture.host(created).remove();
+    await settleAsync();
+    time.advance(200);
+    await settleAsync();
+
+    expect([waiting, time.timerCount]).toEqual([1, 0]);
+  });
+
   it("leaves nothing waiting when it is destroyed while rows are drawn ahead", async () => {
     await stepAsync(1200);
     created.destroy();
