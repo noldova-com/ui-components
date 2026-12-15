@@ -142,8 +142,14 @@
   unicode-bidi: isolate;
 }
 
-.nol-permission-card-text {
+.nol-permission-card-text,
+.nol-permission-card-line {
   display: block;
+}
+
+.nol-permission-card-line {
+  padding-inline-start: 4ch;
+  text-indent: -4ch;
 }
 
 .nol-permission-card-code-folds {

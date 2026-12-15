@@ -121,8 +121,11 @@ export class PermissionCardComponent {
   protected readonly hasMoreLines: Signal<boolean> = computed(() => this.lines().length > this.detailLines());
   protected readonly isCut: Signal<boolean> = computed(() => this.hasMoreLines() || this.isWrapped() && this.lines().length > 0);
   protected readonly scrollLines: Signal<number> = computed(() => Math.max(PermissionCardResources.permissionScrollLines, this.detailLines()));
-  protected readonly shownDetails: Signal<string> = computed(() =>
-    (this.hasMoreLines() && !this.detailsExpanded() ? this.lines().slice(0, this.detailLines()) : this.lines()).join(Resources.permissionLineBreak));
+  // Each line but the last keeps its line break, so the lines' elements hold the exact text to select and copy.
+  protected readonly shownLines: Signal<readonly string[]> = computed(() => {
+    const shown = this.hasMoreLines() && !this.detailsExpanded() ? this.lines().slice(0, this.detailLines()) : this.lines();
+    return shown.map((t, i) => i < shown.length - 1 ? `${t}${Resources.permissionLineBreak}` : t);
+  });
 
   public readonly request = input.required<PermissionRequest>();
   public readonly detailsExpanded = model<boolean>(false);
@@ -175,7 +178,7 @@ export class PermissionCardComponent {
     });
     afterRenderEffect(onCleanup => {
       const text = this.detailsText()?.nativeElement;
-      this.shownDetails();
+      this.shownLines();
       if (Object.isUndefined(text))
         return;
       const observer = this.observers.create(() => this.measureDetails(text));
