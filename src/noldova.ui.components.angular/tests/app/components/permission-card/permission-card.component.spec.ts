@@ -828,6 +828,21 @@ describe("PermissionCardComponent", () => {
     expect(rowStarts(word).slice(1).every(t => Math.abs(t - indent) <= 1)).toBe(true);
   });
 
+  it("keeps text after tabs in the columns it has with no indent, so columns made with tabs line up", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: "\tx\nab\tx\nabcdef\tx\nabcdefgh\tx" }));
+    host.expanded.set(true);
+    await fixture.whenStable();
+    const lines = DomFixture.all(code(), ".nol-permission-card-line");
+    const character = partWidth(DomFixture.present(lines[1]), 0, 1);
+    const columns = lines.map(t => {
+      const end = DomFixture.present(t.textContent).trimEnd().length;
+      return Math.round(partLeft(t, end - 1, end) / character);
+    });
+
+    expect(columns).toEqual([8, 8, 8, 16]);
+  });
+
   it("gives the exact text to a selection, with no indent and no other line breaks than its own", async () => {
     AppearanceFixture.apply();
     const details = `ls${" ".repeat(90)}Folder: /x\n\n  two  spaces\n\n\n${"x".repeat(300)}\nlast`;

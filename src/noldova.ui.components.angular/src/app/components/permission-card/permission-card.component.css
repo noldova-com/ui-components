@@ -148,8 +148,7 @@
 }
 
 .nol-permission-card-line {
-  padding-inline-start: 4ch;
-  text-indent: -4ch;
+  text-indent: 4ch hanging;
 }
 
 .nol-permission-card-code-folds {
