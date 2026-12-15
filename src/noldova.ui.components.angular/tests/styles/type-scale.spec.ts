@@ -14,9 +14,11 @@ import { CodeBlockComponent } from "../../src/app/components/code-block/code-blo
 import { InlineCodeComponent } from "../../src/app/components/inline-code/inline-code.component";
 import { DefaultTheme } from "../../src/app/models/default-theme";
 import { Theme } from "../../src/app/models/theme";
+import { Typography } from "../../src/app/models/typography";
 import { ButtonSize } from "../../src/app/enums/button-size";
 import { ButtonVariant } from "../../src/app/enums/button-variant";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
+import { TypographyPainter } from "../../src/app/services/typography-painter";
 import { ThemePainter } from "../../src/app/services/theme-painter";
 import { ThemePainterResources } from "../../src/app/services/theme-painter.resources";
 import { FixtureTheme } from "../../src/testing/models/fixture-theme";
@@ -67,6 +69,14 @@ class ScopeProbe {
   public release(): void {
     this.inside.parentElement?.remove();
     this.outside.remove();
+  }
+}
+
+class InlineCodeCase {
+  public readonly sizes: string;
+
+  public constructor(public readonly panel: number, public readonly message: number, public readonly code: number, public readonly expected: number) {
+    this.sizes = `interface ${panel}, message ${message} and code ${code}`;
   }
 }
 
@@ -327,6 +337,22 @@ describe("type scale", () => {
 
     expect(ScopeProbe.fontSizeOf(element, ".nol-type-scope code")).toBeCloseTo(1.5 * ScopeProbe.fontSizeOf(element, ".outside code"), 2);
     expect(ScopeProbe.fontSizeOf(element, ".nol-type-scope pre")).toBeCloseTo(ScopeProbe.fontSizeOf(element, ".outside code"), 2);
+  });
+
+  it.each([
+    new InlineCodeCase(13, 13, 12, 12), new InlineCodeCase(18, 18, 12, 18 * 12 / 13), new InlineCodeCase(18, 13, 12, 12),
+    new InlineCodeCase(13, 18, 12, 18 * 12 / 13), new InlineCodeCase(13, 13, 18, 12), new InlineCodeCase(12, 18, 16, 18 * 12 / 13)
+  ])("keeps inline code in step with the message text in a scope at $sizes, and at the code size outside", sizes => {
+    AppearanceFixture.apply();
+    TypographyPainter.paint(document.documentElement, new Typography(sizes.panel, sizes.message, sizes.code));
+    const fixture = TestBed.createComponent(InlineCodeHostComponent);
+    fixture.detectChanges();
+    const element = DomFixture.host(fixture);
+    DomFixture.one(element, ".nol-type-scope").style.setProperty("--nol-type-scale", "var(--nol-message-scale)");
+
+    expect(ScopeProbe.fontSizeOf(element, ".nol-type-scope code")).toBeCloseTo(sizes.expected, 1);
+    expect(ScopeProbe.fontSizeOf(element, ".outside code")).toBeCloseTo(sizes.code, 1);
+    expect(ScopeProbe.fontSizeOf(element, ".nol-type-scope pre")).toBeCloseTo(sizes.code, 1);
   });
 
   it("grows a code block's padding in a scope and leaves its code at the code size", async () => {

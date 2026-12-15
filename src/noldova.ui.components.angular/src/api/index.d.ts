@@ -7292,7 +7292,8 @@ export declare class IconButtonComponent {
  * Code inside running text, `code[nol-inline-code]`: the code font on the
  * inline-code background with the small radius, at the code size,
  * `--nol-text-code`, which follows the Code size setting, whatever the size
- * of the text around it. It has no line height of its own, so it never makes
+ * of the text around it. Inside an element with the class `nol-type-scope` it
+ * follows that text instead, 12 to its 13. It has no line height of its own, so it never makes
  * a line taller. Its text stays
  * fully opaque, and a long name wraps anywhere rather than widen its line.
  *

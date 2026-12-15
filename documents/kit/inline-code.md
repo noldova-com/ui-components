@@ -11,6 +11,7 @@ The line box of the text around it, which it never makes taller; 0.25rem side pa
 ## Text role
 
 Code font at the code size, `--nol-text-code`, which follows the Code size setting, as code blocks are, whatever the size of the text around it.
+Inside an element with the class `nol-type-scope`, it follows the text around it instead, in the proportion of the default sizes, 12 to 13, whatever the code size.
 
 ## Surface and behavior
 

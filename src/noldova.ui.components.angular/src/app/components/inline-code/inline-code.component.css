@@ -12,8 +12,13 @@
   background-color: var(--nol-inline-code);
   color: inherit;
   font-family: var(--nol-font-mono);
-  font-size: calc(var(--nol-text-code) * var(--nol-type-scale));
+  font-size: var(--nol-text-code);
   line-height: 0;
   overflow-wrap: anywhere;
   box-decoration-break: slice;
+}
+
+/* In a part that grows its sizes, code follows the words around it, in the proportion of the default sizes, whatever Code size is. */
+:host-context(.nol-type-scope) {
+  font-size: calc(0.75rem * var(--nol-type-scale));
 }
