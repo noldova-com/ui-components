@@ -216,11 +216,8 @@ export class ToolCallComponent {
       titles.observe(title);
       this.measureTitle();
     });
-    const fits = new ResizeObserver(() => this.fitHeader());
-    inject(DestroyRef).onDestroy(() => fits.disconnect());
-    afterRenderEffect(() => {
+    afterRenderEffect(onCleanup => {
       const header = this.header()?.nativeElement;
-      fits.disconnect();
       if (Object.isUndefined(header))
         return;
       this.call();
@@ -229,6 +226,8 @@ export class ToolCallComponent {
       this.hasDuration();
       this.showsDepth();
       this.compact();
+      const fits = new ResizeObserver(() => this.fitHeader(header));
+      onCleanup(() => fits.disconnect());
       for (const part of [header, ...header.querySelectorAll(ToolCallComponentResources.toolCallFitParts)])
         fits.observe(part);
     });
@@ -372,10 +371,7 @@ export class ToolCallComponent {
     return status === ToolCallStatus.Cancelled ? ToolCallComponentResources.toolCallPlainCancelledLabel : ToolCallComponentResources.toolCallStatusLabels[status];
   }
 
-  private fitHeader(): void {
-    const header = this.header()?.nativeElement;
-    if (Object.isUndefined(header))
-      return;
+  private fitHeader(header: HTMLElement): void {
     const title = header.querySelector(ToolCallComponentResources.toolCallTitleSelector) as HTMLElement;
     const width = (element: Element | null): number => Object.isNull(element) ? 0 : element.getBoundingClientRect().width;
     const insets = (element: Element | null): number => {
