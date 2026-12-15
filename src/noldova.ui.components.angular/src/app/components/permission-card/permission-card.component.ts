@@ -67,6 +67,8 @@ export class PermissionCardComponent {
   private readonly formats: Signal<TimeFormats> = inject(TimeFormatTokens.formats);
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
   private readonly detailsText: Signal<ElementRef<HTMLElement> | undefined> = viewChild("details", { read: ElementRef });
+  private readonly code: Signal<ElementRef<HTMLElement> | undefined> = viewChild("code", { read: ElementRef });
+  private readonly moreButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("more", { read: ElementRef });
   private readonly cancelButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("cancel", { read: ElementRef });
   private readonly status: Signal<PermissionStatus> = computed(() => this.request().status);
   private readonly pendingId: Signal<string | null> = computed(() => this.status() === PermissionStatus.Pending ? this.request().id : null);
@@ -159,6 +161,16 @@ export class PermissionCardComponent {
       afterNextRender(() => {
         if (!this.hasFocus())
           this.host.focus();
+      }, { injector: this.injector });
+    });
+    // The button goes once the text fits, as in a wider card, so the details take its focus and the keyboard keeps its place.
+    effect(() => {
+      const more = untracked(() => this.moreButton())?.nativeElement;
+      if (this.isCut() || Object.isUndefined(more) || more !== this.host.ownerDocument.activeElement)
+        return;
+      afterNextRender(() => {
+        if (!this.hasFocus())
+          (this.code()?.nativeElement ?? this.host).focus({ preventScroll: true });
       }, { injector: this.injector });
     });
     afterRenderEffect(onCleanup => {

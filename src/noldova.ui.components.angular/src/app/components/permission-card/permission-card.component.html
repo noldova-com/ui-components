@@ -30,12 +30,12 @@ LICENSE file in the root directory of this source tree.
 }
 @if (lines().length > 0) {
   <div class="nol-permission-card-details">
-    <pre class="nol-permission-card-code" [id]="id + '-details'" [class.nol-permission-card-code-folds]="!detailsExpanded()"
+    <pre #code class="nol-permission-card-code" [id]="id + '-details'" [class.nol-permission-card-code-folds]="!detailsExpanded()"
       [class.nol-permission-card-code-scrolls]="isCut() && detailsExpanded()" [style.--nol-permission-card-fold-lines]="detailLines()" [style.--nol-permission-card-scroll-lines]="scrollLines()"
-      [attr.tabindex]="isCut() && detailsExpanded() ? 0 : null" [attr.role]="isCut() && detailsExpanded() ? 'region' : null"
+      [attr.tabindex]="isCut() && detailsExpanded() ? 0 : -1" [attr.role]="isCut() && detailsExpanded() ? 'region' : null"
       [attr.aria-label]="isCut() && detailsExpanded() ? partResources.permissionDetailsLabel : null"><span #details class="nol-permission-card-text">{{ shownDetails() }}</span></pre>
     @if (isCut()) {
-      <button type="button" class="nol-permission-card-more" data-nol-resizes-row [attr.aria-expanded]="detailsExpanded()" [attr.aria-controls]="id + '-details'" (click)="toggleDetails()">{{
+      <button #more type="button" class="nol-permission-card-more" data-nol-resizes-row [attr.aria-expanded]="detailsExpanded()" [attr.aria-controls]="id + '-details'" (click)="toggleDetails()">{{
         detailsExpanded() ? partResources.permissionShowFewerLines : hasMoreLines() ? partResources.formatPermissionShowAllLines(lines().length) : partResources.permissionShowAll }}</button>
     }
   </div>
