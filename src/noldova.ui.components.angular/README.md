@@ -224,7 +224,8 @@ A part of a window that shows longer reading, such as a chat's history and its m
 - A theme's look values grow inside the part too, since the stylesheet gives each `--nol-<key>` from the painted `--nol-look-<key>` there; a look a theme gives as a list of sizes, such as a `tooltip-padding` of its own, stays as the theme gives it inside the part, since a list can't be multiplied, and the painter paints it once more for that as `--nol-look-fixed-<key>`.
   A theme's one size for a look the default theme gives as a list, such as a `reference-card-padding` of `8px`, grows as any size does; the painter paints it once more as `--nol-look-single-<key>`.
 - A theme painted on an element inside the part grows by the part's scale as well, and takes none of the lists or sizes of a theme painted outside it; once erased, the element takes the part's sizes again.
-- Below a scale of 1, where the message size is smaller than the panel size, the pointer target keeps its 24 pixels and the label and small text their 12 pixels; above it they grow.
+  A look the default theme gives as a formula of other sizes, such as the row gap, twice the tab inset, is worked out again inside the part from the part's grown sizes, so it grows once, also under a theme painted there.
+- Below a scale of 1, where the message size is smaller than the panel size, the pointer target and the compact button height keep their 24 pixels and the label and small text their 12 pixels; above it they grow.
 
 ```html
 <section class="chat-history nol-type-scope" style="--nol-type-scale: var(--nol-message-scale)">

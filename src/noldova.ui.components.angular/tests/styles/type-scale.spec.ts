@@ -9,10 +9,13 @@
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
+import { ButtonComponent } from "../../src/app/components/button/button.component";
 import { CodeBlockComponent } from "../../src/app/components/code-block/code-block.component";
 import { InlineCodeComponent } from "../../src/app/components/inline-code/inline-code.component";
 import { DefaultTheme } from "../../src/app/models/default-theme";
 import { Theme } from "../../src/app/models/theme";
+import { ButtonSize } from "../../src/app/enums/button-size";
+import { ButtonVariant } from "../../src/app/enums/button-variant";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
 import { ThemePainter } from "../../src/app/services/theme-painter";
 import { ThemePainterResources } from "../../src/app/services/theme-painter.resources";
@@ -83,6 +86,16 @@ class InlineCodeHostComponent {
 class CodeBlockHostComponent {
 }
 
+@Component({
+  imports: [ButtonComponent],
+  template: `<div class="nol-type-scope" [style.--nol-type-scale]="scale"><button nol-button [variant]="text" [size]="compact">Edit</button></div>`
+})
+class CompactButtonHostComponent {
+  protected readonly scale: string = String(12 / 13);
+  protected readonly text: ButtonVariant = ButtonVariant.Text;
+  protected readonly compact: ButtonSize = ButtonSize.Compact;
+}
+
 class NestedScope {
   private readonly outer: HTMLElement;
   private readonly inner: HTMLElement;
@@ -121,10 +134,13 @@ class NestedScope {
 describe("type scale", () => {
   const borderBound = ["--nol-spinner-stroke", "--nol-text-area-min-height"];
   let probe: ScopeProbe | null = null;
+  let nested: NestedScope | null = null;
 
   afterEach(() => {
     probe?.release();
     probe = null;
+    nested?.release();
+    nested = null;
     AppearanceFixture.reset();
   });
 
@@ -226,20 +242,18 @@ describe("type scale", () => {
       AppearanceFixture.apply();
       probe = new ScopeProbe(1.5);
       const expected = probe.measure("--nol-reference-card-padding", true);
-      const nested = new NestedScope(new Theme("fixture.outer", "Outer", new Map(), new Map(), new Map([["reference-card-padding", outer]]), new Map()));
+      nested = new NestedScope(new Theme("fixture.outer", "Outer", new Map(), new Map(), new Map([["reference-card-padding", outer]]), new Map()));
       nested.paintInner(DefaultTheme.theme);
 
       expect(expected.every(t => t > 0)).toBe(true);
       expect(nested.measure("--nol-reference-card-padding")).toEqual(expected);
-
-      nested.release();
     });
 
   it("grows a theme painted in a scope by the scope's scale, and the parent's sizes again once it is erased", () => {
     AppearanceFixture.apply();
     probe = new ScopeProbe(1.5);
     const scaled = probe.measure("--nol-space-2", true);
-    const nested = new NestedScope(DefaultTheme.theme);
+    nested = new NestedScope(DefaultTheme.theme);
     const before = nested.measure("--nol-space-2");
     nested.paintInner(FixtureTheme.theme);
     const themed = nested.measure("--nol-space-2");
@@ -252,8 +266,35 @@ describe("type scale", () => {
     expect(themed).toEqual(fixtureScaled);
     expect(themed).not.toEqual(scaled);
     expect(after).toEqual(scaled);
+  });
 
-    nested.release();
+  it("grows a row gap, a tree's row gap and the compact button height once in a scope, before, while and after a default theme is painted inside it",
+    () => {
+      AppearanceFixture.apply();
+      probe = new ScopeProbe(1.5);
+      const current = probe;
+      const names = ["--nol-row-gap", "--nol-tree-row-gap", "--nol-button-compact-height"];
+      const grown = names.map(t => 1.5 * Number(current.measure(t, false)[0]));
+      nested = new NestedScope(DefaultTheme.theme);
+      const inside = nested;
+      const before = names.map(t => inside.measure(t)[0]);
+      inside.paintInner(DefaultTheme.theme);
+      const painted = names.map(t => inside.measure(t)[0]);
+      inside.eraseInner();
+      const after = names.map(t => inside.measure(t)[0]);
+
+      expect(grown).toEqual([6, 6, 36]);
+      expect(before).toEqual(grown);
+      expect(painted).toEqual(grown);
+      expect(after).toEqual(grown);
+    });
+
+  it("keeps a compact text button at the pointer target below a scale of 1", async () => {
+    AppearanceFixture.apply();
+    const fixture = TestBed.createComponent(CompactButtonHostComponent);
+    await fixture.whenStable();
+
+    expect(DomFixture.one(DomFixture.host(fixture), "button").getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
   });
 
   it("keeps the pointer target and the smallest text sizes at their pixel minimums below a scale of 1, and shrinks the other sizes", () => {
@@ -261,7 +302,7 @@ describe("type scale", () => {
     probe = new ScopeProbe(12 / 13);
     const current = probe;
 
-    expect(["--nol-pointer-target", "--nol-icon-button-target"].map(t => current.measure(t, true)[0])).toEqual([24, 24]);
+    expect(["--nol-pointer-target", "--nol-icon-button-target", "--nol-button-compact-height"].map(t => current.measure(t, true)[0])).toEqual([24, 24, 24]);
     expect(["--nol-text-label", "--nol-text-small"].map(t => current.measure(t, true)[0])).toEqual([12, 12]);
     expect(current.measure("--nol-space-2", true)[0]).toBeCloseTo(12 / 13 * Number(current.measure("--nol-space-2", false)[0]), 2);
   });

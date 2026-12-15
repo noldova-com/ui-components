@@ -160,10 +160,12 @@ describe("TokensPageComponent", () => {
     const samples = DocsFixture.all(section, ".nol-docs-example-preview .sample");
     const fontSizes = (selector: string): readonly number[] => samples.map(t => Number.parseFloat(getComputedStyle(DocsFixture.one(t, selector)).fontSize));
     const [plainText, scaledText] = fontSizes(".text");
+    const [plainCode, scaledCode] = fontSizes("code");
     const [plainButton, scaledButton] = fontSizes("button");
 
     expect(samples.map(t => t.classList.contains("nol-type-scope"))).toEqual([false, true]);
     expect(Number(scaledText)).toBeCloseTo(1.5 * Number(plainText), 1);
+    expect(Number(scaledCode)).toBeCloseTo(1.5 * Number(plainCode), 1);
     expect(Number(scaledButton)).toBeCloseTo(1.5 * Number(plainButton), 1);
     expect(DocsFixture.all(section, ".nol-docs-example-code").length).toBeGreaterThan(0);
     expect(DocsFixture.all(host, "main .nol-docs-example").length).toBe(1);

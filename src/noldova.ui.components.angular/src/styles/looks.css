@@ -247,7 +247,9 @@
 
 /* The sizes of the looks again inside an element with the class nol-type-scope, grown by its --nol-type-scale, such as a chat that follows
  * Message text size. Sizes with the border width in them are worked out again from the default formula, so the border keeps its width, and
- * the default theme's paddings of two or more sizes from their sizes. A theme's own list of sizes, which can't be multiplied, the painter
+ * the default theme's paddings of two or more sizes from their sizes. A look the default theme gives as a formula of other sizes, such as the
+ * row gap, is worked out again from that formula, which takes the part's grown sizes, so a theme painted inside the part doesn't grow it twice;
+ * the compact button height keeps the part's pointer target. A theme's own list of sizes, which can't be multiplied, the painter
  * paints again as --nol-look-fixed-<name>, and it stays as the theme gives it; a theme's one size where the default theme gives a list it
  * paints again as --nol-look-single-<name>, and it grows. A theme painted inside the part grows the same way, and so does one erased there. */
 .nol-type-scope,
@@ -290,7 +292,8 @@
   --nol-icon: var(--nol-look-fixed-icon, calc(var(--nol-look-icon) * var(--nol-type-scale)));
   --nol-icon-button: var(--nol-look-fixed-icon-button, calc(var(--nol-look-icon-button) * var(--nol-type-scale)));
   --nol-empty-icon: var(--nol-look-fixed-empty-icon, calc(var(--nol-look-empty-icon) * var(--nol-type-scale)));
-  --nol-sash: var(--nol-look-fixed-sash, calc(var(--nol-look-sash) * var(--nol-type-scale)));
+  --nol-look-scaled-sash: calc(var(--nol-look-single-sash) * var(--nol-type-scale));
+  --nol-sash: var(--nol-look-fixed-sash, var(--nol-look-scaled-sash, var(--nol-panel-card-gap)));
   --nol-sash-grip: var(--nol-look-fixed-sash-grip, calc(var(--nol-look-sash-grip) * var(--nol-type-scale)));
   --nol-sash-grip-spacing: var(--nol-look-fixed-sash-grip-spacing, calc(var(--nol-look-sash-grip-spacing) * var(--nol-type-scale)));
   --nol-docking-guide: var(--nol-look-fixed-docking-guide, calc(var(--nol-look-docking-guide) * var(--nol-type-scale)));
@@ -363,7 +366,8 @@
   --nol-menu-item-inset: var(--nol-look-fixed-menu-item-inset, calc(var(--nol-look-menu-item-inset) * var(--nol-type-scale)));
   --nol-menu-item-padding: var(--nol-look-fixed-menu-item-padding, calc(var(--nol-look-menu-item-padding) * var(--nol-type-scale)));
   --nol-menu-trail-gap: var(--nol-look-fixed-menu-trail-gap, calc(var(--nol-look-menu-trail-gap) * var(--nol-type-scale)));
-  --nol-band-gap: var(--nol-look-fixed-band-gap, calc(var(--nol-look-band-gap) * var(--nol-type-scale)));
+  --nol-look-scaled-band-gap: calc(var(--nol-look-single-band-gap) * var(--nol-type-scale));
+  --nol-band-gap: var(--nol-look-fixed-band-gap, var(--nol-look-scaled-band-gap, var(--nol-sash)));
   --nol-toolbar-button: var(--nol-look-fixed-toolbar-button, calc(var(--nol-look-toolbar-button) * var(--nol-type-scale)));
   --nol-toolbar-gap: var(--nol-look-fixed-toolbar-gap, calc(var(--nol-look-toolbar-gap) * var(--nol-type-scale)));
   --nol-toolbar-grip-gap: var(--nol-look-fixed-toolbar-grip-gap, calc(var(--nol-look-toolbar-grip-gap) * var(--nol-type-scale)));
@@ -390,14 +394,16 @@
   --nol-mention-row-height: var(--nol-look-fixed-mention-row-height, calc(var(--nol-look-mention-row-height) * var(--nol-type-scale)));
   --nol-field-height: var(--nol-look-fixed-field-height, calc(var(--nol-look-field-height) * var(--nol-type-scale)));
   --nol-field-padding: var(--nol-look-fixed-field-padding, calc(var(--nol-look-field-padding) * var(--nol-type-scale)));
-  --nol-window-row-height: var(--nol-look-fixed-window-row-height, calc(var(--nol-look-window-row-height) * var(--nol-type-scale)));
+  --nol-look-scaled-window-row-height: calc(var(--nol-look-single-window-row-height) * var(--nol-type-scale));
+  --nol-window-row-height: var(--nol-look-fixed-window-row-height, var(--nol-look-scaled-window-row-height, calc(var(--nol-icon-button-target) + 2 * var(--nol-band-gap))));
   --nol-message-collapsed-height: var(--nol-look-fixed-message-collapsed-height, calc(var(--nol-look-message-collapsed-height) * var(--nol-type-scale)));
   --nol-message-picture-height: var(--nol-look-fixed-message-picture-height, calc(var(--nol-look-message-picture-height) * var(--nol-type-scale)));
   --nol-status-bar-height: var(--nol-look-fixed-status-bar-height, calc(var(--nol-look-status-bar-height) * var(--nol-type-scale)));
   --nol-status-bar-item-height: var(--nol-look-fixed-status-bar-item-height, calc(var(--nol-look-status-bar-item-height) * var(--nol-type-scale)));
   --nol-status-bar-item-gap: var(--nol-look-fixed-status-bar-item-gap, calc(var(--nol-look-status-bar-item-gap) * var(--nol-type-scale)));
   --nol-button-height: var(--nol-look-fixed-button-height, calc(var(--nol-look-button-height) * var(--nol-type-scale)));
-  --nol-button-compact-height: var(--nol-look-fixed-button-compact-height, calc(var(--nol-look-button-compact-height) * var(--nol-type-scale)));
+  --nol-look-scaled-button-compact-height: max(min(var(--nol-look-single-button-compact-height), var(--nol-pointer-target)), calc(var(--nol-look-single-button-compact-height) * var(--nol-type-scale)));
+  --nol-button-compact-height: var(--nol-look-fixed-button-compact-height, var(--nol-look-scaled-button-compact-height, var(--nol-icon-button-target)));
   --nol-button-padding: var(--nol-look-fixed-button-padding, calc(var(--nol-look-button-padding) * var(--nol-type-scale)));
   --nol-checkbox-size: var(--nol-look-fixed-checkbox-size, calc(var(--nol-look-checkbox-size) * var(--nol-type-scale)));
   --nol-color-swatch-size: var(--nol-look-fixed-color-swatch-size, calc(var(--nol-look-color-swatch-size) * var(--nol-type-scale)));
@@ -415,14 +421,18 @@
   --nol-number-field-width: var(--nol-look-fixed-number-field-width, calc(var(--nol-look-number-field-width) * var(--nol-type-scale)));
   --nol-setting-marker: var(--nol-look-fixed-setting-marker, calc(var(--nol-look-setting-marker) * var(--nol-type-scale)));
   --nol-tree-row-height: var(--nol-look-fixed-tree-row-height, calc(var(--nol-look-tree-row-height) * var(--nol-type-scale)));
-  --nol-tree-row-gap: var(--nol-look-fixed-tree-row-gap, calc(var(--nol-look-tree-row-gap) * var(--nol-type-scale)));
+  --nol-look-scaled-tree-row-gap: calc(var(--nol-look-single-tree-row-gap) * var(--nol-type-scale));
+  --nol-tree-row-gap: var(--nol-look-fixed-tree-row-gap, var(--nol-look-scaled-tree-row-gap, var(--nol-row-gap)));
   --nol-tree-indent: var(--nol-look-fixed-tree-indent, calc(var(--nol-look-tree-indent) * var(--nol-type-scale)));
   --nol-nested-row-indent: var(--nol-look-fixed-nested-row-indent, calc(var(--nol-look-nested-row-indent) * var(--nol-type-scale)));
-  --nol-row-gap: var(--nol-look-fixed-row-gap, calc(var(--nol-look-row-gap) * var(--nol-type-scale)));
+  --nol-look-scaled-row-gap: calc(var(--nol-look-single-row-gap) * var(--nol-type-scale));
+  --nol-row-gap: var(--nol-look-fixed-row-gap, var(--nol-look-scaled-row-gap, calc(2 * var(--nol-tab-inset))));
   --nol-section-header-height: var(--nol-look-fixed-section-header-height, calc(var(--nol-look-section-header-height) * var(--nol-type-scale)));
   --nol-section-header-caret: var(--nol-look-fixed-section-header-caret, calc(var(--nol-look-section-header-caret) * var(--nol-type-scale)));
-  --nol-section-header-space-above: var(--nol-look-fixed-section-header-space-above, calc(var(--nol-look-section-header-space-above) * var(--nol-type-scale)));
-  --nol-content-padding-inline: var(--nol-look-fixed-content-padding-inline, calc(var(--nol-look-content-padding-inline) * var(--nol-type-scale)));
+  --nol-look-scaled-section-header-space-above: calc(var(--nol-look-single-section-header-space-above) * var(--nol-type-scale));
+  --nol-section-header-space-above: var(--nol-look-fixed-section-header-space-above, var(--nol-look-scaled-section-header-space-above, var(--nol-space-3)));
+  --nol-look-scaled-content-padding-inline: calc(var(--nol-look-single-content-padding-inline) * var(--nol-type-scale));
+  --nol-content-padding-inline: var(--nol-look-fixed-content-padding-inline, var(--nol-look-scaled-content-padding-inline, calc(3 * var(--nol-tab-inset) + (var(--nol-tab-pill) - var(--nol-icon)) / 2)));
   --nol-document-padding-block: var(--nol-look-fixed-document-padding-block, calc(var(--nol-look-document-padding-block) * var(--nol-type-scale)));
   --nol-view-padding-block: var(--nol-look-fixed-view-padding-block, calc(var(--nol-look-view-padding-block) * var(--nol-type-scale)));
   --nol-view-padding-inline: var(--nol-look-fixed-view-padding-inline, calc(var(--nol-look-view-padding-inline) * var(--nol-type-scale)));
