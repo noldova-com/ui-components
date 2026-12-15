@@ -27,6 +27,7 @@ describe("TypographyPainter", () => {
     expect(element.style.getPropertyValue("--nol-text-message")).toBe("17px");
     expect(element.style.getPropertyValue("--nol-text-code")).toBe("15px");
     expect(element.style.getPropertyValue("--nol-message-scale")).toBe(String(17 / 12));
+    expect(Number(element.style.getPropertyValue("--nol-panel-scale"))).toBeCloseTo(12 / 13, 6);
     expect(element.style.getPropertyValue("--nol-font-sans")).toBe("\"Noldova Sans\", system-ui, \"Segoe UI\", Roboto, sans-serif");
     expect(element.style.getPropertyValue("--nol-font-mono")).toBe("\"Noldova Mono\", ui-monospace, \"Cascadia Mono\", Consolas, monospace");
   });

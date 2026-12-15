@@ -7292,9 +7292,10 @@ export declare class IconButtonComponent {
  * Code inside running text, `code[nol-inline-code]`: the code font on the
  * inline-code background with the small radius, at the code size,
  * `--nol-text-code`, which follows the Code size setting, whatever the size
- * of the text around it. Inside an element with the class `nol-type-scope` it
- * follows that text instead, 12 to its 13. It has no line height of its own, so it never makes
- * a line taller. Its text stays
+ * of the text around it. Inside an element with the class `nol-type-scope`
+ * the code size grows as that text grows from its default size, whatever the
+ * interface size. It has no line height of its own, so it never makes a line
+ * taller. Its text stays
  * fully opaque, and a long name wraps anywhere rather than widen its line.
  *
  * @example
@@ -16979,8 +16980,9 @@ export declare class Typography {
 /**
  * Paints typography on an element: its font size, and the CSS custom
  * properties of the message and code sizes, the message scale
- * (`--nol-message-scale`, see {@link Typography.messageScale}) and the
- * interface and code fonts. On the document's root, the font size sets the size of 1rem.
+ * (`--nol-message-scale`, see {@link Typography.messageScale}), the panel
+ * size divided by its default (`--nol-panel-scale`) and the interface and
+ * code fonts. On the document's root, the font size sets the size of 1rem.
  * Without it, the kit's base stylesheet gives the default typography's
  * fonts and sizes, and leaves the root's font size to the browser.
  */

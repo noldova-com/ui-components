@@ -207,7 +207,7 @@ body {
 }
 
 .nol-docs-page .nol-type-scope code[nol-inline-code] {
-  font-size: calc(0.75rem * var(--nol-type-scale));
+  font-size: calc(var(--nol-text-code) * var(--nol-type-scale) * var(--nol-panel-scale));
 }
 
 .nol-docs-page p:not(.nol-docs-example-preview *, .nol-docs-states *, table *) {

@@ -340,9 +340,10 @@ describe("type scale", () => {
   });
 
   it.each([
-    new InlineCodeCase(13, 13, 12, 12), new InlineCodeCase(18, 18, 12, 18 * 12 / 13), new InlineCodeCase(18, 13, 12, 12),
-    new InlineCodeCase(13, 18, 12, 18 * 12 / 13), new InlineCodeCase(13, 13, 18, 12), new InlineCodeCase(12, 18, 16, 18 * 12 / 13)
-  ])("keeps inline code in step with the message text in a scope at $sizes, and at the code size outside", sizes => {
+    new InlineCodeCase(12, 13, 12, 12), new InlineCodeCase(13, 13, 12, 12), new InlineCodeCase(18, 13, 12, 12),
+    new InlineCodeCase(12, 18, 12, 12 * 18 / 13), new InlineCodeCase(13, 18, 12, 12 * 18 / 13), new InlineCodeCase(18, 18, 12, 12 * 18 / 13),
+    new InlineCodeCase(13, 13, 18, 18), new InlineCodeCase(18, 13, 16, 16), new InlineCodeCase(12, 18, 16, 16 * 18 / 13)
+  ])("grows inline code from the code size with the message text alone in a scope at $sizes, and keeps the code size outside", sizes => {
     AppearanceFixture.apply();
     TypographyPainter.paint(document.documentElement, new Typography(sizes.panel, sizes.message, sizes.code));
     const fixture = TestBed.createComponent(InlineCodeHostComponent);
