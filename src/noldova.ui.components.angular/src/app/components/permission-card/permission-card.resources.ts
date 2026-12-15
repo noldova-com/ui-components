@@ -58,6 +58,7 @@ export class PermissionCardResources {
   public static readonly permissionCancelLabel: string = "Cancel";
   public static readonly permissionRetryLabel: string = "Retry";
   public static readonly permissionDetailsLabel: string = "Details";
+  public static readonly permissionShowAll: string = "Show all";
   public static readonly permissionShowFewerLines: string = "Show fewer lines";
   public static toPermissionDetailsLines(value: number): number {
     return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : PermissionCardResources.permissionDetailsLines;
