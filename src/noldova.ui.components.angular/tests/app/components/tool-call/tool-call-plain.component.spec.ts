@@ -23,6 +23,7 @@ import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import type { ClipboardWriterFixture } from "../../../../src/testing/services/clipboard-writer-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
@@ -380,7 +381,7 @@ describe("ToolCallComponent, plain", () => {
       await settleAsync();
 
       host.call.set(callOf(ToolCallStatus.Cancelled));
-      await vi.waitFor(() => expect(announced).toEqual([plain ? "Run the tests: Stopped" : "Run the tests: Cancelled"]));
+      await vi.waitFor(() => expect(announced).toEqual([plain ? "Run the tests: Stopped" : "Run the tests: Cancelled"]), HangLimitFixture.wait);
     });
 
   it("lines nested calls up with their call's title, and deeper ones with those", async () => {
