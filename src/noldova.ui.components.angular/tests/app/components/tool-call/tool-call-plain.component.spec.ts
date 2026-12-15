@@ -6,8 +6,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { userEvent } from "vitest/browser";
 
 import { ToolCallComponent } from "../../../../src/app/components/tool-call/tool-call.component";
 import { ToolCallKind } from "../../../../src/app/enums/tool-call-kind";
@@ -29,8 +31,8 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
   template: `
     <div [style.width]="width()" [style.--nol-text-code]="codeSize()">
       <ol style="margin: 0; padding: 0 0 0 0.75rem; list-style: none">
-        <li><nol-tool-call [call]="call()" [plain]="true" [dots]="dots()" [smallCode]="smallCode()" [(views)]="views" (cancel)="cancelled.push($event)">
-          <button type="button" class="action" nolToolCallAction>Move</button>
+        <li><nol-tool-call [call]="call()" [plain]="plain()" [dots]="dots()" [smallCode]="smallCode()" [(views)]="views" (cancel)="cancelled.push($event)">
+          @if (hasAction()) { <button type="button" class="action" nolToolCallAction>Move</button> }
         </nol-tool-call></li>
       </ol>
     </div>
@@ -39,6 +41,8 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 class PlainCallHostComponent {
   public readonly call: WritableSignal<ToolCall> = signal(new ToolCall("call-1", "Run the tests", ToolCallKind.RunCommand, ToolCallStatus.Succeeded));
   public readonly views: WritableSignal<ToolCallViews> = signal(ToolCallViews.empty);
+  public readonly plain: WritableSignal<boolean> = signal(true);
+  public readonly hasAction: WritableSignal<boolean> = signal(true);
   public readonly dots: WritableSignal<boolean> = signal(true);
   public readonly smallCode: WritableSignal<boolean> = signal(false);
   public readonly codeSize: WritableSignal<string | null> = signal(null);
@@ -68,7 +72,11 @@ describe("ToolCallComponent, plain", () => {
   }
 
   function find(selector: string): HTMLElement {
-    return all(selector)[0]!;
+    return DomFixture.one(DomFixture.host(fixture), selector);
+  }
+
+  function description(toggle: HTMLElement): string {
+    return DomFixture.one(document, `#${toggle.getAttribute("aria-describedby")}`).textContent;
   }
 
   async function settleAsync(): Promise<void> {
@@ -95,17 +103,68 @@ describe("ToolCallComponent, plain", () => {
 
     expect([find(".nol-step-row-icon").textContent, find(".nol-step-row-title").textContent]).toEqual(["terminal", "Run the tests"]);
     expect([all(".nol-tool-call-plain-state").length, all(".nol-tool-call-header").length, all(".nol-tool-call-duration").length, all("nol-spinner").length]).toEqual([0, 0, 0, 0]);
-    expect(document.getElementById(toggle.getAttribute("aria-describedby")!)?.textContent).toBe("Done");
+    expect(description(toggle)).toBe("Done");
     expect([getComputedStyle(find("nol-tool-call")).borderTopWidth, toggle.getAttribute("aria-expanded")]).toEqual(["0px", "false"]);
   });
 
-  it("names a state that isn't Done, with a short error after it and a long one in the body", async () => {
+  it("shows only Failed, Denied and Stopped on the row, and names every state for screen readers", async () => {
+    const seen: string[] = [];
+    await renderAsync(callOf(ToolCallStatus.Pending));
+
+    for (const status of Object.values(ToolCallStatus)) {
+      host.call.set(callOf(status));
+      await settleAsync();
+      seen.push(`${status}: ${all(".nol-tool-call-plain-state > :last-child").map(t => t.textContent).join()} / ${description(find(".nol-step-row-toggle"))}`);
+    }
+
+    expect(seen.toSorted()).toEqual([
+      "AwaitingAnswer:  / Waiting for your answer",
+      "AwaitingPermission:  / Waiting for permission",
+      "Cancelled: Stopped / Stopped",
+      "Denied: Denied / Denied",
+      "Failed: Failed / Failed",
+      "Pending:  / Queued",
+      "Running:  / Running",
+      "Succeeded:  / Done"
+    ]);
+  });
+
+  it("gives a call whose only content is its short error no arrow, and one with a long error an arrow", async () => {
+    await renderAsync(callOf(ToolCallStatus.Failed, { error: "exit 1", outputState: ToolCallOutputState.None }));
+    const tags = [find(".nol-step-row-toggle").tagName];
+    const state = find(".nol-tool-call-plain-state > :last-child").textContent;
+
+    host.call.set(callOf(ToolCallStatus.Failed, { error: "The server at example.com closed the connection early.", outputState: ToolCallOutputState.None }));
+    await settleAsync();
+    tags.push(find(".nol-step-row-toggle").tagName);
+
+    expect(state).toBe("Failed, exit 1");
+    expect(tags).toEqual(["SPAN", "BUTTON"]);
+    expect(all(".nol-tool-call-error").length).toBe(1);
+  });
+
+  for (const width of ["12rem", "14rem", "18rem"])
+    it(`wraps a long unbroken error within a row ${width} wide`, async () => {
+      await renderAsync(callOf(ToolCallStatus.Failed, { error: "x".repeat(40), target: `src/${"deep/".repeat(12)}file.ts`, outputState: ToolCallOutputState.None }));
+
+      host.width.set(width);
+      await settleAsync();
+
+      const right = find(".nol-step-row").getBoundingClientRect().right;
+      const text = find(".nol-tool-call-plain-state > :last-child");
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth || text.offsetWidth);
+      for (const part of [text, find(".nol-tool-call-target"), find(".nol-tool-call-plain-state")])
+        expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right + 0.5);
+      expect(text.getBoundingClientRect().height).toBeGreaterThan(Number.parseFloat(getComputedStyle(text).lineHeight) * 1.5);
+    });
+
+  it("names a state with a short error after it and a long one in the body", async () => {
     const shown: string[] = [];
     await renderAsync(callOf(ToolCallStatus.Failed, { error: "exit 1", output: "no" }));
     const errors = [all(".nol-tool-call-error").length];
     shown.push(find(".nol-tool-call-plain-state > :last-child").textContent);
 
-    for (const status of [ToolCallStatus.Denied, ToolCallStatus.Cancelled, ToolCallStatus.AwaitingPermission]) {
+    for (const status of [ToolCallStatus.Denied, ToolCallStatus.Cancelled]) {
       host.call.set(callOf(status));
       await settleAsync();
       shown.push(find(".nol-tool-call-plain-state > :last-child").textContent);
@@ -115,7 +174,7 @@ describe("ToolCallComponent, plain", () => {
     shown.push(find(".nol-tool-call-plain-state > :last-child").textContent);
     errors.push(all(".nol-tool-call-error").length);
 
-    expect(shown).toEqual(["Failed, exit 1", "Denied", "Stopped", "Waiting for permission", "Failed"]);
+    expect(shown).toEqual(["Failed, exit 1", "Denied", "Stopped", "Failed"]);
     expect(errors).toEqual([0, 1]);
   });
 
@@ -252,6 +311,78 @@ describe("ToolCallComponent, plain", () => {
     expect([...tags]).toContain("SPAN");
   });
 
+  it("gives a call with nothing to open and nothing after its title the whole line, and an arrow once its title is cut", async () => {
+    await renderAsync(new ToolCall("call-1", "Read the release notes of the last version", ToolCallKind.Read, ToolCallStatus.Succeeded, { outputState: ToolCallOutputState.None }));
+    host.hasAction.set(false);
+    const cut: string[] = [];
+    const tags = new Set<string>();
+
+    for (let width = 10; width <= 26; width += 0.25) {
+      host.width.set(`${width}rem`);
+      await settleAsync();
+      const title = find(".nol-step-row-title");
+      const tag = find(".nol-step-row-toggle").tagName;
+      tags.add(tag);
+      if (tag === "SPAN" && title.scrollWidth > title.clientWidth)
+        cut.push(`${width}rem`);
+    }
+
+    expect(cut).toEqual([]);
+    expect([...tags]).toEqual(["BUTTON", "SPAN"]);
+    expect(find(".nol-step-row").getBoundingClientRect().height).toBe(24);
+  });
+
+  it("describes a nested call with its state, its depth where the indent doesn't show it, and how many calls it has", async () => {
+    const deepest = new ToolCall("call-3", "Deeper", ToolCallKind.Read, ToolCallStatus.Running);
+    const child = new ToolCall("call-2", "Nested", ToolCallKind.Read, ToolCallStatus.Cancelled, { children: [deepest] });
+    const call = callOf(ToolCallStatus.Running, { children: [child, new ToolCall("call-4", "Other", ToolCallKind.Read, ToolCallStatus.Succeeded)] });
+    await renderAsync(call, true);
+    host.views.update(t => t.withExpanded(child, true));
+    await settleAsync();
+
+    expect(all(".nol-step-row-toggle").map(t => description(t))).toEqual(["Running, 2 nested calls", "Stopped, 1 nested call", "Running, Depth 2", "Done"]);
+  });
+
+  it("opens and closes with Enter and Space", async () => {
+    await renderAsync(callOf(ToolCallStatus.Succeeded, { output: "ok" }));
+    const states: (string | null)[] = [];
+    find(".nol-step-row-toggle").focus();
+
+    for (const key of ["{Enter}", " ", " ", "{Enter}"]) {
+      await userEvent.keyboard(key);
+      await settleAsync();
+      states.push(`${find(".nol-step-row-toggle").getAttribute("aria-expanded")} ${all(".nol-tool-call-output").length}`);
+    }
+
+    expect(states).toEqual(["true 1", "false 0", "true 1", "false 0"]);
+  });
+
+  it("takes a scrolling input out of the Tab order when the call becomes a card", async () => {
+    await renderAsync(callOf(ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode(long), output: long }), true);
+    const plain = [find(".nol-tool-call-code").tabIndex, find(".nol-tool-call-code").getAttribute("role")];
+
+    host.plain.set(false);
+    await settleAsync();
+
+    expect(plain).toEqual([0, "region"]);
+    expect([find(".nol-tool-call-code").tabIndex, find(".nol-tool-call-code").getAttribute("role")]).toEqual([-1, null]);
+  });
+
+  for (const plain of [true, false])
+    it(`announces a stopped call with the word its ${plain ? "row" : "card"} shows`, async () => {
+      const announced: string[] = [];
+      vi.spyOn(TestBed.inject(LiveAnnouncer), "announce").mockImplementation(message => {
+        announced.push(String(message));
+        return Promise.resolve();
+      });
+      await renderAsync(callOf(ToolCallStatus.Running));
+      host.plain.set(plain);
+      await settleAsync();
+
+      host.call.set(callOf(ToolCallStatus.Cancelled));
+      await vi.waitFor(() => expect(announced).toEqual([plain ? "Run the tests: Stopped" : "Run the tests: Cancelled"]));
+    });
+
   it("lines nested calls up with their call's title, and deeper ones with those", async () => {
     const deepest = new ToolCall("call-3", "Deeper", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: "x" });
     const child = new ToolCall("call-2", "Nested", ToolCallKind.Read, ToolCallStatus.Succeeded, { children: [deepest] });
@@ -262,7 +393,7 @@ describe("ToolCallComponent, plain", () => {
 
     const titles = all(".nol-step-row-title").map(t => Math.round(t.getBoundingClientRect().left));
     const icons = all(".nol-step-row-icon").map(t => Math.round(t.getBoundingClientRect().left));
-    const tops = all(".nol-step-row-arrow").map((t, index) => Math.abs(t.getBoundingClientRect().top - all(".nol-step-row-title")[index]!.getBoundingClientRect().top) < 3);
+    const tops = all(".nol-step-row-arrow").map((t, index) => Math.abs(t.getBoundingClientRect().top - DomFixture.at(all(".nol-step-row-title"), index).getBoundingClientRect().top) < 3);
 
     expect(icons.slice(1)).toEqual([titles[0], titles[0]]);
     expect(tops).toEqual([true, true, true]);

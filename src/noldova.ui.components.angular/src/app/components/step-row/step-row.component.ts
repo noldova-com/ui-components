@@ -7,8 +7,8 @@
  */
 
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, DestroyRef, ElementRef, type Signal, ViewEncapsulation, type WritableSignal, afterRenderEffect, computed, inject, input, model, signal, viewChild }
-  from "@angular/core";
+import { Component, DestroyRef, ElementRef, Injector, type Signal, ViewEncapsulation, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject, input,
+  model, signal, untracked, viewChild } from "@angular/core";
 
 import "@noldova/context.core";
 
@@ -28,6 +28,7 @@ import { StepRowResources } from "./step-row.resources.js";
     "[class.nol-step-row-open]": "isOpen()",
     "[class.nol-step-row-static]": "!opens()",
     "[class.nol-step-row-stacked]": "isStacked()",
+    "[class.nol-step-row-endless]": "!hasEnd()",
     "[class.nol-step-row-with-icon]": "icon() !== null"
   }
 })
@@ -35,6 +36,9 @@ export class StepRowComponent {
   private static count: number = 0;
 
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector: Injector = inject(Injector);
+  private readonly toggleElement: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("toggleElement");
+  private readonly sizer: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("sizer");
   private readonly labelText: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("title");
   private readonly excerptText: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("excerptText");
   private readonly arrow: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("arrow");
@@ -45,6 +49,7 @@ export class StepRowComponent {
   protected readonly resources: typeof StepRowResources = StepRowResources;
   protected readonly id: string = `${StepRowResources.rowIdPrefix}${StepRowComponent.count++}`;
   protected readonly isStacked: WritableSignal<boolean> = signal(false);
+  protected readonly hasEnd: WritableSignal<boolean> = signal(true);
   protected readonly opens: Signal<boolean> = computed(() => this.hasMore() || this.isCut() || this.hasLines());
   protected readonly isOpen: Signal<boolean> = computed(() => this.expanded() && this.opens());
 
@@ -74,10 +79,21 @@ export class StepRowComponent {
       this.measure();
     });
     inject(DestroyRef).onDestroy(() => sizes.disconnect());
+    effect(() => {
+      this.opens();
+      untracked(() => this.keepFocus());
+    });
   }
 
   protected toggle(): void {
     this.expanded.update(t => !t);
+  }
+
+  // Runs before the view changes, while the button or the words it's about to replace still have the focus.
+  private keepFocus(): void {
+    const toggle = this.toggleElement()?.nativeElement;
+    if (!Object.isUndefined(toggle) && toggle.ownerDocument.activeElement === toggle)
+      afterNextRender(() => this.toggleElement()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   private measure(): void {
@@ -91,11 +107,15 @@ export class StepRowComponent {
     const endNeed = ends.reduce((sum, t) => sum + width(t) + gap, this.arrow().nativeElement.offsetWidth + gap);
     const before = Object.isNull(this.icon()) ? 0 : width(title.previousElementSibling as HTMLElement) + gap;
     const floor = StepRowResources.titleFloor * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-    this.isStacked.set(ends.length > 0 && before + floor + endNeed > room);
-    if (this.isOpen())
-      return;
-    this.isCut.set(ends.length > 0 ? [title, excerpt].some(t => !Object.isUndefined(t) && t.scrollWidth > t.clientWidth)
-      : before + title.scrollWidth + (Object.isUndefined(excerpt) ? 0 : gap + excerpt.scrollWidth) > room + 1);
+    const isStacked = ends.length > 0 && before + floor + endNeed > room;
+    const sizer = this.sizer()?.nativeElement;
+    const words = before + (sizer ?? title).scrollWidth + (Object.isUndefined(excerpt) ? 0 : gap + excerpt.scrollWidth);
+    this.hasEnd.set(ends.length > 0);
+    this.isStacked.set(isStacked);
+    if (Object.isUndefined(sizer))
+      this.isCut.set(ends.length > 0 ? [title, excerpt].some(t => !Object.isUndefined(t) && t.scrollWidth > t.clientWidth) : words > room + 1);
+    else
+      this.isCut.set(words > room - StepRowResources.openSlack - (ends.length === 0 ? 0 : isStacked ? this.arrow().nativeElement.offsetWidth + gap : endNeed));
   }
 
   private static partsOf(element: HTMLElement): readonly HTMLElement[] {

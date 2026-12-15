@@ -86,7 +86,7 @@ describe("StepRowComponent", () => {
   }
 
   function rowAt(index: number): HTMLElement {
-    return all("li > .nol-step-row")[index]!;
+    return DomFixture.at(all("li > .nol-step-row"), index);
   }
 
   function partOf(row: HTMLElement, selector: string): HTMLElement {
@@ -101,7 +101,7 @@ describe("StepRowComponent", () => {
   it("puts each arrow right after its own words", async () => {
     await renderAsync([new ShownRow("Read"), new ShownRow("Check the release downloads"), new ShownRow("From Carol", "Two of three pass.")]);
 
-    const gaps = all(".nol-step-row-arrow").map(t => t.getBoundingClientRect().left - (t.previousElementSibling!.lastElementChild!.getBoundingClientRect().right));
+    const gaps = all(".nol-step-row-arrow").map(t => t.getBoundingClientRect().left - (DomFixture.present(t.previousElementSibling?.lastElementChild).getBoundingClientRect().right));
 
     expect(gaps.map(t => t >= 0 && t < 6)).toEqual([true, true, true]);
   });
@@ -138,7 +138,7 @@ describe("StepRowComponent", () => {
     await settleAsync();
 
     const title = partOf(rowAt(0), ".nol-step-row-title");
-    expect(arrows().map((t, index) => Math.abs(t - before[index]!) <= 1)).toEqual([true, true]);
+    expect(arrows().map((t, index) => Math.abs(t - DomFixture.at(before, index)) <= 1)).toEqual([true, true]);
     expect(partOf(rowAt(0), "button").getAttribute("aria-expanded")).toBe("true");
     expect(partOf(rowAt(0), ".nol-step-row-body").hidden).toBe(false);
     expect(partOf(rowAt(0), ".nol-step-row-body").getBoundingClientRect().left).toBeCloseTo(title.getBoundingClientRect().left, 0);
@@ -161,6 +161,57 @@ describe("StepRowComponent", () => {
     expect(shown).toBe(0);
   });
 
+  it("closes an open row with nothing more to show once its words fit again, and not before", async () => {
+    await renderAsync([new ShownRow(long, null, false), new ShownRow("To Dan", long, false), new ShownRow(long, null, false, "Done"), new ShownRow("To Dan", long, false, "Done")], "30rem");
+    const states = (): string => [0, 1, 2, 3].map(t => partOf(rowAt(t), ".nol-step-row-toggle").getAttribute("aria-expanded") ?? "static").join();
+    for (const index of [0, 1, 2, 3])
+      partOf(rowAt(index), "button").click();
+    await settleAsync();
+    const opened = states();
+
+    host.width.set("36rem");
+    await settleAsync();
+    const wider = states();
+    host.width.set("80rem");
+    await settleAsync();
+
+    expect([opened, wider, states()]).toEqual(["true,true,true,true", "true,true,true,true", "static,static,static,static"]);
+    expect(arrows()).toEqual([]);
+  });
+
+  it("settles at every width while a cut row is open", async () => {
+    await renderAsync([new ShownRow("To Dan", long, false, "Done")], "30rem");
+    partOf(rowAt(0), "button").click();
+    const tags: string[] = [];
+
+    for (let width = 30; width <= 70; width += 0.5) {
+      host.width.set(`${width}rem`);
+      await settleAsync();
+      tags.push(partOf(rowAt(0), ".nol-step-row-toggle").tagName);
+    }
+
+    expect([tags[0], tags.at(-1), tags.indexOf("SPAN") > tags.lastIndexOf("BUTTON")]).toEqual(["BUTTON", "SPAN", true]);
+  });
+
+  it("keeps the keyboard focus on a row that gains or loses its arrow", async () => {
+    await renderAsync([new ShownRow("To Dan", long, false), new ShownRow("Read")], "30rem");
+    const focused = (): string => `${document.activeElement?.tagName} ${document.activeElement === partOf(rowAt(0), ".nol-step-row-toggle")}`;
+    partOf(rowAt(0), "button").focus();
+    const seen = [focused()];
+
+    for (const width of ["70rem", "30rem"]) {
+      host.width.set(width);
+      await settleAsync();
+      seen.push(focused());
+    }
+    partOf(rowAt(1), "button").focus();
+    host.width.set("70rem");
+    await settleAsync();
+
+    expect(seen).toEqual(["BUTTON true", "SPAN true", "BUTTON true"]);
+    expect(document.activeElement).toBe(partOf(rowAt(1), "button"));
+  });
+
   it("gives a message with a line break an arrow, however short it is", async () => {
     await renderAsync([new ShownRow("To Dan", "One\nTwo", false)]);
 
@@ -177,7 +228,7 @@ describe("StepRowComponent", () => {
     await settleAsync();
 
     expect(cut).toEqual([false, true]);
-    expect(getComputedStyle(partOf(rowAt(0), ".nol-step-row-excerpt")).display).toBe("none");
+    expect(getComputedStyle(partOf(rowAt(0), ".nol-step-row-excerpt")).visibility).toBe("hidden");
     const arrow = partOf(rowAt(0), ".nol-step-row-arrow").getBoundingClientRect();
     expect(arrow.left + arrow.width / 2 - title.getBoundingClientRect().right).toBeCloseTo(12, 0);
   });
@@ -189,8 +240,8 @@ describe("StepRowComponent", () => {
     host.live.set(true);
     await settleAsync();
 
-    const dot = all(".nol-step-row-dot")[0]!.getBoundingClientRect();
+    const dot = DomFixture.one(DomFixture.host(fixture), ".nol-step-row-dot").getBoundingClientRect();
     expect(before).toBe(0);
-    expect(dot.left + dot.width / 2).toBeCloseTo(all("ol")[0]!.getBoundingClientRect().left, 0);
+    expect(dot.left + dot.width / 2).toBeCloseTo(DomFixture.one(DomFixture.host(fixture), "ol").getBoundingClientRect().left, 0);
   });
 });

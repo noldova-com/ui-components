@@ -75,7 +75,7 @@ export class ToolCallComponentResources {
     [ToolCallStatus.Cancelled]: "nol-tool-call-cancelled",
     [ToolCallStatus.Denied]: "nol-tool-call-denied"
   };
-  public static readonly toolCallQuietStatuses: ReadonlySet<ToolCallStatus> = new Set([ToolCallStatus.Running, ToolCallStatus.Succeeded]);
+  public static readonly toolCallPlainNamedStatuses: ReadonlySet<ToolCallStatus> = new Set([ToolCallStatus.Failed, ToolCallStatus.Denied, ToolCallStatus.Cancelled]);
   public static readonly toolCallPlainCancelledLabel: string = "Stopped";
   public static readonly toolCallPlainErrorLength: number = 40;
   public static readonly toolCallStateSeparator: string = ", ";

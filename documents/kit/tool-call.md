@@ -46,9 +46,10 @@ The end of a call the card saw running is announced once, politely, as "Title: D
 ## Plain
 
 With `plain`, a call and its nested calls are [step rows](step-row.md) instead of cards: the kind's icon, the title and its note, and the arrow right after them.
-A call that is Done shows no state. Failed, Denied, Stopped, for a cancelled call, Queued and the two waiting states show their symbol and text after the arrow, in the same colors as on the card; an error of one line and at most 40 characters, such as an exit code, stands after the state, and any other error in the body.
+Only Failed, Denied and Stopped, for a cancelled call, show their symbol and text after the arrow, in the same colors as on the card; an error of one line and at most 40 characters, such as an exit code, stands after the state, and any other error in the body. Such a short error alone gives the row nothing to open.
+Where the state stands on a line of its own, a long one wraps. Every other state, Queued and the two waiting states too, is named for screen readers only.
 A running call shows the row's green dot; an open call that shows a running nested call leaves the dot to it, and with `dots` false no call shows one.
-The time taken isn't shown. Depth and the nested count aren't shown either, but the toggle's description names them after the state, which it names also for a Done or running call.
+A stopped call is announced as Stopped too. The time taken isn't shown. Depth and the nested count aren't shown either, but the toggle's description names them after the state, which it always names.
 The target, the owner's actions and Cancel stand after the state, Cancel at the far end.
 Input and output are filled surfaces in the code color, medium radius, no border, 0.5rem by 0.75rem inside, whose start lines up with the title's, under their labels. Each is at most `outputLines` lines high, 10 by default, wrapped lines counted, at any code size; past that it scrolls in place, is a named region in the Tab order, and keeps the arrow and page keys. There is no Show all button.
 With `smallCode`, both are one step smaller, 11/12 of the code size with a line height of 1.45, and as many lines high; without it they have the code size.

@@ -161,12 +161,12 @@ export class ToolCallComponent {
   protected readonly hasOutput: Signal<boolean> = computed(() => !Object.isNull(this.control()) || this.lines().length > 0 || ToolCallComponent.isPending(this.call().outputState));
   protected readonly isBare: Signal<boolean> = computed(() => {
     const call = this.call();
-    return call.outputState === ToolCallOutputState.None && Object.isNull(call.error) && Object.isNull(call.input) && !this.hasOutput() && call.children.length === 0;
+    return call.outputState === ToolCallOutputState.None && Object.isNull(this.bodyError()) && Object.isNull(call.input) && !this.hasOutput() && call.children.length === 0;
   });
   protected readonly isStatic: Signal<boolean> = computed(() => this.isBare() && !this.isTitleCut());
   protected readonly hasBody: Signal<boolean> = computed(() => {
     const call = this.call();
-    return !Object.isNull(call.error) || !Object.isNull(call.input) || this.hasOutput() || call.children.length > 0;
+    return !Object.isNull(this.bodyError()) || !Object.isNull(call.input) || this.hasOutput() || call.children.length > 0;
   });
   protected readonly shownChildren: Signal<readonly ToolCall[]> = computed(() => this.call().children.slice(0, this.views().shownChildrenOf(this.call(), this.childrenStep())));
   protected readonly moreChildren: Signal<number> = computed(() => Math.min(this.childrenStep(), this.call().children.length - this.shownChildren().length));
@@ -176,12 +176,13 @@ export class ToolCallComponent {
   protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.isRunning() && !(this.isExpanded() && this.shownChildren().some(t => t.status === ToolCallStatus.Running)));
   protected readonly plainError: Signal<string | null> = computed(() => {
     const error = this.call().error;
-    return !this.plain() || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
+    return !this.plain() || !ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status) || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
   });
+  protected readonly bodyError: Signal<string | null> = computed(() => Object.isNull(this.plainError()) ? this.call().error : null);
   protected readonly plainLabel: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.shownTitle(), this.call().note));
-  protected readonly plainState: Signal<string | null> = computed(() => ToolCallComponentResources.toolCallQuietStatuses.has(this.call().status) ? null
-    : ToolCallComponentResources.formatToolCallCompactState(this.plainStatusLabel(), this.plainError()));
-  protected readonly plainDescription: Signal<string> = computed(() => [this.plainState() ?? this.plainStatusLabel(),
+  protected readonly plainState: Signal<string | null> = computed(() => ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status)
+    ? ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.plainError()) : null);
+  protected readonly plainDescription: Signal<string> = computed(() => [this.plainState() ?? this.shownStatusLabel(),
     ...(this.showsDepth() ? [ToolCallComponentResources.formatToolCallDepth(this.depth)] : []),
     ...(this.call().children.length > 0 ? [ToolCallComponentResources.formatToolCallNested(this.call().children.length)] : [])].join(ToolCallComponentResources.toolCallStateSeparator));
   protected readonly titleTip: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.call().title, this.call().note));
@@ -245,7 +246,7 @@ export class ToolCallComponent {
       const last = this.lastCall;
       this.lastCall = call;
       if (call.hasEnded && last?.id === call.id && !last.hasEnded)
-        this.announcer.announce(ToolCallComponentResources.formatToolCallEnded(call.title, ToolCallComponentResources.toolCallStatusLabels[call.status]), AnnouncementPoliteness.Polite,
+        this.announcer.announce(ToolCallComponentResources.formatToolCallEnded(call.title, this.shownStatusLabel()), AnnouncementPoliteness.Polite,
           { key: ToolCallComponentResources.formatToolCallEndedKey(call.id, call.status) });
     });
     effect(() => {
@@ -270,8 +271,11 @@ export class ToolCallComponent {
         this.call();
         this.outputLines();
         areas.disconnect();
-        if (!this.plain())
+        if (!this.plain()) {
+          this.inputOverflows.set(false);
+          this.outputOverflows.set(false);
           return;
+        }
         for (const area of shown)
           if (!Object.isUndefined(area))
             areas.observe(area);
@@ -366,9 +370,9 @@ export class ToolCallComponent {
       this.follower.follow(area);
   }
 
-  private plainStatusLabel(): string {
+  private shownStatusLabel(): string {
     const status = this.call().status;
-    return status === ToolCallStatus.Cancelled ? ToolCallComponentResources.toolCallPlainCancelledLabel : ToolCallComponentResources.toolCallStatusLabels[status];
+    return this.plain() && status === ToolCallStatus.Cancelled ? ToolCallComponentResources.toolCallPlainCancelledLabel : ToolCallComponentResources.toolCallStatusLabels[status];
   }
 
   private fitHeader(header: HTMLElement): void {

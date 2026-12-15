@@ -45,7 +45,7 @@ button.nol-step-row-toggle:is(:hover, [data-nol-state="Hover"]) {
 }
 
 /* A row with nothing after its words may use the whole line. Its width must not widen the column after the arrow. */
-.nol-step-row-static:has(> .nol-step-row-end:empty) > .nol-step-row-toggle {
+.nol-step-row-static.nol-step-row-endless > .nol-step-row-toggle {
   grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr);
   contain: inline-size;
@@ -78,7 +78,7 @@ button.nol-step-row-toggle:is(:hover, [data-nol-state="Hover"]) {
   visibility: hidden;
 }
 
-.nol-step-row-static:has(> .nol-step-row-end:empty) > .nol-step-row-toggle > .nol-step-row-arrow {
+.nol-step-row-static.nol-step-row-endless > .nol-step-row-toggle > .nol-step-row-arrow {
   display: none;
 }
 
@@ -112,8 +112,12 @@ button.nol-step-row-toggle:is(:hover, [data-nol-state="Hover"]) {
   white-space: pre-wrap;
 }
 
+/* Out of sight, but still there to measure: an open row is checked for whether its words fit again. */
 .nol-step-row-open > .nol-step-row-toggle > .nol-step-row-heading > .nol-step-row-excerpt {
-  display: none;
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  visibility: hidden;
 }
 
 .nol-step-row-sizer {
@@ -149,8 +153,11 @@ button.nol-step-row-toggle:is(:hover, [data-nol-state="Hover"]) {
   margin-inline-start: var(--nol-space-3);
 }
 
-.nol-step-row-end:empty {
-  display: none;
+/* With nothing to see in it, such as a state for screen readers only, it takes no room from the words. */
+.nol-step-row-endless > .nol-step-row-end {
+  position: absolute;
+  min-height: 0;
+  margin: 0;
 }
 
 .nol-step-row-stacked > .nol-step-row-end {

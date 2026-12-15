@@ -557,6 +557,23 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   max-inline-size: 16rem;
 }
 
+/* On a line of their own, a long error wraps and a long target is cut, so neither runs past the row. */
+.nol-step-row-stacked > .nol-step-row-end > .nol-tool-call-plain-end > .nol-tool-call-plain-state {
+  flex: 0 1 auto;
+  align-items: start;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nol-step-row-stacked > .nol-step-row-end > .nol-tool-call-plain-end > .nol-tool-call-plain-state > .nol-tool-call-status-glyph {
+  line-height: var(--nol-line-panel);
+}
+
+.nol-step-row-stacked > .nol-step-row-end > .nol-tool-call-plain-end > .nol-tool-call-target {
+  max-inline-size: min(16rem, 100%);
+}
+
 .nol-tool-call-plain-end > .nol-tool-call-cancel {
   margin-inline-start: auto;
 }

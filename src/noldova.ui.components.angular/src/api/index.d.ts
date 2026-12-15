@@ -16048,7 +16048,7 @@ export declare class ToolCallComponent {
   /**
    * Whether the call, and every call nested in it, shows as a plain
    * {@link StepRowComponent} instead of a card: its kind's icon, title and
-   * arrow, and a state only when it isn't Done or running, with a short
+   * arrow, and a state only when it failed, was denied or stopped, with a short
    * error, such as an exit code, after it. Its input and output are filled
    * surfaces without a border, {@link ToolCallComponent.outputLines} lines
    * high at most, which scroll in place; the output starts at its end while

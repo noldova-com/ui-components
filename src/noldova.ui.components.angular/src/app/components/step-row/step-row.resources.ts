@@ -14,4 +14,5 @@ export class StepRowResources {
   public static readonly lineBreak: string = "\n";
   public static readonly contents: string = "contents";
   public static readonly titleFloor: number = 3;
+  public static readonly openSlack: number = 2;
 }

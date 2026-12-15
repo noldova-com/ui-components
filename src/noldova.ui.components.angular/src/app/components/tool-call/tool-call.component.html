@@ -96,7 +96,7 @@ LICENSE file in the root directory of this source tree.
 </ng-template>
 <ng-template #content>
   @if (isExpanded()) {
-    @if (plainError() === null && call().error; as error) {
+    @if (bodyError(); as error) {
       <p class="nol-tool-call-error"><span class="nol-tool-call-error-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallErrorGlyph }}</span><span>{{ error }}</span></p>
     }
     @if (call().input; as input) {
