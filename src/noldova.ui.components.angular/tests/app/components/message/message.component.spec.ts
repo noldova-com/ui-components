@@ -1706,6 +1706,36 @@ describe("MessageComponent", () => {
     });
 
   for (const mode of AppearanceFixture.modes)
+    it(`shows a quote's bar on the page, in a bubble and on the selected fill in ${mode} mode`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const painted = (...colors: readonly string[]): string => {
+        const context = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+        for (const color of colors) {
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+        }
+        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+        return `rgb(${red}, ${green}, ${blue})`;
+      };
+      const contrastOf = (ground: string): number => {
+        const bar = getComputedStyle(find(".nol-markdown-quote")).borderInlineStartColor;
+        return AppearanceFixture.contrast(painted(ground, bar), ground);
+      };
+      await renderAsync(t => t.blocks.set([new MessageText("> Quoted.")]));
+      const contrasts = [contrastOf(AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"))];
+      await changeAsync(() => host.layout.set(MessageLayout.Bubble));
+      contrasts.push(contrastOf(getComputedStyle(find(".nol-message-content")).backgroundColor));
+      await changeAsync(() => {
+        host.layout.set(MessageLayout.Row);
+        host.selected.set(true);
+      });
+      contrasts.push(contrastOf(getComputedStyle(find("nol-message")).backgroundColor));
+      AppearanceFixture.reset();
+
+      expect(contrasts.filter(t => t < 1.5)).toEqual([]);
+    });
+
+  for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
       it(`sets the person's bubble at the message's end edge, at most 70% of its width, on the raised color with the medium radius, its padding and the message line height, its Copy action and then its time under it at the end, from the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);

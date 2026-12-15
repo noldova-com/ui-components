@@ -90,7 +90,7 @@
 
 .nol-markdown-quote {
   padding-inline-start: var(--nol-space-3);
-  border-inline-start: calc(var(--nol-border-width) * 3) solid var(--nol-border);
+  border-inline-start: calc(var(--nol-border-width) * 3) solid color-mix(in srgb, currentColor 40%, transparent);
   color: var(--nol-text-muted);
 }
 
