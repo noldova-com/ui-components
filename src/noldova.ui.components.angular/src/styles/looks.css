@@ -248,8 +248,10 @@
 /* The sizes of the looks again inside an element with the class nol-type-scope, grown by its --nol-type-scale, such as a chat that follows
  * Message text size. Sizes with the border width in them are worked out again from the default formula, so the border keeps its width, and
  * the default theme's paddings of two or more sizes from their sizes. A theme's own list of sizes, which can't be multiplied, the painter
- * paints again as --nol-look-fixed-<name>, and it stays as the theme gives it. */
-.nol-type-scope {
+ * paints again as --nol-look-fixed-<name>, and it stays as the theme gives it; a theme's one size where the default theme gives a list it
+ * paints again as --nol-look-single-<name>, and it grows. A theme painted inside the part grows the same way, and so does one erased there. */
+.nol-type-scope,
+.nol-type-scope .nol-theme-scope {
   --nol-radius-hover: var(--nol-look-fixed-radius-hover, calc(var(--nol-look-radius-hover) * var(--nol-type-scale)));
   --nol-radius-small: var(--nol-look-fixed-radius-small, calc(var(--nol-look-radius-small) * var(--nol-type-scale)));
   --nol-radius-medium: var(--nol-look-fixed-radius-medium, calc(var(--nol-look-radius-medium) * var(--nol-type-scale)));
@@ -457,13 +459,22 @@
   --nol-icon-chooser-height: var(--nol-look-fixed-icon-chooser-height, calc(var(--nol-look-icon-chooser-height) * var(--nol-type-scale)));
   --nol-spinner-stroke: calc(var(--nol-border-width) * 2);
   --nol-text-area-min-height: calc(3 * var(--nol-line-panel) + 2 * var(--nol-field-padding) + 2 * var(--nol-border-width));
-  --nol-menu-label-padding: var(--nol-look-fixed-menu-label-padding, calc(0.5rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale)) calc(0.25rem * var(--nol-type-scale)));
-  --nol-tooltip-padding: var(--nol-look-fixed-tooltip-padding, calc(0.125rem * var(--nol-type-scale)) calc(0.5rem * var(--nol-type-scale)));
-  --nol-tooltip-description-padding: var(--nol-look-fixed-tooltip-description-padding, calc(0.5rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale)));
-  --nol-dialog-title-padding: var(--nol-look-fixed-dialog-title-padding, calc(1.375rem * var(--nol-type-scale)) calc(2rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale)));
-  --nol-dialog-body-padding: var(--nol-look-fixed-dialog-body-padding, 0 calc(1.25rem * var(--nol-type-scale)));
-  --nol-dialog-actions-padding: var(--nol-look-fixed-dialog-actions-padding, calc(1.25rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale)) calc(0.5rem * var(--nol-type-scale)));
-  --nol-dialog-large-header-padding: var(--nol-look-fixed-dialog-large-header-padding, calc(0.5rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale)));
-  --nol-settings-item-padding: var(--nol-look-fixed-settings-item-padding, calc(0.75rem * var(--nol-type-scale)) var(--nol-settings-item-padding-inline) calc(1.125rem * var(--nol-type-scale)));
-  --nol-reference-card-padding: var(--nol-look-fixed-reference-card-padding, calc(1rem * var(--nol-type-scale)) calc(1.125rem * var(--nol-type-scale)));
+  --nol-look-scaled-menu-label-padding: calc(var(--nol-look-single-menu-label-padding) * var(--nol-type-scale));
+  --nol-menu-label-padding: var(--nol-look-fixed-menu-label-padding, var(--nol-look-scaled-menu-label-padding, calc(0.5rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale)) calc(0.25rem * var(--nol-type-scale))));
+  --nol-look-scaled-tooltip-padding: calc(var(--nol-look-single-tooltip-padding) * var(--nol-type-scale));
+  --nol-tooltip-padding: var(--nol-look-fixed-tooltip-padding, var(--nol-look-scaled-tooltip-padding, calc(0.125rem * var(--nol-type-scale)) calc(0.5rem * var(--nol-type-scale))));
+  --nol-look-scaled-tooltip-description-padding: calc(var(--nol-look-single-tooltip-description-padding) * var(--nol-type-scale));
+  --nol-tooltip-description-padding: var(--nol-look-fixed-tooltip-description-padding, var(--nol-look-scaled-tooltip-description-padding, calc(0.5rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale))));
+  --nol-look-scaled-dialog-title-padding: calc(var(--nol-look-single-dialog-title-padding) * var(--nol-type-scale));
+  --nol-dialog-title-padding: var(--nol-look-fixed-dialog-title-padding, var(--nol-look-scaled-dialog-title-padding, calc(1.375rem * var(--nol-type-scale)) calc(2rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale))));
+  --nol-look-scaled-dialog-body-padding: calc(var(--nol-look-single-dialog-body-padding) * var(--nol-type-scale));
+  --nol-dialog-body-padding: var(--nol-look-fixed-dialog-body-padding, var(--nol-look-scaled-dialog-body-padding, 0 calc(1.25rem * var(--nol-type-scale))));
+  --nol-look-scaled-dialog-actions-padding: calc(var(--nol-look-single-dialog-actions-padding) * var(--nol-type-scale));
+  --nol-dialog-actions-padding: var(--nol-look-fixed-dialog-actions-padding, var(--nol-look-scaled-dialog-actions-padding, calc(1.25rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale)) calc(0.5rem * var(--nol-type-scale))));
+  --nol-look-scaled-dialog-large-header-padding: calc(var(--nol-look-single-dialog-large-header-padding) * var(--nol-type-scale));
+  --nol-dialog-large-header-padding: var(--nol-look-fixed-dialog-large-header-padding, var(--nol-look-scaled-dialog-large-header-padding, calc(0.5rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale))));
+  --nol-look-scaled-settings-item-padding: calc(var(--nol-look-single-settings-item-padding) * var(--nol-type-scale));
+  --nol-settings-item-padding: var(--nol-look-fixed-settings-item-padding, var(--nol-look-scaled-settings-item-padding, calc(0.75rem * var(--nol-type-scale)) var(--nol-settings-item-padding-inline) calc(1.125rem * var(--nol-type-scale))));
+  --nol-look-scaled-reference-card-padding: calc(var(--nol-look-single-reference-card-padding) * var(--nol-type-scale));
+  --nol-reference-card-padding: var(--nol-look-fixed-reference-card-padding, var(--nol-look-scaled-reference-card-padding, calc(1rem * var(--nol-type-scale)) calc(1.125rem * var(--nol-type-scale))));
 }

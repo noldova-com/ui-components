@@ -123,12 +123,27 @@ describe("ThemePainter", () => {
     painter.paint(element, lists, ThemeMode.Light);
 
     expect([variable("--nol-look-fixed-quick-input-padding"), variable("--nol-look-fixed-menu-padding"), variable("--nol-look-fixed-tooltip-padding")])
-      .toEqual(["", "0.25rem 0.5rem", ""]);
-    expect(variable("--nol-look-fixed-radius-small")).toBe("");
+      .toEqual(["initial", "0.25rem 0.5rem", "initial"]);
+    expect(variable("--nol-look-fixed-radius-small")).toBe("initial");
 
     painter.paint(element, DefaultTheme.theme, ThemeMode.Light);
 
-    expect(variable("--nol-look-fixed-menu-padding")).toBe("");
+    expect(variable("--nol-look-fixed-menu-padding")).toBe("initial");
+  });
+
+  it("paints a look the theme gives as one size, other than the default theme's, once more as given, and sets it to initial otherwise", () => {
+    const painter = new ThemePainter(DefaultTheme.theme);
+    const single = new Theme("fixture.single", "Single", new Map(), new Map(),
+      new Map([["reference-card-padding", "8px"], ["quick-input-padding", "calc(0.25rem + 1px)"], ["menu-padding", "0.25rem 0.5rem"]]), new Map());
+
+    painter.paint(element, single, ThemeMode.Light);
+
+    expect(["reference-card-padding", "quick-input-padding", "menu-padding", "tooltip-padding"].map(t => variable(`--nol-look-single-${t}`)))
+      .toEqual(["8px", "calc(0.25rem + 1px)", "initial", "initial"]);
+
+    painter.paint(element, DefaultTheme.theme, ThemeMode.Light);
+
+    expect(Resources.lookTokens.filter(t => variable(`--nol-look-single-${t}`) !== "initial" || variable(`--nol-look-fixed-${t}`) !== "initial")).toEqual([]);
   });
 
   it("erases everything it painted but the scope class, which then gives the parent's looks, and nothing else", () => {

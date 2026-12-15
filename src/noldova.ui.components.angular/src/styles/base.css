@@ -44,8 +44,8 @@
  * Message text size; the message and code sizes stay out. */
 .nol-type-scope {
   --nol-text-panel: calc(0.8125rem * var(--nol-type-scale));
-  --nol-text-label: max(calc(12px * var(--nol-type-scale)), calc(var(--nol-text-panel) - calc(0.0625rem * var(--nol-type-scale))));
-  --nol-text-small: max(calc(12px * var(--nol-type-scale)), calc(0.75rem * var(--nol-type-scale)));
+  --nol-text-label: max(12px, calc(12px * var(--nol-type-scale)), calc(var(--nol-text-panel) - calc(0.0625rem * var(--nol-type-scale))));
+  --nol-text-small: max(12px, calc(12px * var(--nol-type-scale)), calc(0.75rem * var(--nol-type-scale)));
   --nol-text-title: calc(var(--nol-text-panel) + calc(0.125rem * var(--nol-type-scale)));
   --nol-text-heading: calc(var(--nol-text-panel) * 2);
   --nol-text-avatar-byline: calc(0.625rem * var(--nol-type-scale));
@@ -55,7 +55,7 @@
   --nol-line-label: calc(var(--nol-text-label) + calc(0.25rem * var(--nol-type-scale)));
   --nol-line-tooltip: calc(var(--nol-text-label) + calc(0.4375rem * var(--nol-type-scale)));
   --nol-line-heading: calc(var(--nol-text-heading) * 1.25);
-  --nol-pointer-target: calc(24px * var(--nol-type-scale));
+  --nol-pointer-target: max(24px, calc(24px * var(--nol-type-scale)));
   --nol-message-block-gap: var(--nol-space-2);
   --nol-message-sender-gap: var(--nol-space-2);
   --nol-icon-button-target: max(var(--nol-pointer-target), var(--nol-icon-button));

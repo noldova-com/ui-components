@@ -59,6 +59,10 @@ export class DomResources {
     return `--nol-look-fixed-${name}`;
   }
 
+  public static formatSingleLookVariable(name: string): string {
+    return `--nol-look-single-${name}`;
+  }
+
   public static readonly colorTokens: readonly ColorToken[] = [
     DomResources.color("window"),
     DomResources.color("panel"),

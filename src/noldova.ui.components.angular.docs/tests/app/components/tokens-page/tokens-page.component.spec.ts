@@ -74,7 +74,7 @@ describe("TokensPageComponent", () => {
     .flatMap(t => rulesOf(t))
     .filter(t => t instanceof CSSStyleRule)
     .filter(t => t.selectorText.split(",").map(u => u.trim()).includes(":root"))
-    .flatMap(t => [...t.style].filter(u => u.startsWith("--nol-") && !u.startsWith("--nol-docs-")));
+    .flatMap(t => [...t.style].filter(u => u.startsWith("--nol-") && !u.startsWith("--nol-docs-") && !u.startsWith("--nol-look-")));
 
   afterEach(() => DocsFixture.resetAsync());
 
@@ -150,6 +150,23 @@ describe("TokensPageComponent", () => {
     expect(DocsFixture.byText(host, "main h2", "Spacing").closest("section")?.textContent).toContain("--nol-space-4");
     expect(DocsFixture.byText(host, "main h2", "Radius").closest("section")?.textContent).toContain("--nol-radius-small");
     expect(DocsFixture.byText(host, "main h2", "Text roles and fonts").closest("section")?.textContent).toContain("--nol-text-heading");
+  });
+
+  it("shows under the text roles a live example of one sample at the interface size and in a part grown by its scale, with its code", async () => {
+    const host = await renderAsync("/tokens");
+    const section = DocsFixture.byText(host, "main h2", "Text roles and fonts").closest("section");
+    if (Object.isNull(section))
+      throw new TypeError("The text roles heading is outside a section.");
+    const samples = DocsFixture.all(section, ".nol-docs-example-preview .sample");
+    const fontSizes = (selector: string): readonly number[] => samples.map(t => Number.parseFloat(getComputedStyle(DocsFixture.one(t, selector)).fontSize));
+    const [plainText, scaledText] = fontSizes(".text");
+    const [plainButton, scaledButton] = fontSizes("button");
+
+    expect(samples.map(t => t.classList.contains("nol-type-scope"))).toEqual([false, true]);
+    expect(Number(scaledText)).toBeCloseTo(1.5 * Number(plainText), 1);
+    expect(Number(scaledButton)).toBeCloseTo(1.5 * Number(plainButton), 1);
+    expect(DocsFixture.all(section, ".nol-docs-example-code").length).toBeGreaterThan(0);
+    expect(DocsFixture.all(host, "main .nol-docs-example").length).toBe(1);
   });
 
   it("paints a swatch of each color's value in each mode, inside its cell, and none for other tokens", async () => {

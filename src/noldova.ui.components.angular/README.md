@@ -222,6 +222,9 @@ A part of a window that shows longer reading, such as a chat's history and its m
 - A code block's text keeps the code size inside the part, while its spaces grow; inline code grows with the text around it.
 - What opens outside the part, such as menus, tooltips and dialogs in the overlay, and what sits beside it, such as the window's header and tabs, keeps the interface size.
 - A theme's look values grow inside the part too, since the stylesheet gives each `--nol-<key>` from the painted `--nol-look-<key>` there; a look a theme gives as a list of sizes, such as a `tooltip-padding` of its own, stays as the theme gives it inside the part, since a list can't be multiplied, and the painter paints it once more for that as `--nol-look-fixed-<key>`.
+  A theme's one size for a look the default theme gives as a list, such as a `reference-card-padding` of `8px`, grows as any size does; the painter paints it once more as `--nol-look-single-<key>`.
+- A theme painted on an element inside the part grows by the part's scale as well, and takes none of the lists or sizes of a theme painted outside it; once erased, the element takes the part's sizes again.
+- Below a scale of 1, where the message size is smaller than the panel size, the pointer target keeps its 24 pixels and the label and small text their 12 pixels; above it they grow.
 
 ```html
 <section class="chat-history nol-type-scope" style="--nol-type-scale: var(--nol-message-scale)">

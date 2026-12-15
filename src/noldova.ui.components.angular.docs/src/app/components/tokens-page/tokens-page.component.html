@@ -49,6 +49,10 @@ LICENSE file in the root directory of this source tree.
           </tbody>
         </table>
       </div>
+      @if (table.group === groups.Typography) {
+        <p class="nol-docs-text">{{ partResources.typeScaleNote }}</p>
+        <nol-docs-example-view [example]="typeScaleExample" />
+      }
     </section>
   }
 </article>

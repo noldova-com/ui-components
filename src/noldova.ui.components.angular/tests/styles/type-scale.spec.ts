@@ -9,9 +9,13 @@
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
+import { CodeBlockComponent } from "../../src/app/components/code-block/code-block.component";
 import { InlineCodeComponent } from "../../src/app/components/inline-code/inline-code.component";
 import { DefaultTheme } from "../../src/app/models/default-theme";
+import { Theme } from "../../src/app/models/theme";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
+import { ThemePainter } from "../../src/app/services/theme-painter";
+import { ThemePainterResources } from "../../src/app/services/theme-painter.resources";
 import { FixtureTheme } from "../../src/testing/models/fixture-theme";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../fixtures/dom.fixture";
@@ -32,12 +36,13 @@ class ScopeProbe {
     const rules = Array.from(document.styleSheets).flatMap(t => Array.from(t.cssRules));
     const names = rules.flatMap(t => t instanceof CSSStyleRule && t.selectorText.split(",").some(u => u.trim() === ".nol-type-scope")
       ? Array.from(t.style) : []);
-    return [...new Set(names.filter(t => t.startsWith("--nol-") && t !== "--nol-type-scale"))];
+    return [...new Set(names.filter(t => t.startsWith("--nol-") && !t.startsWith("--nol-look-") && t !== "--nol-type-scale"))];
   }
 
   public static fixedNames(): readonly string[] {
     const root = document.documentElement.style;
-    return ScopeProbe.scopedNames().filter(t => root.getPropertyValue(t.replace("--nol-", "--nol-look-fixed-")) !== "");
+    const unpainted = ["", ThemePainterResources.unsetValue];
+    return ScopeProbe.scopedNames().filter(t => !unpainted.includes(root.getPropertyValue(t.replace("--nol-", "--nol-look-fixed-"))));
   }
 
   public measure(name: string, isInside: boolean): readonly number[] {
@@ -66,6 +71,51 @@ class ScopeProbe {
   styles: ["pre { font-size: var(--nol-text-code); }"]
 })
 class InlineCodeHostComponent {
+}
+
+@Component({
+  imports: [CodeBlockComponent],
+  template: `
+    <div class="outside"><nol-code-block code="npm test" /></div>
+    <div class="nol-type-scope" style="--nol-type-scale: 1.5"><nol-code-block code="npm test" /></div>
+  `
+})
+class CodeBlockHostComponent {
+}
+
+class NestedScope {
+  private readonly outer: HTMLElement;
+  private readonly inner: HTMLElement;
+  private readonly item: HTMLElement;
+  private readonly painter: ThemePainter = new ThemePainter(DefaultTheme.theme);
+
+  public constructor(outerTheme: Theme) {
+    this.outer = document.body.appendChild(document.createElement("div"));
+    this.painter.paint(this.outer, outerTheme, ThemeMode.Light);
+    const scope = this.outer.appendChild(document.createElement("div"));
+    scope.className = "nol-type-scope";
+    scope.style.setProperty("--nol-type-scale", "1.5");
+    this.inner = scope.appendChild(document.createElement("div"));
+    this.item = this.inner.appendChild(document.createElement("div"));
+  }
+
+  public paintInner(theme: Theme): void {
+    this.painter.paint(this.inner, theme, ThemeMode.Light);
+  }
+
+  public eraseInner(): void {
+    this.painter.erase(this.inner);
+  }
+
+  public measure(name: string): readonly number[] {
+    this.item.style.padding = `var(${name})`;
+    const style = getComputedStyle(this.item);
+    return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(t => Number.parseFloat(t));
+  }
+
+  public release(): void {
+    this.outer.remove();
+  }
 }
 
 describe("type scale", () => {
@@ -141,5 +191,78 @@ describe("type scale", () => {
 
     expect(ScopeProbe.fontSizeOf(element, ".nol-type-scope code")).toBeCloseTo(1.5 * ScopeProbe.fontSizeOf(element, ".outside code"), 2);
     expect(ScopeProbe.fontSizeOf(element, ".nol-type-scope pre")).toBeCloseTo(ScopeProbe.fontSizeOf(element, ".outside code"), 2);
+  });
+
+  it("grows a code block's padding in a scope and leaves its code at the code size", async () => {
+    const fixture = TestBed.createComponent(CodeBlockHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const element = DomFixture.host(fixture);
+    const outside = getComputedStyle(DomFixture.one(element, ".outside .nol-code-block-body > code"));
+    const inside = getComputedStyle(DomFixture.one(element, ".nol-type-scope .nol-code-block-body > code"));
+
+    expect(Number.parseFloat(outside.paddingTop)).toBeGreaterThan(0);
+    expect(Number.parseFloat(inside.paddingTop)).toBeCloseTo(1.5 * Number.parseFloat(outside.paddingTop), 1);
+    expect(Number.parseFloat(inside.paddingLeft)).toBeCloseTo(1.5 * Number.parseFloat(outside.paddingLeft), 1);
+    expect(inside.fontSize).toBe(outside.fontSize);
+  });
+
+  it("grows a theme's one size where the default theme gives a list of sizes, and keeps it at a scale of 1", () => {
+    const single = new Theme("fixture.single", "Single", new Map(), new Map(), new Map([["reference-card-padding", "8px"]]), new Map());
+    AppearanceFixture.apply(single, ThemeMode.Light);
+    probe = new ScopeProbe(1);
+
+    expect(probe.measure("--nol-reference-card-padding", false)).toEqual([8, 8, 8, 8]);
+    expect(probe.measure("--nol-reference-card-padding", true)).toEqual([8, 8, 8, 8]);
+
+    probe.release();
+    probe = new ScopeProbe(1.5);
+
+    expect(probe.measure("--nol-reference-card-padding", true)).toEqual([12, 12, 12, 12]);
+  });
+
+  for (const outer of ["2px 4px", "8px"])
+    it(`gives the default theme's sizes to a default theme painted in a scope inside a theme whose card padding is ${outer}`, () => {
+      AppearanceFixture.apply();
+      probe = new ScopeProbe(1.5);
+      const expected = probe.measure("--nol-reference-card-padding", true);
+      const nested = new NestedScope(new Theme("fixture.outer", "Outer", new Map(), new Map(), new Map([["reference-card-padding", outer]]), new Map()));
+      nested.paintInner(DefaultTheme.theme);
+
+      expect(expected.every(t => t > 0)).toBe(true);
+      expect(nested.measure("--nol-reference-card-padding")).toEqual(expected);
+
+      nested.release();
+    });
+
+  it("grows a theme painted in a scope by the scope's scale, and the parent's sizes again once it is erased", () => {
+    AppearanceFixture.apply();
+    probe = new ScopeProbe(1.5);
+    const scaled = probe.measure("--nol-space-2", true);
+    const nested = new NestedScope(DefaultTheme.theme);
+    const before = nested.measure("--nol-space-2");
+    nested.paintInner(FixtureTheme.theme);
+    const themed = nested.measure("--nol-space-2");
+    nested.eraseInner();
+    const after = nested.measure("--nol-space-2");
+    AppearanceFixture.apply(FixtureTheme.theme, ThemeMode.Light);
+    const fixtureScaled = probe.measure("--nol-space-2", true);
+
+    expect(before).toEqual(scaled);
+    expect(themed).toEqual(fixtureScaled);
+    expect(themed).not.toEqual(scaled);
+    expect(after).toEqual(scaled);
+
+    nested.release();
+  });
+
+  it("keeps the pointer target and the smallest text sizes at their pixel minimums below a scale of 1, and shrinks the other sizes", () => {
+    AppearanceFixture.apply();
+    probe = new ScopeProbe(12 / 13);
+    const current = probe;
+
+    expect(["--nol-pointer-target", "--nol-icon-button-target"].map(t => current.measure(t, true)[0])).toEqual([24, 24]);
+    expect(["--nol-text-label", "--nol-text-small"].map(t => current.measure(t, true)[0])).toEqual([12, 12]);
+    expect(current.measure("--nol-space-2", true)[0]).toBeCloseTo(12 / 13 * Number(current.measure("--nol-space-2", false)[0]), 2);
   });
 });

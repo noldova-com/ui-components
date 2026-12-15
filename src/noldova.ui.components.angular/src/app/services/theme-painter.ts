@@ -27,12 +27,16 @@ export class ThemePainter {
     const properties: Map<string, string> = new Map([[ThemePainterResources.colorSchemeProperty, mode === ThemeMode.Dark ? Resources.darkScheme : Resources.lightScheme]]);
     for (const token of DomResources.colorTokens)
       properties.set(token.variable, this.requireValue(token.resolve(theme, mode) ?? token.resolve(this.defaultTheme, mode), token.key));
-    const fixed: Map<string, string> = new Map();
+    // A look other than the default theme's is painted once more for a part of a window that grows its sizes: a list of sizes, which can't be
+    // multiplied, as --nol-look-fixed-<name>, which it takes as it is, and one size as --nol-look-single-<name>, which it grows where the
+    // default theme gives a list. The one not painted is set to initial, so a theme painted inside another doesn't take the outer one's.
     for (const name of Resources.lookTokens) {
       const value = this.requireValue(theme.readLook(name) ?? this.defaultTheme.readLook(name), name);
+      const own = value !== this.defaultTheme.readLook(name);
+      const list = ThemePainter.isList(value);
       properties.set(DomResources.formatPaintedLookVariable(name), value);
-      if (ThemePainter.isList(value) && value !== this.defaultTheme.readLook(name))
-        fixed.set(name, value);
+      properties.set(DomResources.formatFixedLookVariable(name), own && list ? value : ThemePainterResources.unsetValue);
+      properties.set(DomResources.formatSingleLookVariable(name), own && !list ? value : ThemePainterResources.unsetValue);
     }
     const attributes: Map<string, string> = new Map();
     for (const [control, shapes] of ThemePainterResources.shapes) {
@@ -42,15 +46,6 @@ export class ThemePainter {
     }
     for (const [name, value] of properties)
       element.style.setProperty(name, value);
-    // A look the theme gives as a list of sizes, other than the default theme's, is painted once more, as given, for a part of a window that
-    // grows its sizes to take as it is, since a list can't be multiplied.
-    for (const name of Resources.lookTokens) {
-      const value = fixed.get(name);
-      if (Object.isUndefined(value))
-        element.style.removeProperty(DomResources.formatFixedLookVariable(name));
-      else
-        element.style.setProperty(DomResources.formatFixedLookVariable(name), value);
-    }
     for (const [name, value] of attributes)
       element.setAttribute(name, value);
     element.classList.add(ThemePainterResources.scopeClass);
@@ -64,6 +59,7 @@ export class ThemePainter {
     for (const name of Resources.lookTokens) {
       style.removeProperty(DomResources.formatPaintedLookVariable(name));
       style.removeProperty(DomResources.formatFixedLookVariable(name));
+      style.removeProperty(DomResources.formatSingleLookVariable(name));
     }
     for (const [control] of ThemePainterResources.shapes)
       element.removeAttribute(Resources.formatShapeAttribute(control));

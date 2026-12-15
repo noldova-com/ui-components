@@ -59,7 +59,7 @@
 }
 
 .nol-code-block-body > code {
-  --nol-code-block-padding: 0.875rem;
+  --nol-code-block-padding: calc(0.875rem * var(--nol-type-scale));
 
   display: block;
   box-sizing: border-box;

@@ -42,7 +42,9 @@ export class AvatarInitialsFitter {
     const scale = this.scales.get(letters) ?? 1;
     const shown = letters.getBoundingClientRect();
     const offset = new AvatarPoint(shown.left + shown.width / 2 - (frame.left + frame.width / 2), shown.top + shown.height / 2 - (frame.top + frame.height / 2));
-    const least = Number.parseFloat(style.getPropertyValue(AvatarResources.avatarInitialsLeastProperty)) / Number.parseFloat(style.fontSize);
+    // The least size grows with a part of a window that grows its sizes, and keeps its pixels below a scale of 1.
+    const growth = Math.max(1, ...[Number.parseFloat(style.getPropertyValue(AvatarResources.typeScaleProperty))].filter(t => Number.isFinite(t)));
+    const least = growth * Number.parseFloat(style.getPropertyValue(AvatarResources.avatarInitialsLeastProperty)) / Number.parseFloat(style.fontSize);
     return Math.max(Number.isNaN(least) ? 0 : least, Math.min(1, ...this.inkCorners(letters, shown.width / scale, scale)
       .map(t => AvatarInitialsFitter.reach(t, new AvatarPoint(offset.x, offset.y + Math.sign(t.y) * AvatarResources.avatarInitialsSlack), radius))));
   }
