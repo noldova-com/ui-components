@@ -332,11 +332,11 @@
   visibility: visible;
 }
 
-.nol-tab:is(.nol-tab-working, .nol-tab-waiting):not(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-close {
+.nol-tab:is(.nol-tab-working, .nol-tab-waiting, .nol-tab-noted):not(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-close {
   visibility: hidden;
 }
 
-.nol-tab:is(.nol-tab-working, .nol-tab-waiting):is(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-action:has(> .nol-tab-close) > :is(.nol-tab-spinner, .nol-tab-waiting-glyph, .nol-tab-work-dot) {
+.nol-tab:is(.nol-tab-working, .nol-tab-waiting, .nol-tab-noted):is(:is(:hover, [data-nol-state="Hover"]), :is(:focus-visible, [data-nol-state="Focus"])) .nol-tab-action:has(> .nol-tab-close) > :is(.nol-tab-spinner, .nol-tab-waiting-glyph, .nol-tab-work-dot) {
   visibility: hidden;
 }
 
@@ -392,7 +392,15 @@
   }
 }
 
-.nol-tab .nol-tab-work-dot-waiting::before {
+.nol-tab .nol-tab-work-dot-noted {
+  color: var(--nol-accent);
+
+  @media (forced-colors: active) {
+    color: inherit;
+  }
+}
+
+.nol-tab :is(.nol-tab-work-dot-waiting, .nol-tab-work-dot-still)::before {
   animation: none;
 }
 

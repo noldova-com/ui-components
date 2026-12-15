@@ -14446,6 +14446,17 @@ export declare class TabComponent {
   public readonly workDot: InputSignal<boolean>;
 
   /**
+   * What the tab has for the person that can wait, such as "for you, no
+   * rush": set, the tab shows the status dot of
+   * {@link TabComponent.workDot}, bound or not, in `--nol-accent`, still,
+   * or pulsing while working, and the accessible name ends with this text.
+   * While waiting, the waiting look and text stand instead. In the text
+   * color under forced colors and still under reduced motion; null when not
+   * bound.
+   */
+  public readonly note: InputSignal<string | null>;
+
+  /**
    * A glyph before everything else, in the accent color, with its own
    * tooltip, whose label the accessible name includes after the status's
    * description; null

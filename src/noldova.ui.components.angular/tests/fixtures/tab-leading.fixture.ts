@@ -70,6 +70,12 @@ export class TabLeadingFixture {
     return this.tab().querySelector<HTMLElement>(selector);
   }
 
+  public dotPlace(): readonly number[] {
+    const box = this.part(".nol-tab-leading.nol-tab-work-dot").getBoundingClientRect();
+    const label = this.part(".nol-tab-label").getBoundingClientRect();
+    return [box.left, box.top, box.width, box.height, label.left];
+  }
+
   public spinnerRing(leading: boolean): CSSStyleDeclaration {
     return getComputedStyle(this.part(`${leading ? ".nol-tab-leading-spinner" : ".nol-tab-spinner"} .nol-spinner-ring`));
   }
