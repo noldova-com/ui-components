@@ -56,6 +56,7 @@ An element taller than the view holds too.
 The app calls it before it changes the row, since the hold reads the element's place from the current layout.
 The hold lasts until the reader moves the view, as a reveal's does.
 A feed that follows its newest end, or whose jump the owner holds, holds nothing, and an element outside the row changes nothing.
+A reveal or a row focus the list hasn't rendered yet wins over a hold, so holding a row the page still shows from before a reveal leaves the revealed row where the reveal puts it.
 A click's keep of its row, and the stop it put on following, stay as they are.
 A click on a resizing control keeps its row as it always does, and the element is then held from where the click put it.
 A row in a feed whose resizing control the reader clicks, by pointer, Enter or Space, keeps its top where it is when that grows or shrinks it, following or not, and the rows after it move instead; any other click in a row, such as Copy, a link or a popup's trigger, holds nothing.
