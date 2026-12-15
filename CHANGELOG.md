@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.90
+
+- `@noldova/ui.components.angular`: a part of a window can grow the kit's sizes with Message text size. Inside an element with the class `nol-type-scope` and `--nol-type-scale: var(--nol-message-scale)`, text, spaces, radii, controls and icons are worked out again times the scale. Menus, tooltips and dialogs keep the interface size, and nothing changes outside such a part or at a scale of 1 (#623).
+- `@noldova/ui.components.angular`: `Typography.messageScale` gives the message size divided by the panel size, and `TypographyPainter` paints it as `--nol-message-scale` (#623).
+- `@noldova/ui.components.angular`: `ThemePainter` paints a theme's looks as `--nol-look-<name>`, and `styles/looks.css`, which `kit.css` imports, gives `--nol-<name>` from them. Components and computed styles keep the old names. An app that reads a painted look from an element's inline style reads it under the new name, and a page that uses `theme.css` needs `kit.css` with it. `paint` also gives its element the class `nol-theme-scope`, so a theme painted on an element other than the root reaches its children (#623).
+
 ## 0.0.89
 
 - `@noldova/ui.components.angular`: a virtual list keeps a `reveal` or a row focus it hasn't drawn yet when its owner calls `hold` before the next render. Before, the hold cancelled the reveal, so the view stayed near its old place (#625).
