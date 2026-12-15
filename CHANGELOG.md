@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.88
+
+- `@noldova/ui.components.angular`: a `nol-virtual-list` of kind Feed shows no "Loading…" text while its rows load. `aria-busy` and the announcement for screen readers stay, and a failed read still shows "These items couldn't load." with Retry. A list of kind Listbox keeps its text (#619).
+
 ## 0.0.87
 
 - `@noldova/ui.components.angular`: a row in a configuration table can open on its details: the row under it, marked with the new `tr[nolConfigurationTableDetails]` (`ConfigurationTableDetailsDirective`), and the open row share one band in the `selected` color, with the same ends and no line between them, the pointer on them or not. Under forced colors one outline runs around both. The lines above and below a hovered row's band are now as long as the band (#607).
