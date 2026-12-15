@@ -73,9 +73,17 @@ class ScopeProbe {
 }
 
 class InlineCodeCase {
+  public readonly panel: number;
+  public readonly message: number;
+  public readonly code: number;
+  public readonly expected: number;
   public readonly sizes: string;
 
-  public constructor(public readonly panel: number, public readonly message: number, public readonly code: number, public readonly expected: number) {
+  public constructor(panel: number, message: number, code: number, expected: number) {
+    this.panel = panel;
+    this.message = message;
+    this.code = code;
+    this.expected = expected;
     this.sizes = `interface ${panel}, message ${message} and code ${code}`;
   }
 }
@@ -342,7 +350,9 @@ describe("type scale", () => {
   it.each([
     new InlineCodeCase(12, 13, 12, 12), new InlineCodeCase(13, 13, 12, 12), new InlineCodeCase(18, 13, 12, 12),
     new InlineCodeCase(12, 18, 12, 12 * 18 / 13), new InlineCodeCase(13, 18, 12, 12 * 18 / 13), new InlineCodeCase(18, 18, 12, 12 * 18 / 13),
-    new InlineCodeCase(13, 13, 18, 18), new InlineCodeCase(18, 13, 16, 16), new InlineCodeCase(12, 18, 16, 16 * 18 / 13)
+    new InlineCodeCase(12, 13, 16, 16), new InlineCodeCase(13, 13, 16, 16), new InlineCodeCase(18, 13, 16, 16),
+    new InlineCodeCase(12, 18, 16, 16 * 18 / 13), new InlineCodeCase(13, 18, 16, 16 * 18 / 13), new InlineCodeCase(18, 18, 16, 16 * 18 / 13),
+    new InlineCodeCase(13, 13, 18, 18)
   ])("grows inline code from the code size with the message text alone in a scope at $sizes, and keeps the code size outside", sizes => {
     AppearanceFixture.apply();
     TypographyPainter.paint(document.documentElement, new Typography(sizes.panel, sizes.message, sizes.code));
