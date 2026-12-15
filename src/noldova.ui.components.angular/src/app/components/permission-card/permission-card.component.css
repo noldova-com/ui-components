@@ -151,6 +151,14 @@
   text-indent: 4ch hanging;
 }
 
+/* A browser without a hanging indent counts tabs from the padding, so there columns made with tabs may not line up. */
+@supports not (text-indent: 4ch hanging) {
+  .nol-permission-card-line {
+    padding-inline-start: 4ch;
+    text-indent: -4ch;
+  }
+}
+
 .nol-permission-card-code-folds {
   max-height: calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-fold-lines));
   overflow: clip;
