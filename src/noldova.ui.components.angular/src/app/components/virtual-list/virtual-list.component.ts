@@ -381,7 +381,7 @@ export class VirtualListComponent<T> {
 
   public hold(index: number, part: Element): void {
     const count = this.state().source.length();
-    if (count === 0 || this.isFollowing() || !Object.isNull(this.heldJump))
+    if (count === 0 || this.isFollowing() || !Object.isNull(this.heldJump) || !Object.isNull(this.asked))
       return;
     const at = Math.min(Math.max(0, index), count - 1);
     const box = this.partBox(at, part);

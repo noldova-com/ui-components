@@ -873,6 +873,18 @@ describe("VirtualListComponent", () => {
       expect([...new Set(seen)]).toEqual([top]);
     });
 
+  it("keeps a revealed row at the view's top in every frame as the rows around it are measured, when its owner holds a row still shown from before the reveal", async () => {
+    AppearanceFixture.apply();
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));
+    const before = article("plan 999");
+
+    feed.list().reveal(500, VirtualListAlign.Start);
+    feed.list().hold(999, before);
+    const seen = await rowTopsAsync(500);
+
+    expect([...new Set(seen)]).toEqual([0]);
+  });
+
   it("reveals a row above the view by Nearest at the view's top in every frame as the rows around it are measured", async () => {
     AppearanceFixture.apply();
     await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));

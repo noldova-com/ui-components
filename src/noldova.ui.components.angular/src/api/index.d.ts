@@ -17539,8 +17539,10 @@ export declare class VirtualListComponent<T> {
    * the view; an element taller than the view holds too. Call it before
    * changing the row: it reads the element's place from the current layout.
    * A feed that follows its newest end, or whose jump the owner holds, holds
-   * nothing, and an element outside the row, or a list with no rows, changes
-   * nothing. A click's keep of its row, and the stop it put on following,
+   * nothing, and neither does a list asked for a reveal or a row's focus that
+   * it hasn't rendered yet, so the reveal wins over a hold of a row the page
+   * still shows from before it; an element outside the row, or a list with no
+   * rows, changes nothing. A click's keep of its row, and the stop it put on following,
    * stay as they are; after a click on a resizing control, the element is
    * held from where the click put it. A position beyond either end names the
    * row at that end.
