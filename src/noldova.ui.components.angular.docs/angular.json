@@ -65,6 +65,7 @@
             ],
             "providersFile": "tests/test-providers.ts",
             "setupFiles": [
+              "tests/test-file-name.setup.ts",
               "tests/kit-stylesheet.setup.ts"
             ],
             "watch": false,

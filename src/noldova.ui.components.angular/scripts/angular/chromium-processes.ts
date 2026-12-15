@@ -53,7 +53,8 @@ export class ChromiumProcesses {
     this.stack = stack;
   }
 
-  public async describeAsync(ancestor: number): Promise<readonly string[]> {
+  // What each process does, with what the given names add to its process id, such as a renderer's browser session.
+  public async describeAsync(ancestor: number, names: ReadonlyMap<number, string> = new Map()): Promise<readonly string[]> {
     if (this.platform !== ChromiumProcesses.LINUX)
       return [ChromiumProcesses.ELSEWHERE];
     const processes = await this.chromiumOfAsync(ancestor);
@@ -63,14 +64,14 @@ export class ChromiumProcesses {
       t.threads = await this.threadsOfAsync(t.id);
     }));
     await this.waitAsync();
-    const described = await Promise.all(processes.map(t => this.describeProcessAsync(t)));
+    const described = await Promise.all(processes.map(t => this.describeProcessAsync(t, names.get(t.id) ?? "")));
     return [ChromiumProcesses.HEADER.replace("%d", String(this.interval)), ...described.flat()];
   }
 
-  private async describeProcessAsync(chromium: ChromiumProcess): Promise<readonly string[]> {
+  private async describeProcessAsync(chromium: ChromiumProcess, name: string): Promise<readonly string[]> {
     const threads = await this.threadsOfAsync(chromium.id);
     const stack = chromium.role === ChromiumProcesses.RENDERER ? await this.stack.readAsync(chromium.id) : [];
-    return [`  ${chromium.role} ${chromium.id}:`, ...ChromiumProcesses.describeThreads(chromium, threads), ...stack.map(t => `    ${t}`)];
+    return [`  ${chromium.role} ${chromium.id}${name}:`, ...ChromiumProcesses.describeThreads(chromium, threads), ...stack.map(t => `    ${t}`)];
   }
 
   // The time between the two reads that measure each thread's CPU.

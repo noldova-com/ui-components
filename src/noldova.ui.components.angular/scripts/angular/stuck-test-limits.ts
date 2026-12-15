@@ -20,10 +20,14 @@ export class StuckTestLimits {
   // How long each page has to answer the debugger's pause.
   public readonly pause: number;
 
-  public constructor(check: number, margin: number, load: number, pause: number) {
+  // How long a file may stay silent before Chromium's trace is read, while its buffer still holds the moment the file's page stopped.
+  public readonly trace: number;
+
+  public constructor(check: number, margin: number, load: number, pause: number, trace: number = 15_000) {
     this.check = check;
     this.margin = margin;
     this.load = load;
     this.pause = pause;
+    this.trace = trace;
   }
 }

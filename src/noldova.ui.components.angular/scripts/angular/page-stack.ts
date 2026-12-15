@@ -11,6 +11,7 @@ import "@noldova/context.core";
 import { ArmedPage } from "./armed-page.ts";
 import type { IDebuggerPausedEvent } from "./interfaces/i-debugger-paused-event.ts";
 import type { IPageDebugger } from "./interfaces/i-page-debugger.ts";
+import { TimeLimit } from "./time-limit.ts";
 
 // What each browser session's page's main thread is doing, read through the Chrome DevTools Protocol. A renderer answers Debugger.enable on its main
 // thread only, so a page that is already busy never turns its debugger on, and its debugger is turned on while the page still answers, with its
@@ -100,10 +101,6 @@ export class PageStack {
 
   // The promise's value, or null once the deadline passes first; a promise that rejects counts as one that never answered.
   private static withinAsync<T>(promise: Promise<T>, deadline: number): Promise<T | null> {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<null>(resolve => {
-      timer = setTimeout(() => resolve(null), Math.max(deadline - performance.now(), 0));
-    });
-    return Promise.race([promise.catch(() => null), late]).finally(() => clearTimeout(timer));
+    return TimeLimit.withinAsync(promise.catch(() => null), Math.max(deadline - performance.now(), 0));
   }
 }

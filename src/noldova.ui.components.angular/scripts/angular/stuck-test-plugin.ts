@@ -8,6 +8,8 @@
 
 import "@noldova/context.core";
 
+import { ChromiumProcesses } from "./chromium-processes.ts";
+import { ChromiumTrace } from "./chromium-trace.ts";
 import type { IVitestConfigureContext } from "./interfaces/i-vitest-configure-context.ts";
 import type { IVitestInstance } from "./interfaces/i-vitest-instance.ts";
 import { StuckTestLimits } from "./stuck-test-limits.ts";
@@ -21,11 +23,13 @@ export class StuckTestPlugin {
   public readonly name: string = "noldova:stuck-test-reporter";
   private readonly limits: StuckTestLimits;
   private readonly isArmedEarly: boolean;
+  private readonly isTraced: boolean;
   private readonly runs: WeakSet<IVitestInstance> = new WeakSet();
 
-  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false) {
+  public constructor(limits: StuckTestLimits = StuckTestLimits.DEFAULT, isArmedEarly: boolean = false, isTraced: boolean = false) {
     this.limits = limits;
     this.isArmedEarly = isArmedEarly;
+    this.isTraced = isTraced;
   }
 
   // Vitest calls the hook once for each project, without the plugin as this.
@@ -33,6 +37,6 @@ export class StuckTestPlugin {
     if (this.runs.has(context.vitest))
       return;
     this.runs.add(context.vitest);
-    context.vitest.config.reporters.push(new StuckTestReporter(this.limits, this.isArmedEarly));
+    context.vitest.config.reporters.push(new StuckTestReporter(this.limits, this.isArmedEarly, new ChromiumProcesses(), this.isTraced ? new ChromiumTrace() : null));
   };
 }

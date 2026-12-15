@@ -158,7 +158,7 @@ describe("ChromiumProcesses", () => {
   it("lists each Chromium process under the given one, its main thread, each thread that runs, waits or used CPU, and a renderer's stack", async () => {
     const stack = new FakeStack();
 
-    const lines = await new SteppedProcesses(proc, stack).describeAsync(100);
+    const lines = await new SteppedProcesses(proc, stack).describeAsync(100, new Map([[300, ", session first"]]));
 
     assert.deepEqual([lines, stack.read], [[
       "Chromium's processes, with each thread's state, the kernel function it waits in and the CPU it used over 250 ms:",
@@ -166,7 +166,7 @@ describe("ChromiumProcesses", () => {
       "    main thread headless_shell 200: S, in do_epoll_wait, 0 ms of CPU",
       "  zygote 210:",
       "    ended before its second read",
-      "  renderer 300:",
+      "  renderer 300, session first:",
       "    main thread web (main) x 300: D, in futex_wait_queue, 0 ms of CPU",
       "    thread ThreadPoolForeg 311: R, in no kernel function, 0 ms of CPU",
       "    thread Chrome_ChildIOT 312: S, in no kernel function, 30 ms of CPU",
