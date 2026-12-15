@@ -64,7 +64,7 @@
 }
 
 .nol-text-field-box:has(> .nol-text-field-end) {
-  --nol-text-field-box-text-minimum: 4rem;
+  --nol-text-field-box-text-minimum: calc(4rem * var(--nol-type-scale));
 
   container-type: inline-size;
 }

@@ -12,7 +12,7 @@
   background-color: var(--nol-inline-code);
   color: inherit;
   font-family: var(--nol-font-mono);
-  font-size: var(--nol-text-code);
+  font-size: calc(var(--nol-text-code) * var(--nol-type-scale));
   line-height: 0;
   overflow-wrap: anywhere;
   box-decoration-break: slice;

@@ -20,7 +20,7 @@
   color: var(--nol-text);
   font-family: var(--nol-font-sans);
   font-size: var(--nol-text-message);
-  line-height: max(var(--nol-line-panel), calc(var(--nol-text-message) + 0.3125rem));
+  line-height: max(var(--nol-line-panel), calc(var(--nol-text-message) + calc(0.3125rem * var(--nol-type-scale))));
 }
 
 :host(.nol-link-reference-card-in-message) {

@@ -93,6 +93,17 @@ describe("AvatarInitialsFitter", () => {
     expect([free < 0.75, fitter().measure(host, letters)]).toEqual([true, 0.75]);
   });
 
+  it("grows the least size with a type scale above 1, and keeps its pixels below 1", () => {
+    const { host, letters } = draw(16, "WWWW");
+    host.style.setProperty("--nol-avatar-initials-least", "12px");
+
+    host.style.setProperty("--nol-type-scale", "1.25");
+    const grown = fitter().measure(host, letters);
+    host.style.setProperty("--nol-type-scale", "0.5");
+
+    expect([grown, fitter().measure(host, letters)]).toEqual([0.9375, 0.75]);
+  });
+
   it("draws a scale of 1 or more as no transform, clearing one it drew before", () => {
     const { letters } = draw(24, "WWW");
 

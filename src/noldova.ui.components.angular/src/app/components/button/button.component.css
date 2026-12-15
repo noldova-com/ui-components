@@ -98,7 +98,7 @@
   --nol-button-edge-width: 0px;
   --nol-button-fade: 0.4;
 
-  width: calc-size(auto, max(4rem, size));
+  width: calc-size(auto, max(calc(4rem * var(--nol-type-scale)), size));
   color: var(--nol-text);
 }
 

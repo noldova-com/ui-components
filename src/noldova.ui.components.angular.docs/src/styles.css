@@ -206,6 +206,10 @@ body {
   overflow-wrap: anywhere;
 }
 
+.nol-docs-page code[nol-inline-code] {
+  font-size: calc(var(--nol-text-code) * var(--nol-type-scale));
+}
+
 .nol-docs-page p:not(.nol-docs-example-preview *, .nol-docs-states *, table *) {
   line-height: 1.5;
 }

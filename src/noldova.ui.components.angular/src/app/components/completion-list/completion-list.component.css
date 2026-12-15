@@ -65,7 +65,7 @@
   padding: var(--nol-menu-label-padding);
   color: var(--nol-text-muted);
   font-size: var(--nol-text-small);
-  line-height: calc(var(--nol-text-small) + 0.25rem);
+  line-height: calc(var(--nol-text-small) + calc(0.25rem * var(--nol-type-scale)));
 }
 
 .nol-completion-option {
@@ -186,7 +186,7 @@
   overflow: hidden;
   color: var(--nol-text-muted);
   font-size: var(--nol-text-small);
-  line-height: calc(var(--nol-text-small) + 0.25rem);
+  line-height: calc(var(--nol-text-small) + calc(0.25rem * var(--nol-type-scale)));
   text-overflow: ellipsis;
 }
 

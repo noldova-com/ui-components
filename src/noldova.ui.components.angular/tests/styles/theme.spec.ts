@@ -12,6 +12,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../src/app/models/default-theme";
 import { ThemePainter } from "../../src/app/services/theme-painter";
+import { ThemePainterResources } from "../../src/app/services/theme-painter.resources";
 import { DomResources } from "../../src/dom-resources";
 import { Resources } from "../../src/resources";
 import { ForcedColorsFixture } from "../fixtures/forced-colors.fixture";
@@ -38,13 +39,14 @@ class TextShades {
 
 describe("theme stylesheet", () => {
   const modeAttribute = "data-nol-theme-mode";
-  const lookVariables = Resources.lookTokens.map(t => DomResources.formatLookVariable(t));
+  const lookVariables = Resources.lookTokens.flatMap(t => [DomResources.formatPaintedLookVariable(t), DomResources.formatFormulaLookVariable(t)]);
   let fixture: ComponentFixture<ThemeStylesheetHostComponent>;
 
+  // The painter also sets the fixed and single looks the default theme doesn't use to initial, which is what the root has without a declaration.
   function painted(mode: ThemeMode): Map<string, string> {
     const element = document.createElement("div");
     new ThemePainter(DefaultTheme.theme).paint(element, DefaultTheme.theme, mode);
-    return declarations(element.style);
+    return new Map([...declarations(element.style)].filter(([, value]) => value !== ThemePainterResources.unsetValue));
   }
 
   function declarations(style: CSSStyleDeclaration): Map<string, string> {

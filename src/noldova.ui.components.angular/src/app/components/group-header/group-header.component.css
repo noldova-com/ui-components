@@ -80,7 +80,7 @@
 
 .nol-group-header-title {
   flex: 1 1 auto;
-  width: calc-size(max-content, min(size, 4rem));
+  width: calc-size(max-content, min(size, calc(4rem * var(--nol-type-scale))));
   min-width: 0;
   max-width: max-content;
   overflow: hidden;

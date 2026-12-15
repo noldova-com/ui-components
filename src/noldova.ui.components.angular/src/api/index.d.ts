@@ -15286,7 +15286,16 @@ export declare class ThemePainter {
   /**
    * Paints a theme's colors for a mode, its looks and its shapes on an
    * element, replacing what was painted there before. A shape the kit does
-   * not offer for its control counts as missing.
+   * not offer for its control counts as missing. A look is painted as
+   * `--nol-look-<name>`, and the kit's stylesheet gives it to its users as
+   * `--nol-<name>` on the element, which takes the class `nol-theme-scope`;
+   * inside an element with the class `nol-type-scope`, a size is given
+   * again multiplied by that element's `--nol-type-scale`. A look the theme
+   * gives as a list of sizes, other than the default theme's, is painted
+   * once more as `--nol-look-fixed-<name>`, and stays as given there. A
+   * formula that reads the kit's other sizes, such as
+   * `calc(2 * var(--nol-tab-inset))`, is painted to read them as they are
+   * outside that element, so it grows once.
    *
    * @param element The element, such as the document's root or a preview.
    * @param theme The theme.
@@ -15309,7 +15318,8 @@ export declare class ThemePainter {
 
   /**
    * Removes everything a painter paints from an element, so it inherits its
-   * parent's theme again.
+   * parent's theme again. The class `nol-theme-scope` stays, and gives
+   * the parent's looks there.
    *
    * @param element The element.
    * @example
@@ -16946,12 +16956,30 @@ export declare class Typography {
    * of the kit grows with it.
    */
   public get rootSize(): number;
+
+  /**
+   * The message size divided by the panel size: 1 at the default sizes,
+   * painted as `--nol-message-scale`. An element with the class
+   * `nol-type-scope` and `--nol-type-scale: var(--nol-message-scale)` grows
+   * the kit's sizes inside it with the message text, in the proportions
+   * they have at the default sizes, while a code block's text keeps the
+   * code size.
+   *
+   * @example
+   * ```ts
+   * import { Typography } from "@noldova/ui.components.angular";
+   *
+   * export const chatScale: number = new Typography(13, 18).messageScale;
+   * ```
+   */
+  public get messageScale(): number;
 }
 
 /**
  * Paints typography on an element: its font size, and the CSS custom
- * properties of the message and code sizes and the interface and code
- * fonts. On the document's root, the font size sets the size of 1rem.
+ * properties of the message and code sizes, the message scale
+ * (`--nol-message-scale`, see {@link Typography.messageScale}) and the
+ * interface and code fonts. On the document's root, the font size sets the size of 1rem.
  * Without it, the kit's base stylesheet gives the default typography's
  * fonts and sizes, and leaves the root's font size to the browser.
  */

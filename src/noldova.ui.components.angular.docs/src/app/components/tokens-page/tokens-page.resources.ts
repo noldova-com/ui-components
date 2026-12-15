@@ -11,6 +11,9 @@ export class TokensPageResources {
   public static readonly tokenColumn: string = "Token";
   public static readonly sharedValueLabel: string = "Light and Dark";
   public static readonly sectionIdPrefix: string = "nol-docs-tokens-";
+  public static readonly typeScaleTitle: string = "Sizes that follow a part's text size";
+  public static readonly typeScaleNote: string = "An element with the class nol-type-scope grows these sizes, and every other size of the kit inside it, "
+    + "by its --nol-type-scale, such as a chat's history set to var(--nol-message-scale); what sits outside it keeps the interface size.";
 
   public static formatThemeNote(theme: string): string {
     return `The values are the ${theme} theme's. A value that does not change between modes shows once, across both columns.`;

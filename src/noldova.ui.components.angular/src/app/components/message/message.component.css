@@ -597,8 +597,8 @@
 }
 
 .nol-message-attachment-preview {
-  width: 3rem;
-  height: 3rem;
+  width: calc(3rem * var(--nol-type-scale));
+  height: calc(3rem * var(--nol-type-scale));
   flex: none;
   border-radius: var(--nol-radius-small);
   object-fit: cover;

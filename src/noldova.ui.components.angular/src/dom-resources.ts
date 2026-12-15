@@ -51,6 +51,26 @@ export class DomResources {
     return `--nol-${name}`;
   }
 
+  public static formatPaintedLookVariable(name: string): string {
+    return `--nol-look-${name}`;
+  }
+
+  public static formatFormulaLookVariable(name: string): string {
+    return `--nol-look-formula-${name}`;
+  }
+
+  public static formatUnscaledVariable(name: string): string {
+    return `--nol-look-unscaled-${name}`;
+  }
+
+  public static formatFixedLookVariable(name: string): string {
+    return `--nol-look-fixed-${name}`;
+  }
+
+  public static formatSingleLookVariable(name: string): string {
+    return `--nol-look-single-${name}`;
+  }
+
   public static readonly colorTokens: readonly ColorToken[] = [
     DomResources.color("window"),
     DomResources.color("panel"),

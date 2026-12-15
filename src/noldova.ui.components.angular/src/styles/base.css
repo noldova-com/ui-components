@@ -7,6 +7,8 @@
  */
 
 :root {
+  --nol-type-scale: 1;
+  --nol-message-scale: 1;
   --nol-font-sans: "Noldova Sans", system-ui, "Segoe UI", Roboto, sans-serif;
   --nol-font-mono: "Noldova Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --nol-text-panel: 0.8125rem;
@@ -34,6 +36,32 @@
   --nol-letter-spacing-caps: 0.05em;
   --nol-letter-spacing-display: 0.12em;
   --nol-pointer-target: 24px;
+  --nol-message-block-gap: var(--nol-space-2);
+  --nol-message-sender-gap: var(--nol-space-2);
+}
+
+/* The sizes above again inside an element with the class nol-type-scope, grown by its --nol-type-scale, such as a chat that follows
+ * Message text size; the message and code sizes stay out. */
+.nol-type-scope {
+  --nol-text-panel: calc(0.8125rem * var(--nol-type-scale));
+  --nol-text-label: max(12px, calc(12px * var(--nol-type-scale)), calc(var(--nol-text-panel) - calc(0.0625rem * var(--nol-type-scale))));
+  --nol-text-small: max(12px, calc(12px * var(--nol-type-scale)), calc(0.75rem * var(--nol-type-scale)));
+  --nol-text-title: calc(var(--nol-text-panel) + calc(0.125rem * var(--nol-type-scale)));
+  --nol-text-heading: calc(var(--nol-text-panel) * 2);
+  --nol-text-avatar-byline: calc(0.625rem * var(--nol-type-scale));
+  --nol-text-display: calc(1.75rem * var(--nol-type-scale));
+  --nol-line-panel: max(calc(1.125rem * var(--nol-type-scale)), calc(var(--nol-text-panel) + calc(0.3125rem * var(--nol-type-scale))));
+  --nol-line-title: calc(var(--nol-text-title) + calc(0.3125rem * var(--nol-type-scale)));
+  --nol-line-label: calc(var(--nol-text-label) + calc(0.25rem * var(--nol-type-scale)));
+  --nol-line-tooltip: calc(var(--nol-text-label) + calc(0.4375rem * var(--nol-type-scale)));
+  --nol-line-heading: calc(var(--nol-text-heading) * 1.25);
+  --nol-pointer-target: max(24px, calc(24px * var(--nol-type-scale)));
+  --nol-icon-button-target: max(var(--nol-pointer-target), var(--nol-icon-button));
+}
+
+/* A theme painted outside a part keeps the root's gaps; one painted inside a part gives its own, grown. */
+.nol-type-scope,
+.nol-type-scope .nol-theme-scope {
   --nol-message-block-gap: var(--nol-space-2);
   --nol-message-sender-gap: var(--nol-space-2);
 }
