@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.92
+
+- `@noldova/ui.components.angular`: `nol-permission-card` also folds details whose text is taller than `detailLines` lines because a long line wraps, behind a button that says "Show all". Before, only line breaks counted, so one very long line never folded. The button follows the card's width, and when it goes away while it has the focus, the card takes the focus. Details with more line breaks than `detailLines` keep "Show all N lines" (#637, #634).
+
 ## 0.0.91
 
 - `@noldova/ui.components.angular`: inline code in a part of a window with the class `nol-type-scope` is the code size times the message size divided by 13, the kit's default message size, whatever the interface size. Before, a larger interface size alone made it smaller than the words around it. Outside such a part it keeps the code size, and code blocks keep it everywhere. For this `TypographyPainter` also paints `--nol-panel-scale`, the panel size divided by 13 (#633).
