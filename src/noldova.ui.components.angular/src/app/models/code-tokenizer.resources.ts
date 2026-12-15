@@ -20,7 +20,7 @@ export class CodeTokenizerResources {
     [CodeTokenKind.Keyword]: ["keyword", "storage", "constant.language", "variable.language", "keyword.operator.new", "keyword.operator.expression", "keyword.operator.word",
       "keyword.operator.wordlike", "keyword.operator.logical.python"],
     [CodeTokenKind.Control]: ["keyword.control"],
-    [CodeTokenKind.String]: ["string", "punctuation.definition.string", "markup.deleted"],
+    [CodeTokenKind.String]: ["string", "punctuation.definition.string", "markup.deleted", "markup.inline.raw", "punctuation.definition.raw"],
     [CodeTokenKind.Number]: ["constant.numeric", "keyword.other.unit", "markup.inserted"],
     [CodeTokenKind.Type]: ["entity.name.type", "entity.name.class", "entity.name.namespace", "entity.other.inherited-class", "support.type", "support.class"],
     [CodeTokenKind.Function]: ["entity.name.function", "support.function"],

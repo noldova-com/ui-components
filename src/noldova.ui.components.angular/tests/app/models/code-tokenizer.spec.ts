@@ -73,4 +73,15 @@ describe("CodeTokenizer", () => {
 
     expect([await tokensOf(failing), await tokensOf(engine)]).toEqual([[], [new CodeToken(0, "failedOnce", CodeTokenKind.Control)]]);
   });
+
+  it("colors inline code in Markdown source as a string, its backticks and the code in a heading or bold text included, and leaves indented code plain", async () => {
+    const tokenizer = new CodeTokenizer(shiki, CodeTokenizer.primitiveOf(shiki, engine));
+    await tokenizer.loadAsync((await import("@shikijs/langs/markdown")).default);
+    const source = "Ask `@<name>` or ``a`b``.\n\n## Use `x`\n\n**Not `y`**\n\n    plain\n";
+    const strings = tokenizer.tokenize(source, "markdown", Resources.codeNoTokenizeTimeLimit).filter(t => t.kind === CodeTokenKind.String);
+    tokenizer.dispose();
+    const colored = new Set(strings.flatMap(t => [...t.text].map((_, index) => t.start + index)));
+
+    expect([...source].map((t, index) => colored.has(index) ? t : " ").join("").trim().split(/ {2,}/u)).toEqual(["`@<name>`", "``a`b``", "`x`", "`y`"]);
+  });
 });
