@@ -47,11 +47,14 @@ const failedModuleRequests = new FailedModuleRequests();
 // The stuck test reporter turns a page's debugger on only once the run stops, so a busy page reads unread, in CI and its flake-proof runs too;
 // NOLDOVA_STUCK_ARM_EARLY=1 turns each on from its first command, for a busy page's stack in a run on this computer or a test machine.
 const isStuckArmedEarly = process.env["NOLDOVA_STUCK_ARM_EARLY"] === "1";
+// Chromium's own trace names what a stopped page's main thread waits on. A browser records one trace at a time and the kit's tracing tests record
+// theirs, so only a run whose script sets NOLDOVA_STUCK_TRACE=1, the docs site's, keeps one.
+const isStuckTraced = process.env["NOLDOVA_STUCK_TRACE"] === "1";
 
 // The Angular builder makes each test project from this file's test, resolve, optimizeDeps and plugins alone, so the project's Vite cache comes from a plugin;
 // "pre" sets it before Vitest adds its vitest/<project> folder under it.
 export default defineConfig({
-  plugins: [new ClassMetadataCoverage(), new KeptConnections(), new StuckTestPlugin(StuckTestLimits.DEFAULT, isStuckArmedEarly), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
+  plugins: [new ClassMetadataCoverage(), new KeptConnections(), new StuckTestPlugin(StuckTestLimits.DEFAULT, isStuckArmedEarly, isStuckTraced), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
   resolve: {
     alias: Object.entries(compilerOptions.paths).map(([name, targets]) => aliasOf(name, String(targets[0])))
   },
@@ -60,7 +63,8 @@ export default defineConfig({
     // Node resolves it on Windows, and a browser request was at times refused there while Node still connected on ::1.
     api: { port: 24315, host: "127.0.0.1" },
     // __vitest_screenshot replaces Vitest's own screenshot command, so a failure screenshot whose name is too long for a file still saves.
-    browser: { commands: { watchFailedModuleRequests: failedModuleRequests.watch, expectFailedModuleRequest: failedModuleRequests.expectFailure, closedPort: new ClosedPort().find, scriptedRefusal: new ScriptedRefusal().print,
+    // nameTestFile does nothing: the stuck test reporter reads which file sent it.
+    browser: { commands: { nameTestFile: () => undefined, watchFailedModuleRequests: failedModuleRequests.watch, expectFailedModuleRequest: failedModuleRequests.expectFailure, closedPort: new ClosedPort().find, scriptedRefusal: new ScriptedRefusal().print,
       scriptedStall: new ScriptedStall().print, scriptedResourceError: new ScriptedResourceError().print, stalledProbe: new StalledProbe().read, __vitest_screenshot: new ShortScreenshotNames().screenshot } },
     attachmentsDir: fileURLToPath(new URL("../../.vitest/attachments", import.meta.url)),
     expect: { poll: { timeout: pollLimit } },

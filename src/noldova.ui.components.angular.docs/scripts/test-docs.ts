@@ -42,6 +42,8 @@ export class TestDocs extends Script {
   private static readonly SKIPPED_FILTERED: string = "The docs site's build and tests skipped for a filtered run.";
   private static readonly SEPARATE_TEST_VARIABLE: string = "NOLDOVA_SEPARATE_TEST";
   private static readonly SEPARATE_TEST: string = "docs";
+  private static readonly TRACE_VARIABLE: string = "NOLDOVA_STUCK_TRACE";
+  private static readonly TRACED: string = "1";
   private static readonly SKIPPED_SEPARATE: string = "The docs site's build and tests skipped: they run in their own job, as npm run test:docs.";
 
   private readonly times: TestTimes = new TestTimes(path.join(TestDocs.ROOT, TestDocs.BUILD_FOLDER), TestDocs.ANGULAR_PROJECT);
@@ -72,9 +74,11 @@ export class TestDocs extends Script {
     await fs.rm(file, { force: true });
     await fs.rm(coverage.path, { force: true });
     await fs.rm(TestDocs.DEPENDENCY_CACHE, { recursive: true, force: true });
-    // The kit's browser debug lines, so a stalled run's log shows how far each browser session got, its provider's and its socket's last events (#270).
+    // The kit's browser debug lines, so a stalled run's log shows how far each browser session got, its provider's and its socket's last events (#270),
+    // and Chromium's own trace, which names what a stopped page waits on (#51).
     const stages = new BrowserSessionStages();
-    const failed = await stages.runAsync(TestDocs.TEST_RUNNER, process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER) !== 0;
+    const failed = await stages.runAsync(TestDocs.TEST_RUNNER, process.execPath, [TestDocs.ANGULAR_CLI_PATH, ...TestDocs.ANGULAR_TEST_ARGUMENTS, file], TestDocs.WORKSPACE_FOLDER,
+      { ...process.env, [TestDocs.TRACE_VARIABLE]: TestDocs.TRACED }) !== 0;
     for (const line of stages.report())
       await this.writeLogAsync(line);
     if (!failed)

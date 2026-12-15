@@ -8,14 +8,18 @@
 
 import "@noldova/context.core";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { describe, it, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { BrowserCommandLog } from "../../scripts/angular/browser-command-log.ts";
 import { ChromiumProcesses } from "../../scripts/angular/chromium-processes.ts";
+import { ChromiumTrace } from "../../scripts/angular/chromium-trace.ts";
 import type { IDebuggerPausedEvent } from "../../scripts/angular/interfaces/i-debugger-paused-event.ts";
 import type { IDebuggerScriptParsedEvent } from "../../scripts/angular/interfaces/i-debugger-script-parsed-event.ts";
+import type { INetworkRequestEvent } from "../../scripts/angular/interfaces/i-network-request-event.ts";
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
+import type { IVitestTestModule } from "../../scripts/angular/interfaces/i-vitest-test-module.ts";
 import type { IVitestTestProject } from "../../scripts/angular/interfaces/i-vitest-test-project.ts";
 import { PageStack } from "../../scripts/angular/page-stack.ts";
 import { StuckTestLimits } from "../../scripts/angular/stuck-test-limits.ts";
@@ -35,6 +39,11 @@ class StuckFixture {
   public static async runAsync(name: string, settings: Readonly<Record<string, string>> = {}): Promise<ProcessResult> {
     return await new ProcessRunner().captureAsync(process.execPath, [StuckFixture.VITEST, "run", "--config", "vitest.config.mts"], StuckFixture.FOLDER,
       StuckFixture.RUN_LIMIT, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
+  }
+
+  public static async untilAsync(isDone: () => boolean): Promise<void> {
+    while (!isDone())
+      await new Promise<void>(resolve => setTimeout(resolve, 5));
   }
 
   public static linesOf(run: ProcessResult): readonly string[] {
@@ -61,6 +70,33 @@ class StalledProcesses extends ChromiumProcesses {
     if (!Object.isNull(this.failure))
       throw this.failure;
     return await new Promise<never>(() => undefined);
+  }
+}
+
+// Chromium's processes that keep the names the report gives them.
+class NamedProcesses extends ChromiumProcesses {
+  public names: readonly (readonly [number, string])[] = [];
+
+  public override async describeAsync(_ancestor: number, names: ReadonlyMap<number, string> = new Map()): Promise<readonly string[]> {
+    this.names = [...names];
+    return ["the processes"];
+  }
+}
+
+// A trace that counts its starts and keeps the names the report gives it.
+class NamedTrace extends ChromiumTrace {
+  public started: number = 0;
+  public read: number = 0;
+  public names: readonly (readonly [number, string])[] = [];
+
+  public override async startAsync(): Promise<void> {
+    this.started++;
+  }
+
+  public override async describeAsync(names: ReadonlyMap<number, string>): Promise<readonly string[]> {
+    this.names = [...names];
+    this.read++;
+    return [`the trace, read ${this.read}`];
   }
 }
 
@@ -116,6 +152,7 @@ class FakePageDebugger implements IPageDebugger {
   private readonly paused: IDebuggerPausedEvent | null;
   private listener: ((event: IDebuggerPausedEvent) => void) | null = null;
   private parsed: ((event: IDebuggerScriptParsedEvent) => void) | null = null;
+  private requested: ((event: INetworkRequestEvent) => void) | null = null;
 
   public constructor(answersPause: boolean, paused: IDebuggerPausedEvent | null) {
     this.answersPause = answersPause;
@@ -137,9 +174,19 @@ class FakePageDebugger implements IPageDebugger {
     return {};
   }
 
-  public on(_event: "Debugger.scriptParsed", listener: (event: IDebuggerScriptParsedEvent) => void): unknown {
-    this.parsed = listener;
+  public on(event: "Debugger.scriptParsed", listener: (event: IDebuggerScriptParsedEvent) => void): unknown;
+  public on(event: "Network.requestWillBeSent", listener: (event: INetworkRequestEvent) => void): unknown;
+  public on(event: string, listener: ((event: IDebuggerScriptParsedEvent) => void) & ((event: INetworkRequestEvent) => void)): unknown {
+    if (event === "Debugger.scriptParsed")
+      this.parsed = listener;
+    else
+      this.requested = listener;
     return this;
+  }
+
+  // Sends the event of a request with the given id, as a page does once its network events are on.
+  public request(requestId: string): void {
+    this.requested?.({ requestId });
   }
 
   public once(_event: "Debugger.paused", listener: (event: IDebuggerPausedEvent) => void): unknown {
@@ -153,17 +200,19 @@ class FakePageDebugger implements IPageDebugger {
 }
 
 describe("BrowserCommandLog", () => {
-  it("names each session's running commands, oldest first, with what sent them and for how long, and forgets each that ended", () => {
+  it("names each session's running commands, oldest first, with what sent them and for how long, and forgets each that ended, but not the file that sent a session's last one", () => {
     const log = new BrowserCommandLog();
     log.start("__vitest_click", "first", "/repository/tests/a.spec.ts", 2_000);
     log.start("__vitest_viewport", "first", undefined, 1_000);
     const end = log.start("__vitest_viewport", "second", "/repository/tests/b.spec.ts", 1_500);
     end();
 
-    assert.deepEqual([log.sessions(), log.describe("first", 3_500, t => t.replace("/repository/", "")), log.describe("second", 3_500, t => t)], [
+    assert.deepEqual([log.sessions(), log.describe("first", 3_500, t => t.replace("/repository/", "")), log.describe("second", 3_500, t => t), log.fileOf("second"), log.fileOf("third")], [
       ["first"],
       ["\"__vitest_viewport\" from the session's orchestrator, running for 2500 ms", "\"__vitest_click\" from tests/a.spec.ts, running for 1500 ms"],
-      []
+      [],
+      "/repository/tests/b.spec.ts",
+      undefined
     ]);
   });
 });
@@ -287,19 +336,66 @@ describe("StuckTestReporter", () => {
     reporter.onInit({ config: { root: "/repository", reporters: [] }, exit: async () => exited() });
     reporter.onBrowserInit(project);
     await project.browser?.triggerCommand("readFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
-    const before = [...opened];
+    const before = [...opened, ...page.sent];
     reporter.onTestRunStart([{ moduleId: "/repository/waiting.spec.ts", project }]);
     await exiting;
     const exitCode = process.exitCode;
     process.exitCode = undefined;
 
-    assert.deepEqual([before, opened, exitCode, written.join("\n").split("\n").slice(1)], [[], ["session"], 1, [
+    assert.deepEqual([before, page.sent, exitCode, written.join("\n").split("\n").slice(1)], [
+      ["session", "Network.enable"], ["Network.enable", "Debugger.enable", "Debugger.setBreakpointsActive {\"active\":false}", "Debugger.pause", "detach"], 1, [
       "  waiting.spec.ts",
-      "Browser session session:",
+      "Browser session session, waiting.spec.ts:",
       "  no command running",
       "  page: idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it",
       "Chromium's processes: read from /proc on Linux only"
     ]]);
+  });
+
+  it("names a session's renderer process and test file beside its session, its process and its trace", async t => {
+    const page = new FakePageDebugger(true, null);
+    const processes = new NamedProcesses();
+    const trace = new NamedTrace();
+    const reporter = new StuckTestReporter(new StuckTestLimits(50, 1_000, 200, 200), false, processes, trace);
+    const triggered: string[] = [];
+    const project: IVitestTestProject = {
+      config: { root: "/repository", testTimeout: 1_000, hookTimeout: 1_000 },
+      browser: {
+        provider: { browser: { newBrowserCDPSession: async () => await Promise.reject(new Error("unused")) }, getCDPSession: async () => page },
+        triggerCommand: async (name: string) => triggered.push(`${name} after ${trace.started} start`)
+      }
+    };
+    reporter.onBrowserInit(project);
+    await project.browser?.triggerCommand("nameTestFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+    await new Promise(resolve => setImmediate(resolve));
+    page.request("2844.7");
+
+    const run = await StoppedRun.ofAsync(t, reporter);
+
+    const names = [[2844, ", session session, waiting.spec.ts"]];
+    assert.deepEqual([triggered, run.exitCode, run.lines, processes.names, trace.names], [["nameTestFile after 1 start"], 1, [
+      "  waiting.spec.ts",
+      "Browser session session, waiting.spec.ts, renderer 2844:",
+      "  no command running",
+      "  page: idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it",
+      "the trace, read 1",
+      "the processes"
+    ], names, names]);
+  });
+
+  it("reads the trace as soon as a file is silent for the trace's limit, again once it was heard since, and gives the last at the stop", async t => {
+    const trace = new NamedTrace();
+    const reporter = new StuckTestReporter(new StuckTestLimits(20, 400, 60_000, 200, 60), false, new NamedProcesses(), trace);
+    const project: IVitestTestProject = { config: { root: "/repository", testTimeout: 100, hookTimeout: 100 } };
+    const module: IVitestTestModule = { type: "module", id: "waiting", moduleId: "/repository/waiting.spec.ts", relativeModuleId: "waiting.spec.ts", project, children: { allTests: () => [] } };
+    reporter.onTestModuleQueued(module);
+    const stopped = StoppedRun.ofAsync(t, reporter);
+    await StuckFixture.untilAsync(() => trace.read === 1);
+    reporter.onTestModuleCollected(module);
+
+    const run = await stopped;
+
+    assert.deepEqual([run.lines, trace.read], [["  waiting.spec.ts", "the trace, read 2", "the processes"], 2]);
   });
 
   it("names a read of Chromium's processes that runs past its limit, and stops the run all the same", async t => {
@@ -331,7 +427,7 @@ describe("StuckTestReporter", () => {
   it("shows, on Linux, the busy page's renderer's main thread running, and says it reads the processes on Linux only elsewhere", async () => {
     const run = await StuckFixture.runAsync("busy");
     const lines = StuckFixture.linesOf(run);
-    const renderer = lines.findIndex(t => /^ {2}renderer \d+:$/u.test(t));
+    const renderer = lines.findIndex(t => /^ {2}renderer \d+, session [\w-]+:$/u.test(t));
     const running = lines.slice(renderer + 1).find(t => /^ {4}main thread .+ \d+: R, /u.test(t));
     const elsewhere = lines.includes("Chromium's processes: read from /proc on Linux only");
     const isLinux = process.platform === "linux";
@@ -347,6 +443,22 @@ describe("StuckTestReporter", () => {
     // file with a query after its path.
     assert.deepEqual([run.exitCode, lines.includes("  busy.fixture.ts"), lines.some(t => t.startsWith("  page: busy")),
       lines.some(t => /^ +at spinForever \(.+\/busy\.fixture\.ts(\?[^:]*)?:\d+:\d+\)$/u.test(t))], [1, true, true, true], run.text);
+  });
+
+  it("names, from Chromium's trace, the request a page's main thread waits on, though its debugger never turns on", async () => {
+    const server = createServer(() => undefined);
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    const port = Object.isNull(address) || Object.isString(address) ? 0 : address.port;
+    const run = await StuckFixture.runAsync("request", { NOLDOVA_STUCK_TRACE: "1", NOLDOVA_STUCK_ADDRESS: `http://127.0.0.1:${port}/never` });
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    const lines = StuckFixture.linesOf(run);
+    const session = lines.map(t => /^Browser session .+, request\.fixture\.ts, renderer (\d+):$/u.exec(t)?.[1]).find(t => !Object.isUndefined(t));
+    const renderer = lines.findIndex(t => t.startsWith(`  Renderer ${session}, session `) && t.endsWith(", request.fixture.ts:"));
+    const work = lines.slice(renderer + 1).slice(0, lines.slice(renderer + 1).findIndex(t => /^ {0,2}\S/u.test(t)));
+
+    assert.deepEqual([run.exitCode, renderer > 0, work.includes("    main thread:"), work.some(t => t.includes(`127.0.0.1:${port}/never`))], [1, true, true, true], run.text);
   });
 
   it("names a file whose import never settles, alone, once its load limit passes, and stops the run with exit code 1", async () => {
