@@ -12,7 +12,6 @@ export class SplitButtonPageResources {
   public static readonly title: string = "Split button";
   public static readonly componentName: string = "SplitButtonComponent";
   public static readonly splitButtonMenuTitle: string = "A main action with a menu of choices for it";
-  public static readonly splitButtonTextTitle: string = "With a text label, beside a filled button";
   public static readonly splitButtonStatesTitle: string = "Unavailable, and busy";
   public static readonly keys: readonly DocsKey[] = [
     new DocsKey("Tab", "Moves the focus to the main action, then to the arrow: each half is a tab stop of its own."),
@@ -23,9 +22,9 @@ export class SplitButtonPageResources {
     new DocsKey("Escape", "Closes the menu and gives the focus back to the arrow.")
   ];
   public static readonly roles: readonly string[] = [
-    "Each half is a native button with its own name: the main action's is label, set as aria-label or, without an icon, shown as its text; the arrow's is menuLabel, set as aria-label.",
+    "Each half is a native button with its own name, set as aria-label: the main action's is label, the arrow's is menuLabel.",
     "The arrow is marked aria-haspopup=\"menu\" and reports aria-expanded; the menu it opens has the menu role, and its choices the menuitem role.",
-    "A disabled split button marks its main action aria-disabled, so it stays focusable and does nothing, while the arrow still opens the menu. Without an icon, its arrow is aria-disabled too.",
+    "A disabled split button marks its main action aria-disabled, so it stays focusable and does nothing, while the arrow still opens the menu.",
     "A busy split button marks its main action aria-busy, and ignores clicks, Enter, Space and the arrow's up and down arrows until it is no longer busy."
   ];
 }

@@ -15,7 +15,7 @@ import { userEvent } from "vitest/browser";
 import { IconButtonComponent } from "../../../../src/app/components/icon-button/icon-button.component";
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
-import { SplitButtonComponent } from "../../../../src/app/components/split-button/split-button.component";
+import { SplitTextButtonComponent } from "../../../../src/app/components/split-text-button/split-text-button.component";
 import { TooltipDirective } from "../../../../src/app/components/tooltip/tooltip.directive";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
@@ -24,10 +24,10 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 
 @Component({
-  imports: [IconButtonComponent, MenuComponent, MenuItemComponent, SplitButtonComponent],
+  imports: [IconButtonComponent, MenuComponent, MenuItemComponent, SplitTextButtonComponent],
   template: `
     <div style="position: fixed; top: 100px; left: 200px; display: flex; align-items: center; gap: 24px;" [attr.dir]="direction()">
-      <nol-split-button [label]="label()" [tooltip]="tooltip()" menuLabel="Choose how to send" [menu]="ways" [disabled]="disabled()" [busy]="busy()" (triggered)="sent = sent + 1" />
+      <nol-split-text-button [label]="label()" [tooltip]="tooltip()" menuLabel="Choose how to send" [menu]="ways" [disabled]="disabled()" [busy]="busy()" (triggered)="sent = sent + 1" />
       <button type="button" class="send" nol-icon-button icon="arrow_upward" label="Send" [filled]="true" [attr.aria-disabled]="disabled() ? 'true' : null"></button>
     </div>
     <ng-template #ways>
@@ -35,7 +35,7 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
     </ng-template>
   `
 })
-class SplitButtonTextHostComponent {
+class SplitTextButtonHostComponent {
   public readonly label = signal("Steer");
   public readonly tooltip = signal<string | null>(null);
   public readonly disabled = signal(false);
@@ -45,13 +45,13 @@ class SplitButtonTextHostComponent {
   public chosen: number = 0;
 }
 
-describe("SplitButtonComponent with a text label", () => {
+describe("SplitTextButtonComponent", () => {
   const none = "rgba(0, 0, 0, 0)";
-  let fixture: ComponentFixture<SplitButtonTextHostComponent>;
+  let fixture: ComponentFixture<SplitTextButtonHostComponent>;
 
-  const shape = (): HTMLElement => DomFixture.one(DomFixture.host(fixture), "nol-split-button");
-  const main = (): HTMLElement => DomFixture.one(shape(), ".nol-split-button-main");
-  const arrow = (): HTMLElement => DomFixture.one(shape(), ".nol-split-button-arrow");
+  const shape = (): HTMLElement => DomFixture.one(DomFixture.host(fixture), "nol-split-text-button");
+  const main = (): HTMLElement => DomFixture.one(shape(), ".nol-split-text-button-main");
+  const arrow = (): HTMLElement => DomFixture.one(shape(), ".nol-split-text-button-arrow");
   const send = (): HTMLElement => DomFixture.one(DomFixture.host(fixture), ".send");
   const menu = (): HTMLElement | null => document.querySelector<HTMLElement>(".cdk-overlay-container nol-menu.ways");
   const pixels = (value: string): number => Number.parseFloat(value);
@@ -59,7 +59,7 @@ describe("SplitButtonComponent with a text label", () => {
 
   async function renderAsync(mode: ThemeMode = ThemeMode.Light, panelSize?: number): Promise<void> {
     AppearanceFixture.apply(DefaultTheme.theme, mode, panelSize);
-    fixture = TestBed.createComponent(SplitButtonTextHostComponent);
+    fixture = TestBed.createComponent(SplitTextButtonHostComponent);
     await settleAsync();
   }
 
@@ -79,7 +79,7 @@ describe("SplitButtonComponent with a text label", () => {
       await renderAsync();
       fixture.componentInstance.label.set(label);
       await settleAsync();
-      const text = DomFixture.one(main(), ".nol-split-button-label").getBoundingClientRect();
+      const text = DomFixture.one(main(), ".nol-split-text-button-label").getBoundingClientRect();
       const divider = getComputedStyle(arrow(), "::after");
 
       expect([main().tagName, main().textContent?.trim(), main().hasAttribute("aria-label")]).toEqual(["BUTTON", label, false]);
@@ -98,7 +98,7 @@ describe("SplitButtonComponent with a text label", () => {
       const whole = shape().getBoundingClientRect();
       const first = main().getBoundingClientRect();
       const second = arrow().getBoundingClientRect();
-      const glyph = DomFixture.one(arrow(), ".nol-split-button-glyph").getBoundingClientRect();
+      const glyph = DomFixture.one(arrow(), ".nol-split-text-button-glyph").getBoundingClientRect();
       const corners = (element: Element): readonly number[] => {
         const style = getComputedStyle(element);
         return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map(pixels);
@@ -224,7 +224,7 @@ describe("SplitButtonComponent with a text label", () => {
     await settleAsync();
     const whole = shape().getBoundingClientRect();
     const second = arrow().getBoundingClientRect();
-    const glyph = DomFixture.one(arrow(), ".nol-split-button-glyph").getBoundingClientRect();
+    const glyph = DomFixture.one(arrow(), ".nol-split-text-button-glyph").getBoundingClientRect();
 
     expect([second.left, main().getBoundingClientRect().right, getComputedStyle(arrow(), "::after").right]).toEqual([whole.left, whole.right, "0px"]);
     expect([getComputedStyle(arrow()).borderTopRightRadius, getComputedStyle(main()).borderTopLeftRadius]).toEqual(["0px", "0px"]);
@@ -243,7 +243,7 @@ describe("SplitButtonComponent with a text label", () => {
     arrow().click();
     await settleAsync();
 
-    expect([shape().getBoundingClientRect().toJSON(), main().getAttribute("aria-busy"), getComputedStyle(DomFixture.one(main(), ".nol-split-button-label")).opacity]).toEqual([before, "true", "0"]);
+    expect([shape().getBoundingClientRect().toJSON(), main().getAttribute("aria-busy"), getComputedStyle(DomFixture.one(main(), ".nol-split-text-button-label")).opacity]).toEqual([before, "true", "0"]);
     expect(main().textContent?.trim().startsWith("Steer")).toBe(true);
     AppearanceFixture.expectPixels(spinner.left + spinner.width / 2, half.left + half.width / 2);
     AppearanceFixture.expectPixels(spinner.top + spinner.height / 2, half.top + half.height / 2);

@@ -14176,13 +14176,6 @@ export declare class SpinnerComponent {
  * shows only the two glyphs. Under forced colors the outline and the edge
  * are `ButtonText`, and the open arrow is `Highlight`.
  *
- * Without an `icon` the main half shows its `label` as text, such as Queue,
- * and both halves share one filled shape at the standard button height, in a
- * filled icon button's colors, its outer ends round and a thin divider
- * between the halves. Hovering, pressing or opening the menu fills only that
- * half with the button's hover color, and the focused half has a ring around
- * it. `disabled` then makes both halves unavailable.
- *
  * @example
  * ```ts
  * import { Component, type OutputEmitterRef, output } from "@angular/core";
@@ -14232,22 +14225,18 @@ export declare class SplitButtonComponent {
   public constructor();
 
   /**
-   * The Material Symbols name of the main half's glyph, such as `add`; null,
-   * which is the default, shows the split button filled, with its label as
-   * text.
+   * The Material Symbols name of the main half's glyph, such as `add`.
    */
-  public readonly icon: InputSignal<IconName | null>;
+  public readonly icon: InputSignal<IconName>;
 
   /**
-   * The main half's accessible name, naming its action, and its visible text
-   * when there is no icon.
+   * The main half's accessible name, naming its action.
    */
   public readonly label: InputSignal<string>;
 
   /**
-   * The main half's tooltip, such as its label with its shortcut. When null,
-   * which is the default, the tooltip is the label, and a main half that shows
-   * its label as text has none.
+   * The main half's tooltip, such as its label with its shortcut; its label
+   * when null, which is the default.
    */
   public readonly tooltip: InputSignal<string | null>;
 
@@ -14277,8 +14266,7 @@ export declare class SplitButtonComponent {
   /**
    * Whether the main half is unavailable: it is marked aria-disabled, stays
    * focusable, looks disabled and emits nothing, while the arrow still opens
-   * the menu. Without an icon the arrow is unavailable in the same way, and an
-   * open menu closes. False by default.
+   * the menu. False by default.
    */
   public readonly disabled: InputSignal<boolean>;
 
@@ -14288,6 +14276,121 @@ export declare class SplitButtonComponent {
    * whole split button keeps its size and ignores clicks, middle clicks,
    * Enter and Space, and the arrow's up and down arrows, so it emits nothing
    * and the menu stays shut. False by default.
+   */
+  public readonly busy: InputSignal<boolean>;
+
+  /**
+   * Emits when the main half is clicked, or pressed with Enter or Space,
+   * unless it is disabled.
+   */
+  public readonly triggered: OutputEmitterRef<void>;
+}
+
+/**
+ * A split button whose action is named in words, `nol-split-text-button`,
+ * such as Queue, for a place where a filled button such as Send stands: the
+ * label and, joined to its end, an arrow that opens a menu of choices for it.
+ * Both halves share one filled shape at the standard button height, in a
+ * filled icon button's colors, its outer ends round and a thin divider
+ * between the halves. Each half is a native button in the tab order.
+ * Hovering, pressing or opening the menu fills only that half with the
+ * button's hover color, and the focused half has a ring around it. Under
+ * forced colors the shape has a `ButtonText` border, and the open arrow is
+ * `Highlight`. {@link SplitButtonComponent} is the one with an icon.
+ *
+ * @example
+ * ```ts
+ * import { Component, type OutputEmitterRef, output } from "@angular/core";
+ * import { MenuComponent, MenuItemComponent, SplitTextButtonComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-send-choice",
+ *   imports: [MenuComponent, MenuItemComponent, SplitTextButtonComponent],
+ *   template: `
+ *     <nol-split-text-button label="Queue" tooltip="Queue (Enter)" menuLabel="Choose how to send" [menu]="ways" (triggered)="sent.emit('queue')" />
+ *     <ng-template #ways>
+ *       <nol-menu>
+ *         <button nol-menu-item label="Steer" (triggered)="sent.emit('steer')"></button>
+ *         <button nol-menu-item label="Stop and send" (triggered)="sent.emit('stop')"></button>
+ *       </nol-menu>
+ *     </ng-template>
+ *   `
+ * })
+ * export class SendChoiceComponent {
+ *   public readonly sent: OutputEmitterRef<string> = output<string>();
+ * }
+ * ```
+ */
+export declare class SplitTextButtonComponent {
+  /**
+   * Creates the split button, which Angular does for each
+   * `nol-split-text-button` element, and starts ignoring its clicks and
+   * activation keys while it is busy.
+   *
+   * @example
+   * ```ts
+   * import { Component, type WritableSignal, signal } from "@angular/core";
+   * import { SplitTextButtonComponent } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-publish-split",
+   *   imports: [SplitTextButtonComponent],
+   *   template: "<nol-split-text-button label=\"Publish\" menuLabel=\"Publish options\" [menu]=\"null\" [busy]=\"isPublishing()\" />"
+   * })
+   * export class PublishSplitComponent {
+   *   protected readonly isPublishing: WritableSignal<boolean> = signal(false);
+   * }
+   * ```
+   */
+  public constructor();
+
+  /**
+   * The main half's visible text, which names its action and is its
+   * accessible name.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The main half's tooltip, such as its label with its shortcut; null, which
+   * is the default, shows none, since the label is in sight.
+   */
+  public readonly tooltip: InputSignal<string | null>;
+
+  /**
+   * The arrow's accessible name and tooltip, naming the menu's choices.
+   */
+  public readonly menuLabel: InputSignal<string>;
+
+  /**
+   * The menu the arrow opens, a template holding a {@link MenuComponent}, as
+   * `nolMenuTriggerFor` takes it; null opens none.
+   */
+  public readonly menu: InputSignal<TemplateRef<unknown> | null>;
+
+  /**
+   * How the menu lines up with the arrow it opens below, as
+   * `nolMenuAlignment`; the start when not bound.
+   */
+  public readonly menuAlignment: InputSignal<OverlayAlignment>;
+
+  /**
+   * The side both halves show their tooltips on, as `nolTooltipSide`; above
+   * when not bound.
+   */
+  public readonly tooltipSide: InputSignal<OverlaySide>;
+
+  /**
+   * Whether both halves are unavailable: they are marked aria-disabled, stay
+   * focusable, look disabled and do nothing, and an open menu closes. False by
+   * default.
+   */
+  public readonly disabled: InputSignal<boolean>;
+
+  /**
+   * Whether the main half's work is under way: a spinner stands in place of
+   * its label, and the whole split button keeps its size and ignores clicks,
+   * middle clicks, Enter and Space, and the arrow's up and down arrows, so it
+   * emits nothing and the menu stays shut. False by default.
    */
   public readonly busy: InputSignal<boolean>;
 

@@ -22,31 +22,11 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.busy">
     <nol-split-button [icon]="text.glyphAdd" [label]="text.splitLabel" [tooltip]="text.splitTooltip" [menuLabel]="text.splitMenuLabel" [menu]="splitMenu" [busy]="true" />
   </nol-gallery-cell>
-  <nol-gallery-cell [caption]="text.splitFilled">
-    <nol-split-button [label]="text.splitFilledLabel" [menuLabel]="text.splitFilledMenuLabel" [menu]="sendMenu" />
-  </nol-gallery-cell>
-  <nol-gallery-cell [caption]="text.splitFilledHover">
-    <nol-split-button nolGalleryHover=".nol-split-button-main" [label]="text.splitFilledLabel" [menuLabel]="text.splitFilledMenuLabel" [menu]="sendMenu" />
-  </nol-gallery-cell>
-  <nol-gallery-cell [caption]="text.splitFilledDisabled">
-    <nol-split-button [label]="text.splitFilledLabel" [menuLabel]="text.splitFilledMenuLabel" [menu]="sendMenu" [disabled]="true" />
-  </nol-gallery-cell>
-  <nol-gallery-cell [caption]="text.splitFilledFocus">
-    <nol-split-button nolGalleryFocus=".nol-split-button-main" [label]="text.splitFilledLabel" [menuLabel]="text.splitFilledMenuLabel" [menu]="sendMenu" />
-  </nol-gallery-cell>
 </nol-gallery-specimen>
 
 <ng-template #splitMenu>
   <nol-menu [attr.aria-label]="text.splitMenuLabel">
     <button type="button" nol-menu-item [label]="text.splitBlank"></button>
     <button type="button" nol-menu-item [label]="text.splitText"></button>
-  </nol-menu>
-</ng-template>
-
-<ng-template #sendMenu>
-  <nol-menu [attr.aria-label]="text.splitFilledMenuLabel">
-    <button type="button" nol-menu-item [label]="text.splitFilledLabel"></button>
-    <button type="button" nol-menu-item [label]="text.splitQueue"></button>
-    <button type="button" nol-menu-item [label]="text.splitStop"></button>
   </nol-menu>
 </ng-template>
