@@ -29,13 +29,15 @@ export class TypographyPainter {
       style.setProperty(TypographyPainterResources.messageSizeVariable, `${typography.messageSize}px`);
       style.setProperty(TypographyPainterResources.codeSizeVariable, `${typography.codeSize}px`);
     }
+    style.setProperty(TypographyPainterResources.messageScaleVariable, String(typography.messageScale));
     style.setProperty(TypographyPainterResources.sansFontVariable, typography.interfaceFont === FontChoice.System ? TypographyPainterResources.systemSansFonts : TypographyPainterResources.noldovaSansFonts);
     style.setProperty(TypographyPainterResources.monoFontVariable, typography.codeFont === FontChoice.System ? TypographyPainterResources.systemMonoFonts : TypographyPainterResources.noldovaMonoFonts);
   }
 
   public static erase(element: HTMLElement): void {
     const style = element.style;
-    for (const name of [TypographyPainterResources.fontSizeProperty, TypographyPainterResources.messageSizeVariable, TypographyPainterResources.codeSizeVariable, TypographyPainterResources.sansFontVariable, TypographyPainterResources.monoFontVariable])
+    for (const name of [TypographyPainterResources.fontSizeProperty, TypographyPainterResources.messageSizeVariable, TypographyPainterResources.codeSizeVariable,
+      TypographyPainterResources.messageScaleVariable, TypographyPainterResources.sansFontVariable, TypographyPainterResources.monoFontVariable])
       style.removeProperty(name);
   }
 }

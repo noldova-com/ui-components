@@ -38,7 +38,7 @@ class TextShades {
 
 describe("theme stylesheet", () => {
   const modeAttribute = "data-nol-theme-mode";
-  const lookVariables = Resources.lookTokens.map(t => DomResources.formatLookVariable(t));
+  const lookVariables = Resources.lookTokens.map(t => DomResources.formatPaintedLookVariable(t));
   let fixture: ComponentFixture<ThemeStylesheetHostComponent>;
 
   function painted(mode: ThemeMode): Map<string, string> {

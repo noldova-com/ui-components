@@ -9,4 +9,6 @@
 export class ThemePainterResources {
   public static readonly shapes: ReadonlyMap<string, readonly string[]> = new Map([["tab", ["pill"]]]);
   public static readonly colorSchemeProperty: string = "color-scheme";
+  public static readonly scopeClass: string = "nol-theme-scope";
+  public static readonly listSeparator: RegExp = /\s/u;
 }

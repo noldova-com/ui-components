@@ -207,10 +207,27 @@ Each helper's type declarations document it.
 
 A theme gives the colors of its light and dark modes, its look values and the shapes of its controls, and the kit paints them as CSS custom properties.
 
-- Every key is the name of the CSS custom property it paints without `--nol-`: the color key `panel` paints `--nol-panel`, and the look key `radius-small` paints `--nol-radius-small`.
+- Every key is the name of the CSS custom property it gives without `--nol-`: the color key `panel` paints `--nol-panel`, and the look key `radius-small` gives `--nol-radius-small`.
+  A look key is painted as `--nol-look-<key>`, such as `--nol-look-radius-small`, on the root or on an element the painter gives the class `nol-theme-scope`, and `styles/kit.css` gives `--nol-<key>` from it there, and again inside a part of a window that grows its sizes, a size times its `--nol-type-scale`, as below; components and apps read `--nol-<key>`.
 - Keys have no other prefix and no aliases, and no key is both a color key and a look key.
 - A color may fall back to one other color's key, read one level deep, when a theme leaves it out.
 - A value the theme still lacks comes from the default theme.
+
+## Text size in a part of a window
+
+The kit's sizes follow the interface size, which the root's font size sets.
+A part of a window that shows longer reading, such as a chat's history and its message box, can follow the message size instead: an element with the class `nol-type-scope` and `--nol-type-scale: var(--nol-message-scale)` grows every size of the kit inside it, its spaces, radii, controls, icons and text, in the proportions they have at the default sizes.
+
+- `TypographyPainter.paint` paints `--nol-message-scale`, `Typography.messageScale`: the message size divided by the panel size, so 1 at the default sizes, where the part looks as it did without the class.
+- A code block's text keeps the code size inside the part, while its spaces grow; inline code grows with the text around it.
+- What opens outside the part, such as menus, tooltips and dialogs in the overlay, and what sits beside it, such as the window's header and tabs, keeps the interface size.
+- A theme's look values grow inside the part too, since the stylesheet gives each `--nol-<key>` from the painted `--nol-look-<key>` there; a look a theme gives as a list of sizes, such as a `tooltip-padding` of its own, stays as the theme gives it inside the part, since a list can't be multiplied, and the painter paints it once more for that as `--nol-look-fixed-<key>`.
+
+```html
+<section class="chat-history nol-type-scope" style="--nol-type-scale: var(--nol-message-scale)">
+  <nol-message />
+</section>
+```
 
 ## License
 

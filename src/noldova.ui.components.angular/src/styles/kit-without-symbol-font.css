@@ -12,6 +12,7 @@
 @import "katex/dist/katex.css";
 @import "./fonts.css";
 @import "./base.css";
+@import "./looks.css";
 @import "./drop-line.css";
 @import "./mention-field.css";
 @import "./overlays.css";

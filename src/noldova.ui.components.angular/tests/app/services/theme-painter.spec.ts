@@ -40,9 +40,10 @@ describe("ThemePainter", () => {
     expect(variable("--nol-removed")).toBe("#2037A0");
     expect(variable("--nol-docking-preview")).toBe("#2038A0");
     expect(variable("--nol-docking-preview-border")).toBe("#2039A0");
-    expect(variable("--nol-radius-large")).toBe("0.6rem");
-    expect(variable("--nol-tooltip-padding")).toBe("0.25rem 0.625rem");
+    expect(variable("--nol-look-radius-large")).toBe("0.6rem");
+    expect(variable("--nol-look-tooltip-padding")).toBe("0.25rem 0.625rem");
     expect(element.getAttribute("data-nol-tab-shape")).toBe("pill");
+    expect(element.className).toBe("nol-theme-scope");
 
     painter.paint(element, FixtureTheme.theme, ThemeMode.Light);
 
@@ -63,7 +64,7 @@ describe("ThemePainter", () => {
   it("paints no color or look value of the fixture theme equal to the default theme's, in light or dark", () => {
     const painter = new ThemePainter(DefaultTheme.theme);
     const fixture = document.createElement("div");
-    const names = [...DomResources.colorTokens.map(t => t.variable), ...Resources.lookTokens.map(t => DomResources.formatLookVariable(t))];
+    const names = [...DomResources.colorTokens.map(t => t.variable), ...Resources.lookTokens.map(t => DomResources.formatPaintedLookVariable(t))];
 
     for (const mode of [ThemeMode.Light, ThemeMode.Dark]) {
       painter.paint(element, DefaultTheme.theme, mode);
@@ -88,9 +89,9 @@ describe("ThemePainter", () => {
     expect(variable("--nol-dialog")).toBe("#123456");
     expect(variable("--nol-removed")).toBe("#ABCDEF");
     expect(variable("--nol-text")).toBe("#3B3B3B");
-    expect(variable("--nol-radius-small")).toBe("0.5rem");
-    expect(variable("--nol-radius-large")).toBe("0.5rem");
-    expect(variable("--nol-radius-medium")).toBe("0.375rem");
+    expect(variable("--nol-look-radius-small")).toBe("0.5rem");
+    expect(variable("--nol-look-radius-large")).toBe("0.5rem");
+    expect(variable("--nol-look-radius-medium")).toBe("0.375rem");
     expect(element.getAttribute("data-nol-tab-shape")).toBe("pill");
   });
 
@@ -114,7 +115,23 @@ describe("ThemePainter", () => {
     expect(sides(inlineOnly)).toEqual([2, 2, 0.75, 1.125]);
   });
 
-  it("erases everything it painted and nothing else", () => {
+  it("paints a look the theme gives as a list of sizes, other than the default theme's, once more as given, and takes it away again", () => {
+    const painter = new ThemePainter(DefaultTheme.theme);
+    const lists = new Theme("fixture.lists", "Lists", new Map(), new Map(),
+      new Map([["quick-input-padding", "calc(0.25rem + 1px)"], ["menu-padding", " 0.25rem 0.5rem "], ["tooltip-padding", "0.125rem 0.5rem"]]), new Map());
+
+    painter.paint(element, lists, ThemeMode.Light);
+
+    expect([variable("--nol-look-fixed-quick-input-padding"), variable("--nol-look-fixed-menu-padding"), variable("--nol-look-fixed-tooltip-padding")])
+      .toEqual(["", "0.25rem 0.5rem", ""]);
+    expect(variable("--nol-look-fixed-radius-small")).toBe("");
+
+    painter.paint(element, DefaultTheme.theme, ThemeMode.Light);
+
+    expect(variable("--nol-look-fixed-menu-padding")).toBe("");
+  });
+
+  it("erases everything it painted but the scope class, which then gives the parent's looks, and nothing else", () => {
     const painter = new ThemePainter(DefaultTheme.theme);
     element.style.setProperty("--other", "kept");
     element.setAttribute("data-other", "kept");
@@ -123,7 +140,8 @@ describe("ThemePainter", () => {
     painter.erase(element);
 
     expect([...element.style]).toEqual(["--other"]);
-    expect(element.getAttributeNames()).toEqual(["data-other", "style"]);
+    expect(element.getAttributeNames().sort()).toEqual(["class", "data-other", "style"]);
+    expect(element.className).toBe("nol-theme-scope");
   });
 
   it("leaves what it painted before whole when it refuses to paint a theme that lacks a value", () => {

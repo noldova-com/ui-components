@@ -121,12 +121,30 @@ export declare class Typography {
    * of the kit grows with it.
    */
   public get rootSize(): number;
+
+  /**
+   * The message size divided by the panel size: 1 at the default sizes,
+   * painted as `--nol-message-scale`. An element with the class
+   * `nol-type-scope` and `--nol-type-scale: var(--nol-message-scale)` grows
+   * the kit's sizes inside it with the message text, in the proportions
+   * they have at the default sizes, while a code block's text keeps the
+   * code size.
+   *
+   * @example
+   * ```ts
+   * import { Typography } from "@noldova/ui.components.angular";
+   *
+   * export const chatScale: number = new Typography(13, 18).messageScale;
+   * ```
+   */
+  public get messageScale(): number;
 }
 
 /**
  * Paints typography on an element: its font size, and the CSS custom
- * properties of the message and code sizes and the interface and code
- * fonts. On the document's root, the font size sets the size of 1rem.
+ * properties of the message and code sizes, the message scale
+ * (`--nol-message-scale`, see {@link Typography.messageScale}) and the
+ * interface and code fonts. On the document's root, the font size sets the size of 1rem.
  * Without it, the kit's base stylesheet gives the default typography's
  * fonts and sizes, and leaves the root's font size to the browser.
  */

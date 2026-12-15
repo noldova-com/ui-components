@@ -51,6 +51,14 @@ export class DomResources {
     return `--nol-${name}`;
   }
 
+  public static formatPaintedLookVariable(name: string): string {
+    return `--nol-look-${name}`;
+  }
+
+  public static formatFixedLookVariable(name: string): string {
+    return `--nol-look-fixed-${name}`;
+  }
+
   public static readonly colorTokens: readonly ColorToken[] = [
     DomResources.color("window"),
     DomResources.color("panel"),

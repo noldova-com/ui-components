@@ -38,7 +38,7 @@
   height: var(--nol-icon-button);
 
   @media (forced-colors: active) {
-    --nol-avatar-initials-least: 12px;
+    --nol-avatar-initials-least: calc(12px * var(--nol-type-scale));
     font-size: var(--nol-text-small);
   }
 }
@@ -51,7 +51,7 @@
 }
 
 :host(.nol-avatar-icon) {
-  --nol-avatar-initials-least: 12px;
+  --nol-avatar-initials-least: calc(12px * var(--nol-type-scale));
   width: var(--nol-icon);
   height: var(--nol-icon);
   font-size: var(--nol-text-small);

@@ -256,8 +256,8 @@ A modal backdrop is `--nol-backdrop`, 50% black, and a non-modal overlay such as
 An icon button or a text button over an image takes the overlay pair, theme looks the same in light and dark: `--nol-overlay`, 70% black, under `--nol-overlay-text`, white, which keeps 4.5:1 on it over any image.
 On the overlay backdrop itself, such as an image viewer's, that fill would vanish, so a button there sets `backdrop` and takes `--nol-overlay-control`, white at 10%, with `--nol-overlay-control-hover`, white at 8%, laid over it under the pointer, under `--nol-overlay-control-text`, #EEEEEE, which keeps about 5.5:1 on it over the backdrop, on a white or a black page; disabled, such a button is at 35% opacity, and forced colors keep the overlay look.
 
-An element that paints a theme of its own, such as each scope of the Gallery, takes the class `nol-theme-scope`.
-It declares the derived tokens again, so they follow its own text and semantic colors.
+An element that paints a theme of its own, such as each scope of the Gallery, takes the class `nol-theme-scope`, which `ThemePainter` gives it.
+It declares the derived tokens again, so they follow its own text and semantic colors, and gives its looks from the `--nol-look-<key>` values painted on it.
 
 Sizes a window draws with where no kit control holds them, such as a module window's own cards, rows and panels, are tokens too, so a window writes no size literal.
 Each but the display text pair is a look key, which a theme can change like the radii and spaces; the display text pair is in `styles/base.css`, with the other text sizes.

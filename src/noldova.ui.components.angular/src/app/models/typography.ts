@@ -39,6 +39,10 @@ export class Typography {
     return TypographyResources.defaultRootSize * this.panelSize / TypographyResources.defaultPanelSize;
   }
 
+  public get messageScale(): number {
+    return this.messageSize / this.panelSize;
+  }
+
   private static validateSize(size: number, parameterName: string): void {
     if (!Number.isFinite(size) || size < TypographyResources.minimumTextSize || size > TypographyResources.maximumTextSize)
       throw new ArgumentOutOfRangeException(parameterName, size, TypographyResources.formatTextSizeOutOfRange(parameterName, size));

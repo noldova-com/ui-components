@@ -22,6 +22,7 @@ describe("Typography", () => {
     expect(typography.interfaceFont).toBe(FontChoice.Noldova);
     expect(typography.codeFont).toBe(FontChoice.Noldova);
     expect(typography.rootSize).toBe(16);
+    expect(typography.messageScale).toBe(1);
   });
 
   it("keeps chosen sizes and fonts and derives the root size from the panel size", () => {
@@ -32,6 +33,7 @@ describe("Typography", () => {
     expect(typography.codeFont).toBe(FontChoice.System);
     expect(typography.rootSize).toBeCloseTo(16 * 12 / 13, 10);
     expect(new Typography(18).rootSize).toBeCloseTo(16 * 18 / 13, 10);
+    expect([typography.messageScale, new Typography(13, 18).messageScale]).toEqual([1.5, 18 / 13]);
   });
 
   it("words a size outside the range with the range and the size", () => {
