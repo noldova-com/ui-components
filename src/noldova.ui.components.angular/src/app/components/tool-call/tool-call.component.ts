@@ -40,6 +40,7 @@ import { DurationFormatter } from "../../services/duration-formatter.js";
 import { SharedClock } from "../../services/shared-clock.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { SpinnerComponent } from "../spinner/spinner.component.js";
+import { StepRowComponent } from "../step-row/step-row.component.js";
 import { ToolCallComponentResources } from "./tool-call-component.resources.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { ToolCallCodeDirective } from "./tool-call-code.directive.js";
@@ -47,7 +48,7 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
 
 @Component({
   selector: "nol-tool-call",
-  imports: [IconButtonComponent, NgTemplateOutlet, SpinnerComponent, ToolCallCodeDirective, TooltipDirective],
+  imports: [IconButtonComponent, NgTemplateOutlet, SpinnerComponent, StepRowComponent, ToolCallCodeDirective, TooltipDirective],
   templateUrl: "./tool-call.component.html",
   styleUrl: "./tool-call.component.css",
   encapsulation: ViewEncapsulation.None,
@@ -59,7 +60,8 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
     "[class.nol-tool-call-fold-status]": "fit() >= 2",
     "[class.nol-tool-call-fold-kind]": "fit() >= 3",
     "[class.nol-tool-call-unindented]": "isCapped()",
-    "[class.nol-tool-call-compact]": "compact()"
+    "[class.nol-tool-call-compact]": "compact() && !plain()",
+    "[class.nol-tool-call-plain]": "plain()"
   }
 })
 export class ToolCallComponent {
@@ -78,7 +80,8 @@ export class ToolCallComponent {
   private readonly retryButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("retryButton");
   private readonly childList: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("children");
   private readonly titleText: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("title");
-  private readonly header: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("header");
+  private readonly header: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("header");
+  private readonly inputArea: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("inputArea");
   private readonly nestedCards: Signal<readonly ToolCallComponent[]> = viewChildren(ToolCallComponent);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
@@ -95,10 +98,11 @@ export class ToolCallComponent {
   private isRetryingFromFocus: boolean = false;
   private readonly answer: RowAnswer = new RowAnswer(this.host, this.injector);
   private isRetryLoading: boolean = false;
-  private readonly follower: ScrollEndFollower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
+  private follower: ScrollEndFollower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
   private readonly feed: TerminalOutputFeed = new TerminalOutputFeed();
   private readonly palette: WritableSignal<TerminalOutputPalette | null> = signal(null, { equal: TerminalOutputPalette.same });
   private themes: ThemeChangeWatch | null = null;
+  private plainOutput: HTMLElement | null = null;
 
   protected readonly resources: typeof Resources = Resources;
   protected readonly copyResources: typeof CopyResources = CopyResources;
@@ -110,7 +114,7 @@ export class ToolCallComponent {
   protected readonly depth: number = Object.isNull(this.parent) ? 0 : this.parent.depth + 1;
   protected readonly isCapped: Signal<boolean> = computed(() => !Object.isNull(this.parent) && !this.parent.isFlat() && this.indentedRoom() < this.treeNeed());
   protected readonly showsDepth: Signal<boolean> = computed(() => this.parent?.isFlat() === true || this.isCapped());
-  protected readonly isFlat: Signal<boolean> = computed(() => this.depth >= ToolCallComponentResources.toolCallIndentDepth || this.showsDepth());
+  protected readonly isFlat: Signal<boolean> = computed(() => this.depth >= (this.plain() ? ToolCallComponentResources.toolCallPlainIndentDepth : ToolCallComponentResources.toolCallIndentDepth) || this.showsDepth());
   protected readonly inputCopy: WritableSignal<CopyState> = signal(CopyState.Ready);
   protected readonly outputCopy: WritableSignal<CopyState> = signal(CopyState.Ready);
   protected readonly outputTemplate: Signal<TemplateRef<IToolCallOutputContext> | null> = computed(() => this.ownOutput()?.template ?? this.parent?.outputTemplate() ?? null);
@@ -143,7 +147,10 @@ export class ToolCallComponent {
       return [];
     return (output.endsWith(Resources.toolCallLineBreak) ? output.slice(0, -1) : output).split(Resources.toolCallLineBreak);
   });
-  protected readonly isScrolling: Signal<boolean> = computed(() => this.views().showsAllLines(this.call()));
+  protected readonly isScrolling: Signal<boolean> = computed(() => this.plain() || this.views().showsAllLines(this.call()));
+  protected readonly inputOverflows: WritableSignal<boolean> = signal(false);
+  protected readonly outputOverflows: WritableSignal<boolean> = signal(false);
+  protected readonly isOutputFocusable: Signal<boolean> = computed(() => this.plain() ? this.outputOverflows() : this.isScrolling());
   protected readonly isCut: Signal<boolean> = computed(() => !this.isScrolling() && this.lines().length > this.outputLines());
   protected readonly shownOutput: Signal<string> = computed(() => (this.isCut() ? this.lines().slice(0, this.outputLines()) : this.lines()).join(Resources.toolCallLineBreak));
   protected readonly segments: Signal<readonly TerminalOutputSegment[] | null> = computed(() => {
@@ -166,6 +173,17 @@ export class ToolCallComponent {
   protected readonly shownTitle: Signal<string> = computed(() => this.shownTitles().get(this.call().id) ?? this.call().title);
   protected readonly stateText: Signal<string> = computed(() =>
     ToolCallComponentResources.formatToolCallCompactState(ToolCallComponentResources.toolCallStatusLabels[this.call().status], this.call().error));
+  protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.isRunning() && !(this.isExpanded() && this.shownChildren().some(t => t.status === ToolCallStatus.Running)));
+  protected readonly plainError: Signal<string | null> = computed(() => {
+    const error = this.call().error;
+    return !this.plain() || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
+  });
+  protected readonly plainLabel: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.shownTitle(), this.call().note));
+  protected readonly plainState: Signal<string | null> = computed(() => ToolCallComponentResources.toolCallQuietStatuses.has(this.call().status) ? null
+    : ToolCallComponentResources.formatToolCallCompactState(this.plainStatusLabel(), this.plainError()));
+  protected readonly plainDescription: Signal<string> = computed(() => [this.plainState() ?? this.plainStatusLabel(),
+    ...(this.showsDepth() ? [ToolCallComponentResources.formatToolCallDepth(this.depth)] : []),
+    ...(this.call().children.length > 0 ? [ToolCallComponentResources.formatToolCallNested(this.call().children.length)] : [])].join(ToolCallComponentResources.toolCallStateSeparator));
   protected readonly titleTip: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.call().title, this.call().note));
   protected readonly titleSide: Signal<OverlaySide> = computed(() => this.titleTooltip() ?? OverlaySide.above);
   protected readonly titleBeside: Signal<string | null> = computed(() => (this.titleTooltip()?.isVertical === false ? ToolCallComponentResources.toolCallHeaderSelector : null));
@@ -178,6 +196,9 @@ export class ToolCallComponent {
   public readonly cancelLabel = input<string>(ToolCallComponentResources.toolCallCancelLabel);
   public readonly shownTitles = input<ReadonlyMap<string, string>>(new Map());
   public readonly compact = input<boolean>(false);
+  public readonly plain = input<boolean>(false);
+  public readonly dots = input<boolean>(true);
+  public readonly smallCode = input<boolean>(false);
   public readonly cancel = output<ToolCall>();
   public readonly openTarget = output<ToolCall>();
   public readonly outputRequest = output<ToolCall>();
@@ -198,14 +219,16 @@ export class ToolCallComponent {
     const fits = new ResizeObserver(() => this.fitHeader());
     inject(DestroyRef).onDestroy(() => fits.disconnect());
     afterRenderEffect(() => {
-      const header = this.header().nativeElement;
+      const header = this.header()?.nativeElement;
+      fits.disconnect();
+      if (Object.isUndefined(header))
+        return;
       this.call();
       this.shownTitle();
       this.isExpanded();
       this.hasDuration();
       this.showsDepth();
       this.compact();
-      fits.disconnect();
       for (const part of [header, ...header.querySelectorAll(ToolCallComponentResources.toolCallFitParts)])
         fits.observe(part);
     });
@@ -237,8 +260,25 @@ export class ToolCallComponent {
     });
     afterRenderEffect(() => {
       const area = this.outputArea()?.nativeElement;
-      if (this.lines().length > 0 && this.isRunning() && this.isScrolling() && !Object.isUndefined(area))
+      if (!this.plain() && this.lines().length > 0 && this.isRunning() && this.isScrolling() && !Object.isUndefined(area))
         this.follower.follow(area);
+    });
+    const areas = new ResizeObserver(() => this.measureAreas());
+    inject(DestroyRef).onDestroy(() => areas.disconnect());
+    afterRenderEffect({
+      read: () => {
+        const shown = [this.inputArea()?.nativeElement, this.outputArea()?.nativeElement];
+        this.call();
+        this.outputLines();
+        areas.disconnect();
+        if (!this.plain())
+          return;
+        for (const area of shown)
+          if (!Object.isUndefined(area))
+            areas.observe(area);
+        this.followPlain(this.outputArea()?.nativeElement ?? null);
+        this.measureAreas();
+      }
     });
     afterRenderEffect(() => this.keepFocusAfterRetry(this.call()));
     afterRenderEffect(() => {
@@ -311,8 +351,31 @@ export class ToolCallComponent {
       && (title.scrollWidth > title.clientWidth || title.clientHeight > Math.round(Number.parseFloat(getComputedStyle(title).lineHeight))));
   }
 
+  private measureAreas(): void {
+    const overflows = (area: ElementRef<HTMLElement> | undefined): boolean => !Object.isUndefined(area) && area.nativeElement.scrollHeight > area.nativeElement.clientHeight;
+    this.inputOverflows.set(overflows(this.inputArea()));
+    this.outputOverflows.set(overflows(this.outputArea()));
+  }
+
+  // Each opening draws a new output, which starts at its end while the call runs or once it failed, and else at its start.
+  private followPlain(area: HTMLElement | null): void {
+    if (area !== this.plainOutput) {
+      this.plainOutput = area;
+      this.follower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
+    }
+    if (!Object.isNull(area) && (this.isRunning() || this.call().status === ToolCallStatus.Failed))
+      this.follower.follow(area);
+  }
+
+  private plainStatusLabel(): string {
+    const status = this.call().status;
+    return status === ToolCallStatus.Cancelled ? ToolCallComponentResources.toolCallPlainCancelledLabel : ToolCallComponentResources.toolCallStatusLabels[status];
+  }
+
   private fitHeader(): void {
-    const header = this.header().nativeElement;
+    const header = this.header()?.nativeElement;
+    if (Object.isUndefined(header))
+      return;
     const title = header.querySelector(ToolCallComponentResources.toolCallTitleSelector) as HTMLElement;
     const width = (element: Element | null): number => Object.isNull(element) ? 0 : element.getBoundingClientRect().width;
     const insets = (element: Element | null): number => {
@@ -359,7 +422,7 @@ export class ToolCallComponent {
   }
 
   private toggleButton(): HTMLElement {
-    return this.header().nativeElement.querySelector(ToolCallComponentResources.toolCallToggleSelector) as HTMLElement;
+    return this.host.querySelector(ToolCallComponentResources.toolCallToggleSelector) as HTMLElement;
   }
 
   private keepFocusAfterRetry(call: ToolCall): void {

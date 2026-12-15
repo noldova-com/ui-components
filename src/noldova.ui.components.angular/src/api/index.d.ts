@@ -3495,6 +3495,94 @@ export declare class CheckboxComponent {
 }
 
 /**
+ * A plain row for a step of an agent's reply or a message in a list: its
+ * icon and label with the arrow right after them, then what the owner marks
+ * with `nolStepRowEnd`, such as a state or a button, and below it, while open,
+ * the row's content, whose start lines up with the label's. A row with nothing
+ * to open, whose words fit, has no arrow and is no button.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { StepRowComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-thought",
+ *   imports: [StepRowComponent],
+ *   template: "<nol-step-row label=\"Compare the links\">The two links differ.</nol-step-row>"
+ * })
+ * export class ThoughtComponent {}
+ * ```
+ */
+export declare class StepRowComponent {
+  /**
+   * The row's words, cut to one line while closed and whole while open.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * The glyph before the label, or null for none, the default.
+   */
+  public readonly icon: InputSignal<IconName | null>;
+
+  /**
+   * The first words of the content, after the label, or null for none, the
+   * default. It gives way before the label, and hides while the row is open.
+   */
+  public readonly excerpt: InputSignal<string | null>;
+
+  /**
+   * Whether the row has more to show than its label and excerpt; true when
+   * not bound. Bind false for a short text shown whole in the excerpt: the
+   * row then has an arrow only while its words are cut or hold a line break,
+   * and its content must show that text.
+   */
+  public readonly hasMore: InputSignal<boolean>;
+
+  /**
+   * Whether a green dot, centered 0.75rem before the row's start, marks it as
+   * the one that runs; false when not bound. Screen readers don't hear it, so the owner names the
+   * state in the element {@link StepRowComponent.describedBy} names.
+   */
+  public readonly live: InputSignal<boolean>;
+
+  /**
+   * The id of the element that describes the row, such as its state, or null
+   * for none, the default.
+   */
+  public readonly describedBy: InputSignal<string | null>;
+
+  /**
+   * The text a tooltip shows while the row's words are cut, or null for no
+   * tooltip, the default.
+   */
+  public readonly tooltip: InputSignal<string | null>;
+
+  /**
+   * The side the tooltip prefers; above when not bound.
+   */
+  public readonly tooltipSide: InputSignal<OverlaySide>;
+
+  /**
+   * The `data-nol-resizes-row` a virtual list reads from the row's button:
+   * empty for a press that resizes the row at once, the default, or `later`
+   * for one whose content comes later.
+   */
+  public readonly resizesRow: InputSignal<string>;
+
+  /**
+   * Whether the row is open; a press on its words or its arrow turns it.
+   * False when not bound.
+   */
+  public readonly expanded: ModelSignal<boolean>;
+
+  /**
+   * Creates the row, which Angular does for each `nol-step-row` element.
+   */
+  public constructor();
+}
+
+/**
  * The kit's switch, `nol-switch`, a native checkbox exposed as a switch, drawn
  * as a track with a knob, at the end of its label, which is its content and
  * part of its hit target. A switch with no visible label takes its name from
@@ -15956,6 +16044,33 @@ export declare class ToolCallComponent {
    * up each second while running. `false` when not bound.
    */
   public readonly compact: InputSignal<boolean>;
+
+  /**
+   * Whether the call, and every call nested in it, shows as a plain
+   * {@link StepRowComponent} instead of a card: its kind's icon, title and
+   * arrow, and a state only when it isn't Done or running, with a short
+   * error, such as an exit code, after it. Its input and output are filled
+   * surfaces without a border, {@link ToolCallComponent.outputLines} lines
+   * high at most, which scroll in place; the output starts at its end while
+   * the call runs or once it failed, and else at its start. `compact` has no
+   * effect then. False when not bound.
+   */
+  public readonly plain: InputSignal<boolean>;
+
+  /**
+   * Whether a plain call that runs shows a green dot, unless it is open and
+   * shows a nested call that runs; true when not bound. An owner that marks
+   * running work elsewhere binds false, so a view shows one dot.
+   */
+  public readonly dots: InputSignal<boolean>;
+
+  /**
+   * Whether a plain call, and every call nested in it, shows its input and
+   * output one step smaller: eleven twelfths of the code size, with a line
+   * height of 1.45 and still {@link ToolCallComponent.outputLines} lines. A
+   * card ignores it. False when not bound.
+   */
+  public readonly smallCode: InputSignal<boolean>;
 
   /**
    * Emits the call, this card's or a nested one's, whose Cancel the person

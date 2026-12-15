@@ -21,6 +21,17 @@
   width: 100%;
 }
 
+.nol-gallery-content-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nol-space-1);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--nol-space-3);
+  list-style: none;
+}
+
 .nol-gallery-content-run {
   width: 100%;
 }

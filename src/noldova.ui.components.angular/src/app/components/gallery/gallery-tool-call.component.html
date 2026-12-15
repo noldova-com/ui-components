@@ -42,6 +42,30 @@ LICENSE file in the root directory of this source tree.
       <nol-tool-call [call]="calls.cancelled" [compact]="true" />
     </div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.toolCallPlainCaption">
+    <ol class="nol-gallery-content-steps">
+      <li><nol-tool-call [call]="calls.read" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.longOutput" [views]="calls.openViews" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.failed" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.denied" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.nested" [views]="calls.nestedViews" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.running" [plain]="true" /></li>
+    </ol>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.toolCallPlainNarrowCaption">
+    <ol class="nol-gallery-content-steps nol-gallery-narrow">
+      <li><nol-tool-call [call]="calls.long" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.cancelled" [plain]="true" /></li>
+      <li><nol-tool-call [call]="calls.running" [plain]="true" /></li>
+    </ol>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.stepMessagesCaption">
+    <ol class="nol-gallery-content-steps">
+      <li><nol-step-row [label]="text.stepShortLabel" [excerpt]="text.stepShortText" [hasMore]="false">{{ text.stepShortText }}</nol-step-row></li>
+      <li><nol-step-row [label]="text.stepLongLabel" [excerpt]="text.stepLongExcerpt">{{ text.stepLongText }}</nol-step-row></li>
+      <li><nol-step-row [label]="text.stepLongLabel" [excerpt]="text.stepLongExcerpt" [expanded]="true">{{ text.stepLongText }}</nol-step-row></li>
+    </ol>
+  </nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">
     <nol-tool-call class="nol-gallery-narrow" [call]="calls.long" />
   </nol-gallery-cell>

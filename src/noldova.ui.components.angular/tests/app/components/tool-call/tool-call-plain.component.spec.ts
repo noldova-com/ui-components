@@ -1,0 +1,270 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Component, type WritableSignal, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { ToolCallComponent } from "../../../../src/app/components/tool-call/tool-call.component";
+import { ToolCallKind } from "../../../../src/app/enums/tool-call-kind";
+import { ToolCallOutputState } from "../../../../src/app/enums/tool-call-output-state";
+import { ToolCallStatus } from "../../../../src/app/enums/tool-call-status";
+import type { IToolCallOptions } from "../../../../src/app/interfaces/i-tool-call-options";
+import { ToolCall } from "../../../../src/app/models/tool-call";
+import { ToolCallInput } from "../../../../src/app/models/tool-call-input";
+import { ToolCallViews } from "../../../../src/app/models/tool-call-views";
+import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
+import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import type { ClipboardWriterFixture } from "../../../../src/testing/services/clipboard-writer-fixture";
+import { DomFixture } from "../../../fixtures/dom.fixture";
+import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
+
+@Component({
+  imports: [ToolCallComponent],
+  template: `
+    <div [style.width]="width()" [style.--nol-text-code]="codeSize()">
+      <ol style="margin: 0; padding: 0 0 0 0.75rem; list-style: none">
+        <li><nol-tool-call [call]="call()" [plain]="true" [dots]="dots()" [smallCode]="smallCode()" [(views)]="views" (cancel)="cancelled.push($event)">
+          <button type="button" class="action" nolToolCallAction>Move</button>
+        </nol-tool-call></li>
+      </ol>
+    </div>
+  `
+})
+class PlainCallHostComponent {
+  public readonly call: WritableSignal<ToolCall> = signal(new ToolCall("call-1", "Run the tests", ToolCallKind.RunCommand, ToolCallStatus.Succeeded));
+  public readonly views: WritableSignal<ToolCallViews> = signal(ToolCallViews.empty);
+  public readonly dots: WritableSignal<boolean> = signal(true);
+  public readonly smallCode: WritableSignal<boolean> = signal(false);
+  public readonly codeSize: WritableSignal<string | null> = signal(null);
+  public readonly width: WritableSignal<string> = signal("50rem");
+  public readonly cancelled: ToolCall[] = [];
+}
+
+describe("ToolCallComponent, plain", () => {
+  const long = Array.from({ length: 30 }, (_, index) => `line ${index + 1}`).join("\n");
+  let fixture: ComponentFixture<PlainCallHostComponent>;
+  let host: PlainCallHostComponent;
+
+  beforeEach(() => {
+    AppearanceFixture.apply();
+  });
+
+  afterEach(() => {
+    AppearanceFixture.reset();
+  });
+
+  function callOf(status: ToolCallStatus, options: IToolCallOptions = {}): ToolCall {
+    return new ToolCall("call-1", "Run the tests", ToolCallKind.RunCommand, status, options);
+  }
+
+  function all(selector: string): readonly HTMLElement[] {
+    return DomFixture.all(DomFixture.host(fixture), selector);
+  }
+
+  function find(selector: string): HTMLElement {
+    return all(selector)[0]!;
+  }
+
+  async function settleAsync(): Promise<void> {
+    await LayoutSettleFixture.settledAsync("the plain call", () => all(".nol-step-row, .nol-step-row-arrow, pre, dl")
+      .map(t => `${t.className} ${t.getBoundingClientRect().left} ${t.getBoundingClientRect().height} ${t.scrollTop} ${t.tabIndex}`).join(), async () => {
+      await RenderedFrameFixture.nextAsync();
+      await fixture.whenStable();
+    });
+  }
+
+  async function renderAsync(call: ToolCall, isOpen: boolean = false): Promise<void> {
+    fixture = TestBed.createComponent(PlainCallHostComponent);
+    host = fixture.componentInstance;
+    host.call.set(call);
+    if (isOpen)
+      host.views.set(ToolCallViews.empty.withExpanded(call, true));
+    await settleAsync();
+  }
+
+  it("shows a done call as its icon, title and arrow, and names its state only for screen readers", async () => {
+    await renderAsync(callOf(ToolCallStatus.Succeeded, { output: "ok", startedAt: new Date(0), endedAt: new Date(1200) }));
+
+    const toggle = find(".nol-step-row-toggle");
+
+    expect([find(".nol-step-row-icon").textContent, find(".nol-step-row-title").textContent]).toEqual(["terminal", "Run the tests"]);
+    expect([all(".nol-tool-call-plain-state").length, all(".nol-tool-call-header").length, all(".nol-tool-call-duration").length, all("nol-spinner").length]).toEqual([0, 0, 0, 0]);
+    expect(document.getElementById(toggle.getAttribute("aria-describedby")!)?.textContent).toBe("Done");
+    expect([getComputedStyle(find("nol-tool-call")).borderTopWidth, toggle.getAttribute("aria-expanded")]).toEqual(["0px", "false"]);
+  });
+
+  it("names a state that isn't Done, with a short error after it and a long one in the body", async () => {
+    const shown: string[] = [];
+    await renderAsync(callOf(ToolCallStatus.Failed, { error: "exit 1", output: "no" }));
+    const errors = [all(".nol-tool-call-error").length];
+    shown.push(find(".nol-tool-call-plain-state > :last-child").textContent);
+
+    for (const status of [ToolCallStatus.Denied, ToolCallStatus.Cancelled, ToolCallStatus.AwaitingPermission]) {
+      host.call.set(callOf(status));
+      await settleAsync();
+      shown.push(find(".nol-tool-call-plain-state > :last-child").textContent);
+    }
+    host.call.set(callOf(ToolCallStatus.Failed, { error: "The server at example.com closed the connection early." }));
+    await settleAsync();
+    shown.push(find(".nol-tool-call-plain-state > :last-child").textContent);
+    errors.push(all(".nol-tool-call-error").length);
+
+    expect(shown).toEqual(["Failed, exit 1", "Denied", "Stopped", "Waiting for permission", "Failed"]);
+    expect(errors).toEqual([0, 1]);
+  });
+
+  it("shows a short output whole, outside the Tab order, on a filled surface without a border line", async () => {
+    await renderAsync(callOf(ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode("npm test"), output: "one\ntwo" }), true);
+
+    const output = find(".nol-tool-call-output");
+    const style = getComputedStyle(output);
+
+    expect([output.scrollHeight, output.tabIndex, output.getAttribute("role")]).toEqual([output.clientHeight, -1, null]);
+    expect([style.borderLeftWidth, style.borderTopColor, style.backgroundColor]).toEqual(["0px", "rgba(0, 0, 0, 0)", getComputedStyle(find(".nol-tool-call-code")).backgroundColor]);
+    expect(output.getBoundingClientRect().left).toBeCloseTo(find(".nol-step-row-title").getBoundingClientRect().left, 0);
+    expect(all(".nol-tool-call-more").length).toBe(0);
+  });
+
+  for (const size of [12, 18])
+    it(`shows ten lines of a long output at a panel size of ${size}, then scrolls from its start`, async () => {
+      AppearanceFixture.apply(undefined, undefined, size);
+      await renderAsync(callOf(ToolCallStatus.Succeeded, { output: long }), true);
+
+      const output = find(".nol-tool-call-output");
+
+      expect(output.clientHeight / Number.parseFloat(getComputedStyle(output).lineHeight)).toBeCloseTo(10, 0);
+      expect([output.scrollTop, output.tabIndex, output.getAttribute("role"), output.getAttribute("aria-label")]).toEqual([0, 0, "region", "Output"]);
+      expect(output.textContent).toBe(long);
+    });
+
+  for (const size of [12, 24])
+    it(`shows input and output one step smaller when asked to, still ten lines high, nested calls too, at a code size of ${size}px`, async () => {
+      const nested = new ToolCall("call-2", "Read", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: long });
+      const call = callOf(ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode(long), output: long, children: [nested] });
+      await renderAsync(call, true);
+      host.views.update(t => t.withExpanded(nested, true));
+      host.codeSize.set(`${size}px`);
+      await settleAsync();
+      const sizes = (): readonly number[] => all("pre").map(t => Number.parseFloat(getComputedStyle(t).fontSize));
+      const before = sizes();
+
+      host.smallCode.set(true);
+      await settleAsync();
+
+      expect(before).toEqual([size, size, size]);
+      for (const area of all("pre")) {
+        const style = getComputedStyle(area);
+        expect(Number.parseFloat(style.fontSize)).toBeCloseTo(size * 11 / 12, 3);
+        expect(Number.parseFloat(style.lineHeight)).toBeCloseTo(size * 11 / 12 * 1.45, 2);
+        expect(area.clientHeight / Number.parseFloat(style.lineHeight)).toBeCloseTo(10, 0);
+      }
+    });
+
+  it("counts wrapped lines, so one very long line scrolls too", async () => {
+    await renderAsync(callOf(ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode("word ".repeat(1200)), output: "word ".repeat(1200) }), true);
+
+    expect([find(".nol-tool-call-code").tabIndex, find(".nol-tool-call-output").tabIndex]).toEqual([0, 0]);
+  });
+
+  it("opens a failed output at its end, each time it opens", async () => {
+    await renderAsync(callOf(ToolCallStatus.Failed, { output: long }));
+    const end = (): number => find(".nol-tool-call-output").scrollHeight - find(".nol-tool-call-output").clientHeight - find(".nol-tool-call-output").scrollTop;
+    const first = end();
+
+    find(".nol-step-row-toggle").click();
+    await settleAsync();
+    const closed = all(".nol-tool-call-output").length;
+    find(".nol-step-row-toggle").click();
+    await settleAsync();
+
+    expect([first, closed, end()].map(t => Math.round(t))).toEqual([0, 0, 0]);
+    expect(find(".nol-tool-call-output").scrollTop).toBeGreaterThan(0);
+  });
+
+  it("follows a running output's end and stays there when the call ends", async () => {
+    await renderAsync(callOf(ToolCallStatus.Running, { output: long }), true);
+    const output = find(".nol-tool-call-output");
+    const before = output.scrollTop;
+
+    host.call.set(callOf(ToolCallStatus.Running, { output: `${long}\n${long}` }));
+    await settleAsync();
+    const grown = output.scrollTop;
+    host.call.set(callOf(ToolCallStatus.Succeeded, { output: `${long}\n${long}` }));
+    await settleAsync();
+
+    expect(before).toBeGreaterThan(0);
+    expect(grown).toBeGreaterThan(before);
+    expect(output.scrollTop).toBe(grown);
+  });
+
+  it("copies the whole output", async () => {
+    await renderAsync(callOf(ToolCallStatus.Succeeded, { output: long }), true);
+    const clipboard = TestBed.inject(ClipboardWriter) as ClipboardWriterFixture;
+
+    find(".nol-tool-call-copy").click();
+    await settleAsync();
+
+    expect(clipboard.texts).toEqual([long]);
+  });
+
+  it("marks a running call with one dot, which an open nested running call takes, and none where its owner marks it", async () => {
+    const child = new ToolCall("call-2", "Nested", ToolCallKind.Read, ToolCallStatus.Running);
+    await renderAsync(callOf(ToolCallStatus.Running, { children: [child] }));
+    const closed = all(".nol-step-row-dot").map(t => t.closest("nol-tool-call")?.querySelector(".nol-step-row-title")?.textContent);
+
+    find(".nol-step-row-toggle").click();
+    await settleAsync();
+    const open = all(".nol-step-row-dot").map(t => t.closest("nol-tool-call")?.querySelector(".nol-step-row-title")?.textContent);
+    host.dots.set(false);
+    await settleAsync();
+
+    expect([closed, open, all(".nol-step-row-dot").length]).toEqual([["Run the tests"], ["Nested"], 0]);
+  });
+
+  it("keeps the owner's action and Cancel after the arrow", async () => {
+    const call = callOf(ToolCallStatus.Running, { canCancel: true });
+    await renderAsync(call);
+    const arrow = find(".nol-step-row-arrow").getBoundingClientRect().right;
+
+    find(".nol-tool-call-cancel").click();
+
+    expect(find(".action").getBoundingClientRect().left).toBeGreaterThan(arrow);
+    expect(find(".nol-tool-call-cancel").getBoundingClientRect().left).toBeGreaterThan(find(".action").getBoundingClientRect().right);
+    expect(host.cancelled).toEqual([call]);
+  });
+
+  it("settles at every width, with nothing to open and an action after its title", async () => {
+    await renderAsync(callOf(ToolCallStatus.Denied, { outputState: ToolCallOutputState.None }));
+    const tags = new Set<string>();
+
+    for (let width = 8; width <= 24; width += 0.25) {
+      host.width.set(`${width}rem`);
+      await settleAsync();
+      tags.add(find(".nol-step-row-toggle").tagName);
+    }
+
+    expect([...tags]).toContain("SPAN");
+  });
+
+  it("lines nested calls up with their call's title, and deeper ones with those", async () => {
+    const deepest = new ToolCall("call-3", "Deeper", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: "x" });
+    const child = new ToolCall("call-2", "Nested", ToolCallKind.Read, ToolCallStatus.Succeeded, { children: [deepest] });
+    const call = callOf(ToolCallStatus.Succeeded, { children: [child] });
+    await renderAsync(call, true);
+    host.views.update(t => t.withExpanded(child, true));
+    await settleAsync();
+
+    const titles = all(".nol-step-row-title").map(t => Math.round(t.getBoundingClientRect().left));
+    const icons = all(".nol-step-row-icon").map(t => Math.round(t.getBoundingClientRect().left));
+    const tops = all(".nol-step-row-arrow").map((t, index) => Math.abs(t.getBoundingClientRect().top - all(".nol-step-row-title")[index]!.getBoundingClientRect().top) < 3);
+
+    expect(icons.slice(1)).toEqual([titles[0], titles[0]]);
+    expect(tops).toEqual([true, true, true]);
+  });
+});

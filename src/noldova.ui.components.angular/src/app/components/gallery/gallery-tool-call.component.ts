@@ -10,6 +10,7 @@ import { Component } from "@angular/core";
 
 import { GallerySize } from "../../enums/gallery-size.js";
 import { CodeBlockComponent } from "../code-block/code-block.component.js";
+import { StepRowComponent } from "../step-row/step-row.component.js";
 import { ToolCallOutputDirective } from "../tool-call/tool-call-output.directive.js";
 import { ToolCallComponent } from "../tool-call/tool-call.component.js";
 import { GalleryCellComponent } from "./gallery-cell.component.js";
@@ -20,7 +21,7 @@ import { GalleryToolCalls } from "./gallery-tool-calls.js";
 
 @Component({
   selector: "nol-gallery-tool-call",
-  imports: [CodeBlockComponent, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, ToolCallComponent, ToolCallOutputDirective],
+  imports: [CodeBlockComponent, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, StepRowComponent, ToolCallComponent, ToolCallOutputDirective],
   templateUrl: "./gallery-tool-call.component.html",
   styleUrl: "./gallery-content.component.css"
 })
