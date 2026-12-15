@@ -39,7 +39,7 @@ class TextShades {
 
 describe("theme stylesheet", () => {
   const modeAttribute = "data-nol-theme-mode";
-  const lookVariables = Resources.lookTokens.map(t => DomResources.formatPaintedLookVariable(t));
+  const lookVariables = Resources.lookTokens.flatMap(t => [DomResources.formatPaintedLookVariable(t), DomResources.formatFormulaLookVariable(t)]);
   let fixture: ComponentFixture<ThemeStylesheetHostComponent>;
 
   // The painter also sets the fixed and single looks the default theme doesn't use to initial, which is what the root has without a declaration.

@@ -146,6 +146,23 @@ describe("ThemePainter", () => {
     expect(Resources.lookTokens.filter(t => variable(`--nol-look-single-${t}`) !== "initial" || variable(`--nol-look-fixed-${t}`) !== "initial")).toEqual([]);
   });
 
+  it("paints a formula that reads the kit's sizes as they are outside a part that grows them, and leaves what else it reads as given", () => {
+    const formulas = new Theme("fixture.formulas", "Formulas", new Map(), new Map(), new Map([
+      ["row-gap", "calc(var( --nol-tab-inset, 2px) + var(--nol-line-panel))"],
+      ["settings-item-padding", "1rem var(--nol-space-3) var(--nol-space-2)"],
+      ["site-nav-text", "calc(var(--nol-text-message) + var(--fixture-size))"]
+    ]), new Map());
+
+    new ThemePainter(DefaultTheme.theme).paint(element, formulas, ThemeMode.Light);
+
+    expect(variable("--nol-look-row-gap")).toBe("calc(var(--nol-look-tab-inset, 2px) + var(--nol-look-unscaled-line-panel))");
+    expect(variable("--nol-look-formula-row-gap")).toBe("calc(var( --nol-tab-inset, 2px) + var(--nol-line-panel))");
+    expect(variable("--nol-look-formula-site-nav-text")).toBe("initial");
+    expect(variable("--nol-look-single-row-gap")).toBe(variable("--nol-look-row-gap"));
+    expect(variable("--nol-look-fixed-settings-item-padding")).toBe("1rem var(--nol-look-space-3) var(--nol-look-space-2)");
+    expect(variable("--nol-look-site-nav-text")).toBe("calc(var(--nol-text-message) + var(--fixture-size))");
+  });
+
   it("erases everything it painted but the scope class, which then gives the parent's looks, and nothing else", () => {
     const painter = new ThemePainter(DefaultTheme.theme);
     element.style.setProperty("--other", "kept");

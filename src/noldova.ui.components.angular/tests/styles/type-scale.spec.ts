@@ -21,6 +21,7 @@ import { ThemePainter } from "../../src/app/services/theme-painter";
 import { ThemePainterResources } from "../../src/app/services/theme-painter.resources";
 import { FixtureTheme } from "../../src/testing/models/fixture-theme";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
+import { Resources } from "../../src/resources";
 import { DomFixture } from "../fixtures/dom.fixture";
 
 class ScopeProbe {
@@ -53,6 +54,10 @@ class ScopeProbe {
     element.style.padding = `var(${name})`;
     const style = getComputedStyle(element);
     return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(t => Number.parseFloat(t));
+  }
+
+  public static isSame(actual: readonly number[] = [], expected: readonly number[] = []): boolean {
+    return actual.length === expected.length && actual.every((t, i) => Math.abs(t - Number(expected[i])) <= 0.02);
   }
 
   public static fontSizeOf(root: ParentNode, selector: string): number {
@@ -100,14 +105,15 @@ class NestedScope {
   private readonly outer: HTMLElement;
   private readonly inner: HTMLElement;
   private readonly item: HTMLElement;
-  private readonly painter: ThemePainter = new ThemePainter(DefaultTheme.theme);
+  private readonly painter: ThemePainter;
 
-  public constructor(outerTheme: Theme) {
+  public constructor(outerTheme: Theme, scale: number = 1.5, defaultTheme: Theme = DefaultTheme.theme) {
+    this.painter = new ThemePainter(defaultTheme);
     this.outer = document.body.appendChild(document.createElement("div"));
     this.painter.paint(this.outer, outerTheme, ThemeMode.Light);
     const scope = this.outer.appendChild(document.createElement("div"));
     scope.className = "nol-type-scope";
-    scope.style.setProperty("--nol-type-scale", "1.5");
+    scope.style.setProperty("--nol-type-scale", String(scale));
     this.inner = scope.appendChild(document.createElement("div"));
     this.item = this.inner.appendChild(document.createElement("div"));
   }
@@ -131,8 +137,50 @@ class NestedScope {
   }
 }
 
+class ThemeCase {
+  public readonly name: string;
+  public readonly theme: Theme;
+  public readonly defaultTheme: Theme;
+  public readonly bound: readonly string[];
+
+  public constructor(name: string, theme: Theme, defaultTheme: Theme, bound: readonly string[] = []) {
+    this.name = name;
+    this.theme = theme;
+    this.defaultTheme = defaultTheme;
+    this.bound = bound;
+  }
+}
+
+class HandSetCase {
+  public readonly name: string;
+  public readonly theme: Theme;
+
+  public constructor(name: string, theme: Theme) {
+    this.name = name;
+    this.theme = theme;
+  }
+}
+
+class GapCase {
+  public readonly scale: number;
+  public readonly rowGap: number;
+  public readonly treeRowGap: number;
+
+  public constructor(scale: number, rowGap: number, treeRowGap: number) {
+    this.scale = scale;
+    this.rowGap = rowGap;
+    this.treeRowGap = treeRowGap;
+  }
+}
+
 describe("type scale", () => {
   const borderBound = ["--nol-spinner-stroke", "--nol-text-area-min-height"];
+  const empty = new Theme("fixture.empty", "Empty", new Map(), new Map(), new Map(), new Map());
+  const floored = ["--nol-pointer-target", "--nol-icon-button-target", "--nol-button-compact-height", "--nol-window-row-height", "--nol-text-label",
+    "--nol-text-small", "--nol-line-label", "--nol-line-tooltip"];
+  const appSizes: ReadonlyMap<string, string> = new Map([["sash", "5px"], ["band-gap", "7px"], ["tree-row-gap", "6px"], ["row-gap", "10px"],
+    ["window-row-height", "40px"], ["button-compact-height", "30px"], ["section-header-space-above", "11px"], ["content-padding-inline", "13px"],
+    ["spinner-stroke", "3px"], ["text-area-min-height", "70px"], ["reference-card-padding", "9px"]]);
   let probe: ScopeProbe | null = null;
   let nested: NestedScope | null = null;
 
@@ -162,20 +210,66 @@ describe("type scale", () => {
     expect(changed).toEqual([]);
   });
 
-  for (const isThemed of [false, true])
-    it(`grows every size inside a scope by its scale, ${isThemed ? "from a theme's sizes" : "from the kit's own"}`, () => {
-      AppearanceFixture.apply(isThemed ? FixtureTheme.theme : DefaultTheme.theme, ThemeMode.Light);
-      probe = new ScopeProbe(1.5);
+  describe.each([
+    new ThemeCase("the kit's default theme", DefaultTheme.theme, DefaultTheme.theme, borderBound),
+    new ThemeCase("a theme with formulas of its own", FixtureTheme.theme, DefaultTheme.theme),
+    new ThemeCase("an empty theme over a complete default theme of the app's own", empty, FixtureTheme.create(
+      new Map(Resources.lookTokens.map(t => [t, appSizes.get(t) ?? String(DefaultTheme.theme.readLook(t))]))))
+  ])("with $name", themed => {
+    it.each([1, 12 / 13, 1.5])("grows every size once by %f, in a part under it and painted inside a part, and gives the part's back once erased", scale => {
+      const names = ScopeProbe.scopedNames();
+      const painter = new ThemePainter(themed.defaultTheme);
+      AppearanceFixture.apply();
+      nested = new NestedScope(DefaultTheme.theme, scale, themed.defaultTheme);
+      const inside = nested;
+      const before = names.map(t => inside.measure(t));
+      inside.paintInner(themed.theme);
+      const painted = names.map(t => inside.measure(t));
+      inside.eraseInner();
+      const after = names.map(t => inside.measure(t));
+      painter.paint(document.documentElement, themed.theme, ThemeMode.Light);
+      probe = new ScopeProbe(scale);
       const current = probe;
-      const skipped = [...borderBound, ...ScopeProbe.fixedNames()];
+      const lists = ScopeProbe.fixedNames();
+      const given = names.map(t => current.measure(t, false));
+      const part = names.map(t => current.measure(t, true));
+      const grown = names.map((t, i) => given[i]?.map(u => lists.includes(t) ? u : u * scale));
+      const bound = [...themed.bound, ...scale < 1 ? floored : []];
 
-      expect(current.measure("--nol-space-2", false)[0]).toBeGreaterThan(0);
-      const wrong = ScopeProbe.scopedNames().filter(t => !skipped.includes(t)).filter(t => {
-        const outside = current.measure(t, false);
-        return current.measure(t, true).some((u, i) => Math.abs(u - 1.5 * Number(outside[i])) > 0.02);
-      });
+      expect(names.filter((_, i) => !ScopeProbe.isSame(part[i], painted[i]))).toEqual([]);
+      expect(names.filter((t, i) => !bound.includes(t) && !ScopeProbe.isSame(part[i], grown[i]))).toEqual([]);
+      expect(names.filter((t, i) => floored.includes(t) && Number(part[i]?.[0]) < Number(grown[i]?.[0]) - 0.02)).toEqual([]);
+      expect(after).toEqual(before);
+    });
+  });
 
-      expect(wrong).toEqual([]);
+  it.each([
+    new HandSetCase("the default theme", DefaultTheme.theme),
+    new HandSetCase("a theme with formulas of its own", FixtureTheme.theme)
+  ])("follows sizes a page sets by itself on the root in the formulas of $name painted there, outside a part", ({ theme }) => {
+    AppearanceFixture.apply(theme);
+    const sizes = new Map([["--nol-tab-inset", "10px"], ["--nol-tab-pill", "40px"], ["--nol-icon", "20px"], ["--nol-space-3", "16px"]]);
+    for (const [name, value] of sizes)
+      document.documentElement.style.setProperty(name, value);
+    probe = new ScopeProbe(1);
+    const current = probe;
+    const isOwn = theme === FixtureTheme.theme;
+
+    expect(["--nol-row-gap", "--nol-content-padding-inline", "--nol-section-header-space-above"].map(t => current.measure(t, false)[0]))
+      .toEqual([20, 40, isOwn ? 20 : 16]);
+  });
+
+  it.each([new GapCase(1, 8, 6), new GapCase(1.5, 12, 9)])(
+    "grows a theme's own row gap and an app's own tree row gap once, painted inside a part of scale $scale",
+    ({ scale, rowGap, treeRowGap }) => {
+      const looks = new Map(Resources.lookTokens.map(t => [t, t === "tree-row-gap" ? "6px" : String(DefaultTheme.theme.readLook(t))]));
+      AppearanceFixture.apply();
+      nested = new NestedScope(DefaultTheme.theme, scale, FixtureTheme.create(looks));
+      nested.paintInner(empty);
+      const tree = nested.measure("--nol-tree-row-gap")[0];
+      nested.paintInner(FixtureTheme.theme);
+
+      expect([nested.measure("--nol-row-gap")[0], tree]).toEqual([rowGap, treeRowGap]);
     });
 
   it("keeps a theme's own list of sizes inside a scope as the theme gives it, since a list can't be multiplied", () => {

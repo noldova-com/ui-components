@@ -55,6 +55,14 @@ export class DomResources {
     return `--nol-look-${name}`;
   }
 
+  public static formatFormulaLookVariable(name: string): string {
+    return `--nol-look-formula-${name}`;
+  }
+
+  public static formatUnscaledVariable(name: string): string {
+    return `--nol-look-unscaled-${name}`;
+  }
+
   public static formatFixedLookVariable(name: string): string {
     return `--nol-look-fixed-${name}`;
   }

@@ -36,8 +36,6 @@
   --nol-letter-spacing-caps: 0.05em;
   --nol-letter-spacing-display: 0.12em;
   --nol-pointer-target: 24px;
-  --nol-message-block-gap: var(--nol-space-2);
-  --nol-message-sender-gap: var(--nol-space-2);
 }
 
 /* The sizes above again inside an element with the class nol-type-scope, grown by its --nol-type-scale, such as a chat that follows
@@ -63,6 +61,8 @@
 
 :root,
 .nol-theme-scope {
+  --nol-message-block-gap: var(--nol-space-2);
+  --nol-message-sender-gap: var(--nol-space-2);
   --nol-icon-button-target: max(var(--nol-pointer-target), var(--nol-icon-button));
   --nol-inline-code: color-mix(in srgb, var(--nol-text) 12%, transparent);
   --nol-text-tab: var(--nol-text-muted);

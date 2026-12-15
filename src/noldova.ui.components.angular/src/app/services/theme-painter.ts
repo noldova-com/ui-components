@@ -10,6 +10,7 @@ import "@noldova/context.core";
 
 import { ThemeMode } from "../enums/theme-mode.js";
 import { ThemeException } from "../exceptions/theme.exception.js";
+import { DefaultTheme } from "../models/default-theme.js";
 import type { Theme } from "../models/theme.js";
 import { DomResources } from "../../dom-resources.js";
 import { Resources } from "../../resources.js";
@@ -27,14 +28,19 @@ export class ThemePainter {
     const properties: Map<string, string> = new Map([[ThemePainterResources.colorSchemeProperty, mode === ThemeMode.Dark ? Resources.darkScheme : Resources.lightScheme]]);
     for (const token of DomResources.colorTokens)
       properties.set(token.variable, this.requireValue(token.resolve(theme, mode) ?? token.resolve(this.defaultTheme, mode), token.key));
-    // A look other than the default theme's is painted once more for a part of a window that grows its sizes: a list of sizes, which can't be
-    // multiplied, as --nol-look-fixed-<name>, which it takes as it is, and one size as --nol-look-single-<name>, which it grows where the
-    // default theme gives a list. The one not painted is set to initial, so a theme painted inside another doesn't take the outer one's.
+    // A formula reads the kit's other sizes as they are outside a part of a window that grows its sizes, so the part grows what it gives once,
+    // wherever in the part the theme is painted. Outside a part it's used as given, --nol-look-formula-<name>, so it also follows a size a
+    // page sets by itself. A look other than the kit's own is painted once more for such a part: a list of sizes, which
+    // can't be multiplied, as --nol-look-fixed-<name>, which it takes as it is, and one size as --nol-look-single-<name>, which it grows where
+    // the kit gives a list or a formula of its own. Those not painted are set to initial, so a theme painted inside another doesn't take the
+    // outer one's.
     for (const name of Resources.lookTokens) {
-      const value = this.requireValue(theme.readLook(name) ?? this.defaultTheme.readLook(name), name);
-      const own = value !== this.defaultTheme.readLook(name);
+      const given = this.requireValue(theme.readLook(name) ?? this.defaultTheme.readLook(name), name);
+      const own = given !== DefaultTheme.theme.readLook(name);
+      const value = ThemePainter.readUnscaled(given);
       const list = ThemePainter.isList(value);
       properties.set(DomResources.formatPaintedLookVariable(name), value);
+      properties.set(DomResources.formatFormulaLookVariable(name), value === given ? ThemePainterResources.unsetValue : given);
       properties.set(DomResources.formatFixedLookVariable(name), own && list ? value : ThemePainterResources.unsetValue);
       properties.set(DomResources.formatSingleLookVariable(name), own && !list ? value : ThemePainterResources.unsetValue);
     }
@@ -58,11 +64,20 @@ export class ThemePainter {
       style.removeProperty(token.variable);
     for (const name of Resources.lookTokens) {
       style.removeProperty(DomResources.formatPaintedLookVariable(name));
+      style.removeProperty(DomResources.formatFormulaLookVariable(name));
       style.removeProperty(DomResources.formatFixedLookVariable(name));
       style.removeProperty(DomResources.formatSingleLookVariable(name));
     }
     for (const [control] of ThemePainterResources.shapes)
       element.removeAttribute(Resources.formatShapeAttribute(control));
+  }
+
+  private static readUnscaled(value: string): string {
+    return value.replace(ThemePainterResources.kitVariable, (reference, name: string) => {
+      if (Resources.lookTokens.includes(name))
+        return `var(${DomResources.formatPaintedLookVariable(name)}`;
+      return ThemePainterResources.grownSizes.includes(name) ? `var(${DomResources.formatUnscaledVariable(name)}` : reference;
+    });
   }
 
   private static isList(value: string): boolean {

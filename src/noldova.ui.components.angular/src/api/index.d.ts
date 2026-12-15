@@ -15292,7 +15292,10 @@ export declare class ThemePainter {
    * inside an element with the class `nol-type-scope`, a size is given
    * again multiplied by that element's `--nol-type-scale`. A look the theme
    * gives as a list of sizes, other than the default theme's, is painted
-   * once more as `--nol-look-fixed-<name>`, and stays as given there.
+   * once more as `--nol-look-fixed-<name>`, and stays as given there. A
+   * formula that reads the kit's other sizes, such as
+   * `calc(2 * var(--nol-tab-inset))`, is painted to read them as they are
+   * outside that element, so it grows once.
    *
    * @param element The element, such as the document's root or a preview.
    * @param theme The theme.
