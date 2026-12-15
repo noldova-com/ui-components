@@ -11,67 +11,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { ChromiumTrace } from "../../scripts/angular/chromium-trace.ts";
-import type { IBrowserTracer } from "../../scripts/angular/interfaces/i-browser-tracer.ts";
-import type { IChromiumBrowser } from "../../scripts/angular/interfaces/i-chromium-browser.ts";
-import type { ITraceDataEvent } from "../../scripts/angular/interfaces/i-trace-data-event.ts";
-import type { ITraceEvent } from "../../scripts/angular/interfaces/i-trace-event.ts";
-
-// A browser whose trace holds the given events, in parts of two, or whose trace never ends.
-class FakeBrowser implements IChromiumBrowser, IBrowserTracer {
-  public readonly sent: string[] = [];
-  private readonly events: readonly ITraceEvent[] | null;
-  private collect: (event: ITraceDataEvent) => void = () => undefined;
-  private complete: () => void = () => undefined;
-
-  public constructor(events: readonly ITraceEvent[] | null) {
-    this.events = events;
-  }
-
-  public async newBrowserCDPSession(): Promise<IBrowserTracer> {
-    this.sent.push("session");
-    return this;
-  }
-
-  public async send(method: string): Promise<unknown> {
-    this.sent.push(method);
-    const events = this.events;
-    if (method === "Tracing.end" && !Object.isNull(events))
-      setImmediate(() => {
-        for (let at = 0; at < events.length; at += 2)
-          this.collect({ value: events.slice(at, at + 2) });
-        this.complete();
-      });
-    return {};
-  }
-
-  public on(_event: "Tracing.dataCollected", listener: (event: ITraceDataEvent) => void): unknown {
-    this.collect = listener;
-    return this;
-  }
-
-  public async detach(): Promise<void> {
-    this.sent.push("detach");
-  }
-
-  public once(_event: "Tracing.tracingComplete", listener: () => void): unknown {
-    this.complete = listener;
-    return this;
-  }
-}
-
-class TraceEvents {
-  public static named(kind: "process_name" | "thread_name", pid: number, tid: number, name: string): ITraceEvent {
-    return { name: kind, ph: "M", pid, tid, ts: 0, args: { name } };
-  }
-
-  public static of(ph: string, pid: number, tid: number, seconds: number, name: string, values: Partial<ITraceEvent> = {}): ITraceEvent {
-    return { name, ph, pid, tid, ts: seconds * 1_000_000, ...values };
-  }
-}
+import { TraceEvents, TracingBrowser } from "./fixtures/tracing-browser.fixture.ts";
 
 describe("ChromiumTrace", () => {
-  it("starts once, then gives each thread's work that began over the limit ago and didn't end, outermost first, with its process's name, and starts again after", async () => {
-    const browser = new FakeBrowser([
+  it("starts once, then gives each thread's work that began over the limit ago and didn't end, outermost first, with its process's name, and starts again at once", async () => {
+    const browser = new TracingBrowser([[
       TraceEvents.named("process_name", 30, 30, "Renderer"),
       TraceEvents.named("thread_name", 30, 30, "CrRendererMain"),
       TraceEvents.named("thread_name", 30, 31, "Compositor"),
@@ -87,15 +31,14 @@ describe("ChromiumTrace", () => {
       TraceEvents.of("B", 30, 31, 95, "Draw", { args: {} }),
       TraceEvents.of("B", 20, 20, 99.5, "Trace's own end"),
       TraceEvents.of("X", 10, 10, 99, "Task", { dur: 1_000_000 })
-    ]);
+    ]]);
     const trace = new ChromiumTrace(5_000, 1_000);
     await Promise.all([trace.startAsync(browser), trace.startAsync(browser)]);
 
     const [lines, same] = await Promise.all([trace.describeAsync(new Map([[30, ", session first"]])), trace.describeAsync(new Map())]);
-    const ended = [...browser.sent];
-    await trace.startAsync(browser);
+    await new Promise(resolve => setImmediate(resolve));
 
-    assert.deepEqual([ended, browser.sent.slice(ended.length), lines === same, lines], [["session", "Tracing.start", "Tracing.end", "detach"], ["session", "Tracing.start"], true, [
+    assert.deepEqual([browser.sent, lines === same, lines], [["session", "Tracing.start", "Tracing.end", "detach", "session", "Tracing.start"], true, [
       "Chromium's trace, with the work each thread had open for over 1000 ms when it was read, outermost first, from the last 10 s the buffer held:",
       "  Renderer 20:",
       "    main thread: no such work",
@@ -112,12 +55,50 @@ describe("ChromiumTrace", () => {
     const refused = new ChromiumTrace();
     await refused.startAsync({ newBrowserCDPSession: async () => await Promise.reject(new Error("Tracing has already been started")) });
     const late = new ChromiumTrace(50);
-    await late.startAsync(new FakeBrowser(null));
+    await late.startAsync(new TracingBrowser([null]));
 
     assert.deepEqual([...await new ChromiumTrace().describeAsync(new Map()), ...await refused.describeAsync(new Map()), ...await late.describeAsync(new Map())], [
       "Chromium's trace: not read, as it didn't start",
       "Chromium's trace: not read, Error: Tracing has already been started",
       "Chromium's trace: not read within 50 ms"
     ]);
+  });
+
+  it("lets commands go on past its limit when the start never answers, then lets go of that session and reads the next one's trace", async () => {
+    const browser = new TracingBrowser([null, TraceEvents.stalled("Frame", 3)], async () => await new Promise<never>(() => undefined));
+    const trace = new ChromiumTrace(50, 1_000, 50);
+    await trace.startAsync(browser);
+    await trace.startAsync(browser);
+
+    const late = await trace.describeAsync(new Map());
+    const read = await trace.describeAsync(new Map());
+
+    assert.deepEqual([browser.sent.slice(0, 5), late, read.slice(1)], [["session", "Tracing.start", "detach", "session", "Tracing.start"], ["Chromium's trace: not read within 50 ms"],
+      ["  Renderer 30:", "    main thread:", "      Frame, for 3000 ms"]]);
+  });
+
+  it("reads the next trace after one that didn't end within its limit, without the first one's events when they come at last", async () => {
+    const browser = new TracingBrowser([null, TraceEvents.stalled("Second", 3)]);
+    const trace = new ChromiumTrace(50);
+    await trace.startAsync(browser);
+
+    const late = await trace.describeAsync(new Map());
+    browser.sessions[0]?.finish(TraceEvents.stalled("First", 9));
+    const read = await trace.describeAsync(new Map());
+
+    assert.deepEqual([browser.sent.slice(0, 6), late, read.slice(1)], [["session", "Tracing.start", "Tracing.end", "detach", "session", "Tracing.start"],
+      ["Chromium's trace: not read within 50 ms"], ["  Renderer 30:", "    main thread:", "      Second, for 3000 ms"]]);
+  });
+
+  it("names why a trace couldn't end, lets go of its session and reads the next one's trace", async () => {
+    const browser = new TracingBrowser([null, TraceEvents.stalled("Frame", 3)], async t => t === "Tracing.end" ? await Promise.reject(new Error("Tracing is not started")) : {});
+    const trace = new ChromiumTrace();
+    await trace.startAsync(browser);
+
+    const failed = await trace.describeAsync(new Map());
+    const read = await trace.describeAsync(new Map());
+
+    assert.deepEqual([browser.sent.slice(0, 6), failed, read.slice(1)], [["session", "Tracing.start", "Tracing.end", "detach", "session", "Tracing.start"],
+      ["Chromium's trace: not read, Error: Tracing is not started"], ["  Renderer 30:", "    main thread:", "      Frame, for 3000 ms"]]);
   });
 });

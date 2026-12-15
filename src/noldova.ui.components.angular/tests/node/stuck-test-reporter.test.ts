@@ -26,6 +26,7 @@ import { StuckTestLimits } from "../../scripts/angular/stuck-test-limits.ts";
 import StuckTestReporter from "../../scripts/angular/stuck-test-reporter.ts";
 import type { ProcessResult } from "../../scripts/process-result.ts";
 import { ProcessRunner } from "../../scripts/processes/process-runner.ts";
+import { TraceEvents, TracingBrowser } from "./fixtures/tracing-browser.fixture.ts";
 
 // Vitest's browser mode run on tests/fixtures/stuck-test/, with the reporter from its plugin and short limits.
 class StuckFixture {
@@ -35,15 +36,26 @@ class StuckFixture {
   private static readonly FOLDER: string = fileURLToPath(new URL("../fixtures/stuck-test/", import.meta.url));
   // Far past the fixture's limits, so a reporter that never fires fails the test rather than hang it.
   private static readonly RUN_LIMIT: number = 120_000;
+  private static readonly WAIT_LIMIT: number = 10_000;
 
   public static async runAsync(name: string, settings: Readonly<Record<string, string>> = {}): Promise<ProcessResult> {
     return await new ProcessRunner().captureAsync(process.execPath, [StuckFixture.VITEST, "run", "--config", "vitest.config.mts"], StuckFixture.FOLDER,
       StuckFixture.RUN_LIMIT, { ...process.env, ...settings, NOLDOVA_STUCK_FIXTURE: name });
   }
 
-  public static async untilAsync(isDone: () => boolean): Promise<void> {
-    while (!isDone())
+  // Waits for something the given run does, and fails once the run ends or the limit passes without it.
+  public static async untilAsync(isDone: () => boolean, run: Promise<StoppedRun>): Promise<void> {
+    let ended = false;
+    const end = (): void => {
+      ended = true;
+    };
+    run.then(end, end);
+    const deadline = performance.now() + StuckFixture.WAIT_LIMIT;
+    while (!isDone()) {
+      assert.ok(!ended, "the run ended before what the test waits for");
+      assert.ok(performance.now() < deadline, `what the test waits for didn't come within ${StuckFixture.WAIT_LIMIT} ms`);
       await new Promise<void>(resolve => setTimeout(resolve, 5));
+    }
   }
 
   public static linesOf(run: ProcessResult): readonly string[] {
@@ -75,10 +87,10 @@ class StalledProcesses extends ChromiumProcesses {
 
 // Chromium's processes that keep the names the report gives them.
 class NamedProcesses extends ChromiumProcesses {
-  public names: readonly (readonly [number, string])[] = [];
+  public names: ReadonlyMap<number, string> = new Map();
 
   public override async describeAsync(_ancestor: number, names: ReadonlyMap<number, string> = new Map()): Promise<readonly string[]> {
-    this.names = [...names];
+    this.names = names;
     return ["the processes"];
   }
 }
@@ -87,14 +99,14 @@ class NamedProcesses extends ChromiumProcesses {
 class NamedTrace extends ChromiumTrace {
   public started: number = 0;
   public read: number = 0;
-  public names: readonly (readonly [number, string])[] = [];
+  public names: ReadonlyMap<number, string> = new Map();
 
   public override async startAsync(): Promise<void> {
     this.started++;
   }
 
   public override async describeAsync(names: ReadonlyMap<number, string>): Promise<readonly string[]> {
-    this.names = [...names];
+    this.names = names;
     this.read++;
     return [`the trace, read ${this.read}`];
   }
@@ -350,6 +362,8 @@ describe("StuckTestReporter", () => {
       "  page: idle: no JavaScript ran within 200 ms of the debugger's pause, so it waits on something outside it",
       "Chromium's processes: read from /proc on Linux only"
     ]]);
+    // Ends the wait for the page's first request, whose timer would hold this file's process for its whole limit.
+    page.request("2844.7");
   });
 
   it("names a session's renderer process and test file beside its session, its process and its trace", async t => {
@@ -372,7 +386,7 @@ describe("StuckTestReporter", () => {
 
     const run = await StoppedRun.ofAsync(t, reporter);
 
-    const names = [[2844, ", session session, waiting.spec.ts"]];
+    const names = new Map([[2844, ", session session, waiting.spec.ts"]]);
     assert.deepEqual([triggered, run.exitCode, run.lines, processes.names, trace.names], [["nameTestFile after 1 start"], 1, [
       "  waiting.spec.ts",
       "Browser session session, waiting.spec.ts, renderer 2844:",
@@ -390,12 +404,32 @@ describe("StuckTestReporter", () => {
     const module: IVitestTestModule = { type: "module", id: "waiting", moduleId: "/repository/waiting.spec.ts", relativeModuleId: "waiting.spec.ts", project, children: { allTests: () => [] } };
     reporter.onTestModuleQueued(module);
     const stopped = StoppedRun.ofAsync(t, reporter);
-    await StuckFixture.untilAsync(() => trace.read === 1);
+    await StuckFixture.untilAsync(() => trace.read === 1, stopped);
     reporter.onTestModuleCollected(module);
 
     const run = await stopped;
 
     assert.deepEqual([run.lines, trace.read], [["  waiting.spec.ts", "the trace, read 2", "the processes"], 2]);
+  });
+
+  it("reads the trace of a file that went quiet, was heard again and then stopped, without another command between", async t => {
+    const browser = new TracingBrowser([TraceEvents.stalled("Slow", 3), TraceEvents.stalled("Stopped", 9)]);
+    const reporter = new StuckTestReporter(new StuckTestLimits(20, 400, 60_000, 200, 60), false, new NamedProcesses(), new ChromiumTrace());
+    const project: IVitestTestProject = {
+      config: { root: "/repository", testTimeout: 100, hookTimeout: 100 },
+      browser: { provider: { browser }, triggerCommand: async () => "done" }
+    };
+    const module: IVitestTestModule = { type: "module", id: "waiting", moduleId: "/repository/waiting.spec.ts", relativeModuleId: "waiting.spec.ts", project, children: { allTests: () => [] } };
+    reporter.onBrowserInit(project);
+    await project.browser?.triggerCommand("nameTestFile", { sessionId: "session", testPath: "/repository/waiting.spec.ts" });
+    reporter.onTestModuleQueued(module);
+    const stopped = StoppedRun.ofAsync(t, reporter);
+    await StuckFixture.untilAsync(() => browser.count("Tracing.start") === 2, stopped);
+    reporter.onTestModuleCollected(module);
+
+    const run = await stopped;
+
+    assert.deepEqual([browser.count("Tracing.end"), run.lines.slice(-4)], [2, ["  Renderer 30:", "    main thread:", "      Stopped, for 9000 ms", "the processes"]]);
   });
 
   it("names a read of Chromium's processes that runs past its limit, and stops the run all the same", async t => {
@@ -450,9 +484,14 @@ describe("StuckTestReporter", () => {
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     const port = Object.isNull(address) || Object.isString(address) ? 0 : address.port;
-    const run = await StuckFixture.runAsync("request", { NOLDOVA_STUCK_TRACE: "1", NOLDOVA_STUCK_ADDRESS: `http://127.0.0.1:${port}/never` });
-    server.closeAllConnections();
-    await new Promise(resolve => server.close(resolve));
+    let run: ProcessResult;
+    try {
+      run = await StuckFixture.runAsync("request", { NOLDOVA_STUCK_TRACE: "1", NOLDOVA_STUCK_ADDRESS: `http://127.0.0.1:${port}/never` });
+    }
+    finally {
+      server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+    }
     const lines = StuckFixture.linesOf(run);
     const session = lines.map(t => /^Browser session .+, request\.fixture\.ts, renderer (\d+):$/u.exec(t)?.[1]).find(t => !Object.isUndefined(t));
     const renderer = lines.findIndex(t => t.startsWith(`  Renderer ${session}, session `) && t.endsWith(", request.fixture.ts:"));
