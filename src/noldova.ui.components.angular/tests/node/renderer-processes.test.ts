@@ -14,22 +14,25 @@ import type { INetworkRequestEvent } from "../../scripts/angular/interfaces/i-ne
 import type { IPageDebugger } from "../../scripts/angular/interfaces/i-page-debugger.ts";
 import { RendererProcesses } from "../../scripts/angular/renderer-processes.ts";
 
-// A page that sends requests with the given ids once its network events are on, which the given error refuses.
+// A page that sends requests with the given ids once its network events are on, which the given error refuses and the given answer holds.
 class RequestingPage implements IPageDebugger {
   public readonly sent: string[] = [];
   private readonly requestIds: readonly string[];
   private readonly refusal: Error | null;
+  private readonly answer: Promise<void>;
   private listener: (event: INetworkRequestEvent) => void = () => undefined;
 
-  public constructor(requestIds: readonly string[], refusal: Error | null = null) {
+  public constructor(requestIds: readonly string[], refusal: Error | null = null, answer: Promise<void> = Promise.resolve()) {
     this.requestIds = requestIds;
     this.refusal = refusal;
+    this.answer = answer;
   }
 
   public async send(method: string): Promise<unknown> {
     this.sent.push(method);
     if (!Object.isNull(this.refusal))
       throw this.refusal;
+    await this.answer;
     this.requestIds.forEach(t => this.listener({ requestId: t }));
     return {};
   }
@@ -60,27 +63,33 @@ describe("RendererProcesses", () => {
   });
 
   it("holds a session until its page's network events are on, or for its limit when they don't turn on, and one it doesn't watch not at all", async () => {
-    let open: (page: IPageDebugger) => void = () => undefined;
-    const opening = new Promise<IPageDebugger>(resolve => {
-      open = resolve;
-    });
-    const page = new RequestingPage([]);
+    const opening = Promise.withResolvers<IPageDebugger>();
+    const enabling = Promise.withResolvers<void>();
+    const page = new RequestingPage([], null, enabling.promise);
     const processes = new RendererProcesses(50);
     const limited = new RendererProcesses(50, 50);
-    const watched = processes.watchAsync("session", async () => await opening);
+    const watched = processes.watchAsync("session", async () => await opening.promise);
+    let isWatched = false;
+    void watched.then(() => {
+      isWatched = true;
+    });
     void limited.watchAsync("session", async () => await new Promise<never>(() => undefined));
     let isHeld = true;
     const started = processes.startedAsync("session").then(() => {
       isHeld = false;
     });
     await new Promise(resolve => setImmediate(resolve));
-    const before = isHeld;
-    open(page);
-    await started;
+    const beforeOpen = isHeld;
+    opening.resolve(page);
+    await new Promise(resolve => setImmediate(resolve));
+    const beforeAnswer = isHeld;
     const sent = [...page.sent];
+    enabling.resolve();
+    await started;
+    const hadToHearRequest = isWatched;
     await Promise.all([watched, limited.startedAsync("session"), processes.startedAsync("other")]);
 
-    assert.deepEqual([before, sent], [true, ["Network.requestWillBeSent", "Network.enable"]]);
+    assert.deepEqual([beforeOpen, beforeAnswer, sent, hadToHearRequest], [true, true, ["Network.requestWillBeSent", "Network.enable"], false]);
   });
 
   it("leaves a session without a renderer, its page detached, when no request names one within the limit or its network events don't turn on", async () => {
