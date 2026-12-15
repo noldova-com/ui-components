@@ -52,6 +52,17 @@ describe("HeightLedger", () => {
     expect(new HeightLedger(0, 100).renderRangeFor(0, 500, 600)).toBe(VirtualRange.empty);
   });
 
+  it("takes a margin of its own for each side of the view, over measured rows and over rows not yet measured", () => {
+    const ledger = new HeightLedger(100, 100);
+    const unmeasured = [ledger.rangeFor(1500, 100, 100, 450), ledger.renderRangeFor(1500, 100, 450, 100)];
+    for (let index = 5; index < 25; index++)
+      ledger.measure(index, 50);
+    const measured = [ledger.renderRangeFor(1000, 100, 100, 250), ledger.renderRangeFor(1000, 100, 250, 100)];
+
+    expect(unmeasured).toEqual([new VirtualRange(14, 21, 1400, 7900), new VirtualRange(10, 18, 1000, 8200)]);
+    expect(measured).toEqual([new VirtualRange(13, 23, 900, 7600), new VirtualRange(10, 20, 750, 7750)]);
+  });
+
   it("renders every row before the range from the start when one of them isn't measured and they lie within the margin of the start", () => {
     const ledger = new HeightLedger(100, 8);
     for (let index = 1; index <= 40; index++)

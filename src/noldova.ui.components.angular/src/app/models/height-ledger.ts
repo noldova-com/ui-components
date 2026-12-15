@@ -59,11 +59,11 @@ export class HeightLedger {
     return low;
   }
 
-  public rangeFor(scrollTop: number, viewport: number, margin: number): VirtualRange {
+  public rangeFor(scrollTop: number, viewport: number, before: number, after: number = before): VirtualRange {
     if (this.count === 0)
       return VirtualRange.empty;
-    const start = this.indexAt(Math.max(0, scrollTop - margin));
-    const end = Math.min(this.count, this.indexAt(scrollTop + viewport + margin) + 1);
+    const start = this.indexAt(Math.max(0, scrollTop - before));
+    const end = Math.min(this.count, this.indexAt(scrollTop + viewport + after) + 1);
     return new VirtualRange(start, end, this.offsetOf(start), Math.max(0, this.total - this.offsetOf(end)));
   }
 
@@ -71,22 +71,22 @@ export class HeightLedger {
   // so rows far below the estimate fill the view and its margins in one render rather than a few rows at a time. Rows not yet measured within the
   // margin of the start are all rendered: a scroll toward the start that brought them in later would find no padding above them to take their
   // change, and the list would set the scroll position at once, which stops a smooth scroll.
-  public renderRangeFor(scrollTop: number, viewport: number, margin: number): VirtualRange {
-    const range = this.rangeFor(scrollTop, viewport, margin);
+  public renderRangeFor(scrollTop: number, viewport: number, before: number, after: number = before): VirtualRange {
+    const range = this.rangeFor(scrollTop, viewport, before, after);
     if (this.measuredCount === 0)
       return range;
     const typical = Math.max(1, this.measuredSum / this.measuredCount);
     const first = this.indexAt(scrollTop);
     let start = first;
-    for (let need = margin - (scrollTop - this.offsetOf(first)); need > 0 && start > 0;) {
+    for (let need = before - (scrollTop - this.offsetOf(first)); need > 0 && start > 0;) {
       start--;
       need -= this.measured[start] ?? typical;
     }
     let end = first;
-    for (let need = scrollTop + viewport + margin - this.offsetOf(first); need > 0 && end < this.count; end++)
+    for (let need = scrollTop + viewport + after - this.offsetOf(first); need > 0 && end < this.count; end++)
       need -= this.measured[end] ?? typical;
     start = Math.min(start, range.start);
-    if (this.offsetOf(start) <= margin && !this.isMeasured(0, start))
+    if (this.offsetOf(start) <= before && !this.isMeasured(0, start))
       start = 0;
     end = Math.max(end, range.end);
     if (start === range.start && end === range.end)
