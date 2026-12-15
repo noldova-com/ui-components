@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.91
+
+- `@noldova/ui.components.angular`: inline code in a part of a window with the class `nol-type-scope` is the code size times the message size divided by 13, the kit's default message size, whatever the interface size. Before, a larger interface size alone made it smaller than the words around it. Outside such a part it keeps the code size, and code blocks keep it everywhere. For this `TypographyPainter` also paints `--nol-panel-scale`, the panel size divided by 13 (#633).
+- `@noldova/ui.components.angular`: inline code in Markdown source, such as a `markdown` code block, has the string color, its backticks included; before, it had the plain text's (#632).
+
 ## 0.0.90
 
 - `@noldova/ui.components.angular`: a part of a window can grow the kit's sizes with Message text size. Inside an element with the class `nol-type-scope` and `--nol-type-scale: var(--nol-message-scale)`, text, spaces, radii, controls and icons are worked out again times the scale. Menus, tooltips and dialogs keep the interface size, and nothing changes outside such a part or at a scale of 1 (#623).
