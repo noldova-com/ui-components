@@ -163,7 +163,10 @@ export class VirtualListComponent<T> {
   private readonly rowEnds: VirtualRowEnds = new VirtualRowEnds();
   private readonly remeasured: WritableSignal<ReadonlySet<number>> = signal(new Set<number>());
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
-  protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(VirtualListResources.virtualListOverscan), { equal: (a, b) => a.equals(b) });
+  private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
+  private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
+  private endAhead: (() => void) | null = null;
+  protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
   // A held drag's rows' offset below the whole pixels of their padding.
   protected readonly heldTop: Signal<number | null> = computed(() => {
     if (Object.isNull(this.heldHeight()))
@@ -252,6 +255,7 @@ export class VirtualListComponent<T> {
       this.pressing.abort();
       this.inputs.abort();
       this.endClickHold?.();
+      this.endAhead?.();
     });
     afterNextRender(() => {
       for (const type of VirtualListResources.virtualListInputEvents)
@@ -278,7 +282,7 @@ export class VirtualListComponent<T> {
       });
     });
     effect(() => {
-      const wanted = this.renderRange(VirtualListResources.virtualListOverscan + Math.max(0, this.readAhead()));
+      const wanted = this.renderRange(Math.max(0, this.readAhead()));
       const focus = this.focusIndex();
       const part = this.partIndex();
       const remeasured = this.remeasured();
@@ -421,6 +425,8 @@ export class VirtualListComponent<T> {
         this.drag(top, moved, held);
       return;
     }
+    if (moved !== 0 && this.isGestureMoving)
+      this.drawAhead(moved);
     if (!Object.isNull(this.pendingTop)) {
       if (moved !== 0) {
         const target = this.pendingTop + moved;
@@ -448,6 +454,7 @@ export class VirtualListComponent<T> {
       return;
     this.isGestureMoving = false;
     this.hasPersonInput = false;
+    this.waitToRestAhead();
     this.releaseRowsHeight();
     if (Object.isNull(this.heldHeight()) && this.shift() !== 0)
       this.scrollTo(this.scrollTop());
@@ -812,7 +819,34 @@ export class VirtualListComponent<T> {
 
   private renderRange(margin: number): VirtualRange {
     this.layout();
-    return this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), margin);
+    return this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), this.overscanBefore() + margin, this.overscanAfter() + margin);
+  }
+
+  // A step faster than the overscan would show rows not drawn yet for a frame, so the list draws as far as the next step reaches. As the scroll slows,
+  // the rows already drawn ahead stay until the view reaches them, so none is drawn twice, and the ones left when it rests go soon after.
+  private drawAhead(moved: number): void {
+    const step = Math.abs(moved);
+    const reach = step > VirtualListResources.virtualListLongestStep ? 0 : step * VirtualListResources.virtualListStepsAhead;
+    this.endAhead?.();
+    this.overscanBefore.update(t => moved < 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
+    this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
+  }
+
+  private waitToRestAhead(): void {
+    this.endAhead?.();
+    this.endAhead = this.timeSource.after(() => this.restAhead(), VirtualListResources.virtualListAheadRestMilliseconds);
+  }
+
+  // After a slow frame the wait can end once the view has moved again and before the list hears so; the rows ahead are what that move shows.
+  // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
+  private restAhead(): void {
+    const viewport = this.viewport().nativeElement;
+    if (viewport.getClientRects().length > 0 && Math.abs(viewport.scrollTop - this.domTop) >= 1) {
+      this.waitToRestAhead();
+      return;
+    }
+    this.overscanBefore.set(VirtualListResources.virtualListOverscan);
+    this.overscanAfter.set(VirtualListResources.virtualListOverscan);
   }
 
   private rangeFor(margin: number): VirtualRange {
