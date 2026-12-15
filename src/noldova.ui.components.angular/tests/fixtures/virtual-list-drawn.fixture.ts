@@ -20,10 +20,11 @@ export class VirtualListDrawnFixture {
   }
 
   // Scrolls as a reader's wheel does, and reads the pixels of the view with no row in it before the list has drawn anything for that step, as a
-  // frame the browser paints ahead of the list shows them.
-  public step(distance: number): number {
+  // frame the browser paints ahead of the list shows them; `beforeHeard` runs once the view has moved and before the list hears of it.
+  public step(distance: number, beforeHeard: () => void = () => undefined): number {
     this.viewport.dispatchEvent(new WheelEvent("wheel"));
     this.viewport.scrollTop += distance;
+    beforeHeard();
     const empty = this.empty();
     this.viewport.dispatchEvent(new Event("scroll"));
     return empty;

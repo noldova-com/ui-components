@@ -93,14 +93,32 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
     expect([slowed, waiting, drawn.rows()]).toEqual([["0 414-458", "0 416-458"], "416-458", "416-446"]);
   });
 
-  it("goes on drawing ahead when a step comes before the rows drawn ahead were let go", async () => {
+  it("goes on drawing ahead when a longer scroll starts before the rows drawn ahead were let go", async () => {
     await stepAsync(1200);
     time.advance(150);
-    const next = await stepAsync(1200);
-    time.advance(150);
+    const hold = (event: Event): void => event.stopImmediatePropagation();
+    document.addEventListener("scrollend", hold, { capture: true });
+    try {
+      const next = await stepAsync(1200);
+      time.advance(150);
+      await settleAsync();
+
+      expect([next, drawn.rows()]).toEqual(["0 436-482", "436-482"]);
+    } finally {
+      document.removeEventListener("scrollend", hold, { capture: true });
+    }
+  });
+
+  it("keeps the rows drawn ahead when their 200 ms end after the view moved again and before the list hears of it", async () => {
+    await stepAsync(1200);
+    time.advance(199);
+    const empty = drawn.step(1200, () => {
+      time.advance(1);
+      TestBed.tick();
+    });
     await settleAsync();
 
-    expect([next, drawn.rows()]).toEqual(["0 436-482", "436-482"]);
+    expect([empty, drawn.rows()]).toEqual([0, "436-482"]);
   });
 
   it("leaves nothing waiting when it is destroyed while rows are drawn ahead", async () => {

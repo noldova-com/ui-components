@@ -454,8 +454,7 @@ export class VirtualListComponent<T> {
       return;
     this.isGestureMoving = false;
     this.hasPersonInput = false;
-    this.endAhead?.();
-    this.endAhead = this.timeSource.after(() => this.restAhead(), VirtualListResources.virtualListAheadRestMilliseconds);
+    this.waitToRestAhead();
     this.releaseRowsHeight();
     if (Object.isNull(this.heldHeight()) && this.shift() !== 0)
       this.scrollTo(this.scrollTop());
@@ -833,7 +832,17 @@ export class VirtualListComponent<T> {
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
   }
 
+  private waitToRestAhead(): void {
+    this.endAhead?.();
+    this.endAhead = this.timeSource.after(() => this.restAhead(), VirtualListResources.virtualListAheadRestMilliseconds);
+  }
+
+  // After a slow frame the wait can end once the view has moved again and before the list hears so; the rows ahead are what that move shows.
   private restAhead(): void {
+    if (Math.abs(this.viewport().nativeElement.scrollTop - this.domTop) >= 1) {
+      this.waitToRestAhead();
+      return;
+    }
     this.overscanBefore.set(VirtualListResources.virtualListOverscan);
     this.overscanAfter.set(VirtualListResources.virtualListOverscan);
   }
