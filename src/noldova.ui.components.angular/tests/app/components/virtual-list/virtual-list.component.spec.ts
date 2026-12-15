@@ -1792,27 +1792,29 @@ describe("VirtualListComponent", () => {
     for (const [from, reach] of [[0, 500], [500, 1000]] as const)
       it(`never shows a blank row in view on any frame of a fast wheel, 800 px a frame, over rows of mixed heights from a source that answers two frames later, from row ${from} past row ${reach}`, async () => {
         await renderAtTopAsync(2, from);
-        const seen: [number, number][] = [];
+        const blankFrames: number[] = [];
 
         for (let frame = 0; frame < frames / 2; frame++) {
           scrollTo(viewport().scrollTop + 800);
-          seen.push([frame, await frameAsync()]);
+          if (await frameAsync() > 0)
+            blankFrames.push(frame);
         }
 
-        expect([seen.filter(([, blank]) => blank > 0), Number(articles()[0]?.getAttribute("aria-posinset")) > reach]).toEqual([[], true]);
+        expect([blankFrames, Number(articles()[0]?.getAttribute("aria-posinset")) > reach]).toEqual([[], true]);
       });
 
     it("fills the rows in view within three frames of each step of a scrollbar drag from the top to the end over rows of mixed heights from a source that answers within a frame", async () => {
       await renderAtTopAsync(1);
-      const seen: [number, number][] = [];
+      const blankSteps: number[] = [];
 
       for (let step = 1; step <= steps; step++) {
         scrollTo(Math.round((viewport().scrollHeight - viewport().clientHeight) * step / steps));
         await framesUntilFilledAsync();
-        seen.push([step, blankInView()]);
+        if (blankInView() > 0)
+          blankSteps.push(step);
       }
 
-      expect([seen.filter(([, blank]) => blank > 0), articles().some(t => t.getAttribute("aria-posinset") === "10000")]).toEqual([[], true]);
+      expect([blankSteps, articles().some(t => t.getAttribute("aria-posinset") === "10000")]).toEqual([[], true]);
     });
 
     for (const direction of ["ltr", "rtl"] as const)
