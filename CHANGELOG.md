@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.89
+
+- `@noldova/ui.components.angular`: a virtual list keeps a `reveal` or a row focus it hasn't drawn yet when its owner calls `hold` before the next render. Before, the hold cancelled the reveal, so the view stayed near its old place (#625).
+
 ## 0.0.88
 
 - `@noldova/ui.components.angular`: a `nol-virtual-list` of kind Feed shows no "Loading…" text while its rows load. `aria-busy` and the announcement for screen readers stay, and a failed read still shows "These items couldn't load." with Retry. A list of kind Listbox keeps its text (#619).
