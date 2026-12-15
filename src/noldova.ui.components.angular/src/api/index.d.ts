@@ -14176,6 +14176,13 @@ export declare class SpinnerComponent {
  * shows only the two glyphs. Under forced colors the outline and the edge
  * are `ButtonText`, and the open arrow is `Highlight`.
  *
+ * Without an `icon` the main half shows its `label` as text, such as Queue,
+ * and both halves share one filled shape at the standard button height, in a
+ * filled icon button's colors, its outer ends round and a thin divider
+ * between the halves. Hovering, pressing or opening the menu fills only that
+ * half with the button's hover color, and the focused half has a ring around
+ * it. `disabled` then makes both halves unavailable.
+ *
  * @example
  * ```ts
  * import { Component, type OutputEmitterRef, output } from "@angular/core";
@@ -14225,18 +14232,22 @@ export declare class SplitButtonComponent {
   public constructor();
 
   /**
-   * The Material Symbols name of the main half's glyph, such as `add`.
+   * The Material Symbols name of the main half's glyph, such as `add`; null,
+   * which is the default, shows the split button filled, with its label as
+   * text.
    */
-  public readonly icon: InputSignal<IconName>;
+  public readonly icon: InputSignal<IconName | null>;
 
   /**
-   * The main half's accessible name, naming its action.
+   * The main half's accessible name, naming its action, and its visible text
+   * when there is no icon.
    */
   public readonly label: InputSignal<string>;
 
   /**
-   * The main half's tooltip, such as its label with its shortcut; its label
-   * when null, which is the default.
+   * The main half's tooltip, such as its label with its shortcut. When null,
+   * which is the default, the tooltip is the label, and a main half that shows
+   * its label as text has none.
    */
   public readonly tooltip: InputSignal<string | null>;
 
@@ -14266,7 +14277,8 @@ export declare class SplitButtonComponent {
   /**
    * Whether the main half is unavailable: it is marked aria-disabled, stays
    * focusable, looks disabled and emits nothing, while the arrow still opens
-   * the menu. False by default.
+   * the menu. Without an icon the arrow is unavailable in the same way, and an
+   * open menu closes. False by default.
    */
   public readonly disabled: InputSignal<boolean>;
 

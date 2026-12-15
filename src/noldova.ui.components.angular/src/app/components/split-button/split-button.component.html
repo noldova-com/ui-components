@@ -6,7 +6,21 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<button type="button" nol-icon-button class="nol-split-button-main" [icon]="icon()" [label]="label()" [nolTooltip]="tooltip() ?? label()" [nolTooltipSide]="tooltipSide()"
-  [busy]="busy()" [attr.aria-disabled]="disabled() ? domResources.trueValue : null" (click)="trigger()"></button>
-<button type="button" nol-icon-button class="nol-split-button-arrow" [icon]="partResources.splitButtonGlyph" [label]="menuLabel()" [nolTooltip]="menuLabel()"
-  [nolTooltipSide]="tooltipSide()" [nolMenuTriggerFor]="menu()" [nolMenuAlignment]="menuAlignment()"></button>
+@if (icon(); as glyph) {
+  <button type="button" nol-icon-button class="nol-split-button-main" [icon]="glyph" [label]="label()" [nolTooltip]="tooltip() ?? label()" [nolTooltipSide]="tooltipSide()"
+    [busy]="busy()" [attr.aria-disabled]="disabled() ? domResources.trueValue : null" (click)="trigger()"></button>
+  <button type="button" nol-icon-button class="nol-split-button-arrow" [icon]="partResources.splitButtonGlyph" [label]="menuLabel()" [nolTooltip]="menuLabel()"
+    [nolTooltipSide]="tooltipSide()" [nolMenuTriggerFor]="menu()" [nolMenuAlignment]="menuAlignment()"></button>
+} @else {
+  <button type="button" class="nol-split-button-main nol-split-button-half" [class.nol-split-button-main-busy]="busy()" [nolTooltip]="tooltip() ?? label()" [nolTooltipDisabled]="tooltip() === null"
+    [nolTooltipSide]="tooltipSide()" [attr.aria-busy]="busy() ? domResources.trueValue : null" [attr.aria-disabled]="disabled() ? domResources.trueValue : null" (click)="trigger()">
+    <span class="nol-split-button-label">{{ label() }}</span>
+    @if (busy()) {
+      <nol-spinner class="nol-split-button-spinner" [isDelayed]="false" />
+    }
+  </button>
+  <button type="button" class="nol-split-button-arrow nol-split-button-half" [attr.aria-label]="menuLabel()" [nolTooltip]="menuLabel()" [nolTooltipSide]="tooltipSide()"
+    [attr.aria-disabled]="disabled() ? domResources.trueValue : null" [nolMenuTriggerFor]="disabled() ? null : menu()" [nolMenuAlignment]="menuAlignment()">
+    <span class="nol-split-button-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.splitButtonGlyph }}</span>
+  </button>
+}

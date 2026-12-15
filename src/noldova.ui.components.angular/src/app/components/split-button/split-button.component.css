@@ -82,3 +82,145 @@
     }
   }
 }
+
+/* With a text label the two halves share one fill, which the host draws, so no seam can show between them. */
+:host(.nol-split-button-filled) {
+  isolation: isolate;
+  align-items: stretch;
+  height: var(--nol-button-height);
+  border-radius: calc(var(--nol-button-height) / 2);
+  background-color: var(--nol-button);
+  color: var(--nol-button-text);
+}
+
+:host(.nol-split-button-filled)::before {
+  content: none;
+}
+
+.nol-split-button-half {
+  display: grid;
+  position: relative;
+  place-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--nol-text-label);
+  line-height: var(--nol-line-label);
+  white-space: nowrap;
+  outline: none;
+}
+
+.nol-split-button-half.nol-split-button-main {
+  padding-block: 0;
+  padding-inline: var(--nol-space-3) var(--nol-space-2);
+  border-start-start-radius: calc(var(--nol-button-height) / 2);
+  border-end-start-radius: calc(var(--nol-button-height) / 2);
+}
+
+.nol-split-button-half.nol-split-button-arrow {
+  width: calc(1.875rem * var(--nol-type-scale));
+  padding-block: 0;
+  padding-inline: 0 var(--nol-space-1);
+  border-start-end-radius: calc(var(--nol-button-height) / 2);
+  border-end-end-radius: calc(var(--nol-button-height) / 2);
+}
+
+.nol-split-button-half::before {
+  content: none;
+}
+
+/* The divider. */
+.nol-split-button-half.nol-split-button-arrow::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  height: calc(1rem * var(--nol-type-scale));
+  margin-block: auto;
+  visibility: visible;
+  background-color: currentColor;
+  opacity: 0.32;
+}
+
+.nol-split-button-glyph {
+  font-size: var(--nol-icon);
+}
+
+.nol-split-button-half:not([aria-disabled="true"]):is(:hover, :active, [data-nol-state="Hover"], [aria-expanded="true"]) {
+  background-color: var(--nol-button-hover);
+}
+
+.nol-split-button-half:is(:focus-visible, [data-nol-state="Focus"]) {
+  z-index: 1;
+  outline: calc(var(--nol-border-width) * 2) solid var(--nol-accent);
+  outline-offset: calc(var(--nol-border-width) * 2);
+}
+
+:host(.nol-split-button-disabled) {
+  background-color: var(--nol-widget-border);
+  color: var(--nol-text-muted);
+}
+
+.nol-split-button-half[aria-disabled="true"] {
+  cursor: default;
+}
+
+.nol-split-button-main-busy {
+  --nol-progress: currentColor;
+}
+
+.nol-split-button-main-busy > .nol-split-button-label {
+  opacity: 0;
+}
+
+.nol-split-button-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+@media (forced-colors: active) {
+  :host(.nol-split-button-filled) {
+    color: ButtonText;
+  }
+
+  :host(.nol-split-button-filled)::before {
+    content: "";
+    z-index: 1;
+    inset: 0;
+    box-sizing: border-box;
+    height: auto;
+    translate: none;
+    border: var(--nol-border-width) solid ButtonText;
+    border-radius: inherit;
+    outline: none;
+  }
+
+  :host(.nol-split-button-disabled) {
+    color: GrayText;
+  }
+
+  :host(.nol-split-button-disabled)::before {
+    border-color: GrayText;
+  }
+
+  .nol-split-button-half.nol-split-button-arrow::after {
+    opacity: 1;
+  }
+
+  .nol-split-button-half.nol-split-button-arrow[aria-expanded="true"] {
+    background-color: Highlight;
+  }
+
+  .nol-split-button-half:not([aria-disabled="true"], :focus-visible, [data-nol-state="Focus"]):is(:hover, [data-nol-state="Hover"]) {
+    outline: var(--nol-border-width) dashed Highlight;
+    outline-offset: calc(var(--nol-border-width) * -3);
+  }
+
+  .nol-split-button-half:is(:focus-visible, [data-nol-state="Focus"]) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+    outline-offset: calc(var(--nol-border-width) * 2);
+  }
+}
