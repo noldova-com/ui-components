@@ -272,9 +272,10 @@
 
 /* The sizes of the looks again inside an element with the class nol-type-scope, grown by its --nol-type-scale, such as a chat that follows
  * Message text size. Sizes with the border width in them are worked out again from the default formula, so the border keeps its width, and
- * the default theme's paddings of two or more sizes from their sizes. A look the default theme gives as a formula of other sizes, such as the
- * row gap, is worked out again from that formula, which takes the part's grown sizes, so a theme painted inside the part doesn't grow it twice;
- * the compact button height keeps the part's pointer target. A theme's own list of sizes, which can't be multiplied, the painter
+ * the default theme's paddings of two or more sizes from their sizes. A look given as a formula of other sizes, such as the row gap, reads
+ * those sizes as they are outside the part, and its result grows once, here. Four of the default theme's looks still have a formula of their
+ * own here: the spinner stroke and the text area's least height, for the border, and the window row height and the compact button height,
+ * which keep the part's pointer target. A theme's own list of sizes, which can't be multiplied, the painter
  * paints again as --nol-look-fixed-<name>, and it stays as the theme gives it; a theme's one size where the default theme gives a list it
  * paints again as --nol-look-single-<name>, and it grows. A theme painted inside the part grows the same way, and so does one erased there. */
 .nol-type-scope,

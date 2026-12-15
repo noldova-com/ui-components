@@ -105,6 +105,7 @@ class NestedScope {
   private readonly outer: HTMLElement;
   private readonly inner: HTMLElement;
   private readonly item: HTMLElement;
+  private readonly beside: HTMLElement;
   private readonly painter: ThemePainter;
 
   public constructor(outerTheme: Theme, scale: number = 1.5, defaultTheme: Theme = DefaultTheme.theme) {
@@ -116,6 +117,7 @@ class NestedScope {
     scope.style.setProperty("--nol-type-scale", String(scale));
     this.inner = scope.appendChild(document.createElement("div"));
     this.item = this.inner.appendChild(document.createElement("div"));
+    this.beside = this.outer.appendChild(document.createElement("div"));
   }
 
   public paintInner(theme: Theme): void {
@@ -126,9 +128,10 @@ class NestedScope {
     this.painter.erase(this.inner);
   }
 
-  public measure(name: string): readonly number[] {
-    this.item.style.padding = `var(${name})`;
-    const style = getComputedStyle(this.item);
+  public measure(name: string, isInside: boolean = true): readonly number[] {
+    const element = isInside ? this.item : this.beside;
+    element.style.padding = `var(${name})`;
+    const style = getComputedStyle(element);
     return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(t => Number.parseFloat(t));
   }
 
@@ -271,6 +274,29 @@ describe("type scale", () => {
 
       expect([nested.measure("--nol-row-gap")[0], tree]).toEqual([rowGap, treeRowGap]);
     });
+
+  it.each([DefaultTheme.theme, FixtureTheme.theme])("gives a formula every other size a part grows as it is outside the part, with $name", theme => {
+    AppearanceFixture.apply(theme);
+    probe = new ScopeProbe(1.5);
+    const current = probe;
+    const looks = Resources.lookTokens.map(t => `--nol-${t}`);
+    const grown = ScopeProbe.scopedNames().filter(t => !looks.includes(t));
+
+    expect(grown.toSorted()).toEqual(ThemePainterResources.grownSizes.map(t => `--nol-${t}`).toSorted());
+    expect(grown.map(t => current.measure(t, false)[0]).every(t => Number(t) > 0)).toBe(true);
+    expect(grown.filter(t => !ScopeProbe.isSame(current.measure(t.replace("--nol-", "--nol-look-unscaled-"), true), current.measure(t, false)))).toEqual([]);
+  });
+
+  it.each(["--nol-message-block-gap", "--nol-message-sender-gap"])("keeps the root's %s under a theme outside a part, and grows the theme's inside", name => {
+    AppearanceFixture.apply();
+    nested = new NestedScope(FixtureTheme.theme);
+    const unpainted = nested.measure(name)[0];
+    nested.paintInner(FixtureTheme.theme);
+
+    expect(nested.measure(name, false)[0]).toBeCloseTo(8, 2);
+    expect(unpainted).toBeCloseTo(14.4, 2);
+    expect(nested.measure(name)[0]).toBeCloseTo(14.4, 2);
+  });
 
   it("keeps a theme's own list of sizes inside a scope as the theme gives it, since a list can't be multiplied", () => {
     AppearanceFixture.apply();
