@@ -411,4 +411,84 @@ describe("TabComponent's leading parts", () => {
           expect([dot.classList.contains("nol-tab-work-dot-waiting"), circle.borderTopColor, circle.animationName])
             .toEqual([waiting, getComputedStyle(view.part(".nol-tab-pill")).color, "none"]);
         });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const working of [false, true])
+      it(`draws a note's dot exactly where the working and the waiting dots stand, in the accent color, at least 3:1 on every tab, ${working ? "pulsing while working" : "still at rest"}, and names the note, in ${mode} mode`, () => {
+        const view = TabLeadingFixture.render(t => {
+          t.icon.set("description");
+          t.leadingSpinner.set(true);
+          t.workDot.set(true);
+          t.working.set(true);
+        }, mode);
+        const places = [view.dotPlace()];
+        view.update(() => view.host.waiting.set(true));
+        places.push(view.dotPlace());
+        view.update(() => {
+          view.host.waiting.set(false);
+          view.host.working.set(working);
+          view.host.note.set("for you, no rush");
+        });
+        places.push(view.dotPlace());
+        const dot = view.part(".nol-tab-leading.nol-tab-work-dot");
+        const circle = getComputedStyle(dot, "::before");
+        const contrasts = ["window", "panel", "hover", "selected"].map(t => AppearanceFixture.contrast(circle.borderTopColor, TabLeadingFixture.color(mode, t)));
+
+        expect([places[1], places[2]]).toEqual([places[0], places[0]]);
+        expect([circle.borderTopColor, circle.animationName, circle.width, contrasts.every(t => t >= 3)])
+          .toEqual([TabLeadingFixture.color(mode, "accent"), working ? "nol-tab-work-fade" : "none", `${TabLeadingFixture.pixels(0.5)}px`, true]);
+        expect([view.tab().getAttribute("aria-label"), view.tab().getAttribute("aria-busy"), view.maybe(".nol-tab-icon"), TabLeadingFixture.isShown(view.part(".nol-tab-action"))])
+          .toEqual(["Plans and pricing, for you, no rush", working ? "true" : null, null, true]);
+      });
+
+  for (const workDot of [false, true])
+    it(`shows the waiting look and text in place of a note while it waits, and the note again afterwards, ${workDot ? "with" : "without"} a work dot`, () => {
+      const view = TabLeadingFixture.render(t => {
+        t.leadingSpinner.set(true);
+        t.workDot.set(workDot);
+        t.note.set("for you, no rush");
+        t.waiting.set(true);
+      });
+      const waiting = [view.tab().getAttribute("aria-label"), view.maybe(".nol-tab-work-dot-noted"), Object.isNull(view.maybe(".nol-tab-waiting-glyph")),
+        Object.isNull(view.maybe(".nol-tab-work-dot-waiting"))];
+      view.update(() => view.host.waiting.set(false));
+
+      expect(waiting).toEqual(["Plans and pricing, waiting for your answer", null, workDot, !workDot]);
+      expect([view.tab().getAttribute("aria-label"), view.part(".nol-tab-leading").classList.contains("nol-tab-work-dot-noted")])
+        .toEqual(["Plans and pricing, for you, no rush", true]);
+    });
+
+  for (const working of [false, true])
+    it(`draws a note's dot in the action slot without a leading spinner, ${working ? "working" : "at rest"}, also selected, with Close taking its place on hover, and keeps it when it can't close`, () => {
+      const view = TabLeadingFixture.render(t => {
+        t.working.set(working);
+        t.note.set("for you, no rush");
+        t.selected.set(true);
+      });
+      const dot = ".nol-tab-action > .nol-tab-work-dot-noted";
+      const atRest = [TabLeadingFixture.isShown(view.part(dot)), TabLeadingFixture.isShown(view.part(".nol-tab-close")), view.maybe("nol-spinner"), view.maybe(".nol-tab-leading")];
+      const animation = getComputedStyle(view.part(dot), "::before").animationName;
+      view.tab().setAttribute("data-nol-state", "Hover");
+      const hovered = [TabLeadingFixture.isShown(view.part(dot)), TabLeadingFixture.isShown(view.part(".nol-tab-close"))];
+      view.update(() => view.host.closable.set(false));
+
+      expect([atRest, animation, hovered]).toEqual([[true, false, null, null], working ? "nol-tab-work-fade" : "none", [false, true]]);
+      expect([TabLeadingFixture.isShown(view.part(dot)), view.maybe(".nol-tab-close")]).toEqual([true, null]);
+    });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const selected of [false, true])
+      it(`draws a working note's dot in the text color, still under reduced motion, under forced colors, ${selected ? "selected" : "not selected"}, in ${mode} mode`, async () => {
+        const view = TabLeadingFixture.render(t => {
+          t.working.set(true);
+          t.leadingSpinner.set(true);
+          t.note.set("for you, no rush");
+          t.selected.set(selected);
+        }, mode);
+        await MotionFixture.reduceForTestAsync();
+        await ForcedColorsFixture.activateAsync();
+        const circle = getComputedStyle(view.part(".nol-tab-work-dot-noted"), "::before");
+
+        expect([circle.borderTopColor, circle.animationName]).toEqual([getComputedStyle(view.part(".nol-tab-pill")).color, "none"]);
+      });
 });

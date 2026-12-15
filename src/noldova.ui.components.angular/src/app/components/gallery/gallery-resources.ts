@@ -409,6 +409,8 @@ export class GalleryResources {
     tabStatusCaption: "Status",
     tabLoadingCaption: "Loading, spinner first",
     tabWorkDotCaption: "Working and waiting, status dots first",
+    tabNoteCaption: "A note that can wait, still and working",
+    tabNote: "for you, no rush",
     tabMarkerCaption: "Marker and underline",
     tabUnsavedCaption: "Unsaved, a dot in the close place",
     tabPage: "Plans and pricing",
