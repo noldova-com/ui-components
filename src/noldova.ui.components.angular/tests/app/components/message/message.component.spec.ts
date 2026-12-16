@@ -55,6 +55,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { MotionFixture } from "../../../fixtures/motion.fixture";
+import { PaintedColorFixture } from "../../../fixtures/painted-color.fixture";
 import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture";
 import { RevealedTextFixture } from "../../../fixtures/revealed-text.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
@@ -1668,18 +1669,11 @@ describe("MessageComponent", () => {
     it(`keeps its avatar's initials at least 4.5:1 against the avatar's fill in the default hue and every author color's in ${mode} mode`, async () => {
       AppearanceFixture.apply(DefaultTheme.theme, mode);
       await renderAsync();
-      const opaque = (color: string): string => {
-        const context = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
-        context.fillStyle = color;
-        context.fillRect(0, 0, 1, 1);
-        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-        return `rgb(${red}, ${green}, ${blue})`;
-      };
       const contrasts: number[] = [];
       for (const accent of [null, 1, 2, 3, 4, 5, 6, 7, 8]) {
         await changeAsync(() => host.author.set(new MessageAuthor("a", "Ada", MessageAuthorKind.Agent, null, null, accent)));
         const style = getComputedStyle(find(".nol-message-avatar"));
-        contrasts.push(AppearanceFixture.contrast(style.color, opaque(style.backgroundColor)));
+        contrasts.push(AppearanceFixture.contrast(style.color, PaintedColorFixture.over(style.backgroundColor)));
       }
 
       expect(contrasts.filter(t => t < 4.5)).toEqual([]);
@@ -1703,6 +1697,27 @@ describe("MessageComponent", () => {
       AppearanceFixture.reset();
 
       expect(contrasts.map(t => t >= 4.5)).toEqual([true, true, true, true, true, true]);
+    });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`shows a quote's bar on the page, in a bubble and on the selected fill in ${mode} mode`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const contrastOf = (ground: string): number => {
+        const bar = getComputedStyle(find(".nol-markdown-quote")).borderInlineStartColor;
+        return AppearanceFixture.contrast(PaintedColorFixture.over(ground, bar), ground);
+      };
+      await renderAsync(t => t.blocks.set([new MessageText("> Quoted.")]));
+      const contrasts = [contrastOf(AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"))];
+      await changeAsync(() => host.layout.set(MessageLayout.Bubble));
+      contrasts.push(contrastOf(getComputedStyle(find(".nol-message-content")).backgroundColor));
+      await changeAsync(() => {
+        host.layout.set(MessageLayout.Row);
+        host.selected.set(true);
+      });
+      contrasts.push(contrastOf(getComputedStyle(find("nol-message")).backgroundColor));
+      AppearanceFixture.reset();
+
+      expect(contrasts.filter(t => t < 1.5)).toEqual([]);
     });
 
   for (const mode of AppearanceFixture.modes)
