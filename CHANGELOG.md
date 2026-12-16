@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.93
+
+- `@noldova/ui.components.angular`: in `nol-permission-card`'s details, the rest of a line that wraps is indented by 4 characters, so it can't be read as a line of its own. Columns made with tabs stay aligned; in a browser without `text-indent: 4ch hanging`, which ignores it, they may not. Before, a wrapped line went on at the start of the next one (#648).
+- `@noldova/ui.components.angular`: the bar beside a quote in a Markdown text takes the text's color at 40%, so it also shows in a message bubble and in a selected message. Before, it had the border color: in dark it disappeared in a bubble, and in light in a selected message. On the page it's a little stronger than before (#656, #653).
+- `@noldova/ui.components.angular`: `nol-tab` takes `note`, `null` by default: a text that says what the tab has for the person that can wait. The tab then shows its dot in `--nol-accent`, with `workDot` or without, still, or pulsing while the tab works, and its accessible name ends with the text. A tab that waits for the person keeps its yellow dot or its hand (#644).
+- `@noldova/ui.components.angular`: in a scroll faster than 500px a step, a virtual list draws its rows as far ahead as the next step reaches, so the view no longer meets empty space after each step. The first step of a sudden fast scroll still can, and so can a very busy window. A fast step takes longer for it, measured in a long chat on Linux: about 14% at 1,200px and 38% at 3,000px. Scrolls up to 500px a step cost the same as before (#642, #638).
+
 ## 0.0.92
 
 - `@noldova/ui.components.angular`: `nol-permission-card` also folds details whose text is taller than `detailLines` lines because a long line wraps, behind a button that says "Show all". Before, only line breaks counted, so one very long line never folded. The button follows the card's width, and when it goes away while it has the focus, the card takes the focus. Details with more line breaks than `detailLines` keep "Show all N lines" (#637, #634).
