@@ -91,6 +91,7 @@ export { SliderComponent } from "../app/components/slider/slider.component.js";
 export { SpinnerComponent } from "../app/components/spinner/spinner.component.js";
 export { SplitButtonComponent } from "../app/components/split-button/split-button.component.js";
 export { SplitTextButtonComponent } from "../app/components/split-text-button/split-text-button.component.js";
+export { StepRowComponent } from "../app/components/step-row/step-row.component.js";
 export { SwitchComponent } from "../app/components/switch/switch.component.js";
 export { TabComponent } from "../app/components/tab/tab.component.js";
 export { TerminalOutputComponent } from "../app/components/terminal-output/terminal-output.component.js";

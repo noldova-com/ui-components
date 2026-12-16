@@ -6,69 +6,97 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<div #header class="nol-tool-call-header">
-  @if (isStatic()) {
-    <span class="nol-tool-call-toggle" tabindex="-1" [id]="id + '-toggle'" [attr.aria-describedby]="id + '-state'" [nolTooltip]="titleTip()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="titleTooltip() === null"
-      [nolTooltipSide]="titleSide()" [nolTooltipBeside]="titleBeside()">
-      <ng-container [ngTemplateOutlet]="heading" />
+@if (plain()) {
+  <nol-step-row [label]="plainLabel()" [icon]="partResources.toolCallKindGlyphs[call().kind]" [hasMore]="!isBare()" [live]="isLive()" [expanded]="isExpanded()" [describedBy]="id + '-state'"
+    [tooltip]="titleTooltip() === null ? null : titleTip()" [tooltipSide]="titleSide()" [resizesRow]="toggleResizesRow()" (expandedChange)="toggle()">
+    <span nolStepRowEnd class="nol-tool-call-plain-end">
+      @if (plainState(); as state) {
+        <span class="nol-tool-call-plain-state" [class]="partResources.toolCallStatusClasses[call().status]"><span class="nol-tool-call-status-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallStatusGlyphs[call().status] }}</span><span>{{ state }}</span></span>
+      }
+      @if (target(); as target) {
+        <ng-container [ngTemplateOutlet]="targetButton" [ngTemplateOutletContext]="{ $implicit: target }" />
+      }
+      <ng-container [ngTemplateOutlet]="actions" />
+      @if (call().isCancellable) {
+        <ng-container [ngTemplateOutlet]="cancelButton" />
+      }
+      <span class="nol-tool-call-plain-description" [id]="id + '-state'">{{ plainDescription() }}</span>
     </span>
-  } @else {
-    <button type="button" class="nol-tool-call-toggle" [attr.data-nol-resizes-row]="toggleResizesRow()" [id]="id + '-toggle'" [attr.aria-expanded]="isExpanded()" [attr.aria-controls]="id + '-body'" [attr.aria-describedby]="id + '-state'"
-      [nolTooltip]="titleTip()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="titleTooltip() === null" [nolTooltipSide]="titleSide()"
-      [nolTooltipBeside]="titleBeside()" (click)="toggle()">
-      <ng-container [ngTemplateOutlet]="heading" />
-    </button>
-  }
-  <ng-template #heading>
-    <span class="nol-tool-call-twistie material-symbols-rounded" aria-hidden="true">{{ resources.twistieGlyph }}</span>
-    @if (compact()) {
-      <span class="nol-tool-call-state-glyph" [class]="partResources.toolCallStatusClasses[call().status]" aria-hidden="true" [nolTooltip]="stateText()">
+    <div class="nol-tool-call-plain-body" [class.nol-tool-call-plain-body-small]="smallCode()" [hidden]="!hasBody()"><ng-container [ngTemplateOutlet]="content" /></div>
+  </nol-step-row>
+} @else {
+  <div #header class="nol-tool-call-header">
+    @if (isStatic()) {
+      <span class="nol-tool-call-toggle" tabindex="-1" [id]="id + '-toggle'" [attr.aria-describedby]="id + '-state'" [nolTooltip]="titleTip()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="titleTooltip() === null"
+        [nolTooltipSide]="titleSide()" [nolTooltipBeside]="titleBeside()">
+        <ng-container [ngTemplateOutlet]="heading" />
+      </span>
+    } @else {
+      <button type="button" class="nol-tool-call-toggle" [attr.data-nol-resizes-row]="toggleResizesRow()" [id]="id + '-toggle'" [attr.aria-expanded]="isExpanded()" [attr.aria-controls]="id + '-body'" [attr.aria-describedby]="id + '-state'"
+        [nolTooltip]="titleTip()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="titleTooltip() === null" [nolTooltipSide]="titleSide()"
+        [nolTooltipBeside]="titleBeside()" (click)="toggle()">
+        <ng-container [ngTemplateOutlet]="heading" />
+      </button>
+    }
+    <ng-template #heading>
+      <span class="nol-tool-call-twistie material-symbols-rounded" aria-hidden="true">{{ resources.twistieGlyph }}</span>
+      @if (compact()) {
+        <span class="nol-tool-call-state-glyph" [class]="partResources.toolCallStatusClasses[call().status]" aria-hidden="true" [nolTooltip]="stateText()">
+          @if (isRunning()) {
+            <nol-spinner class="nol-tool-call-spinner" />
+          } @else {
+            <span class="nol-tool-call-status-glyph material-symbols-rounded">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
+          }
+        </span>
+      } @else {
+        <span class="nol-tool-call-kind material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallKindGlyphs[call().kind] }}</span>
+      }
+      <span #title class="nol-tool-call-title" data-truncates>{{ shownTitle() }}@if (call().note; as note) {<span class="nol-tool-call-note">{{ partResources.toolCallNoteSeparator }}{{ note }}</span>}</span>
+      @if (isExpanded() && !isStatic()) {
+        <span class="nol-tool-call-title-sizer" aria-hidden="true">{{ shownTitle() }}@if (call().note; as note) {<ng-container>{{ partResources.toolCallNoteSeparator }}{{ note }}</ng-container>}</span>
+      }
+    </ng-template>
+    @if (target(); as target) {
+      <ng-container [ngTemplateOutlet]="targetButton" [ngTemplateOutletContext]="{ $implicit: target }" />
+    }
+    <span class="nol-tool-call-actions"><ng-container [ngTemplateOutlet]="actions" /></span>
+    <span class="nol-tool-call-state" [class]="partResources.toolCallStatusClasses[call().status]" [id]="id + '-state'">
+      @if (!compact()) {
         @if (isRunning()) {
           <nol-spinner class="nol-tool-call-spinner" />
         } @else {
-          <span class="nol-tool-call-status-glyph material-symbols-rounded">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
+          <span class="nol-tool-call-status-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
         }
-      </span>
-    } @else {
-      <span class="nol-tool-call-kind material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallKindGlyphs[call().kind] }}</span>
-    }
-    <span #title class="nol-tool-call-title" data-truncates>{{ shownTitle() }}@if (call().note; as note) {<span class="nol-tool-call-note">{{ partResources.toolCallNoteSeparator }}{{ note }}</span>}</span>
-    @if (isExpanded() && !isStatic()) {
-      <span class="nol-tool-call-title-sizer" aria-hidden="true">{{ shownTitle() }}@if (call().note; as note) {<ng-container>{{ partResources.toolCallNoteSeparator }}{{ note }}</ng-container>}</span>
-    }
-  </ng-template>
-  @if (target(); as target) {
-    <button type="button" class="nol-tool-call-target" [attr.aria-label]="partResources.formatToolCallOpenTarget(target.text)" [nolTooltip]="target.text" [nolTooltipTruncated]="true"
-      (click)="openTarget.emit(call())"><span class="nol-tool-call-target-head" data-truncates>{{ target.head }}</span><span class="nol-tool-call-target-tail">{{ target.tail }}</span></button>
-  }
-  <span class="nol-tool-call-actions"><ng-content select="[nolToolCallAction]" /></span>
-  <span class="nol-tool-call-state" [class]="partResources.toolCallStatusClasses[call().status]" [id]="id + '-state'">
-    @if (!compact()) {
-      @if (isRunning()) {
-        <nol-spinner class="nol-tool-call-spinner" />
-      } @else {
-        <span class="nol-tool-call-status-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallStatusGlyphs[call().status] }}</span>
       }
+      <span class="nol-tool-call-status">{{ compact() ? stateText() : partResources.toolCallStatusLabels[call().status] }}</span>
+      @if (durationText(); as duration) {
+        <span class="nol-tool-call-duration">{{ duration }}</span>
+      }
+      @if (showsDepth()) {
+        <span class="nol-tool-call-depth">{{ partResources.formatToolCallDepth(depth) }}</span>
+      }
+      @if (call().children.length > 0) {
+        <span class="nol-tool-call-nested">{{ partResources.formatToolCallNested(call().children.length) }}</span>
+      }
+    </span>
+    @if (call().isCancellable) {
+      <ng-container [ngTemplateOutlet]="cancelButton" />
     }
-    <span class="nol-tool-call-status">{{ compact() ? stateText() : partResources.toolCallStatusLabels[call().status] }}</span>
-    @if (durationText(); as duration) {
-      <span class="nol-tool-call-duration">{{ duration }}</span>
-    }
-    @if (showsDepth()) {
-      <span class="nol-tool-call-depth">{{ partResources.formatToolCallDepth(depth) }}</span>
-    }
-    @if (call().children.length > 0) {
-      <span class="nol-tool-call-nested">{{ partResources.formatToolCallNested(call().children.length) }}</span>
-    }
-  </span>
-  @if (call().isCancellable) {
-    <button type="button" nol-icon-button class="nol-tool-call-cancel" [icon]="partResources.toolCallCancelGlyph" [label]="partResources.formatToolCallCancel(cancelLabel(), call().title)"
-      [nolTooltip]="cancelLabel()" (click)="cancel.emit(call())"></button>
-  }
-</div>
-<div class="nol-tool-call-body" role="region" [id]="id + '-body'" [attr.aria-labelledby]="id + '-toggle'" [hidden]="!isExpanded() || !hasBody()">
+  </div>
+  <div class="nol-tool-call-body" role="region" [id]="id + '-body'" [attr.aria-labelledby]="id + '-toggle'" [hidden]="!isExpanded() || !hasBody()"><ng-container [ngTemplateOutlet]="content" /></div>
+}
+<ng-template #actions><ng-content select="[nolToolCallAction]" /></ng-template>
+<ng-template #targetButton let-target>
+  <button type="button" class="nol-tool-call-target" [attr.aria-label]="partResources.formatToolCallOpenTarget(target.text)" [nolTooltip]="target.text" [nolTooltipTruncated]="true"
+    (click)="openTarget.emit(call())"><span class="nol-tool-call-target-head" data-truncates>{{ target.head }}</span><span class="nol-tool-call-target-tail">{{ target.tail }}</span></button>
+</ng-template>
+<ng-template #cancelButton>
+  <button type="button" nol-icon-button class="nol-tool-call-cancel" [icon]="partResources.toolCallCancelGlyph" [label]="partResources.formatToolCallCancel(cancelLabel(), call().title)"
+    [nolTooltip]="cancelLabel()" (click)="cancel.emit(call())"></button>
+</ng-template>
+<ng-template #content>
   @if (isExpanded()) {
-    @if (call().error; as error) {
+    @if (bodyError(); as error) {
       <p class="nol-tool-call-error"><span class="nol-tool-call-error-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallErrorGlyph }}</span><span>{{ error }}</span></p>
     }
     @if (call().input; as input) {
@@ -81,13 +109,14 @@ LICENSE file in the root directory of this source tree.
           }
         </div>
         @if (input.fields.length > 0) {
-          <dl class="nol-tool-call-fields">
+          <dl #inputArea class="nol-tool-call-fields" [style.--nol-tool-call-lines]="outputLines()" [attr.tabindex]="inputOverflows() ? 0 : null" [attr.role]="inputOverflows() ? 'region' : null" [attr.aria-label]="inputOverflows() ? partResources.toolCallInputLabel : null" (keydown)="keepKey($event)">
             @for (field of input.fields; track $index) {
               <div class="nol-tool-call-field"><dt>{{ field.key }}</dt><dd>{{ field.value }}</dd></div>
             }
           </dl>
         } @else {
-          <pre class="nol-tool-call-code" [nolToolCallCode]="isInBrowser ? input.text : null" [nolToolCallCodeLanguage]="input.language">@if (!isInBrowser) {<ng-container>{{ input.text }}</ng-container>}</pre>
+          <pre #inputArea class="nol-tool-call-code" [style.--nol-tool-call-lines]="outputLines()" [attr.tabindex]="inputOverflows() ? 0 : null" [attr.role]="inputOverflows() ? 'region' : null" [attr.aria-label]="inputOverflows() ? partResources.toolCallInputLabel : null"
+            (keydown)="keepKey($event)" [nolToolCallCode]="isInBrowser ? input.text : null" [nolToolCallCodeLanguage]="input.language">@if (!isInBrowser) {<ng-container>{{ input.text }}</ng-container>}</pre>
         }
       </div>
     }
@@ -103,8 +132,8 @@ LICENSE file in the root directory of this source tree.
         @if (control(); as template) {
           <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: call() }" />
         } @else if (lines().length > 0) {
-          <pre #output class="nol-tool-call-output" [class.nol-tool-call-output-scrolls]="isScrolling()" [class.nol-tool-call-output-terminal]="segments() !== null" [attr.tabindex]="isScrolling() ? 0 : null"
-            [attr.role]="isScrolling() ? 'region' : null" [attr.aria-label]="isScrolling() ? partResources.toolCallOutputLabel : null" [nolToolCallCode]="isInBrowser ? outputCode() : null" [nolToolCallCodeLanguage]="call().outputLanguage" [nolToolCallCodeNumbered]="call().isOutputNumbered"
+          <pre #output class="nol-tool-call-output" [class.nol-tool-call-output-scrolls]="isScrolling()" [class.nol-tool-call-output-terminal]="segments() !== null" [style.--nol-tool-call-lines]="outputLines()" [attr.tabindex]="isOutputFocusable() ? 0 : null"
+            [attr.role]="isOutputFocusable() ? 'region' : null" [attr.aria-label]="isOutputFocusable() ? partResources.toolCallOutputLabel : null" [nolToolCallCode]="isInBrowser ? outputCode() : null" [nolToolCallCodeLanguage]="call().outputLanguage" [nolToolCallCodeNumbered]="call().isOutputNumbered"
             [nolToolCallCodeSettled]="!isRunning()" (scroll)="follow(output)" (keydown)="keepKey($event)">@if (segments(); as parts) {@for (part of parts; track $index) {<span [style]="part.style">{{ part.text }}</span>}} @else if (!isInBrowser || outputCode() === null) {<ng-container>{{ shownOutput() }}</ng-container>}</pre>
           @if (isCut()) {
             <button type="button" class="nol-tool-call-more" data-nol-resizes-row (click)="showAllLines()">{{ partResources.formatToolCallShowAllLines(lines().length) }}</button>
@@ -122,7 +151,7 @@ LICENSE file in the root directory of this source tree.
     @if (call().children.length > 0) {
       <div #children class="nol-tool-call-children" [class.nol-tool-call-children-flat]="isFlat()" role="group" [attr.aria-label]="partResources.formatToolCallChildren(call().title)">
         @for (child of shownChildren(); track child.id) {
-          <nol-tool-call [call]="child" [(views)]="views" [outputLines]="outputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [titleTooltip]="titleTooltip()" [cancelLabel]="cancelLabel()" [compact]="compact()" (cancel)="cancel.emit($event)"
+          <nol-tool-call [call]="child" [(views)]="views" [outputLines]="outputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [titleTooltip]="titleTooltip()" [cancelLabel]="cancelLabel()" [compact]="compact()" [plain]="plain()" [dots]="dots()" [smallCode]="smallCode()" (cancel)="cancel.emit($event)"
             (openTarget)="openTarget.emit($event)" (outputRequest)="outputRequest.emit($event)" />
         }
         @if (moreChildren() > 0) {
@@ -131,4 +160,4 @@ LICENSE file in the root directory of this source tree.
       </div>
     }
   }
-</div>
+</ng-template>

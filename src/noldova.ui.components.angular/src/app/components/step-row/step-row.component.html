@@ -1,0 +1,33 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+@if (opens()) {
+  <button #toggleElement type="button" class="nol-step-row-toggle" [attr.data-nol-resizes-row]="resizesRow()" [id]="id + '-toggle'" [attr.aria-expanded]="isOpen()" [attr.aria-controls]="id + '-body'"
+    [attr.aria-describedby]="describedBy()" [nolTooltip]="tooltip() ?? label()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="tooltip() === null" [nolTooltipSide]="tooltipSide()" (click)="toggle()">
+    <ng-container [ngTemplateOutlet]="heading" />
+  </button>
+} @else {
+  <span #toggleElement class="nol-step-row-toggle" tabindex="-1" [id]="id + '-toggle'" [attr.aria-describedby]="describedBy()"><ng-container [ngTemplateOutlet]="heading" /></span>
+}
+<ng-template #heading>
+  <span class="nol-step-row-heading">
+    @if (live()) {
+      <span class="nol-step-row-dot" aria-hidden="true"></span>
+    }
+    @if (icon(); as glyph) {
+      <span class="nol-step-row-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
+    }
+    <span #title class="nol-step-row-title" data-truncates>{{ label() }}@if (isOpen()) {<span #sizer class="nol-step-row-sizer" aria-hidden="true">{{ label() }}</span>}</span>
+    @if (excerpt(); as text) {
+      <span #excerptText class="nol-step-row-excerpt" data-truncates>{{ text }}</span>
+    }
+  </span>
+  <span #arrow class="nol-step-row-arrow material-symbols-rounded" aria-hidden="true">{{ resources.arrowGlyph }}</span>
+</ng-template>
+<span #end class="nol-step-row-end"><ng-content select="[nolStepRowEnd]" /></span>
+<div class="nol-step-row-body" role="region" [id]="id + '-body'" [attr.aria-labelledby]="id + '-toggle'" [hidden]="!isOpen()"><ng-content /></div>

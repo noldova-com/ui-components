@@ -534,3 +534,130 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 .nol-tool-call-unindented {
   width: calc(100% + (var(--nol-space-3) + var(--nol-border-width)) * 2);
 }
+
+.nol-tool-call-plain {
+  border: 0;
+  border-radius: 0;
+}
+
+.nol-tool-call-plain-end {
+  display: contents;
+}
+
+.nol-tool-call-plain-state {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--nol-space-1);
+  white-space: nowrap;
+}
+
+.nol-tool-call-plain-end > .nol-tool-call-target {
+  flex: none;
+  max-inline-size: 16rem;
+}
+
+/* On a line of their own, a long error wraps and a long target is cut, so neither runs past the row. */
+.nol-step-row-stacked > .nol-step-row-end > .nol-tool-call-plain-end > .nol-tool-call-plain-state {
+  flex: 0 1 auto;
+  align-items: start;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nol-step-row-stacked > .nol-step-row-end > .nol-tool-call-plain-end > .nol-tool-call-plain-state > .nol-tool-call-status-glyph {
+  line-height: var(--nol-line-panel);
+}
+
+.nol-step-row-stacked > .nol-step-row-end > .nol-tool-call-plain-end > .nol-tool-call-target {
+  max-inline-size: min(16rem, 100%);
+}
+
+.nol-tool-call-plain-end > .nol-tool-call-cancel {
+  margin-inline-start: auto;
+}
+
+.nol-tool-call-plain-description {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nol-tool-call-plain-body {
+  --nol-tool-call-code-size: var(--nol-text-code);
+  --nol-tool-call-code-line: var(--nol-line-code);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--nol-space-1);
+  padding-block: var(--nol-space-1) var(--nol-space-2);
+  color: var(--nol-text);
+}
+
+/* 11px at the default code size of 12px, and in that proportion at any other. */
+.nol-tool-call-plain-body-small {
+  --nol-tool-call-code-size: calc(var(--nol-text-code) * 11 / 12);
+  --nol-tool-call-code-line: 1.45;
+}
+
+.nol-tool-call-plain-body[hidden] {
+  display: none;
+}
+
+.nol-tool-call-plain-body > .nol-tool-call-section > .nol-tool-call-section-header {
+  margin-inline-end: 0;
+}
+
+.nol-tool-call-plain-body > .nol-tool-call-section > :is(.nol-tool-call-output, .nol-tool-call-code, .nol-tool-call-fields) {
+  box-sizing: border-box;
+  max-height: calc(var(--nol-tool-call-code-size) * var(--nol-tool-call-code-line) * var(--nol-tool-call-lines) + var(--nol-space-2) * 2);
+  overflow-y: auto;
+  padding: 0 var(--nol-space-3);
+  border: 0 solid transparent;
+  border-block-width: var(--nol-space-2);
+  border-radius: var(--nol-radius-medium);
+  background-color: var(--nol-code);
+  font-size: var(--nol-tool-call-code-size);
+  line-height: var(--nol-tool-call-code-line);
+}
+
+.nol-tool-call-plain-body > .nol-tool-call-section > .nol-tool-call-output-terminal {
+  background-color: var(--nol-terminal-background);
+}
+
+.nol-tool-call-plain-body > .nol-tool-call-section > :is(.nol-tool-call-code, .nol-tool-call-fields):is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+  outline-offset: calc(var(--nol-border-width) * -1);
+}
+
+@media (forced-colors: active) {
+  .nol-tool-call-plain-body > .nol-tool-call-section > :is(.nol-tool-call-code, .nol-tool-call-fields):is(:focus-visible, [data-nol-state="Focus"]) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+
+  .nol-tool-call-plain-body > .nol-tool-call-section > :is(.nol-tool-call-output, .nol-tool-call-code, .nol-tool-call-fields):not(:focus-visible) {
+    outline: var(--nol-border-width) solid CanvasText;
+    outline-offset: calc(var(--nol-border-width) * -1);
+  }
+}
+
+/* The transparent border is the space above and below the lines: a scroller cuts its lines at its border, and would show them in a padding. */
+@media (forced-colors: active) {
+  .nol-tool-call-plain-body > .nol-tool-call-section > :is(.nol-tool-call-output, .nol-tool-call-code, .nol-tool-call-fields) {
+    border-color: Canvas;
+  }
+}
+
+/* The calls in a call line up with its title. Deeper ones stay in that line, so no level narrows them further. */
+.nol-tool-call-plain-body > .nol-tool-call-children {
+  gap: var(--nol-space-1);
+  margin-inline: 0;
+}
+
+.nol-tool-call-plain-body > .nol-tool-call-children-flat {
+  margin-inline-start: calc((var(--nol-icon) + var(--nol-space-2)) * -1);
+}

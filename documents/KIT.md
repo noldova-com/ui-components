@@ -366,6 +366,7 @@ A list that fills a row while it is hovered, active, chosen or current keeps two
 - [Slider](kit/slider.md)
 - [Split button](kit/split-button.md)
 - [Split text button](kit/split-text-button.md)
+- [Step row](kit/step-row.md)
 - [Switch](kit/switch.md)
 - [Tab](kit/tab.md)
 - [Terminal output](kit/terminal-output.md)

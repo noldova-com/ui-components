@@ -172,6 +172,7 @@ export class DocsCatalog {
     "GallerySpecimenComponent",
     "PermissionCardComponent",
     "PlanComponent",
+    "StepRowComponent",
     "ToolCallComponent"
   ]);
   public static readonly componentPages: readonly DocsPage[] = ApiReference.components.flatMap(t => DocsCatalog.writtenPages.filter(u => u.componentName === t.name));

@@ -18,6 +18,7 @@ export class ToolCallComponentResources {
   public static readonly toolCallOutputLines: number = 10;
   public static readonly toolCallChildrenStep: number = 20;
   public static readonly toolCallIndentDepth: number = 3;
+  public static readonly toolCallPlainIndentDepth: number = 1;
   public static readonly toolCallFollowDistance: number = 16;
   public static readonly toolCallTitleFloor: number = 3;
   public static readonly toolCallTitleNoWrap: string = "nowrap";
@@ -32,7 +33,7 @@ export class ToolCallComponentResources {
   public static readonly toolCallStatusGlyphPartSelector: string = ":scope > .nol-tool-call-status-glyph, :scope > .nol-tool-call-spinner";
   public static readonly toolCallStatusPartSelector: string = ":scope > .nol-tool-call-status";
   public static readonly toolCallTwistieSelector: string = ".nol-tool-call-twistie";
-  public static readonly toolCallToggleSelector: string = ".nol-tool-call-toggle";
+  public static readonly toolCallToggleSelector: string = ".nol-tool-call-toggle, .nol-step-row-toggle";
   public static readonly toolCallHeaderSelector: string = ".nol-tool-call-header";
   public static readonly toolCallOutputKeys: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown"]);
   public static readonly toolCallKindGlyphs: Readonly<Record<ToolCallKind, IconName>> = {
@@ -74,6 +75,10 @@ export class ToolCallComponentResources {
     [ToolCallStatus.Cancelled]: "nol-tool-call-cancelled",
     [ToolCallStatus.Denied]: "nol-tool-call-denied"
   };
+  public static readonly toolCallPlainNamedStatuses: ReadonlySet<ToolCallStatus> = new Set([ToolCallStatus.Failed, ToolCallStatus.Denied, ToolCallStatus.Cancelled]);
+  public static readonly toolCallPlainCancelledLabel: string = "Stopped";
+  public static readonly toolCallPlainErrorLength: number = 40;
+  public static readonly toolCallStateSeparator: string = ", ";
   public static readonly toolCallCopyInputLabels: Readonly<Record<CopyState, string>> = {
     [CopyState.Ready]: "Copy input",
     [CopyState.Copied]: "Copied",
