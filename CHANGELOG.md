@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.94
+
+- `@noldova/ui.components.angular`: `nol-step-row` is new, a plain row for an agent's step: its icon, `label` and `excerpt` on one line, the arrow right after them, then what its owner marks with `nolStepRowEnd`, and its content below while it is open. As the line narrows, the excerpt gives way first, then the label. With `hasMore` false, a row whose words fit has no arrow and is no button (#649, #647).
+- `@noldova/ui.components.angular`: `nol-tool-call` takes `plain`, false by default, which shows a call and its nested calls as such rows instead of a card. A plain row names a state only when the call failed, was denied or was stopped, and its input and output scroll in place, at most `outputLines` lines high. `smallCode`, false by default, makes a plain call's input and output one step smaller, and `dots`, true by default, shows no running dot when false. The card looks and behaves as before (#649, #647).
+- `@noldova/ui.components.angular`: `nol-split-text-button` is new, a split button that names its action in words, such as "Queue" or "Stop and send": its `label` and the menu's arrow share one filled shape as high as a filled button. It also takes `disabled`, which makes both halves unavailable, and `busy`, which shows a spinner in place of the label and keeps the size. `nol-split-button` is unchanged (#650, #645).
+
 ## 0.0.93
 
 - `@noldova/ui.components.angular`: in `nol-permission-card`'s details, the rest of a line that wraps is indented by 4 characters, so it can't be read as a line of its own. Columns made with tabs stay aligned; in a browser without `text-indent: 4ch hanging`, which ignores it, they may not. Before, a wrapped line went on at the start of the next one (#648).
