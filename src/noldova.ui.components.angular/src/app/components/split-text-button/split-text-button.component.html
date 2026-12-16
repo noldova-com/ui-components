@@ -1,0 +1,20 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<button type="button" class="nol-split-text-button-half nol-split-text-button-main" [class.nol-split-text-button-busy]="busy()" [nolTooltip]="tooltip() ?? label()"
+  [nolTooltipDisabled]="tooltip() === null" [nolTooltipSide]="tooltipSide()" [attr.aria-busy]="busy() ? domResources.trueValue : null"
+  [attr.aria-disabled]="disabled() ? domResources.trueValue : null" (click)="trigger()">
+  <span class="nol-split-text-button-label">{{ label() }}</span>
+  @if (busy()) {
+    <nol-spinner class="nol-split-text-button-spinner" [isDelayed]="false" />
+  }
+</button>
+<button type="button" class="nol-split-text-button-half nol-split-text-button-arrow" [attr.aria-label]="menuLabel()" [nolTooltip]="menuLabel()" [nolTooltipSide]="tooltipSide()"
+  [attr.aria-disabled]="disabled() ? domResources.trueValue : null" [nolMenuTriggerFor]="disabled() ? null : menu()" [nolMenuAlignment]="menuAlignment()">
+  <span class="nol-split-text-button-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.splitButtonGlyph }}</span>
+</button>

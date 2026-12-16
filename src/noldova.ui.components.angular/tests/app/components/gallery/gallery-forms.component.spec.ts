@@ -124,13 +124,13 @@ describe("GalleryFormsComponent", () => {
   });
 
   for (const mode of AppearanceFixture.modes)
-    it(`shows a busy button, icon button and split button, each with its spinner centred in place of its content, in ${mode}`, async () => {
+    it(`shows a busy button, icon button, split button and split text button, each with its spinner centred in place of its content, in ${mode}`, async () => {
       const forms = await GalleryFormsFixture.showAsync();
       AppearanceFixture.apply(DefaultTheme.theme, mode);
       const busy = GalleryFixture.busyControls(forms.host);
 
-      expect(busy.map(t => [t.closest("nol-gallery-cell")?.getAttribute("aria-label"), t.matches(".nol-button"), t.closest("nol-split-button") !== null]))
-        .toEqual([["Busy", true, false], ["Busy", false, false], ["Busy", false, true]]);
+      expect(busy.map(t => [t.closest("nol-gallery-cell")?.getAttribute("aria-label"), t.matches(".nol-button"), t.closest("nol-split-button, nol-split-text-button")?.localName]))
+        .toEqual([["Busy", true, undefined], ["Busy", false, undefined], ["Busy", false, "nol-split-button"], ["Busy", false, "nol-split-text-button"]]);
       for (const control of busy)
         GalleryFixture.expectSpinnerCentred(control);
     });

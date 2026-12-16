@@ -62,6 +62,15 @@ describe("ComponentPageComponent", () => {
       inputs: ["icon", "label", "tooltip", "menuLabel", "menu", "menuAlignment", "tooltipSide", "disabled", "busy"],
       outputs: ["triggered"]
     },
+    SplitTextButtonComponent: {
+      specimen: "Split text button",
+      controls: "nol-split-text-button",
+      roles: ["button.nol-split-text-button-main:not([aria-label])", "button.nol-split-text-button-arrow[aria-label=\"Choose how to send\"][aria-haspopup=\"menu\"][aria-expanded=\"false\"]",
+        "button.nol-split-text-button-main[aria-disabled=\"true\"]", "button.nol-split-text-button-arrow[aria-disabled=\"true\"]", "button.nol-split-text-button-main[aria-busy=\"true\"]"],
+      keys: ["Tab", "Enter", "Space", "Arrow Down", "Arrow Up", "Escape"],
+      inputs: ["label", "tooltip", "menuLabel", "menu", "menuAlignment", "tooltipSide", "disabled", "busy"],
+      outputs: ["triggered"]
+    },
     TextFieldComponent: {
       specimen: "Text field",
       controls: ".nol-text-field",

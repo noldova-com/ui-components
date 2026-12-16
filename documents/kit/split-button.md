@@ -9,6 +9,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 Two [icon buttons](icon-button.md) joined, the main action's and, after it, an arrow that opens a menu of choices for it, such as a terminal's New terminal and its Choose a shell.
 Each half is at least the icon button's pointer target wide, 24px, and its pad fills its half, the icon button's 1.375rem high; the halves meet with no gap, so their pads' inner corners are square and their outer corners keep the small radius.
 The arrow's glyph is the 1rem `expand_more` chevron.
+A main action named in words, beside filled buttons, is the [split text button](split-text-button.md).
 
 ## Text role
 
