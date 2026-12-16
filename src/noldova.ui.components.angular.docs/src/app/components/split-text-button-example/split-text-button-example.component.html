@@ -1,0 +1,23 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<ul>
+  <li><nol-split-text-button label="Steer" menuLabel="Choose how to send" [menu]="ways" /><span>Steer</span></li>
+  <li><nol-split-text-button label="Queue" menuLabel="Choose how to send" [menu]="ways" /><span>Queue</span></li>
+  <li><nol-split-text-button label="Stop and send" menuLabel="Choose how to send" [menu]="ways" /><span>Stop and send</span></li>
+  <li><button type="button" nol-icon-button [filled]="true" icon="arrow_upward" label="Send"></button><span>Send</span></li>
+  <li><nol-split-text-button label="Steer" menuLabel="Choose how to send" [menu]="ways" [disabled]="true" /><span>Unavailable</span></li>
+  <li><nol-split-text-button label="Steer" menuLabel="Choose how to send" [menu]="ways" [busy]="true" /><span>Busy</span></li>
+</ul>
+<ng-template #ways>
+  <nol-menu aria-label="Choose how to send">
+    <button type="button" nol-menu-item label="Steer"></button>
+    <button type="button" nol-menu-item label="Queue"></button>
+    <button type="button" nol-menu-item label="Stop and send"></button>
+  </nol-menu>
+</ng-template>

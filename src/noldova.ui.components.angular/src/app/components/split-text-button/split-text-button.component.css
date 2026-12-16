@@ -1,0 +1,147 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/* The host draws the one fill both halves share, so no seam can show between them. */
+:host {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  isolation: isolate;
+  align-items: stretch;
+  height: var(--nol-button-height);
+  vertical-align: middle;
+  border-radius: calc(var(--nol-button-height) / 2);
+  background-color: var(--nol-button);
+  color: var(--nol-button-text);
+}
+
+.nol-split-text-button-half {
+  display: grid;
+  position: relative;
+  place-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--nol-text-label);
+  line-height: var(--nol-line-label);
+  white-space: nowrap;
+  outline: none;
+}
+
+.nol-split-text-button-main {
+  padding-block: 0;
+  padding-inline: var(--nol-space-3) var(--nol-space-2);
+  border-start-start-radius: calc(var(--nol-button-height) / 2);
+  border-end-start-radius: calc(var(--nol-button-height) / 2);
+}
+
+.nol-split-text-button-arrow {
+  width: calc(1.875rem * var(--nol-type-scale));
+  padding-block: 0;
+  padding-inline: 0 var(--nol-space-1);
+  border-start-end-radius: calc(var(--nol-button-height) / 2);
+  border-end-end-radius: calc(var(--nol-button-height) / 2);
+}
+
+/* The divider. */
+.nol-split-text-button-arrow::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--nol-border-width);
+  height: calc(1rem * var(--nol-type-scale));
+  margin-block: auto;
+  background-color: currentColor;
+  opacity: 0.32;
+}
+
+.nol-split-text-button-glyph {
+  font-size: var(--nol-icon);
+}
+
+.nol-split-text-button-half:not([aria-disabled="true"]):is(:hover, :active, [data-nol-state="Hover"], [aria-expanded="true"]) {
+  background-color: var(--nol-button-hover);
+}
+
+.nol-split-text-button-half:is(:focus-visible, [data-nol-state="Focus"]) {
+  z-index: 1;
+  outline: calc(var(--nol-border-width) * 2) solid var(--nol-accent);
+  outline-offset: calc(var(--nol-border-width) * 2);
+}
+
+:host(.nol-split-text-button-disabled) {
+  background-color: var(--nol-widget-border);
+  color: var(--nol-text-muted);
+}
+
+.nol-split-text-button-half[aria-disabled="true"] {
+  cursor: default;
+}
+
+.nol-split-text-button-busy {
+  --nol-progress: currentColor;
+}
+
+.nol-split-text-button-busy > .nol-split-text-button-label {
+  opacity: 0;
+}
+
+.nol-split-text-button-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+@media (forced-colors: active) {
+  :host {
+    color: ButtonText;
+  }
+
+  :host::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    box-sizing: border-box;
+    border: var(--nol-border-width) solid ButtonText;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  :host(.nol-split-text-button-disabled) {
+    color: GrayText;
+  }
+
+  :host(.nol-split-text-button-disabled)::before {
+    border-color: GrayText;
+  }
+
+  .nol-split-text-button-arrow::after {
+    opacity: 1;
+  }
+
+  .nol-split-text-button-half.nol-split-text-button-arrow[aria-expanded="true"] {
+    background-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .nol-split-text-button-half:not([aria-disabled="true"], :focus-visible, [data-nol-state="Focus"]):is(:hover, [data-nol-state="Hover"]) {
+    outline: var(--nol-border-width) dashed Highlight;
+    outline-offset: calc(var(--nol-border-width) * -3);
+  }
+
+  .nol-split-text-button-half:is(:focus-visible, [data-nol-state="Focus"]) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+    outline-offset: calc(var(--nol-border-width) * 2);
+  }
+}

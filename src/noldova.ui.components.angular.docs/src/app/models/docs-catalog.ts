@@ -74,6 +74,7 @@ import { SiteStripPage } from "./pages/site-strip-page.js";
 import { SliderPage } from "./pages/slider-page.js";
 import { SpinnerPage } from "./pages/spinner-page.js";
 import { SplitButtonPage } from "./pages/split-button-page.js";
+import { SplitTextButtonPage } from "./pages/split-text-button-page.js";
 import { SwitchPage } from "./pages/switch-page.js";
 import { TabPage } from "./pages/tab-page.js";
 import { TerminalOutputPage } from "./pages/terminal-output-page.js";
@@ -103,6 +104,7 @@ export class DocsCatalog {
     DocsCatalog.componentPage(IconChooserPage.content, "icon-chooser", DocsGroup.Choices),
     DocsCatalog.componentPage(SliderPage.content, "slider", DocsGroup.Inputs),
     DocsCatalog.componentPage(SplitButtonPage.content, "split-button", DocsGroup.Inputs),
+    DocsCatalog.componentPage(SplitTextButtonPage.content, "split-text-button", DocsGroup.Inputs),
     DocsCatalog.componentPage(TextFieldPage.content, "text-field", DocsGroup.Inputs),
     DocsCatalog.componentPage(TextFieldBoxPage.content, "text-field-box", DocsGroup.Inputs),
     DocsCatalog.componentPage(AddressBarPage.content, "address-bar", DocsGroup.Inputs),

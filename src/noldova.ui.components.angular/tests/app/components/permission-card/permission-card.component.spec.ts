@@ -153,6 +153,16 @@ describe("PermissionCardComponent", () => {
   const more = (): HTMLElement | null => DomFixture.maybe(DomFixture.host(fixture), ".nol-permission-card-more");
   const text = (selector: string, within: ParentNode = card()): string | undefined => find(selector, within)?.textContent?.trim();
   const box = (element: Element): DOMRect => element.getBoundingClientRect();
+  const partOf = (line: HTMLElement, start: number, end: number): Range => {
+    const range = document.createRange();
+    const text = DomFixture.present(line.firstChild);
+    range.setStart(text, start);
+    range.setEnd(text, end);
+    return range;
+  };
+  const partLeft = (line: HTMLElement, start: number, end: number): number => partOf(line, start, end).getBoundingClientRect().left - box(code()).left;
+  const partWidth = (line: HTMLElement, start: number, end: number): number => partOf(line, start, end).getBoundingClientRect().width;
+  const rowStarts = (line: HTMLElement): number[] => [...partOf(line, 0, DomFixture.present(line.textContent).length).getClientRects()].map(t => Math.round(t.left - box(code()).left));
   const channels = (color: string): string[] => (color.match(/[\d.]+/gu) ?? []).slice(0, 3);
   const minutes = (count: number, locale: string = "en-US"): string => new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" }).format(count);
   const time = (date: Date, locale: string = "en-US"): string => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(date);
@@ -801,6 +811,60 @@ describe("PermissionCardComponent", () => {
       expect([box(code()).height, more()?.textContent]).toEqual([short, "Show all"]);
     });
   }
+
+  it.each(["12rem", "40rem", "60rem"])("never starts the rest of a wrapped line at the left edge, where only a real line starts, in a card %s wide", async width => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: `ls${" ".repeat(90)}Folder: /x\nFolder: /y\n${"x".repeat(300)}` }));
+    host.expanded.set(true);
+    find(".frame").style.width = width;
+    await fixture.whenStable();
+    const [padded, plain, word] = DomFixture.all(code(), ".nol-permission-card-line") as [HTMLElement, HTMLElement, HTMLElement];
+    const indent = 4 * partWidth(plain, 0, 1);
+
+    expect(partLeft(padded, 92, 102)).toBeGreaterThanOrEqual(indent - 1);
+    expect(Math.abs(partLeft(plain, 0, 10))).toBeLessThanOrEqual(1);
+    expect(rowStarts(word)[0]).toBe(0);
+    expect(rowStarts(word).length).toBeGreaterThan(1);
+    expect(rowStarts(word).slice(1).every(t => Math.abs(t - indent) <= 1)).toBe(true);
+  });
+
+  it("keeps text after tabs in the columns it has with no indent, so columns made with tabs line up", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: "\tx\nab\tx\nabcdef\tx\nabcdefgh\tx" }));
+    host.expanded.set(true);
+    await fixture.whenStable();
+    const lines = DomFixture.all(code(), ".nol-permission-card-line");
+    const character = partWidth(DomFixture.present(lines[1]), 0, 1);
+    const columns = lines.map(t => {
+      const end = DomFixture.present(t.textContent).trimEnd().length;
+      return Math.round(partLeft(t, end - 1, end) / character);
+    });
+
+    expect(columns).toEqual([8, 8, 8, 16]);
+  });
+
+  it("gives the exact text to a selection, with no indent and no other line breaks than its own", async () => {
+    AppearanceFixture.apply();
+    const details = `ls${" ".repeat(90)}Folder: /x\n\n  two  spaces\n\n\n${"x".repeat(300)}\nlast`;
+    await renderAsync(requestOf(PermissionRisk.Low, { details }));
+    host.expanded.set(true);
+    await fixture.whenStable();
+    const selection = DomFixture.present(document.getSelection());
+    selection.selectAllChildren(code());
+
+    expect([code().textContent, selection.toString()]).toEqual([details, details]);
+
+    selection.removeAllRanges();
+  });
+
+  it("keeps an empty line as high as any other", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(3) }));
+    const full = box(code()).height;
+    await showAsync(requestOf(PermissionRisk.Low, { details: "a\n\nb" }));
+
+    expect(box(code()).height).toBe(full);
+  });
 
   it("keeps the count of lines on the button, and the height of 3 lines, when details past 3 line breaks wrap too", async () => {
     AppearanceFixture.apply();

@@ -1,0 +1,33 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-gallery-specimen [name]="text.splitTextButton" noLongText>
+  <nol-gallery-cell [caption]="text.defaultState">
+    <nol-split-text-button [label]="text.splitTextLabel" [menuLabel]="text.splitTextMenuLabel" [menu]="ways" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.hover">
+    <nol-split-text-button nolGalleryHover=".nol-split-text-button-main" [label]="text.splitTextLabel" [menuLabel]="text.splitTextMenuLabel" [menu]="ways" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.disabled">
+    <nol-split-text-button [label]="text.splitTextLabel" [menuLabel]="text.splitTextMenuLabel" [menu]="ways" [disabled]="true" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.focus">
+    <nol-split-text-button nolGalleryFocus=".nol-split-text-button-main" [label]="text.splitTextLabel" [menuLabel]="text.splitTextMenuLabel" [menu]="ways" />
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.busy">
+    <nol-split-text-button [label]="text.splitTextLabel" [menuLabel]="text.splitTextMenuLabel" [menu]="ways" [busy]="true" />
+  </nol-gallery-cell>
+</nol-gallery-specimen>
+
+<ng-template #ways>
+  <nol-menu [attr.aria-label]="text.splitTextMenuLabel">
+    <button type="button" nol-menu-item [label]="text.splitTextLabel"></button>
+    <button type="button" nol-menu-item [label]="text.splitTextQueue"></button>
+    <button type="button" nol-menu-item [label]="text.splitTextStop"></button>
+  </nol-menu>
+</ng-template>

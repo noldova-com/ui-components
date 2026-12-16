@@ -20,6 +20,7 @@ import { TooltipDirective } from "../../../../src/app/components/tooltip/tooltip
 import { OverlayAlignment } from "../../../../src/app/enums/overlay-alignment";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import type { IconName } from "../../../../src/app/models/icon-name";
 import { OverlaySide } from "../../../../src/app/models/overlay-side";
 import type { Theme } from "../../../../src/app/models/theme";
 import { TooltipDefaults } from "../../../../src/app/models/tooltip-defaults";
@@ -126,6 +127,14 @@ describe("SplitButtonComponent", () => {
     fixture.detectChanges();
     await fixture.whenStable();
   }
+
+  it("always has an icon, so its caller reads one without a check for null", async () => {
+    await renderAsync();
+    const component: SplitButtonComponent = fixture.debugElement.query(By.directive(SplitButtonComponent)).componentInstance;
+    const glyph: IconName = component.icon();
+
+    expect(glyph).toBe("add");
+  });
 
   it("is two native buttons in the tab order, each named, the main one emitting triggered and the arrow opening its menu", async () => {
     await renderAsync();
