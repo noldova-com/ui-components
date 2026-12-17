@@ -58,6 +58,22 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     return this.slow.has(Math.floor(index / VirtualListCacheResources.virtualListPageSize));
   }
 
+  public firstLoadedFrom(index: number): number | null {
+    let first: number | null = null;
+    for (const loaded of this.items.keys())
+      if (loaded >= index && (Object.isNull(first) || loaded < first))
+        first = loaded;
+    return first;
+  }
+
+  public lastLoadedBefore(index: number): number | null {
+    let last: number | null = null;
+    for (const loaded of this.items.keys())
+      if (loaded < index && (Object.isNull(last) || loaded > last))
+        last = loaded;
+    return last;
+  }
+
   public findIndex(test: (item: T) => boolean): number {
     for (const [index, item] of this.items)
       if (test(item))

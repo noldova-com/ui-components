@@ -712,6 +712,27 @@ describe("VirtualListComponent", () => {
       expect([before, placeOf()]).toEqual([place, place]);
     });
 
+  it("holds a loaded row in view once an earlier page that landed beyond the view settles, so a landed row growing below it moves nothing above", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    await renderFeedAsync(source);
+    await source.answerAllAsync(settleAsync);
+    const loaded = Math.min(...source.reads.map(t => t.start));
+    const read = source.reads.length;
+    await scrollAsync(loaded * 30 - 310);
+    for (const t of source.reads.slice(read))
+      await t.answerAsync(Array.from({ length: t.end - t.start }, (_, i) => `long ${t.start + i}`));
+    await settleAsync();
+    const top = VirtualListViewFixture.firstInView(element()).split(" ").slice(0, 2).join(" ");
+    const placeOf = (label: string): number => Math.round(article(label).getBoundingClientRect().top - viewport().getBoundingClientRect().top);
+    const topBefore = placeOf(top);
+    const loadedBefore = placeOf(`item ${loaded}`);
+
+    DomFixture.one(article(`long ${loaded - 1}`), ".message").style.height = "300px";
+    await settleAsync();
+
+    expect([top.startsWith("long"), placeOf(top), placeOf(`item ${loaded}`)]).toEqual([true, topBefore, loadedBefore + 100]);
+  });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();

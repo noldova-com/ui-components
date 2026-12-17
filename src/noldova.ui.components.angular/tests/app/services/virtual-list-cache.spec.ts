@@ -48,6 +48,20 @@ describe("VirtualListCache", () => {
     expect(errors).toEqual([]);
   });
 
+  it("finds the nearest loaded item on each side of an index across a gap of half a million, and none in an empty cache", async () => {
+    const source = new VirtualListSourceFixture(1_000_000);
+    const cache = createCache(source);
+    const empty = [cache.firstLoadedFrom(0), cache.lastLoadedBefore(1_000_000)];
+
+    cache.request(0, 50);
+    await answerAllAsync(source);
+    cache.request(500_000, 500_050);
+    await answerAllAsync(source);
+
+    expect([empty, cache.firstLoadedFrom(50), cache.lastLoadedBefore(500_000), cache.firstLoadedFrom(25), cache.lastLoadedBefore(25),
+      cache.firstLoadedFrom(500_050), cache.lastLoadedBefore(0)]).toEqual([[null, null], 500_000, 49, 25, 24, null, null]);
+  });
+
   it("keeps a request inside the list, so it never reads before the first item", () => {
     const source = new VirtualListSourceFixture(30);
     const cache = createCache(source);
