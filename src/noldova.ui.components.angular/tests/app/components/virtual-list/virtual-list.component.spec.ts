@@ -684,6 +684,34 @@ describe("VirtualListComponent", () => {
       expect([waiting, document.activeElement === outside, focused() ?? null]).toEqual(isMoved ? [true, true, null] : [true, false, "item 10"]);
     });
 
+  for (const side of ["earlier", "later", "between"] as const)
+    it(`keeps the nearest loaded row at its place when a page lands while the view is past every loaded row, with rows loaded ${side === "between" ? "on both sides" : side === "earlier" ? "after it" : "before it"}`, async () => {
+      const source = new VirtualListSourceFixture(200, 30);
+      const isEarlier = side === "earlier";
+      await renderFeedAsync(source, isEarlier ? null : new VirtualListPosition(0, null, 0));
+      await source.answerAllAsync(settleAsync);
+      const loaded = isEarlier ? Math.min(...source.reads.map(t => t.start)) : Math.max(...source.reads.map(t => t.end)) - 1;
+      if (side === "between") {
+        await scrollAsync(viewport().scrollHeight);
+        await source.answerAllAsync(settleAsync);
+      }
+      const slot = VirtualListViewFixture.slot(26);
+      const place = isEarlier ? 310 : -310 - slot;
+      const placeOf = (): number | null => {
+        const row = articles().find(t => t.querySelector(".label")?.textContent === `item ${loaded}`);
+        return Object.isUndefined(row) ? null : Math.round(row.getBoundingClientRect().top - viewport().getBoundingClientRect().top);
+      };
+      const read = source.reads.length;
+
+      await scrollAsync(isEarlier ? loaded * 30 - place : loaded * slot - place);
+      const before = placeOf();
+      for (const t of source.reads.slice(read))
+        await t.answerAsync(Array.from({ length: t.end - t.start }, (_, i) => `long ${t.start + i}`));
+      await settleAsync();
+
+      expect([before, placeOf()]).toEqual([place, place]);
+    });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();
