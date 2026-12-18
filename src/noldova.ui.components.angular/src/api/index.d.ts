@@ -18094,6 +18094,38 @@ export declare abstract class VirtualListSource<T> {
   public abstract keyOf(item: T): string;
 
   /**
+   * Gives an item the source already holds, without reading, or undefined
+   * for one it doesn't. The list takes the rows of a page it holds at once,
+   * so they draw while the rest of the page is read, stay drawn when that
+   * read fails, and a page whose wanted rows it holds is not read. The
+   * source answers undefined for every row unless it overrides this.
+   *
+   * @param _index The item's place in the source.
+   * @returns The item at that place, or undefined when the source must read it.
+   * @example
+   * ```ts
+   * import { VirtualListSource } from "@noldova/ui.components.angular";
+   *
+   * export class LineSource extends VirtualListSource<string> {
+   *   private readonly held: Map<number, string> = new Map();
+   *
+   *   public readAsync(start: number, end: number): Promise<readonly string[]> {
+   *     return Promise.resolve(Array.from({ length: end - start }, (_, offset) => `Line ${start + offset}`));
+   *   }
+   *
+   *   public keyOf(item: string): string {
+   *     return item;
+   *   }
+   *
+   *   public override knownAt(index: number): string | undefined {
+   *     return this.held.get(index);
+   *   }
+   * }
+   * ```
+   */
+  public knownAt(_index: number): T | undefined;
+
+  /**
    * Starts telling an observer about the changes the source reports, in the
    * order the observers started; observing twice is observing once.
    *

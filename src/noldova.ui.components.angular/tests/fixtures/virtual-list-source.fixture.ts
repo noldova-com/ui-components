@@ -14,6 +14,7 @@ import { VirtualListReadFixture } from "./virtual-list-read.fixture";
 
 export class VirtualListSourceFixture extends VirtualListSource<string> {
   public readonly reads: VirtualListReadFixture[] = [];
+  public readonly known: Map<number, string> = new Map();
   public readError: Error | null = null;
   // Fires as the list asks for a read.
   public readonly asked: ChangeSignalFixture = new ChangeSignalFixture();
@@ -29,6 +30,15 @@ export class VirtualListSourceFixture extends VirtualListSource<string> {
 
   public keyOf(item: string): string {
     return item;
+  }
+
+  public override knownAt(index: number): string | undefined {
+    return this.known.get(index);
+  }
+
+  public know(start: number, end: number): void {
+    for (let index = start; index < end; index++)
+      this.known.set(index, `item ${index}`);
   }
 
   public readAt(index: number): VirtualListReadFixture {

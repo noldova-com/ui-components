@@ -105,7 +105,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
         this.finish(page);
       }
     for (let page = first; page < last; page++)
-      if (!this.loading.has(page) && !this.failed.has(page) && this.needsRead(page))
+      if (this.needsRead(page) && this.takeKnown(page) && !this.loading.has(page) && !this.failed.has(page))
         this.load(page);
     for (const kept of this.kept) {
       const page = Math.floor(kept / VirtualListCacheResources.virtualListPageSize);
@@ -157,6 +157,23 @@ export class VirtualListCache<T> implements IVirtualListObserver {
       if (!this.items.has(index) || this.stale.has(index))
         return true;
     return false;
+  }
+
+  private takeKnown(page: number): boolean {
+    const start = Math.max(page * VirtualListCacheResources.virtualListPageSize, this.wantedStart);
+    const end = Math.min((page + 1) * VirtualListCacheResources.virtualListPageSize, this.wantedEnd);
+    let isTaken = false;
+    for (let index = start; index < end; index++)
+      if (!this.items.has(index)) {
+        const item = this.source.knownAt(index);
+        if (!Object.isUndefined(item)) {
+          this.items.set(index, item);
+          isTaken = true;
+        }
+      }
+    if (isTaken)
+      this.changes.update(t => t + 1);
+    return this.needsRead(page);
   }
 
   private load(page: number): void {
