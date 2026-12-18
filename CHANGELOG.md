@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.96
+
+- `@noldova/ui.components.angular`: a virtual list's `isAligning()` says whether a row it revealed is still being aligned as the rows around it are measured, so an owner that holds its reader's place can leave a reveal to finish (#670, #669).
+
 ## 0.0.95
 
 - `@noldova/ui.components.angular`: a virtual list whose view has scrolled past every loaded row, as in a fast scroll while the next page is still loading, keeps the nearest loaded row outside the view in place when the page lands, and once the page has settled, it holds a loaded row in the view again. Before, it held a row that hadn't loaded, at its estimated height, so the loaded rows moved by the difference between the estimated and real heights when the page landed. `positionChange` still names the row at the top of the view, with no key while that row hasn't loaded (#660, #661).
