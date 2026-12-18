@@ -960,6 +960,22 @@ describe("VirtualListComponent", () => {
     expect([...new Set(seen)]).toEqual([0]);
   });
 
+  it("says it is aligning a revealed row until the reader scrolls, so an owner that holds its reader only when it isn't keeps the row at the view's top as the rows around it are measured", async () => {
+    AppearanceFixture.apply();
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));
+    const before = feed.list().isAligning();
+
+    feed.list().reveal(500, VirtualListAlign.Start);
+    await fixture.whenStable();
+    const aligning = feed.list().isAligning();
+    if (!feed.list().isAligning())
+      feed.list().hold(501, article("plan 501"));
+    const seen = await rowTopsAsync(500);
+    await scrollAsync(viewport().scrollTop + 10);
+
+    expect([before, aligning, [...new Set(seen)], feed.list().isAligning()]).toEqual([false, true, [0], false]);
+  });
+
   it("reveals a row above the view by Nearest at the view's top in every frame as the rows around it are measured", async () => {
     AppearanceFixture.apply();
     await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));
