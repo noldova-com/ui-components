@@ -759,6 +759,24 @@ describe("VirtualListComponent", () => {
     expect([top.startsWith("long"), placeOf(top), placeOf(`item ${loaded}`)]).toEqual([true, topBefore, loadedBefore + 100]);
   });
 
+  it("keeps a scroll the list didn't make when a row's measure lands before the scroll's event", async () => {
+    await renderAsync();
+    await scrollAsync(600);
+    const shown = VirtualListViewFixture.firstInView(element());
+    await scrollAsync(0);
+    const grown = option("item 2");
+
+    await new Promise<void>(resolve => requestAnimationFrame(() => {
+      viewport().scrollTop = 600;
+      DomFixture.one(grown, ".label").style.display = "block";
+      DomFixture.one(grown, ".label").style.height = "60px";
+      resolve();
+    }));
+    await settleAsync();
+
+    expect(VirtualListViewFixture.firstInView(element())).toBe(shown);
+  });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();
