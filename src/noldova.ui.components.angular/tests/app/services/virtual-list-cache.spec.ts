@@ -211,6 +211,19 @@ describe("VirtualListCache", () => {
     expect([cache.itemAt(0), cache.itemAt(10), cache.revision(), source.describeReads()]).toEqual(["item 0", "item 10", revision + 1, ["0-50"]]);
   });
 
+  it("keeps a row its source knows over the older item a read started before the row changed answers", async () => {
+    const source = new VirtualListSourceFixture(100);
+    const cache = createCache(source);
+    cache.request(0, 50);
+
+    source.known.set(5, "item 5 changed");
+    source.reportUpdated(5, 1);
+    const taken = cache.itemAt(5);
+    await source.readAt(0).answerAsync();
+
+    expect([taken, cache.itemAt(5), cache.itemAt(6), errors]).toEqual(["item 5 changed", "item 5 changed", "item 6", []]);
+  });
+
   it("finds the place of the first loaded item that passes a test", async () => {
     const source = new VirtualListSourceFixture(100);
     const cache = createCache(source);

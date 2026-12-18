@@ -18096,7 +18096,8 @@ export declare abstract class VirtualListSource<T> {
   /**
    * Gives an item the source already holds, without reading, or undefined
    * for one it doesn't. The list takes the rows of a page it holds at once,
-   * so they draw while the rest of the page is read, stay drawn when that
+   * so they draw while the rest of the page is read, keep what the source
+   * holds when that read answers older items for them, stay drawn when that
    * read fails, and a page whose wanted rows it holds is not read. The
    * source answers undefined for every row unless it overrides this.
    *

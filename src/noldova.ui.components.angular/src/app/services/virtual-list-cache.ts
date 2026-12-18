@@ -201,7 +201,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     this.finish(page);
     for (const [offset, item] of items.entries()) {
       const index = read.start + offset;
-      this.items.set(index, item);
+      const known = this.source.knownAt(index);
+      this.items.set(index, Object.isUndefined(known) ? item : known);
       const mark = this.stale.get(index);
       if (!Object.isUndefined(mark) && mark <= read.lastUpdate)
         this.stale.delete(index);
