@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.98
+
+- `@noldova/ui.components.angular`: a virtual list takes a row its source reports as updated from `knownAt` again at once, also while the row's page is being read or after that read failed. Before, such a row kept its old content until the page was read, after a failed read only with Retry (#679, #678).
+- `@noldova/ui.components.angular`: `nol-message` takes `timeTooltipSide`, above by default, the side on which the tooltip of the time on its name line, or in a continuation's margin, opens, such as below where messages stand close under other lines (#679, #677).
+
 ## 0.0.97
 
 - `@noldova/ui.components.angular`: a virtual list source's `knownAt` gives the rows it already holds, so a page of rows partly held draws those rows at once and keeps them when the rest of the page fails to read (#674, #673).
