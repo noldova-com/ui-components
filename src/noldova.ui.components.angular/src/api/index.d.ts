@@ -17810,6 +17810,38 @@ export declare class VirtualListComponent<T> {
   public reveal(index: number, align: VirtualListAlign, part?: number | Element | null): void;
 
   /**
+   * Whether the list still keeps a revealed row at its alignment as the rows
+   * around it are measured: true from a reveal until the person moves the
+   * view or a hold or a later placement takes its place. A hold made while it
+   * is true replaces the reveal's alignment, so an owner that holds its
+   * reader's place as pages land skips the hold while it is true.
+   *
+   * @returns Whether a revealed row is still being aligned.
+   * @example
+   * ```ts
+   * import { Component, type Signal, viewChild } from "@angular/core";
+   * import { ArrayVirtualListSource, VirtualListComponent, VirtualRowDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-reply",
+   *   imports: [VirtualListComponent, VirtualRowDirective],
+   *   template: "<nol-virtual-list label=\"Reply\" [source]=\"blocks\"><ng-template [nolVirtualRow]=\"blocks\" let-block let-index=\"index\"><p #paragraph (click)=\"holdReader(index, paragraph)\">{{ block }}</p></ng-template></nol-virtual-list>"
+   * })
+   * export class ReplyComponent {
+   *   private readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+   *
+   *   protected readonly blocks: ArrayVirtualListSource<string> = new ArrayVirtualListSource(["Started", "Working"], t => t);
+   *
+   *   protected holdReader(index: number, paragraph: HTMLElement): void {
+   *     if (!this.list().isAligning())
+   *       this.list().hold(index, paragraph);
+   *   }
+   * }
+   * ```
+   */
+  public isAligning(): boolean;
+
+  /**
    * Holds an element inside a row where the view shows it now, without
    * scrolling, as the row grows or shrinks above it, until the person moves
    * the view; an element taller than the view holds too. Call it before
