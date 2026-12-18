@@ -157,7 +157,6 @@ export class MessageComponent {
   protected readonly isInlineGutter: Signal<boolean> = computed(() => this.isGutter() && !this.hanging());
   protected readonly isRow: Signal<boolean> = computed(() => this.layout() === MessageLayout.Row);
   protected readonly footerTooltipSide: Signal<OverlaySide> = computed(() => this.isRow() ? OverlaySide.above : OverlaySide.below);
-  protected readonly aboveSide: OverlaySide = OverlaySide.above;
   protected readonly isRaisedSelection: Signal<boolean> = computed(() => this.selectionLook() === MessageSelectionLook.Raised);
   protected readonly hasFooter: Signal<boolean> = computed(() => this.footer() || (!this.isColumn() && !this.isGutter()));
   protected readonly isHeadless: Signal<boolean> = computed(() => (this.isColumn() || this.isGutter()) && (!this.header() || this.continuation()));
@@ -204,6 +203,7 @@ export class MessageComponent {
   public readonly hanging = input<boolean>(false);
   public readonly timeFormat = input<MessageTimeFormat>(MessageTimeFormat.Relative);
   public readonly twentyFourHour = input<boolean>(false);
+  public readonly timeTooltipSide = input<OverlaySide>(OverlaySide.above);
   public readonly mentions = input<readonly MentionCandidate[]>([]);
   public readonly mentionNames = input<boolean>(true);
   public readonly fileLinks = input<boolean>(false);

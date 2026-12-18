@@ -9985,6 +9985,16 @@ export declare class MessageComponent {
   public readonly twentyFourHour: InputSignal<boolean>;
 
   /**
+   * The side the tooltip of the time on the name line, or in a
+   * continuation's margin, prefers; above when not bound. An app whose
+   * messages stand close under other lines gives {@link OverlaySide.below},
+   * so the tooltip doesn't cover them. Without room there it takes another
+   * side, as {@link TooltipDirective.side} says. A time in the footer line
+   * keeps the footer's side.
+   */
+  public readonly timeTooltipSide: InputSignal<OverlaySide>;
+
+  /**
    * The people and agents whose mentions the message's text marks, as the
    * mention field's candidates; none when not bound. Each `@name` of one
    * shows as the markdown view's `mentions` input says.
@@ -18098,8 +18108,11 @@ export declare abstract class VirtualListSource<T> {
    * for one it doesn't. The list takes the rows of a page it holds at once,
    * so they draw while the rest of the page is read, keep what the source
    * holds when that read answers older items for them, stay drawn when that
-   * read fails, and a page whose wanted rows it holds is not read. The
-   * source answers undefined for every row unless it overrides this.
+   * read fails, and a page whose wanted rows it holds is not read. A row the
+   * source reports as updated is taken from here again, also while its page
+   * is being read or after that read failed, so the source holds the new item
+   * before it reports the change. The source answers undefined for every row
+   * unless it overrides this.
    *
    * @param _index The item's place in the source.
    * @returns The item at that place, or undefined when the source must read it.

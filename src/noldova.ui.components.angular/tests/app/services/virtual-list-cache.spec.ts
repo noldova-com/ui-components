@@ -224,6 +224,130 @@ describe("VirtualListCache", () => {
     expect([taken, cache.itemAt(5), cache.itemAt(6), errors]).toEqual(["item 5 changed", "item 5 changed", "item 6", []]);
   });
 
+  it("takes a row its source knows again each time it changes, after the read of its page failed, without reading the page", async () => {
+    const source = new VirtualListSourceFixture(100);
+    source.know(11, 50);
+    const cache = createCache(source);
+    cache.request(0, 50);
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+
+    const shown = ["item 20 written", "item 20 ended"].map(t => {
+      const revision = cache.revision();
+      source.known.set(20, t);
+      source.reportUpdated(20, 1);
+      cache.request(0, 50);
+      return [cache.itemAt(20), cache.revision() - revision];
+    });
+
+    expect(shown).toEqual([["item 20 written", 1], ["item 20 ended", 1]]);
+    expect([cache.isFailed(0), cache.itemAt(0), source.describeReads()]).toEqual([true, undefined, ["0-50"]]);
+  });
+
+  it("takes every row its source knows again on a full refresh after a failed read, and the whole page once a retry answers", async () => {
+    const source = new VirtualListSourceFixture(100);
+    source.know(11, 50);
+    const cache = createCache(source);
+    cache.request(0, 50);
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+
+    for (let index = 11; index < 50; index++)
+      source.known.set(index, `item ${index} refreshed`);
+    source.reportUpdated(0, 100);
+    const refreshed = [cache.itemAt(10), cache.itemAt(11), cache.itemAt(49), source.describeReads()];
+    cache.retry();
+    await source.readAt(1).answerAsync();
+
+    expect(refreshed).toEqual([undefined, "item 11 refreshed", "item 49 refreshed", ["0-50"]]);
+    expect([cache.itemAt(10), cache.itemAt(11), cache.itemAt(49), source.describeReads()]).toEqual(["item 10", "item 11 refreshed", "item 49 refreshed", ["0-50", "0-50"]]);
+  });
+
+  it("moves the rows its source knows up when one is removed after a failed read, and takes a later change of one", async () => {
+    const source = new VirtualListSourceFixture(100);
+    source.know(11, 51);
+    const cache = createCache(source);
+    cache.request(0, 50);
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+
+    for (let index = 20; index < 50; index++)
+      source.known.set(index, `item ${index + 1}`);
+    source.known.delete(50);
+    source.reportRemoved(20, 1);
+    cache.request(0, 50);
+    const moved = [cache.itemAt(19), cache.itemAt(20), cache.itemAt(49)];
+    await source.readAt(1).refuseAsync(new Error("The store went away."));
+    source.known.set(20, "item 21 changed");
+    source.reportUpdated(20, 1);
+
+    expect(moved).toEqual(["item 19", "item 21", "item 50"]);
+    expect([cache.itemAt(20), cache.isFailed(0), source.describeReads()]).toEqual(["item 21 changed", true, ["0-50", "0-50"]]);
+  });
+
+  it("takes a row its source knows again when it changes while its page is read, keeps it when the page arrives, and reads nothing more", async () => {
+    const source = new VirtualListSourceFixture(100);
+    source.know(11, 50);
+    const cache = createCache(source);
+    cache.request(0, 50);
+
+    source.known.set(20, "item 20 changed");
+    source.reportUpdated(20, 1);
+    const pending = cache.itemAt(20);
+    await source.readAt(0).answerAsync();
+
+    expect([pending, cache.itemAt(20), cache.itemAt(0), source.describeReads()]).toEqual(["item 20 changed", "item 20 changed", "item 0", ["0-50"]]);
+  });
+
+  it.each([
+    { change: "an update", first: 20, last: 20, words: ["written"] },
+    { change: "an update and its end", first: 20, last: 20, words: ["written", "ended"] },
+    { change: "a full refresh", first: 11, last: 49, words: ["refreshed"] }
+  ])("never puts an older answer over a row changed by $change during the read, once its source stopped knowing it: not as that read answers, nor when the second read answers or fails", async ({ first, last, words }) => {
+    const changed = Array.from({ length: last - first + 1 }, (_, offset) => first + offset);
+    const rows = Array.from({ length: 50 }, (_, index) => changed.includes(index) ? `item ${index} ${words.at(-1)}` : `item ${index}`);
+    const shownOf = (cache: VirtualListCache<string>): (string | undefined)[] => rows.map((_, index) => cache.itemAt(index));
+    for (const isRefused of [false, true]) {
+      const source = new VirtualListSourceFixture(100);
+      source.know(11, 50);
+      const cache = createCache(source);
+      cache.request(0, 50);
+      for (const word of words) {
+        changed.forEach(t => source.known.set(t, `item ${t} ${word}`));
+        source.reportUpdated(changed.length === 1 ? first : 0, changed.length === 1 ? 1 : 100);
+      }
+      changed.forEach(t => source.known.delete(t));
+
+      await source.readAt(0).answerAsync();
+      const afterFirst = shownOf(cache);
+      if (isRefused)
+        await source.readAt(1).refuseAsync(new Error("The store went away."));
+      else
+        await source.readAt(1).answerAsync(rows);
+
+      expect([afterFirst, shownOf(cache), cache.isFailed(0), source.describeReads()]).toEqual([rows, rows, isRefused, ["0-50", "0-50"]]);
+      if (isRefused) {
+        cache.retry();
+        await source.readAt(2).answerAsync(rows.map(t => `${t} again`));
+        expect([cache.itemAt(first), cache.isFailed(0), source.reads.length]).toEqual([`${rows[first]} again`, false, 3]);
+      }
+    }
+  });
+
+  it("keeps a row's newest known item when it changes once more after its source stopped knowing it", async () => {
+    const source = new VirtualListSourceFixture(100);
+    source.know(11, 50);
+    const cache = createCache(source);
+    cache.request(0, 50);
+
+    source.known.set(20, "item 20 written");
+    source.reportUpdated(20, 1);
+    source.known.delete(20);
+    source.reportUpdated(20, 1);
+    await source.readAt(0).answerAsync();
+    const afterFirst = cache.itemAt(20);
+    await source.readAt(1).answerAsync(Array.from({ length: 50 }, (_, index) => index === 20 ? "item 20 ended" : `item ${index}`));
+
+    expect([afterFirst, cache.itemAt(20), source.describeReads()]).toEqual(["item 20 written", "item 20 ended", ["0-50", "0-50"]]);
+  });
+
   it("finds the place of the first loaded item that passes a test", async () => {
     const source = new VirtualListSourceFixture(100);
     const cache = createCache(source);
