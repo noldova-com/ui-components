@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.95
+
+- `@noldova/ui.components.angular`: a virtual list whose view has scrolled past every loaded row, as in a fast scroll while the next page is still loading, keeps the nearest loaded row outside the view in place when the page lands, and once the page has settled, it holds a loaded row in the view again. Before, it held a row that hadn't loaded, at its estimated height, so the loaded rows moved by the difference between the estimated and real heights when the page landed. `positionChange` still names the row at the top of the view, with no key while that row hasn't loaded (#660, #661).
+- `@noldova/ui.components.angular`: the Angular peers and the `@angular/cdk` dependency move to 22.3.4, and the build tools named in the README to 22.3.2, so an app that uses the kit needs Angular 22.3.4 (#663, #662).
+
 ## 0.0.94
 
 - `@noldova/ui.components.angular`: `nol-step-row` is new, a plain row for an agent's step: its icon, `label` and `excerpt` on one line, the arrow right after them, then what its owner marks with `nolStepRowEnd`, and its content below while it is open. As the line narrows, the excerpt gives way first, then the label. With `hasMore` false, a row whose words fit has no arrow and is no button (#649, #647).
