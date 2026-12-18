@@ -801,9 +801,10 @@ export class VirtualListComponent<T> {
 
   private tell(): void {
     const { source, cache } = this.state();
-    const item = cache.itemAt(this.anchor.index);
+    const told = this.toldAnchor();
+    const item = cache.itemAt(told.index);
     this.toldFollowing = this.isFollowing();
-    this.positionChange.emit(new VirtualListPosition(this.anchor.index, Object.isUndefined(item) ? null : source.keyOf(item), this.anchor.distance, this.isFollowing()));
+    this.positionChange.emit(new VirtualListPosition(told.index, Object.isUndefined(item) ? null : source.keyOf(item), told.distance, this.isFollowing()));
   }
 
   private focusInView(): void {
@@ -1133,14 +1134,29 @@ export class VirtualListComponent<T> {
     return selected >= 0 && selected < count ? selected : 0;
   }
 
+  private toldAnchor(): VirtualListAnchor {
+    return this.isAnchorOutside() ? this.state().ledger.anchorAt(this.state().ledger.topOf(this.anchor)) : this.anchor;
+  }
+
+  private isAnchorOutside(): boolean {
+    const { index, distance } = this.anchor;
+    return -distance >= this.viewHeight() || distance >= this.state().ledger.heightOf(index);
+  }
+
   private anchorAt(top: number): VirtualListAnchor {
     const { ledger, cache } = this.state();
     const anchor = ledger.anchorAt(top);
     const end = top + this.viewHeight();
-    for (let index = anchor.index; index < ledger.count && ledger.offsetOf(index) < end; index++)
+    let index = anchor.index;
+    for (; index < ledger.count && ledger.offsetOf(index) < end; index++)
       if (!Object.isUndefined(cache.itemAt(index)))
         return index === anchor.index ? anchor : new VirtualListAnchor(index, top - ledger.offsetOf(index));
-    return anchor;
+    const after = cache.firstLoadedFrom(index);
+    const before = cache.lastLoadedBefore(anchor.index);
+    const isAfterNearer = !Object.isNull(after) && (Object.isNull(before) || ledger.offsetOf(after) - end <= top - ledger.offsetOf(before + 1));
+    if (isAfterNearer)
+      return new VirtualListAnchor(after, top - ledger.offsetOf(after));
+    return Object.isNull(before) ? anchor : new VirtualListAnchor(before, top - ledger.offsetOf(before));
   }
 
   private relayout(): void {
@@ -1158,8 +1174,11 @@ export class VirtualListComponent<T> {
   private checkSettled(): void {
     const { cache } = this.state();
     if (!this.isRenderDue && Object.isNull(this.pendingTop) && this.decoding === 0
-      && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index)))
+      && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index))) {
       this.settled.set(true);
+      if (!this.isPlaced && this.isAnchorOutside())
+        this.anchor = this.anchorAt(this.scrollTop());
+    }
   }
 
   // Taking the rows' box on again makes the observer give its size once more, after the next layout.

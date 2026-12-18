@@ -684,6 +684,81 @@ describe("VirtualListComponent", () => {
       expect([waiting, document.activeElement === outside, focused() ?? null]).toEqual(isMoved ? [true, true, null] : [true, false, "item 10"]);
     });
 
+  for (const side of ["earlier", "later", "between"] as const)
+    it(`keeps the nearest loaded row at its place when a page lands while the view is past every loaded row, with rows loaded ${side === "between" ? "on both sides" : side === "earlier" ? "after it" : "before it"}`, async () => {
+      const source = new VirtualListSourceFixture(200, 30);
+      const isEarlier = side === "earlier";
+      await renderFeedAsync(source, isEarlier ? null : new VirtualListPosition(0, null, 0));
+      await source.answerAllAsync(settleAsync);
+      const loaded = isEarlier ? Math.min(...source.reads.map(t => t.start)) : Math.max(...source.reads.map(t => t.end)) - 1;
+      if (side === "between") {
+        await scrollAsync(viewport().scrollHeight);
+        await source.answerAllAsync(settleAsync);
+      }
+      const slot = VirtualListViewFixture.slot(26);
+      const place = isEarlier ? 310 : -310 - slot;
+      const placeOf = (): number | null => {
+        const row = articles().find(t => t.querySelector(".label")?.textContent === `item ${loaded}`);
+        return Object.isUndefined(row) ? null : Math.round(row.getBoundingClientRect().top - viewport().getBoundingClientRect().top);
+      };
+      const read = source.reads.length;
+
+      await scrollAsync(isEarlier ? loaded * 30 - place : loaded * slot - place);
+      const before = placeOf();
+      const told = feed.positions.at(-1);
+      for (const t of source.reads.slice(read))
+        await t.answerAsync(Array.from({ length: t.end - t.start }, (_, i) => `long ${t.start + i}`));
+      await settleAsync();
+
+      expect([before, placeOf(), isEarlier ? [told?.index, told?.key, told?.distance] : null])
+        .toEqual([place, place, isEarlier ? [loaded - 11, null, 20] : null]);
+    });
+
+  it("keeps the later loaded row at its place when a page lands while the view is past every loaded row and nearer the rows loaded after it", async () => {
+    const source = new VirtualListSourceFixture(1000, 30);
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    await source.answerAllAsync(settleAsync);
+    const earlierEnd = Math.max(...source.reads.map(t => t.end));
+    const bottom = source.reads.length;
+    await scrollAsync(viewport().scrollHeight);
+    await source.answerAllAsync(settleAsync);
+    const loaded = Math.min(...source.reads.slice(bottom).map(t => t.start));
+    const placeOf = (): number | null => {
+      const row = articles().find(t => t.querySelector(".label")?.textContent === `item ${loaded}`);
+      return Object.isUndefined(row) ? null : Math.round(row.getBoundingClientRect().top - viewport().getBoundingClientRect().top);
+    };
+    const read = source.reads.length;
+
+    await scrollAsync(earlierEnd * VirtualListViewFixture.slot(26) + (loaded - earlierEnd) * 30 - 310);
+    const before = placeOf();
+    for (const t of source.reads.slice(read))
+      await t.answerAsync(Array.from({ length: t.end - t.start }, (_, i) => `long ${t.start + i}`));
+    await settleAsync();
+
+    expect([earlierEnd < loaded, before, placeOf()]).toEqual([true, 310, 310]);
+  });
+
+  it("holds a loaded row in view once an earlier page that landed beyond the view settles, so a landed row growing below it moves nothing above", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    await renderFeedAsync(source);
+    await source.answerAllAsync(settleAsync);
+    const loaded = Math.min(...source.reads.map(t => t.start));
+    const read = source.reads.length;
+    await scrollAsync(loaded * 30 - 310);
+    for (const t of source.reads.slice(read))
+      await t.answerAsync(Array.from({ length: t.end - t.start }, (_, i) => `long ${t.start + i}`));
+    await settleAsync();
+    const top = VirtualListViewFixture.firstInView(element()).split(" ").slice(0, 2).join(" ");
+    const placeOf = (label: string): number => Math.round(article(label).getBoundingClientRect().top - viewport().getBoundingClientRect().top);
+    const topBefore = placeOf(top);
+    const loadedBefore = placeOf(`item ${loaded}`);
+
+    DomFixture.one(article(`long ${loaded - 1}`), ".message").style.height = "300px";
+    await settleAsync();
+
+    expect([top.startsWith("long"), placeOf(top), placeOf(`item ${loaded}`)]).toEqual([true, topBefore, loadedBefore + 100]);
+  });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();
