@@ -10,6 +10,7 @@ export class VirtualListPageRead {
   public readonly start: number;
   public readonly end: number;
   public readonly lastUpdate: number;
+  public readonly renewed: Set<number> = new Set();
   public readonly controller: AbortController = new AbortController();
 
   public constructor(start: number, end: number, lastUpdate: number) {

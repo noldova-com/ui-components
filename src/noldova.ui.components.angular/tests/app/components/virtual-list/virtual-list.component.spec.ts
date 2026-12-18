@@ -1660,6 +1660,23 @@ describe("VirtualListComponent", () => {
     expect([labels(), failure()?.querySelector("nol-field-message")?.textContent]).toEqual([drawn, "These items couldn't load."]);
   });
 
+  it("draws an updated row its source knows at once after its page's read failed, with Retry still shown and nothing read", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    source.know(3, 50);
+    const labels = (): string[] => articles().map(t => t.querySelector(".label")?.textContent ?? String.empty).slice(0, 5);
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+    await settleAsync();
+    const reads = source.reads.length;
+
+    source.known.set(4, "item 4 changed");
+    source.reportUpdated(4, 1);
+    await settleAsync();
+
+    expect([labels(), failure()?.querySelector("button")?.textContent, source.reads.length])
+      .toEqual([[String.empty, String.empty, String.empty, "item 3", "item 4 changed"], "Retry", reads]);
+  });
+
   it("lets the focus leave a row that waits for its items for Retry once its read fails, announcing the wait and then the failure, joined while the region hasn't spoken the wait", async () => {
     const source = new VirtualListSourceFixture(200, 30);
     await renderAsync(source);

@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <ng-template #timeTemplate let-shown let-side="side" let-unfocused="unfocused">
-  <time class="nol-message-time" [attr.tabindex]="unfocused ? null : 0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()" [nolTooltipSide]="side ?? aboveSide">{{ shown }}</time>
+  <time class="nol-message-time" [attr.tabindex]="unfocused ? null : 0" [attr.datetime]="isoTime()" [attr.aria-label]="absoluteTime()" [nolTooltip]="absoluteTime()" [nolTooltipSide]="side ?? timeTooltipSide()">{{ shown }}</time>
 </ng-template>
 <ng-template #actionsTemplate>
   <div class="nol-message-actions" nolToolbar [nolToolbarLabel]="partResources.messageActionsLabel" [nolToolbarItems]="actionItems()">
