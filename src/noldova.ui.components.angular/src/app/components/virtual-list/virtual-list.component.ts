@@ -1081,6 +1081,12 @@ export class VirtualListComponent<T> {
       this.clicked = new VirtualListAnchor(this.clicked.index, top - this.state().ledger.offsetOf(this.clicked.index));
   }
 
+  // A view moved since the list last saw it, by a gesture or by a script or the browser bringing an element into view before the scroll's event
+  // comes, is where the reader is; a measure that lands first keeps that place rather than the list's own.
+  private isMovedOutside(moved: number): boolean {
+    return Object.isNull(this.heldHeight()) && Math.abs(moved) >= 1 && !this.isUnprompted(moved);
+  }
+
   private isUnprompted(moved: number): boolean {
     return !this.hasPersonInput && (this.isLatestAtStart() ? moved > 0 : moved < 0) && this.isFeed() && this.isFollowing() && Object.isNull(this.heldHeight());
   }
@@ -1235,7 +1241,7 @@ export class VirtualListComponent<T> {
       return false;
     this.keepClamp(viewport);
     const { start } = this.range();
-    if (this.isGestureMoving && Object.isNull(this.heldHeight()) && Math.abs(viewport.scrollTop - this.domTop) >= 1) {
+    if (this.isMovedOutside(viewport.scrollTop - this.domTop)) {
       this.domTop = viewport.scrollTop;
       const at = this.domTop + this.shift();
       this.release();
