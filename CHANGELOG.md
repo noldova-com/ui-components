@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.97
+
+- `@noldova/ui.components.angular`: a virtual list source's `knownAt` gives the rows it already holds, so a page of rows partly held draws those rows at once and keeps them when the rest of the page fails to read (#674, #673).
+
 ## 0.0.96
 
 - `@noldova/ui.components.angular`: a virtual list's `isAligning()` says whether a row it revealed is still being aligned as the rows around it are measured, so an owner that holds its reader's place can leave a reveal to finish (#670, #669).
