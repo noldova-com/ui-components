@@ -169,16 +169,40 @@
   padding-inline-end: 0;
 }
 
-/* Every text on the name line stands in a line box with one strut at the small size, so centered boxes of any text size share the time's baseline, and
-   what belongs to a small text, such as a tag's box or an app's dot, stays centered on it. A text's own line is shorter than the strut by twice the
-   difference in size, and by a quarter of its size for the whole pixels the browser rounds to, so the strut alone sets the box. */
-.nol-message-guttered .nol-message-header > :is(.nol-message-author, .nol-message-time, [nolMessageHeader]:not(.nol-chip, .nol-button, .nol-icon-button, :has(> *))) {
-  line-height: max(0px, calc(var(--nol-line-panel) - 2 * max(var(--nol-text-small) - 1em, 1em - var(--nol-text-small)) - 0.25em));
+/* The name line aligns its items by their baselines and leaves the app's own elements as they are: a text in any of them stands on the line's baseline, at
+   its own size and line height. Empty struts of the small text size, in the line itself and in the kit's avatar, tags and buttons, put that baseline where
+   a centered small text has it, so whatever is centered on a small text stays centered on the line. */
+.nol-message-guttered .nol-message-header {
+  align-items: baseline;
+  align-content: center;
 }
 
-.nol-message-guttered .nol-message-header > :is(.nol-message-author, .nol-message-time, [nolMessageHeader]:not(.nol-chip, .nol-button, .nol-icon-button, :has(> *)))::before {
-  content: "";
+.nol-message-guttered .nol-message-header::before,
+.nol-message-guttered .nol-message-header > :is(.nol-message-avatar, .nol-chip, .nol-icon-button)::before,
+.nol-message-guttered .nol-message-header > .nol-button .nol-button-icon::before {
+  content: "\200b";
   font-size: var(--nol-text-small);
+  line-height: var(--nol-line-panel);
+}
+
+.nol-message-guttered .nol-message-header::before {
+  margin-inline-end: calc(-1 * var(--nol-space-2));
+}
+
+.nol-message-guttered .nol-message-header > .nol-icon-button::before {
+  line-height: var(--nol-icon-button-face);
+}
+
+.nol-message-guttered .nol-message-header > .nol-button .nol-button-icon {
+  align-items: center;
+}
+
+/* The name is the larger text, so its line box would reach above the strut's and push the line down. */
+.nol-message-guttered .nol-message-header > .nol-message-author {
+  margin-block-start: -0.125em;
+}
+
+.nol-message-guttered .nol-message-header > .nol-message-time {
   line-height: var(--nol-line-panel);
 }
 
