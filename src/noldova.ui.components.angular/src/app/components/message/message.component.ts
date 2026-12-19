@@ -149,7 +149,7 @@ export class MessageComponent {
   protected readonly parts: Signal<readonly MessagePart[]> = linkedSignal<readonly MessageBlock[], readonly MessagePart[]>({
     source: () => this.blocks(), computation: (blocks, previous) => MessagePart.partsOf(blocks, previous?.value ?? [])
   });
-  protected readonly entering: Signal<ReadonlySet<MessageBlock>> = computed(() => new Set(this.blocks().filter(t => t instanceof MessageText).slice(this.firstTextCount)));
+  protected readonly entering: Signal<ReadonlySet<MessageBlock>> = computed(() => new Set(this.blocks().filter(t => t instanceof MessageText).slice(this.firstTextCount).filter(t => !t.shown)));
   protected readonly isEmpty: Signal<boolean> = computed(() => this.blocks().every(t => t.kind === MessageBlockKind.Text && String.isNullOrWhitespace(t.text)));
   protected readonly isBubble: Signal<boolean> = computed(() => this.layout() === MessageLayout.Bubble || (this.isColumn() && this.author().kind === MessageAuthorKind.Person));
   protected readonly isGutter: Signal<boolean> = computed(() => this.layout() === MessageLayout.Gutter);

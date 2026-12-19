@@ -14,11 +14,13 @@ export class MessageText extends MessageBlock {
   public readonly text: string;
   public readonly interim: boolean;
   public readonly key: string | null;
+  public readonly shown: boolean;
 
-  public constructor(text: string, interim: boolean = false, key: string | null = null) {
+  public constructor(text: string, interim: boolean = false, key: string | null = null, shown: boolean = false) {
     super();
     this.text = text;
     this.interim = interim;
     this.key = key;
+    this.shown = shown;
   }
 }

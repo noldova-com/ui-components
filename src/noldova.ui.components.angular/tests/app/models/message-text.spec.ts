@@ -19,4 +19,8 @@ describe("MessageText", () => {
   it("keeps the key it is known by", () => {
     expect(new MessageText("a", true, "segment-3").key).toBe("segment-3");
   });
+
+  it("is new to the reader unless the app says they have been shown it", () => {
+    expect([new MessageText("a").shown, new MessageText("a", false, null, true).shown]).toEqual([false, true]);
+  });
 });
