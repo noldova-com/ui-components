@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.99
+
+- `@noldova/ui.components.angular`: `nol-tool-call` takes `showsState`, true by default. When false, the call shows no status, spinner, running dot, time taken, depth or nested count, and its end isn't announced, for an entry that isn't a call, such as a written note among steps. Its icon, target, actions, Cancel and error stay (#684, #683).
+- `@noldova/ui.components.angular`: a virtual list keeps a scroll it didn't make, such as an app's script in an animation frame or the browser bringing an element into view, when a row's measure lands before the scroll's event. Before, it could put the view back where it was (#668, #666).
+- `@noldova/ui.components.angular`: the name, the time, a tag's text and an app's own labels in a guttered message's header stand on one baseline, whatever their size, and a tag there takes the small text size. Header content with no text of its own, such as a picture, stands on that baseline unless the app centers it with `align-self: center` (#685, #682).
+
 ## 0.0.98
 
 - `@noldova/ui.components.angular`: a virtual list takes a row its source reports as updated from `knownAt` again at once, also while the row's page is being read or after that read failed. Before, such a row kept its old content until the page was read, after a failed read only with Retry (#679, #678).
