@@ -156,7 +156,7 @@ describe("ConfigurationTableRowActionsDirective with text buttons", () => {
   it("keeps its text buttons half a rem apart when the page loaded the button's styles after the table's", async () => {
     await renderAsync("50rem");
     const button = ComponentStyleFixture.of(find("button"));
-    const table = DomFixture.present([...document.head.querySelectorAll("style")].find(t => t.textContent?.includes(".nol-configuration-table-row-actions > * + *")));
+    const table = DomFixture.present([...document.head.querySelectorAll("style")].find(t => t.textContent?.includes(".nol-configuration-table-row-actions > :where(:not(:first-child))")));
     const [parent, next] = [button.parentNode as Node, button.nextSibling];
     table.after(button);
     onTestFinished(() => void parent.insertBefore(button, next?.parentNode === parent ? next : null));

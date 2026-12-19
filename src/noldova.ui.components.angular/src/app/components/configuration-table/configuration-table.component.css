@@ -258,7 +258,7 @@
   vertical-align: middle;
 }
 
-.nol-configuration-table-row-actions > * + * {
+.nol-configuration-table-row-actions > :where(:not(:first-child)) {
   margin-inline-start: var(--nol-space-2);
 }
 
