@@ -418,13 +418,8 @@ export class VirtualListComponent<T> {
       this.correct();
       return;
     }
-    if (moved !== 0) {
-      this.clampedTop = null;
-      this.isGestureMoving = this.hasPersonInput;
-      if (this.hasPersonInput)
-        this.asked = null;
-      this.release();
-    }
+    if (moved !== 0)
+      this.takeMove();
     const held = this.heldHeight();
     if (!Object.isNull(held)) {
       if (moved !== 0)
@@ -1116,6 +1111,16 @@ export class VirtualListComponent<T> {
     });
   }
 
+  // A move of the view, whether a scroll's event or a measure landing before it sees it first: the person's input that started it counts from here until
+  // the scroll ends.
+  private takeMove(): void {
+    this.clampedTop = null;
+    this.isGestureMoving = this.hasPersonInput;
+    if (this.hasPersonInput)
+      this.asked = null;
+    this.release();
+  }
+
   private release(): void {
     this.clicked = null;
     this.part = null;
@@ -1250,7 +1255,7 @@ export class VirtualListComponent<T> {
     if (this.isMovedOutside(viewport.scrollTop - this.domTop)) {
       this.domTop = viewport.scrollTop;
       const at = this.domTop + this.shift();
-      this.release();
+      this.takeMove();
       this.follow(this.distanceOf(at), true);
       this.anchor = this.anchorAt(at);
       this.scrollTop.set(at);
