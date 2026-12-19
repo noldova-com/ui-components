@@ -1494,6 +1494,7 @@ export class VirtualListComponent<T> {
       if (Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && Math.abs(viewport.scrollTop - this.domTop) < 1) {
         viewport.scrollTop = this.scrollTop() - this.shift();
         this.domTop = viewport.scrollTop;
+        this.restAtEnd(this.domTop + this.shift());
       }
     }
     if (!this.isClampFollowed)
@@ -1502,6 +1503,18 @@ export class VirtualListComponent<T> {
     if (this.isFollowing() && !this.hasPersonInput && Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight())
       && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 1)
       this.correct();
+  }
+
+  // A place past the end its rows leave, as once rows below the view are taken out, can't be reached, so the reader is at that end from here on, and
+  // rows added there later move nothing in view. A row the list was asked to show keeps its place to come back to. A hidden view, which has no end to
+  // reach, changes nothing.
+  private restAtEnd(top: number): void {
+    if (this.scrollTop() - top < 1 || this.endTop() - top >= 1)
+      return;
+    if (!this.isPlaced)
+      this.anchor = this.anchorAt(top);
+    this.scrollTop.set(top);
+    this.tellScrolled();
   }
 
   private reserve(): void {

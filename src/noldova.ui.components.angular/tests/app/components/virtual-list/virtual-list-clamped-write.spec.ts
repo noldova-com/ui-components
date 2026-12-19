@@ -6,14 +6,16 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { afterNextRender, ApplicationRef, Component, Directive, ElementRef, inject, signal } from "@angular/core";
+import { afterNextRender, ApplicationRef, Component, Directive, ElementRef, inject, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
+import { VirtualListAlign } from "../../../../src/app/enums/virtual-list-align";
 import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import type { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
@@ -67,7 +69,7 @@ class SizedRow {
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Replies" [kind]="kind()" [latest]="latest" [source]="source()">
+    <nol-virtual-list label="Replies" [kind]="kind()" [latest]="latest()" [source]="source()" (positionChange)="positions.push($event)">
       <ng-template [nolVirtualRow]="source()" let-item><div [attr.data-row]="item.id" [style.height.px]="item.height"></div></ng-template>
     </nol-virtual-list>
   `,
@@ -75,7 +77,9 @@ class SizedRow {
 })
 class SizedRowsHostComponent {
   public readonly kind = signal(VirtualListKind.Feed);
-  public readonly latest: VirtualListEdge = VirtualListEdge.End;
+  public readonly latest = signal(VirtualListEdge.End);
+  public readonly list = viewChild.required(VirtualListComponent);
+  public readonly positions: VirtualListPosition[] = [];
   public readonly source = signal(new ArrayVirtualListSource<SizedRow>([], t => `${t.id}`));
 }
 
@@ -218,9 +222,10 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
   let created: ComponentFixture<SizedRowsHostComponent>;
   let viewport: HTMLElement;
 
-  async function renderAsync(kind: VirtualListKind, heights: readonly number[], estimate: number): Promise<void> {
+  async function renderAsync(kind: VirtualListKind, heights: readonly number[], estimate: number, latest: VirtualListEdge = VirtualListEdge.End): Promise<void> {
     created = TestBed.createComponent(SizedRowsHostComponent);
     created.componentInstance.kind.set(kind);
+    created.componentInstance.latest.set(latest);
     created.componentInstance.source.set(new ArrayVirtualListSource(heights.map((t, u) => new SizedRow(u, t)), t => `${t.id}`, estimate));
     created.autoDetectChanges();
     await created.whenStable();
@@ -333,4 +338,55 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
       expect([Math.round(before), clamped, Math.round(fromEnd())]).toEqual([320, 0, 200]);
       expect(Math.abs(placeOf(32) - before)).toBeLessThan(1);
     });
+
+  // Takes out the last five rows, which leaves the view's place past the new end, and draws the change. The clamp's scroll event comes before the frame's
+  // layout, as it does after a change made between two frames, or only in the next frame, as it does after a change made within one.
+  async function removeLastAsync(isEventFirst: boolean): Promise<void> {
+    if (!isEventFirst)
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => resolve());
+      });
+    created.componentInstance.source().remove(15, 5);
+    TestBed.inject(ApplicationRef).tick();
+    if (isEventFirst)
+      viewport.dispatchEvent(new Event("scroll"));
+    await settledAsync("The list without its last rows");
+  }
+
+  function addLast(): void {
+    created.componentInstance.source().insert(15, Array.from({ length: 5 }, (_, t) => new SizedRow(20 + t, 60)));
+  }
+
+  for (const [what, kind, latest] of [["an options list", VirtualListKind.Options, VirtualListEdge.End],
+    ["a feed with its newest row first", VirtualListKind.Feed, VirtualListEdge.Start]] as const)
+    for (const [when, isEventFirst] of [["before", true], ["after", false]] as const) {
+      it(`rests ${what} at its new end once its last rows are taken out, so rows added there later move nothing, with the clamp's scroll event ${when} the frame's layout`, async () => {
+        await renderAsync(kind, Array.from({ length: 20 }, () => 60), 60, latest);
+        scroll(420, true);
+        await settledAsync("The list scrolled down");
+
+        await removeLastAsync(isEventFirst);
+        const ended = [viewport.scrollTop, Math.round(fromEnd()), Math.round(placeOf(7))];
+        const told = created.componentInstance.positions.at(-1);
+        addLast();
+        await settledAsync("The list with new last rows");
+
+        expect([ended, told?.index, told?.distance]).toEqual([[300, 0, 120], 5, 0]);
+        expect([viewport.scrollTop, Math.round(placeOf(7))]).toEqual([300, 120]);
+      });
+
+      it(`brings a row ${what} was asked to show back to its place once rows below it leave and come back, with the clamp's scroll event ${when} the frame's layout`, async () => {
+        await renderAsync(kind, Array.from({ length: 20 }, () => 60), 60, latest);
+        created.componentInstance.list().reveal(7, VirtualListAlign.Start);
+        await settledAsync("The list at the row it was asked to show");
+        const shown = Math.round(placeOf(7));
+
+        await removeLastAsync(isEventFirst);
+        const ended = [viewport.scrollTop, Math.round(placeOf(7))];
+        addLast();
+        await settledAsync("The list with new last rows");
+
+        expect([shown, ended, viewport.scrollTop, Math.round(placeOf(7))]).toEqual([0, [300, 120], 420, 0]);
+      });
+    }
 });
