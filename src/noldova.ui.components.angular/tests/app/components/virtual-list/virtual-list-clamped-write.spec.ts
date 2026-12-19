@@ -343,9 +343,7 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
   // frames, or only in the next frame, as it does after a change made within one.
   async function shortenAsync(isEventFirst: boolean, shorten: (source: ArrayVirtualListSource<SizedRow>) => void): Promise<void> {
     if (!isEventFirst)
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => resolve());
-      });
+      await RenderedFrameFixture.animationFramesAsync(1);
     shorten(created.componentInstance.source());
     TestBed.inject(ApplicationRef).tick();
     if (isEventFirst)
@@ -459,23 +457,41 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
           expect([opened, short, viewport.scrollTop]).toEqual([[20, true], 0, 0]);
         });
 
+  // Resolves as the browser brings the view's scroll event, which it does only in the frame after the one that laid the scroll out, and keeps that event
+  // from the list until the signal ends.
+  function heldScrollAsync(signal: AbortSignal): Promise<void> {
+    return new Promise<void>(resolve => {
+      document.addEventListener("scroll", event => {
+        if (event.target !== viewport)
+          return;
+        event.stopPropagation();
+        resolve();
+      }, { capture: true, signal });
+    });
+  }
+
   it("keeps a feed that follows its newest row first at its start when rows are added right after the frame that clamped it, before the clamp's scroll event", async () => {
     await renderAsync(VirtualListKind.Feed, Array.from({ length: 11 }, () => 60), 60, VirtualListEdge.Start);
     scroll(20, true);
     await settledAsync("The feed scrolled a little");
     const opened = viewport.scrollTop;
+    let short = -1;
 
-    await new Promise<void>(resolve => {
-      requestAnimationFrame(() => resolve());
-    });
-    created.componentInstance.source().remove(6, 5);
-    TestBed.inject(ApplicationRef).tick();
-    // The frame is laid out and painted once this task ends, and the clamp's scroll event comes only in the next frame.
-    await new Promise<void>(resolve => {
-      setTimeout(resolve);
-    });
-    const short = viewport.scrollTop;
-    add(true);
+    const holding = new AbortController();
+    try {
+      await RenderedFrameFixture.animationFramesAsync(1);
+      const telling = heldScrollAsync(holding.signal);
+      created.componentInstance.source().remove(6, 5);
+      TestBed.inject(ApplicationRef).tick();
+      await telling;
+      short = viewport.scrollTop;
+      add(true);
+      TestBed.inject(ApplicationRef).tick();
+    }
+    finally {
+      holding.abort();
+    }
+    viewport.dispatchEvent(new Event("scroll"));
     await settledAsync("The feed with new rows");
 
     expect([opened, short, viewport.scrollTop]).toEqual([20, 0, 0]);
