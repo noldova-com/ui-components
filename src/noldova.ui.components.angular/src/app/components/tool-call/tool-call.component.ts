@@ -168,14 +168,14 @@ export class ToolCallComponent {
     const call = this.call();
     return !Object.isNull(this.bodyError()) || !Object.isNull(call.input) || this.hasOutput() || call.children.length > 0;
   });
-  protected readonly shownChildren: Signal<readonly ToolCall[]> = computed(() => this.call().children.slice(0, this.views().shownChildrenOf(this.call(), this.childrenStep())));
+  protected readonly shownChildren: Signal<readonly ToolCall[]> = computed(() => this.shownChildrenOf(this.call()));
   protected readonly moreChildren: Signal<number> = computed(() => Math.min(this.childrenStep(), this.call().children.length - this.shownChildren().length));
   protected readonly shownTitle: Signal<string> = computed(() => this.shownTitles().get(this.call().id) ?? this.call().title);
   protected readonly stateText: Signal<string> = computed(() =>
     ToolCallComponentResources.formatToolCallCompactState(ToolCallComponentResources.toolCallStatusLabels[this.call().status], this.call().error));
   protected readonly showsStateGlyph: Signal<boolean> = computed(() => this.compact() && this.call().showsState);
   protected readonly stateId: Signal<string | null> = computed(() => this.call().showsState ? `${this.id}${ToolCallComponentResources.toolCallStateIdSuffix}` : null);
-  protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.call().showsState && this.isRunning() && !(this.isExpanded() && this.shownChildren().some(t => t.status === ToolCallStatus.Running)));
+  protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.call().showsState && this.isRunning() && !this.leavesDot(this.call()));
   protected readonly plainError: Signal<string | null> = computed(() => {
     const error = this.call().error;
     return !this.plain() || !this.call().showsState || !ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status) || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
@@ -417,6 +417,14 @@ export class ToolCallComponent {
     }
     const fit = needs.findIndex(t => t <= room);
     this.fit.set(fit < 0 ? needs.length : fit);
+  }
+
+  private shownChildrenOf(call: ToolCall): readonly ToolCall[] {
+    return call.children.slice(0, this.views().shownChildrenOf(call, this.childrenStep()));
+  }
+
+  private leavesDot(call: ToolCall): boolean {
+    return this.views().isExpanded(call) && this.shownChildrenOf(call).some(t => t.status === ToolCallStatus.Running && (t.showsState || this.leavesDot(t)));
   }
 
   private lacksOutput(call: ToolCall): boolean {

@@ -301,6 +301,42 @@ describe("ToolCallComponent, plain", () => {
     expect([closed, open, all(".nol-step-row-dot").length]).toEqual([["Run the tests"], ["Nested"], 0]);
   });
 
+  it("leaves a running call's dot only to a shown nested running call that shows its state, at any depth", async () => {
+    const nested = (id: string, showsState: boolean, status: ToolCallStatus = ToolCallStatus.Running, children: readonly ToolCall[] = []): ToolCall =>
+      new ToolCall(id, id, ToolCallKind.Read, status, { showsState, children });
+    const dots = (): readonly (string | null | undefined)[] => all(".nol-step-row-dot")
+      .map(t => t.closest("nol-tool-call")?.querySelector(".nol-step-row-title")?.firstChild?.textContent);
+    const openAsync = async (children: readonly ToolCall[], open: readonly ToolCall[] = []): Promise<readonly (string | null | undefined)[]> => {
+      const call = callOf(ToolCallStatus.Running, { children });
+      host.call.set(call);
+      host.views.set([call, ...open].reduce((views, t) => views.withExpanded(t, true), ToolCallViews.empty));
+      await settleAsync();
+      return dots();
+    };
+    await renderAsync(callOf(ToolCallStatus.Running));
+    const inner = nested("inner", true);
+    const holder = nested("holder", false, ToolCallStatus.Running, [inner]);
+    const hiddenHolder = nested("holder", false, ToolCallStatus.Running, [nested("inner", false)]);
+    const shownHolder = nested("holder", true, ToolCallStatus.Running, [nested("inner", false)]);
+
+    expect(await openAsync([nested("a", false), nested("b", false)])).toEqual(["Run the tests"]);
+    expect(await openAsync([nested("a", false), nested("b", true, ToolCallStatus.Succeeded)])).toEqual(["Run the tests"]);
+    expect(await openAsync([nested("a", false), nested("b", true)])).toEqual(["b"]);
+    expect(await openAsync([nested("a", false), nested("b", false)])).toEqual(["Run the tests"]);
+    expect(await openAsync([holder])).toEqual(["Run the tests"]);
+    expect(await openAsync([holder], [holder])).toEqual(["inner"]);
+    expect(await openAsync([hiddenHolder], [hiddenHolder])).toEqual(["Run the tests"]);
+    expect(await openAsync([shownHolder], [shownHolder])).toEqual(["holder"]);
+
+    expect(await openAsync([...Array.from({ length: 20 }, (_, index) => nested(`hidden-${index}`, false)), nested("later", true)])).toEqual(["Run the tests"]);
+    find(".nol-tool-call-more").click();
+    await settleAsync();
+    expect(dots()).toEqual(["later"]);
+    host.dots.set(false);
+    await settleAsync();
+    expect(dots()).toEqual([]);
+  });
+
   it("keeps the owner's action and Cancel after the arrow", async () => {
     const call = callOf(ToolCallStatus.Running, { canCancel: true });
     await renderAsync(call);
