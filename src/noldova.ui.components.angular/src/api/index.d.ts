@@ -1950,6 +1950,15 @@ export interface IToolCallOptions {
   readonly canCancel?: boolean;
 
   /**
+   * Whether the card or row shows the call's state: its status, the time it
+   * took, its depth and its nested count. True by default. Without it the
+   * state isn't named for screen readers either, a running call has no
+   * spinner or dot, and its end isn't announced, as for a written note
+   * among calls.
+   */
+  readonly showsState?: boolean;
+
+  /**
    * The calls this call made, in order.
    */
   readonly children?: readonly ToolCall[];
@@ -16013,6 +16022,12 @@ export declare class ToolCall {
    * Whether the person can cancel the call while it runs; false by default.
    */
   public readonly canCancel: boolean;
+
+  /**
+   * Whether the card or row shows the call's state, its depth and its nested
+   * count; true by default.
+   */
+  public readonly showsState: boolean;
 
   /**
    * The calls this call made, in order.

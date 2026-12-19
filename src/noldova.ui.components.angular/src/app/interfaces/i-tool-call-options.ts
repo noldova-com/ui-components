@@ -23,5 +23,6 @@ export interface IToolCallOptions {
   readonly hasOutputControl?: boolean;
   readonly error?: string;
   readonly canCancel?: boolean;
+  readonly showsState?: boolean;
   readonly children?: readonly ToolCall[];
 }

@@ -42,13 +42,15 @@ An output still loading shows a spinner and Loading output; one that failed says
 Retry pressed while it has the focus moves the focus to the card's toggle before the button goes; when the output's loading then ends, the focus moves to Retry again if it failed again, or to the output if it scrolls, and stays on the toggle otherwise, unless the person has moved it meanwhile; a change to the call before its loading starts moves it no further.
 The first 20 nested calls show, then Show N more, which moves focus to the first call it shows.
 The end of a call the card saw running is announced once, politely, as "Title: Done"; Escape passes out of the card, unless a tooltip of the card shows, which it hides first.
+A call whose `showsState` is false, such as a written note among calls, shows no state: no status, spinner, time taken, Depth or nested count, on a card, in `compact` and in `plain`; with `compact` it keeps its kind's icon.
+Its toggle has no description, a running one shows no dot, and its end isn't announced. Its target, its actions and Cancel stay, and an error it has stands in its body.
 
 ## Plain
 
 With `plain`, a call and its nested calls are [step rows](step-row.md) instead of cards: the kind's icon, the title and its note, and the arrow right after them.
 Only Failed, Denied and Stopped, for a cancelled call, show their symbol and text after the arrow, in the same colors as on the card; an error of one line and at most 40 characters, such as an exit code, stands after the state, and any other error in the body. Such a short error alone gives the row nothing to open.
 Where the state stands on a line of its own, a long one wraps. Every other state, Queued and the two waiting states too, is named for screen readers only.
-A running call shows the row's green dot; an open call that shows a running nested call leaves the dot to it, and with `dots` false no call shows one.
+A running call shows the row's green dot; an open call that shows a running nested call leaves the dot to it, unless that call's `showsState` is false and it shows no running call that has one, and with `dots` false no call shows one.
 A stopped call is announced as Stopped too. The time taken isn't shown. Depth and the nested count aren't shown either, but the toggle's description names them after the state, which it always names.
 The target, the owner's actions and Cancel stand after the state, Cancel at the far end.
 Input and output are filled surfaces in the code color, medium radius, no border, 0.5rem by 0.75rem inside, whose start lines up with the title's, under their labels. Each is at most `outputLines` lines high, 10 by default, wrapped lines counted, at any code size; past that it scrolls in place, is a named region in the Tab order, and keeps the arrow and page keys. There is no Show all button.

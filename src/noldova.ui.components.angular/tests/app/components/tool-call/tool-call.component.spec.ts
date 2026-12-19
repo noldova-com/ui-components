@@ -259,6 +259,13 @@ describe("ToolCallComponent", () => {
     return classes === "" ? target.tagName : `${target.tagName}.${classes.split(/\s+/).join(".")}`;
   }
 
+  async function settleTitleAsync(): Promise<void> {
+    await LayoutSettleFixture.settledAsync("the call's title", () => String(box(find(".nol-tool-call-title")).width), async () => {
+      await RenderedFrameFixture.nextAsync();
+      await fixture.whenStable();
+    });
+  }
+
   async function pressAsync(element: HTMLElement): Promise<void> {
     element.click();
     await Promise.resolve();
@@ -1461,6 +1468,60 @@ describe("ToolCallComponent", () => {
     await changeAsync(() => host.call.set(callOf({}, ToolCallStatus.Running)));
 
     expect([DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-duration"), source.timerCount]).toEqual([null, 0]);
+  });
+
+  it("shows no state of a call that says so, in any status and at any depth, with compact too, and keeps its icon, target, Cancel and error", async () => {
+    const nested = [callOf({ showsState: false }, ToolCallStatus.Succeeded, "depth-5")];
+    for (let depth = 4; depth > 0; depth--)
+      nested.unshift(callOf({ children: nested.slice(0, 1), showsState: false }, ToolCallStatus.Succeeded, `depth-${depth}`));
+    await renderAsync();
+
+    for (const compact of [false, true])
+      for (const status of Object.values(ToolCallStatus)) {
+        const call = callOf({ showsState: false, startedAt: START, endedAt: END, target: "src/main.ts", error: "exit 1", canCancel: true, children: nested.slice(0, 1) }, status);
+        await changeAsync(() => {
+          host.compact.set(compact);
+          host.call.set(call);
+          host.views.set([call, ...nested].reduce((views, t) => views.withExpanded(t, true), ToolCallViews.empty));
+        });
+
+        expect(findAll(".nol-tool-call-toggle").map(t => t.getAttribute("aria-describedby"))).toEqual([null, null, null, null, null, null]);
+        expect(findAll(".nol-tool-call-state").map(t => [t.textContent, t.childElementCount, t.id])).toEqual(Array.from({ length: 6 }, () => ["", 0, ""]));
+        expect([findAll(".nol-tool-call-state-glyph").length, findAll("nol-spinner").length, findAll(".nol-tool-call-kind").map(t => t.textContent)])
+          .toEqual([0, 0, Array.from({ length: 6 }, () => "description")]);
+        expect([findAll(".nol-tool-call-target").length, findAll(".nol-tool-call-cancel").length, find(".nol-tool-call-error").textContent])
+          .toEqual([1, status === ToolCallStatus.Running ? 1 : 0, "errorexit 1"]);
+      }
+  });
+
+  it("gives the title of a call that shows no state the room its state would take, and never overflows as the panel narrows", async () => {
+    const title = "Read the whole of the long main file again before the change";
+    const shown = new ToolCall("call-1", title, ToolCallKind.Read, ToolCallStatus.Succeeded, { startedAt: START, endedAt: END });
+    const hidden = new ToolCall("call-1", title, ToolCallKind.Read, ToolCallStatus.Succeeded, { startedAt: START, endedAt: END, showsState: false });
+    AppearanceFixture.apply();
+
+    for (const compact of [false, true])
+      for (const width of ["20rem", "10rem"]) {
+        await renderAsync(shown, t => {
+          t.width.set(width);
+          t.compact.set(compact);
+        });
+        await settleTitleAsync();
+        const before = box(find(".nol-tool-call-title")).width;
+        await changeAsync(() => host.call.set(hidden));
+        await settleTitleAsync();
+
+        expect(box(find(".nol-tool-call-title")).width - before, `${width}, compact ${compact}`).toBeGreaterThan(width === "20rem" ? 8 : -0.5);
+        expect(find(".nol-tool-call-header").scrollWidth).toBeLessThanOrEqual(find(".nol-tool-call-header").clientWidth);
+        fixture.destroy();
+      }
+  });
+
+  it("announces no end of a call that shows no state", async () => {
+    await renderAsync(callOf({ showsState: false }, ToolCallStatus.Running));
+    await changeAsync(() => host.call.set(callOf({ showsState: false }, ToolCallStatus.Succeeded)));
+
+    expect(announcements).toEqual([]);
   });
 
   it("announces nothing from pending to running, and each end it sees once, politely: failed, cancelled and denied as well as done", async () => {

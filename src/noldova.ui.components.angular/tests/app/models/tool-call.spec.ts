@@ -26,6 +26,7 @@ describe("ToolCall", () => {
       .toEqual(["call-1", "Read the notes", ToolCallKind.Read, ToolCallStatus.Pending, null, null, null, null, null, null, ToolCallOutputState.Idle, false, null, false, [], null]);
     expect(call.outputLanguage).toBeNull();
     expect(call.isOutputNumbered).toBe(false);
+    expect(call.showsState).toBe(true);
   });
 
   it("holds what its options give, with copies of its times and nested calls", () => {
@@ -35,7 +36,7 @@ describe("ToolCall", () => {
     const started = new Date(START.getTime());
     const call = new ToolCall("call-1", "Run the tests", ToolCallKind.RunCommand, ToolCallStatus.Failed, {
       target: "npm test", note: "waiting for your answer", startedAt: started, endedAt: END, input, output: "1 failed", outputState: ToolCallOutputState.Loading, hasOutputControl: true,
-      outputLanguage: "ts", isOutputNumbered: true, error: "Exit code 1", canCancel: true, children
+      outputLanguage: "ts", isOutputNumbered: true, error: "Exit code 1", canCancel: true, showsState: false, children
     });
     started.setFullYear(2000);
     children.pop();
@@ -44,6 +45,7 @@ describe("ToolCall", () => {
       .toEqual(["npm test", "waiting for your answer", START, END, input, "1 failed", ToolCallOutputState.Loading, true, "Exit code 1", true, [child]]);
     expect(call.outputLanguage).toBe("ts");
     expect(call.isOutputNumbered).toBe(true);
+    expect(call.showsState).toBe(false);
     expect(call.duration).toBe(4250);
   });
 

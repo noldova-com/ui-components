@@ -15,6 +15,7 @@ import { ToolCallStatus } from "../../enums/tool-call-status.js";
 
 export class ToolCallComponentResources {
   public static readonly toolCallIdPrefix: string = "nol-tool-call-";
+  public static readonly toolCallStateIdSuffix: string = "-state";
   public static readonly toolCallOutputLines: number = 10;
   public static readonly toolCallChildrenStep: number = 20;
   public static readonly toolCallIndentDepth: number = 3;
