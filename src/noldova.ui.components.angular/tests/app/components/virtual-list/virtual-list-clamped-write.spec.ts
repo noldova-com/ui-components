@@ -339,22 +339,28 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
       expect(Math.abs(placeOf(32) - before)).toBeLessThan(1);
     });
 
-  // Takes out the last five rows, which leaves the view's place past the new end, and draws the change. The clamp's scroll event comes before the frame's
-  // layout, as it does after a change made between two frames, or only in the next frame, as it does after a change made within one.
-  async function removeLastAsync(isEventFirst: boolean): Promise<void> {
+  // Makes the rows shorter and draws the change. The clamp's scroll event comes before the frame's layout, as it does after a change made between two
+  // frames, or only in the next frame, as it does after a change made within one.
+  async function shortenAsync(isEventFirst: boolean, shorten: (source: ArrayVirtualListSource<SizedRow>) => void): Promise<void> {
     if (!isEventFirst)
       await new Promise<void>(resolve => {
         requestAnimationFrame(() => resolve());
       });
-    created.componentInstance.source().remove(15, 5);
+    shorten(created.componentInstance.source());
     TestBed.inject(ApplicationRef).tick();
     if (isEventFirst)
       viewport.dispatchEvent(new Event("scroll"));
-    await settledAsync("The list without its last rows");
+    await settledAsync("The shorter list");
   }
 
-  function addLast(): void {
-    created.componentInstance.source().insert(15, Array.from({ length: 5 }, (_, t) => new SizedRow(20 + t, 60)));
+  // Takes out the last five of twenty rows, which leaves the view's place past the new end.
+  function removeLastAsync(isEventFirst: boolean): Promise<void> {
+    return shortenAsync(isEventFirst, t => t.remove(15, 5));
+  }
+
+  function add(isLast: boolean): void {
+    const source = created.componentInstance.source();
+    source.insert(isLast ? source.length() : 0, Array.from({ length: 5 }, (_, t) => new SizedRow(100 + t, 60)));
   }
 
   for (const [what, kind, latest] of [["an options list", VirtualListKind.Options, VirtualListEdge.End],
@@ -368,7 +374,7 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
         await removeLastAsync(isEventFirst);
         const ended = [viewport.scrollTop, Math.round(fromEnd()), Math.round(placeOf(7))];
         const told = created.componentInstance.positions.at(-1);
-        addLast();
+        add(true);
         await settledAsync("The list with new last rows");
 
         expect([ended, told?.index, told?.distance]).toEqual([[300, 0, 120], 5, 0]);
@@ -383,10 +389,95 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
 
         await removeLastAsync(isEventFirst);
         const ended = [viewport.scrollTop, Math.round(placeOf(7))];
-        addLast();
+        add(true);
         await settledAsync("The list with new last rows");
 
         expect([shown, ended, viewport.scrollTop, Math.round(placeOf(7))]).toEqual([0, [300, 120], 420, 0]);
       });
     }
+
+  // The view starts at row 7 of twenty, 180px from the end, and row 13 stays in view in every case. No case leaves the reader within 120px of a first row
+  // that is the newest, where the feed follows it.
+  for (const [what, kind, latest] of [["an options list", VirtualListKind.Options, VirtualListEdge.End],
+    ["a feed with its newest row last", VirtualListKind.Feed, VirtualListEdge.End],
+    ["a feed with its newest row first", VirtualListKind.Feed, VirtualListEdge.Start]] as const)
+    for (const [change, isAbove, shorten] of [
+      ["rows above the reader are taken out", true, (source: ArrayVirtualListSource<SizedRow>): void => source.remove(0, 4)],
+      ["the reader's rows are taken out", false, (source: ArrayVirtualListSource<SizedRow>): void => source.remove(7, 5)],
+      ["rows below the reader are taken out", false, (source: ArrayVirtualListSource<SizedRow>): void => source.remove(15, 5)],
+      ["rows below the reader close", false, (source: ArrayVirtualListSource<SizedRow>): void =>
+        source.replace(15, Array.from({ length: 5 }, (_, t) => new SizedRow(15 + t, 10)))]
+    ] as const)
+      for (const [when, isEventFirst] of [["before", true], ["after", false]] as const)
+        for (const [resized, isResized] of [["no other row's height changing", false], ["a row in view getting shorter too", true]] as const)
+          for (const [edge, isLast] of [["first", false], ["last", true]] as const)
+            it(`holds a place ${what} can reach once ${change}, so rows added ${edge} bring back no old one, with the clamp's scroll event ${when} the frame's layout and ${resized}`, async () => {
+              await renderAsync(kind, Array.from({ length: 20 }, () => 60), 60, latest);
+              scroll(420 - viewport.scrollTop, true);
+              await settledAsync("The list scrolled to the reader's place");
+              const opened = Math.round(placeOf(7));
+
+              await shortenAsync(isEventFirst, source => {
+                if (isResized)
+                  source.replace(13, [new SizedRow(13, 50)]);
+                shorten(source);
+              });
+              const held = [opened, isAbove ? Math.round(placeOf(7)) : Math.round(fromEnd())];
+              const before = placeOf(13);
+              add(isLast);
+              await settledAsync("The list with new rows");
+
+              expect(held).toEqual([0, 0]);
+              if (isLast && !isAbove && kind === VirtualListKind.Feed && latest === VirtualListEdge.End)
+                expect([Math.round(fromEnd()), Math.round(placeOf(104))]).toEqual([0, 540]);
+              else
+                expect(Math.abs(placeOf(13) - before)).toBeLessThan(1);
+            });
+
+  for (const [change, shorten] of [
+    ["are taken out", (source: ArrayVirtualListSource<SizedRow>): void => source.remove(6, 5)],
+    ["are replaced by shorter ones", (source: ArrayVirtualListSource<SizedRow>): void =>
+      source.replace(6, Array.from({ length: 5 }, (_, t) => new SizedRow(6 + t, 10)))],
+    ["close by themselves", (): void => {
+      for (let id = 6; id < 11; id++)
+        DomFixture.one(viewport, `[data-row="${id}"]`).style.height = "10px";
+    }]
+  ] as const)
+    for (const [when, isEventFirst] of [["before", true], ["after", false]] as const)
+      for (const [edge, isLast] of [["first", false], ["last", true]] as const)
+        it(`keeps a feed that follows its newest row first at its start once its last rows ${change} and others are added ${edge}, with the clamp's scroll event ${when} the frame's layout`, async () => {
+          await renderAsync(VirtualListKind.Feed, Array.from({ length: 11 }, () => 60), 60, VirtualListEdge.Start);
+          scroll(20, true);
+          await settledAsync("The feed scrolled a little");
+          const opened = [viewport.scrollTop, created.componentInstance.positions.at(-1)?.isFollowing];
+
+          await shortenAsync(isEventFirst, shorten);
+          const short = viewport.scrollTop;
+          add(isLast);
+          await settledAsync("The feed with new rows");
+
+          expect([opened, short, viewport.scrollTop]).toEqual([[20, true], 0, 0]);
+        });
+
+  it("keeps a feed that follows its newest row first at its start when rows are added right after the frame that clamped it, before the clamp's scroll event", async () => {
+    await renderAsync(VirtualListKind.Feed, Array.from({ length: 11 }, () => 60), 60, VirtualListEdge.Start);
+    scroll(20, true);
+    await settledAsync("The feed scrolled a little");
+    const opened = viewport.scrollTop;
+
+    await new Promise<void>(resolve => {
+      requestAnimationFrame(() => resolve());
+    });
+    created.componentInstance.source().remove(6, 5);
+    TestBed.inject(ApplicationRef).tick();
+    // The frame is laid out and painted once this task ends, and the clamp's scroll event comes only in the next frame.
+    await new Promise<void>(resolve => {
+      setTimeout(resolve);
+    });
+    const short = viewport.scrollTop;
+    add(true);
+    await settledAsync("The feed with new rows");
+
+    expect([opened, short, viewport.scrollTop]).toEqual([20, 0, 0]);
+  });
 });

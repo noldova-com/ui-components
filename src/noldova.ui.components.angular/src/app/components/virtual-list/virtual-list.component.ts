@@ -453,6 +453,7 @@ export class VirtualListComponent<T> {
     if (moved !== 0)
       this.follow(this.distanceOf(at), true);
     this.anchor = this.anchorAt(at);
+    this.keepDistance(at);
     if (this.isGestureMoving)
       this.holdRowsHeight();
     this.scrollTop.set(at);
@@ -1328,6 +1329,7 @@ export class VirtualListComponent<T> {
         top = this.domTop;
         if (!this.isPlaced)
           this.anchor = this.anchorAt(top);
+        this.keepDistance(top);
       }
       this.pendingTop = top;
     } else {
@@ -1488,6 +1490,7 @@ export class VirtualListComponent<T> {
     if (!Object.isNull(clamped) && Object.isNull(this.pendingTop) && Math.abs(viewport.scrollTop - this.domTop) < 1) {
       viewport.scrollTop = clamped;
       this.domTop = viewport.scrollTop;
+      this.restAtEnd(this.domTop + this.shift());
     }
     if (this.isClampHeld) {
       this.isClampHeld = false;
@@ -1505,14 +1508,22 @@ export class VirtualListComponent<T> {
       this.correct();
   }
 
-  // A place past the end its rows leave, as once rows below the view are taken out, can't be reached, so the reader is at that end from here on, and
-  // rows added there later move nothing in view. A row the list was asked to show keeps its place to come back to. A hidden view, which has no end to
-  // reach, changes nothing.
+  // A feed that follows its newest row first holds the view's distance from it, which the end its rows leave can be short of.
+  private keepDistance(top: number): void {
+    if (this.isFollowing() && this.isLatestAtStart())
+      this.latestDistance = this.distanceOf(top);
+  }
+
+  // A place past the end its rows leave, as once rows below the view are taken out, can't be reached, so the reader is at that end from here on, as if
+  // they had scrolled there: rows added later bring nothing back to the old place, and a feed whose newest row is last follows it. A row the list was
+  // asked to show keeps its place to come back to. A hidden view, which has no end to reach, changes nothing.
   private restAtEnd(top: number): void {
     if (this.scrollTop() - top < 1 || this.endTop() - top >= 1)
       return;
-    if (!this.isPlaced)
+    if (!this.isPlaced) {
+      this.follow(this.distanceOf(top));
       this.anchor = this.anchorAt(top);
+    }
     this.scrollTop.set(top);
     this.tellScrolled();
   }
