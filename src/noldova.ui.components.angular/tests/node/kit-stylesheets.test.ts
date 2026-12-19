@@ -9,7 +9,7 @@
 import "@noldova/context.core";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "node:test";
 
@@ -18,6 +18,7 @@ const symbolClass = ".material-symbols-rounded";
 const family = "\"Material Symbols Rounded\"";
 const importPattern = /^@import "([^"]+)";$/gmu;
 const commentPattern = /\/\*[\s\S]*?\*\//gu;
+const anySiblingPattern = /[^{};,]*[+~]\s*\*\s*(?=[,{])/gu;
 
 // A rule's prelude, such as a selector list or @font-face, and its declarations, at the top of a stylesheet.
 class CssRule {
@@ -93,5 +94,14 @@ describe("The kit's stylesheets", () => {
   it("load the whole symbol font from kit.css only, so a site's own subset is the only font kit-without-symbol-font.css leaves", async () => {
     assert.equal(symbolFaces(await rulesOfAsync(path.join(styles, "kit.css"))).length, 1);
     assert.deepEqual(symbolFaces(await rulesOfAsync(path.join(styles, "kit-without-symbol-font.css"))), []);
+  });
+
+  it("have no selector that ends in any sibling, with which each row added to a page can restyle every row on it", async () => {
+    const source = path.join(styles, "..");
+    const files = (await readdir(source, { recursive: true })).filter(t => t.endsWith(".css"));
+    const texts = await Promise.all(files.map(t => readFile(path.join(source, t), "utf8")));
+    assert.ok(files.some(t => t.endsWith("markdown-view.component.css")));
+
+    assert.deepEqual(texts.flatMap(t => t.replaceAll(commentPattern, "").match(anySiblingPattern) ?? []).map(t => t.trim()), []);
   });
 });

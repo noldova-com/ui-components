@@ -55,7 +55,7 @@
   }
 }
 
-.nol-markdown-task-mark + * {
+.nol-markdown-task > :where(:nth-child(2)) {
   margin-block-start: 0;
 }
 
