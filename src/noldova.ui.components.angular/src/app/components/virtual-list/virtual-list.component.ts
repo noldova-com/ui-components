@@ -126,7 +126,7 @@ export class VirtualListComponent<T> {
   private isClampFollowed: boolean = false;
   // A clamp of the view or of the list's own write while following no end, until the list has put the row it holds back where it was: the measure of the
   // rows that made the content shorter does, or else the checker once the frame is laid out, as when the content grew back. The clamp's scroll event,
-  // which can come first, moves nothing. A hidden view reads as clamped at 0 and keeps its place until it's shown.
+  // which can come first, moves nothing.
   private isClampHeld: boolean = false;
   // The place the list set its scroll to while following, where the browser clamped that write, until the checker has set it again.
   private clampedTop: number | null = null;
@@ -1489,7 +1489,7 @@ export class VirtualListComponent<T> {
       viewport.scrollTop = clamped;
       this.domTop = viewport.scrollTop;
     }
-    if (this.isClampHeld && viewport.getClientRects().length > 0) {
+    if (this.isClampHeld) {
       this.isClampHeld = false;
       if (Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && Math.abs(viewport.scrollTop - this.domTop) < 1) {
         viewport.scrollTop = this.scrollTop() - this.shift();
