@@ -30,6 +30,7 @@ import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageCode } from "../../../../src/app/models/message-code";
 import { MessageSlot } from "../../../../src/app/models/message-slot";
 import { MessageText } from "../../../../src/app/models/message-text";
+import { OverlaySide } from "../../../../src/app/models/overlay-side";
 import { TimeFormats } from "../../../../src/app/models/time-formats";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { provideTimeFormats } from "../../../../src/app/services/provide-time-formats";
@@ -47,7 +48,7 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
     <div class="article" role="article" tabindex="-1" style="width: 40rem; margin-inline: 6rem" [attr.dir]="direction()" [class.nol-virtual-list-scrolling]="scrolling()"
       [style.--nol-message-footer-gap]="footerGap()">
       <nol-message [layout]="layout()" [hanging]="hanging()" [author]="author()" [time]="time" [blocks]="blocks()" [status]="status()" [continuation]="continuation()" [selected]="selected()" [header]="header()"
-        [flashStart]="flashStart()" [timeFormat]="clock" [footer]="footer()" [copyable]="copyable()" labelId="label">
+        [flashStart]="flashStart()" [timeFormat]="clock" [timeTooltipSide]="timeSide()" [footer]="footer()" [copyable]="copyable()" labelId="label">
         <nol-chip nolMessageHeader class="state" [kind]="chipKind">Reviewing</nol-chip>
         <ng-template nolMessageImage><span class="picture" style="display: inline-block; width: 3rem; height: 2rem"></span></ng-template>
         <ng-template nolMessageSlot="note"><p class="note" style="margin: 0; line-height: 1.25rem">The work went on for 2m after this message.</p></ng-template>
@@ -85,6 +86,7 @@ class GutterHostComponent {
   public readonly footerGap: WritableSignal<string | null> = signal(null);
   public readonly footer: WritableSignal<boolean> = signal(true);
   public readonly copyable: WritableSignal<boolean> = signal(true);
+  public readonly timeSide: WritableSignal<OverlaySide> = signal(OverlaySide.above);
 }
 
 @Component({
@@ -626,6 +628,30 @@ describe("MessageComponent in a gutter", () => {
     await GutterMessageFixture.leavePointerAsync();
 
     expect(tip.top >= copy.bottom - 0.5).toBe(true);
+  });
+
+  it.each([false, true])("opens its time's tooltip above it, or below it when the app asks, with the footer line's staying below, as a continuation: %s", async isContinuation => {
+    TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
+    AppearanceFixture.apply();
+    const shown = await GutterMessageFixture.renderAsync(t => t.continuation.set(isContinuation));
+    shown.find(".article").style.marginBlock = "6rem";
+    const standsBelowAsync = async (selector: string): Promise<boolean> => {
+      await userEvent.hover(shown.find(".nol-message-content"));
+      await userEvent.hover(shown.find(selector));
+      const tip = await DomChangeFixture.untilAsync(() => DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect());
+      const anchor = shown.rect(selector);
+      const isBelow = tip.top >= anchor.bottom - 0.5;
+      expect(isBelow || tip.bottom <= anchor.top + 0.5).toBe(true);
+      await GutterMessageFixture.leavePointerAsync();
+      await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")).toBeNull());
+      return isBelow;
+    };
+
+    const atRest = [await standsBelowAsync(".nol-message-time"), await standsBelowAsync(".nol-message-copy")];
+    await shown.changeAsync(t => t.timeSide.set(OverlaySide.below));
+    const asked = [await standsBelowAsync(".nol-message-time"), await standsBelowAsync(".nol-message-copy")];
+
+    expect([atRest, asked]).toEqual([[false, true], [true, true]]);
   });
 
   it("leads a name line with a small avatar and keeps no gutter when it doesn't hang, its text on its own edges and the same footer line under it", async () => {

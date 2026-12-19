@@ -383,6 +383,12 @@ export class VirtualListComponent<T> {
       this.showPart(at, align, part);
   }
 
+  // Whether the list still keeps a revealed row at its alignment as the rows around it are measured: from the reveal until the reader moves the view,
+  // a hold or a later placement takes its place.
+  public isAligning(): boolean {
+    return !Object.isNull(this.align) && this.isPlaced;
+  }
+
   public hold(index: number, part: Element): void {
     const count = this.state().source.length();
     if (count === 0 || this.isFollowing() || !Object.isNull(this.heldJump) || !Object.isNull(this.asked))

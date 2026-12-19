@@ -36,6 +36,10 @@ export abstract class VirtualListSource<T> {
 
   public abstract keyOf(item: T): string;
 
+  public knownAt(_index: number): T | undefined {
+    return undefined;
+  }
+
   public observe(observer: IVirtualListObserver): void {
     this.observers.add(observer);
   }

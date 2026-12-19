@@ -4,6 +4,19 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.98
+
+- `@noldova/ui.components.angular`: a virtual list takes a row its source reports as updated from `knownAt` again at once, also while the row's page is being read or after that read failed. Before, such a row kept its old content until the page was read, after a failed read only with Retry (#679, #678).
+- `@noldova/ui.components.angular`: `nol-message` takes `timeTooltipSide`, above by default, the side on which the tooltip of the time on its name line, or in a continuation's margin, opens, such as below where messages stand close under other lines (#679, #677).
+
+## 0.0.97
+
+- `@noldova/ui.components.angular`: a virtual list source's `knownAt` gives the rows it already holds, so a page of rows partly held draws those rows at once and keeps them when the rest of the page fails to read (#674, #673).
+
+## 0.0.96
+
+- `@noldova/ui.components.angular`: a virtual list's `isAligning()` says whether a row it revealed is still being aligned as the rows around it are measured, so an owner that holds its reader's place can leave a reveal to finish (#670, #669).
+
 ## 0.0.95
 
 - `@noldova/ui.components.angular`: a virtual list whose view has scrolled past every loaded row, as in a fast scroll while the next page is still loading, keeps the nearest loaded row outside the view in place when the page lands, and once the page has settled, it holds a loaded row in the view again. Before, it held a row that hadn't loaded, at its estimated height, so the loaded rows moved by the difference between the estimated and real heights when the page landed. `positionChange` still names the row at the top of the view, with no key while that row hasn't loaded (#660, #661).

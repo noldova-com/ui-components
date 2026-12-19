@@ -9985,6 +9985,16 @@ export declare class MessageComponent {
   public readonly twentyFourHour: InputSignal<boolean>;
 
   /**
+   * The side the tooltip of the time on the name line, or in a
+   * continuation's margin, prefers; above when not bound. An app whose
+   * messages stand close under other lines gives {@link OverlaySide.below},
+   * so the tooltip doesn't cover them. Without room there it takes another
+   * side, as {@link TooltipDirective.side} says. A time in the footer line
+   * keeps the footer's side.
+   */
+  public readonly timeTooltipSide: InputSignal<OverlaySide>;
+
+  /**
    * The people and agents whose mentions the message's text marks, as the
    * mention field's candidates; none when not bound. Each `@name` of one
    * shows as the markdown view's `mentions` input says.
@@ -17810,6 +17820,38 @@ export declare class VirtualListComponent<T> {
   public reveal(index: number, align: VirtualListAlign, part?: number | Element | null): void;
 
   /**
+   * Whether the list still keeps a revealed row at its alignment as the rows
+   * around it are measured: true from a reveal until the person moves the
+   * view or a hold or a later placement takes its place. A hold made while it
+   * is true replaces the reveal's alignment, so an owner that holds its
+   * reader's place as pages land skips the hold while it is true.
+   *
+   * @returns Whether a revealed row is still being aligned.
+   * @example
+   * ```ts
+   * import { Component, type Signal, viewChild } from "@angular/core";
+   * import { ArrayVirtualListSource, VirtualListComponent, VirtualRowDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-reply",
+   *   imports: [VirtualListComponent, VirtualRowDirective],
+   *   template: "<nol-virtual-list label=\"Reply\" [source]=\"blocks\"><ng-template [nolVirtualRow]=\"blocks\" let-block let-index=\"index\"><p #paragraph (click)=\"holdReader(index, paragraph)\">{{ block }}</p></ng-template></nol-virtual-list>"
+   * })
+   * export class ReplyComponent {
+   *   private readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+   *
+   *   protected readonly blocks: ArrayVirtualListSource<string> = new ArrayVirtualListSource(["Started", "Working"], t => t);
+   *
+   *   protected holdReader(index: number, paragraph: HTMLElement): void {
+   *     if (!this.list().isAligning())
+   *       this.list().hold(index, paragraph);
+   *   }
+   * }
+   * ```
+   */
+  public isAligning(): boolean;
+
+  /**
    * Holds an element inside a row where the view shows it now, without
    * scrolling, as the row grows or shrinks above it, until the person moves
    * the view; an element taller than the view holds too. Call it before
@@ -18060,6 +18102,42 @@ export declare abstract class VirtualListSource<T> {
    * ```
    */
   public abstract keyOf(item: T): string;
+
+  /**
+   * Gives an item the source already holds, without reading, or undefined
+   * for one it doesn't. The list takes the rows of a page it holds at once,
+   * so they draw while the rest of the page is read, keep what the source
+   * holds when that read answers older items for them, stay drawn when that
+   * read fails, and a page whose wanted rows it holds is not read. A row the
+   * source reports as updated is taken from here again, also while its page
+   * is being read or after that read failed, so the source holds the new item
+   * before it reports the change. The source answers undefined for every row
+   * unless it overrides this.
+   *
+   * @param _index The item's place in the source.
+   * @returns The item at that place, or undefined when the source must read it.
+   * @example
+   * ```ts
+   * import { VirtualListSource } from "@noldova/ui.components.angular";
+   *
+   * export class LineSource extends VirtualListSource<string> {
+   *   private readonly held: Map<number, string> = new Map();
+   *
+   *   public readAsync(start: number, end: number): Promise<readonly string[]> {
+   *     return Promise.resolve(Array.from({ length: end - start }, (_, offset) => `Line ${start + offset}`));
+   *   }
+   *
+   *   public keyOf(item: string): string {
+   *     return item;
+   *   }
+   *
+   *   public override knownAt(index: number): string | undefined {
+   *     return this.held.get(index);
+   *   }
+   * }
+   * ```
+   */
+  public knownAt(_index: number): T | undefined;
 
   /**
    * Starts telling an observer about the changes the source reports, in the

@@ -978,6 +978,22 @@ describe("VirtualListComponent", () => {
     expect([...new Set(seen)]).toEqual([0]);
   });
 
+  it("says it is aligning a revealed row until the reader scrolls, so an owner that holds its reader only when it isn't keeps the row at the view's top as the rows around it are measured", async () => {
+    AppearanceFixture.apply();
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));
+    const before = feed.list().isAligning();
+
+    feed.list().reveal(500, VirtualListAlign.Start);
+    await fixture.whenStable();
+    const aligning = feed.list().isAligning();
+    if (!feed.list().isAligning())
+      feed.list().hold(501, article("plan 501"));
+    const seen = await rowTopsAsync(500);
+    await scrollAsync(viewport().scrollTop + 10);
+
+    expect([before, aligning, [...new Set(seen)], feed.list().isAligning()]).toEqual([false, true, [0], false]);
+  });
+
   it("reveals a row above the view by Nearest at the view's top in every frame as the rows around it are measured", async () => {
     AppearanceFixture.apply();
     await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));
@@ -1645,6 +1661,38 @@ describe("VirtualListComponent", () => {
 
     expect([waited, failure()?.querySelector("nol-field-message")?.textContent, failure()?.querySelector("button")?.textContent, viewport().getAttribute("aria-busy")])
       .toEqual([["true", null, null], "These items couldn't load.", "Retry", "false"]);
+  });
+
+  it("draws the rows its source knows while the rest of their page loads, and keeps them drawn with Retry when that read fails", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    source.know(3, 50);
+    const labels = (): string[] => articles().map(t => t.querySelector(".label")?.textContent ?? String.empty).slice(0, 5);
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    const pending = [labels(), failure(), source.describeReads()[0]];
+
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+    await settleAsync();
+
+    const drawn = [String.empty, String.empty, String.empty, "item 3", "item 4"];
+    expect(pending).toEqual([drawn, null, "0-50"]);
+    expect([labels(), failure()?.querySelector("nol-field-message")?.textContent]).toEqual([drawn, "These items couldn't load."]);
+  });
+
+  it("draws an updated row its source knows at once after its page's read failed, with Retry still shown and nothing read", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    source.know(3, 50);
+    const labels = (): string[] => articles().map(t => t.querySelector(".label")?.textContent ?? String.empty).slice(0, 5);
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    await source.readAt(0).refuseAsync(new Error("The store went away."));
+    await settleAsync();
+    const reads = source.reads.length;
+
+    source.known.set(4, "item 4 changed");
+    source.reportUpdated(4, 1);
+    await settleAsync();
+
+    expect([labels(), failure()?.querySelector("button")?.textContent, source.reads.length])
+      .toEqual([[String.empty, String.empty, String.empty, "item 3", "item 4 changed"], "Retry", reads]);
   });
 
   it("lets the focus leave a row that waits for its items for Retry once its read fails, announcing the wait and then the failure, joined while the region hasn't spoken the wait", async () => {
