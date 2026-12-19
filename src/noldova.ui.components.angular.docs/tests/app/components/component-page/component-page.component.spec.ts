@@ -2078,9 +2078,10 @@ describe("ComponentPageComponent", () => {
     it("opens the text so far of a reply still being written, and adds what is written after it", async () => {
       const host = await renderAsync(expectPage("MessageComponent"));
       const example = DocsFixture.one(section(host, "Examples"), "nol-docs-message-shown-text-example");
-      const [toggle, write] = [...example.querySelectorAll<HTMLButtonElement>("button[nol-button]")] as [HTMLButtonElement, HTMLButtonElement];
+      const toggle = DocsFixture.one(example, "button[nol-button][aria-expanded]");
+      const write = DocsFixture.one(example, "button[nol-button]:not([aria-expanded])");
 
-      expect([toggle.getAttribute("aria-expanded"), write.disabled, example.querySelector("nol-markdown-view")]).toEqual(["false", true, null]);
+      expect([toggle.getAttribute("aria-expanded"), write.matches(":disabled"), example.querySelector("nol-markdown-view")]).toEqual(["false", true, null]);
       await userEvent.click(toggle);
       await DomChangeFixture.untilAsync(() => expect(example.querySelector("nol-markdown-view")?.textContent).toContain("the pictures follow on Tuesday."));
       await userEvent.click(write);
