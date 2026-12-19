@@ -8,6 +8,7 @@
 
 import { afterNextRender, ApplicationRef, Component, Directive, ElementRef, inject, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
@@ -475,22 +476,18 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
     scroll(20, true);
     await settledAsync("The feed scrolled a little");
     const opened = viewport.scrollTop;
-    let short = -1;
 
     const holding = new AbortController();
-    try {
-      await RenderedFrameFixture.animationFramesAsync(1);
-      const telling = heldScrollAsync(holding.signal);
-      created.componentInstance.source().remove(6, 5);
-      TestBed.inject(ApplicationRef).tick();
-      await telling;
-      short = viewport.scrollTop;
-      add(true);
-      TestBed.inject(ApplicationRef).tick();
-    }
-    finally {
-      holding.abort();
-    }
+    onTestFinished(() => holding.abort());
+    await RenderedFrameFixture.animationFramesAsync(1);
+    const telling = heldScrollAsync(holding.signal);
+    created.componentInstance.source().remove(6, 5);
+    TestBed.inject(ApplicationRef).tick();
+    await telling;
+    const short = viewport.scrollTop;
+    add(true);
+    TestBed.inject(ApplicationRef).tick();
+    holding.abort();
     viewport.dispatchEvent(new Event("scroll"));
     await settledAsync("The feed with new rows");
 
