@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.100
+
+- `@noldova/ui.components.angular`: a virtual list keeps the row a reader is on where it was when the content gets shorter as the list measures: rows that render shorter than their estimates, close or are taken out. 0.0.99 could lose it in one more case (#692, #688).
+- `@noldova/ui.components.angular`: `MessageText` takes `shown`, for text the reader has been shown already, such as a folded reply's that opens while it is still being written: it shows whole, and only what is written after it reveals (#690, #689).
+- `@noldova/ui.components.angular`: rows added to a page no longer restyle every Markdown view on it, so a long chat opens faster. Nothing looks different (#693, #691).
+
 ## 0.0.99
 
 - `@noldova/ui.components.angular`: `nol-tool-call` takes `showsState`, true by default. When false, the call shows no status, spinner, running dot, time taken, depth or nested count, and its end isn't announced, for an entry that isn't a call, such as a written note among steps. Its icon, target, actions, Cancel and error stay (#684, #683).
