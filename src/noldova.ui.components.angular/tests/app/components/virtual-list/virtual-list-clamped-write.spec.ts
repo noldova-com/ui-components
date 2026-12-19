@@ -54,6 +54,31 @@ class StepHostComponent {
   public readonly source: ArrayVirtualListSource<string> = new ArrayVirtualListSource(Array.from({ length: 40 }, (_, t) => `r${t}`), t => t, 40);
 }
 
+class SizedRow {
+  public readonly id: number;
+  public readonly height: number;
+
+  public constructor(id: number, height: number) {
+    this.id = id;
+    this.height = height;
+  }
+}
+
+@Component({
+  imports: [VirtualListComponent, VirtualRowDirective],
+  template: `
+    <nol-virtual-list label="Replies" [kind]="kind()" [latest]="latest" [source]="source()">
+      <ng-template [nolVirtualRow]="source()" let-item><div [attr.data-row]="item.id" [style.height.px]="item.height"></div></ng-template>
+    </nol-virtual-list>
+  `,
+  styles: `nol-virtual-list { width: 400px; height: 600px; }`
+})
+class SizedRowsHostComponent {
+  public readonly kind = signal(VirtualListKind.Feed);
+  public readonly latest: VirtualListEdge = VirtualListEdge.End;
+  public readonly source = signal(new ArrayVirtualListSource<SizedRow>([], t => `${t.id}`));
+}
+
 describe("VirtualListComponent whose own scroll the browser clamps", () => {
   let created: ComponentFixture<StepHostComponent>;
   let viewport: HTMLElement;
@@ -187,4 +212,125 @@ describe("VirtualListComponent whose own scroll the browser clamps", () => {
 
     expect([short, back <= 3, Math.round(offsetOf(39)), fromEnd()]).toEqual([3, true, 0, 0]);
   });
+});
+
+describe("VirtualListComponent whose content gets shorter as it measures", () => {
+  let created: ComponentFixture<SizedRowsHostComponent>;
+  let viewport: HTMLElement;
+
+  async function renderAsync(kind: VirtualListKind, heights: readonly number[], estimate: number): Promise<void> {
+    created = TestBed.createComponent(SizedRowsHostComponent);
+    created.componentInstance.kind.set(kind);
+    created.componentInstance.source.set(new ArrayVirtualListSource(heights.map((t, u) => new SizedRow(u, t)), t => `${t.id}`, estimate));
+    created.autoDetectChanges();
+    await created.whenStable();
+    viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+    await settledAsync("The opened list");
+  }
+
+  function settledAsync(what: string): Promise<void> {
+    return LayoutSettleFixture.settledAsync(what, () => `${viewport.scrollTop} ${viewport.scrollHeight}`, () => RenderedFrameFixture.nextAsync());
+  }
+
+  // Where a row's top stands below the view's.
+  function placeOf(id: number): number {
+    return DomFixture.one(viewport, `[data-row="${id}"]`).getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+  }
+
+  function fromEnd(): number {
+    return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+  }
+
+  // A scroll of the reader's own, which has ended by the time the rows it brings are measured, or goes on.
+  function scroll(pixels: number, isEnded: boolean): void {
+    viewport.dispatchEvent(new WheelEvent("wheel"));
+    viewport.scrollTop += pixels;
+    viewport.dispatchEvent(new Event("scroll"));
+    if (isEnded)
+      viewport.dispatchEvent(new Event("scrollend"));
+  }
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    for (const [when, isEnded] of [["after the scroll ended", true], ["while the scroll goes on", false]] as const) {
+      it(`keeps the row a reader scrolled up to in a list of kind ${kind} as the rows above render far shorter than their estimates ${when}`, async () => {
+        await renderAsync(kind, [...Array.from({ length: 8 }, () => 400), ...Array.from({ length: 116 }, () => 22), 68, 1036], 160);
+        scroll(viewport.scrollHeight, true);
+        await settledAsync("The list at its end");
+        const estimated = viewport.scrollHeight;
+
+        scroll(placeOf(124), isEnded);
+        const before = placeOf(124);
+        await settledAsync("The list scrolled up");
+
+        expect([Math.abs(before) < 1, estimated - viewport.scrollHeight > 1000]).toEqual([true, true]);
+        expect(Math.abs(placeOf(124) - before)).toBeLessThan(1);
+      });
+
+      it(`keeps the row a reader scrolled down to in a list of kind ${kind} as the rows below render shorter than their estimates ${when}`, async () => {
+        await renderAsync(kind, Array.from({ length: 60 }, () => 60), 160);
+        scroll(-viewport.scrollHeight, true);
+        await settledAsync("The list at its start");
+        const estimated = viewport.scrollHeight;
+
+        scroll(500, isEnded);
+        const before = placeOf(10);
+        await settledAsync("The list scrolled down");
+
+        expect([Math.round(before), viewport.scrollHeight < estimated]).toEqual([100, true]);
+        expect(Math.abs(placeOf(10) - before)).toBeLessThan(1);
+      });
+
+      it(`rests at the end a reader scrolled down to in a list of kind ${kind} as the rows there render shorter than their estimates ${when}`, async () => {
+        await renderAsync(kind, Array.from({ length: 60 }, () => 60), 160);
+        scroll(-viewport.scrollHeight, true);
+        await settledAsync("The list at its start");
+
+        scroll(viewport.scrollHeight, isEnded);
+        await settledAsync("The list at its end");
+
+        expect([Math.round(placeOf(59)), Math.round(fromEnd())]).toEqual([540, 0]);
+      });
+
+      for (const [direction, first, second] of [["up", 0, -200], ["down", -500, 300]] as const)
+        for (const [change, shorten] of [
+          ["a row above closes", (source: ArrayVirtualListSource<SizedRow>): void => source.replace(25, [new SizedRow(25, 60)])],
+          ["rows above are taken out", (source: ArrayVirtualListSource<SizedRow>): void => source.remove(23, 3)]
+        ] as const)
+          it(`keeps the row a reader scrolled ${direction} to in a list of kind ${kind} as ${change} ${when}`, async () => {
+            await renderAsync(kind, Array.from({ length: 40 }, (_, t) => t === 25 ? 400 : 60), 60);
+            scroll(viewport.scrollHeight, true);
+            await settledAsync("The list at its end");
+            scroll(first, true);
+            await settledAsync("The list before the scroll");
+            const tall = viewport.scrollHeight;
+
+            scroll(second, isEnded);
+            const before = placeOf(32);
+            shorten(created.componentInstance.source());
+            await settledAsync("The shorter list");
+
+            expect([Math.round(before), tall - viewport.scrollHeight > 300, Math.round(fromEnd())]).toEqual([320, true, 200]);
+            expect(Math.abs(placeOf(32) - before)).toBeLessThan(1);
+          });
+    }
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    it(`puts the row back in a list of kind ${kind} when the rows above grow back in the frame in which the browser clamped the scroll`, async () => {
+      await renderAsync(kind, Array.from({ length: 40 }, (_, t) => t === 25 ? 400 : 60), 60);
+      scroll(viewport.scrollHeight, true);
+      await settledAsync("The list at its end");
+      scroll(-200, true);
+      await settledAsync("The list scrolled up");
+      const before = placeOf(32);
+      const closed = DomFixture.one(viewport, "[data-row=\"25\"]");
+
+      closed.style.height = "60px";
+      const clamped = fromEnd();
+      viewport.dispatchEvent(new Event("scroll"));
+      closed.style.height = "400px";
+      await settledAsync("The list grown back");
+
+      expect([Math.round(before), clamped, Math.round(fromEnd())]).toEqual([320, 0, 200]);
+      expect(Math.abs(placeOf(32) - before)).toBeLessThan(1);
+    });
 });
