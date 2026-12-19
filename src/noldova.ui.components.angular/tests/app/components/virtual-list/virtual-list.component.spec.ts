@@ -759,6 +759,24 @@ describe("VirtualListComponent", () => {
     expect([top.startsWith("long"), placeOf(top), placeOf(`item ${loaded}`)]).toEqual([true, topBefore, loadedBefore + 100]);
   });
 
+  it("keeps a scroll the list didn't make when a row's measure lands before the scroll's event", async () => {
+    await renderAsync();
+    await scrollAsync(600);
+    const shown = VirtualListViewFixture.firstInView(element());
+    await scrollAsync(0);
+    const grown = option("item 2");
+
+    await new Promise<void>(resolve => requestAnimationFrame(() => {
+      viewport().scrollTop = 600;
+      DomFixture.one(grown, ".label").style.display = "block";
+      DomFixture.one(grown, ".label").style.height = "60px";
+      resolve();
+    }));
+    await settleAsync();
+
+    expect(VirtualListViewFixture.firstInView(element())).toBe(shown);
+  });
+
   it("keeps the focused row rendered, at its place, while the view scrolls far from it", async () => {
     await renderAsync();
     host.list().focus();
@@ -2337,6 +2355,42 @@ describe("VirtualListComponent", () => {
       expect(distances).toEqual([50, 0, 50, 0, 50, 0]);
       expect([isJumpShown(), article(isNewestFirst ? "item 0" : "item 999").getAttribute("aria-setsize")]).toEqual([false, "1002"]);
     });
+
+  for (const [order, latest] of [["an oldest-first", VirtualListEdge.End], ["a newest-first", VirtualListEdge.Start]] as const)
+    for (const [name, input] of [["wheel", (): Event => new WheelEvent("wheel")], ["key", (): Event => new KeyboardEvent("keydown", { key: "Shift" })],
+      ["pointer", (): Event => new PointerEvent("pointerdown", { bubbles: true })], ["touch", (): Event => new Event("touchstart")]] as const)
+      for (const [when, isMeasuredFirst] of [["which a row's measure sees before the scroll's event", true], ["after a row's measure that found the view not moved", false]] as const)
+        it(`counts a ${name} in ${order} following feed for the one scroll it starts, ${when}, and takes back a move no input started after that scroll ended`, async () => {
+          await renderFeedAsync(numbered(1000), null, latest);
+          const isNewestFirst = latest === VirtualListEdge.Start;
+          const distance = (): number => Math.round(isNewestFirst ? viewport().scrollTop : fromEnd());
+          const move = (pixels: number): void => {
+            viewport().scrollTop += isNewestFirst ? pixels : -pixels;
+          };
+          const grown = DomFixture.one(article(isNewestFirst ? "item 1" : "item 998"), ".message");
+          const before = viewport().scrollHeight;
+
+          await new Promise<void>(resolve => requestAnimationFrame(() => {
+            viewport().dispatchEvent(input());
+            document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+            if (isMeasuredFirst)
+              move(40);
+            grown.style.height = "60px";
+            resolve();
+          }));
+          await settleAsync();
+          if (!isMeasuredFirst) {
+            move(40);
+            await settleAsync();
+          }
+          viewport().dispatchEvent(new Event("scrollend"));
+          await settleAsync();
+          const scrolled = distance();
+          move(300);
+          await settleAsync();
+
+          expect([viewport().scrollHeight > before, scrolled, distance(), isJumpShown(), feed.positions.at(-1)?.isFollowing]).toEqual([true, 40, 40, false, true]);
+        });
 
   it("keeps the distance a reader scrolled to within the last 120px of a following feed while a row grows by itself, or older rows come or go at its start", async () => {
     const toggling = await renderTogglingAsync();
