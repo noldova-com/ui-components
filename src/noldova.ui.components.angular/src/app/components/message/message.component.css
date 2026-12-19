@@ -169,17 +169,24 @@
   padding-inline-end: 0;
 }
 
-/* Every text on the name line stands in a line box with the name's own strut, so centered boxes of any text size share one baseline.
-   Its own line is shorter than the strut by twice the difference in size, and by 3px for the whole pixels the browser rounds to, so the strut alone sets the box. */
-.nol-message-guttered .nol-message-header > :is(.nol-message-time, [nolMessageHeader]:not(.nol-chip, .nol-button, .nol-icon-button, :has(.nol-message-header-text))),
-.nol-message-guttered .nol-message-header > [nolMessageHeader] :is(.nol-message-header-text, .nol-chip-text) {
-  line-height: max(0px, calc(var(--nol-line-panel) - 2 * max(var(--nol-text-panel) - 1em, 1em - var(--nol-text-panel)) - 3px));
+/* Every text on the name line stands in a line box with one strut at the small size, so centered boxes of any text size share the time's baseline, and
+   what belongs to a small text, such as a tag's box or an app's dot, stays centered on it. A text's own line is shorter than the strut by twice the
+   difference in size, and by a quarter of its size for the whole pixels the browser rounds to, so the strut alone sets the box. */
+.nol-message-guttered .nol-message-header > :is(.nol-message-author, .nol-message-time, [nolMessageHeader]:not(.nol-chip, .nol-button, .nol-icon-button, :has(> *))) {
+  line-height: max(0px, calc(var(--nol-line-panel) - 2 * max(var(--nol-text-small) - 1em, 1em - var(--nol-text-small)) - 0.25em));
 }
 
-.nol-message-guttered .nol-message-header > :is(.nol-message-time, [nolMessageHeader]:not(.nol-chip, .nol-button, .nol-icon-button, :has(.nol-message-header-text)))::before,
-.nol-message-guttered .nol-message-header > [nolMessageHeader] :is(.nol-message-header-text, .nol-chip-text)::before {
+.nol-message-guttered .nol-message-header > :is(.nol-message-author, .nol-message-time, [nolMessageHeader]:not(.nol-chip, .nol-button, .nol-icon-button, :has(> *)))::before {
   content: "";
-  font-size: var(--nol-text-panel);
+  font-size: var(--nol-text-small);
+  line-height: var(--nol-line-panel);
+}
+
+.nol-message-guttered .nol-message-header > .nol-chip {
+  font-size: var(--nol-text-small);
+}
+
+.nol-message-guttered .nol-message-header > .nol-chip .nol-chip-text {
   line-height: var(--nol-line-panel);
 }
 

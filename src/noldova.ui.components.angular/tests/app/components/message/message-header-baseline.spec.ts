@@ -37,12 +37,13 @@ import { PixelRatioFixture } from "../../../fixtures/pixel-ratio.fixture";
           <span nolMessageHeader class="large" style="font-size: 1rem">Large</span>
         }
         @if (labels()) {
-          <div nolMessageHeader class="nested" style="display: flex; align-items: center; gap: 0.25rem; font-size: var(--nol-text-label)">
-            <button type="button" class="nol-message-header-text" style="padding: 0; border: 0; font-family: inherit; font-size: inherit">3 steps</button>
+          <div nolMessageHeader class="nested" style="display: flex; align-items: center; gap: 0.25rem; font-size: var(--nol-text-small)">
+            <span class="dot" style="width: 0.5rem; height: 0.5rem"></span>
+            <button type="button" class="steps" style="padding: 0; border: 0; font: inherit">3 steps</button>
           </div>
         }
         @if (extras()) {
-          <nol-chip nolMessageHeader class="state" [kind]="chipKind" style="font-size: var(--nol-text-small)">Interrupted</nol-chip>
+          <nol-chip nolMessageHeader class="state" [kind]="chipKind">Interrupted</nol-chip>
         }
         @if (extras()) {
           <button type="button" nol-icon-button nolMessageHeader icon="stop" label="Stop"></button>
@@ -114,12 +115,25 @@ class HeaderFixture {
   }
 
   private baselineOf(node: Node): number {
+    const sample = document.createElement("div");
     const probe = document.createElement("span");
+    const parent = node.parentElement;
+    if (parent === null)
+      throw new Error("The text has no parent.");
+    sample.style.font = getComputedStyle(parent).font;
+    sample.style.position = "absolute";
     probe.style.display = "inline-block";
-    node.parentNode?.insertBefore(probe, node);
-    const baseline = probe.getBoundingClientRect().bottom;
-    probe.remove();
-    return baseline;
+    sample.append(node.cloneNode(), probe);
+    document.body.append(sample);
+    const ascent = probe.getBoundingClientRect().bottom - this.topOf(sample.childNodes[0] ?? sample);
+    sample.remove();
+    return this.topOf(node) + ascent;
+  }
+
+  private topOf(node: Node): number {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect().top;
   }
 }
 
@@ -163,7 +177,7 @@ describe("MessageComponent's name line", () => {
     });
   });
 
-  it("keeps its height and the gap under it whatever it holds, with its avatar, tag and button centered on it", async () => {
+  it("keeps its height and the gap under it whatever it holds, with its avatar, tag and button centered on it, and a tag's box and a label's dot on their text", async () => {
     AppearanceFixture.apply();
     const shown = await HeaderFixture.renderAsync();
     const measure = (): readonly number[] => {
@@ -171,11 +185,14 @@ describe("MessageComponent's name line", () => {
       return [header.height, shown.find(".nol-message-content").getBoundingClientRect().top - header.bottom];
     };
     const full = measure();
+    const textMiddles = [".nol-chip-text", ".steps"].map(t => shown.middleOf(t));
+    const boxMiddles = [".state", ".dot"].map(t => shown.middleOf(t));
     const middles = ["nol-avatar", ".state", ".nol-icon-button", ".nol-message-author"].map(t => shown.middleOf(t) - shown.middleOf(".nol-message-header"));
     await shown.changeAsync(t => t.extras.set(false));
     const labelled = measure();
     await shown.changeAsync(t => t.labels.set(false));
 
+    textMiddles.forEach((t, index) => AppearanceFixture.expectPixels(t, Number(boxMiddles[index])));
     middles.forEach(t => AppearanceFixture.expectPixels(t, 0));
     AppearanceFixture.expectPixels(Number(full[0]), AppearanceFixture.measureLook("pointer-target"));
     expect([full, labelled]).toEqual([measure(), measure()]);
