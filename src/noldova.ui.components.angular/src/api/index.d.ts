@@ -10598,11 +10598,21 @@ export declare class MessageText extends MessageBlock {
   public readonly key: string | null;
 
   /**
+   * Whether the reader has been shown the text already, such as an earlier
+   * text of a reply still being written, which the app folded away and opens
+   * again: it shows whole when it comes into a message that streams, rather
+   * than revealing from nothing, and only what is then added to it reveals.
+   */
+  public readonly shown: boolean;
+
+  /**
    * Creates the block.
    *
    * @param text The Markdown.
    * @param interim Whether the text is interim; false when not given.
    * @param key What the text stays known by; null, its place, when not given.
+   * @param shown Whether the reader has been shown the text already; false
+   * when not given.
    * @example
    * ```ts
    * import { MessageText } from "@noldova/ui.components.angular";
@@ -10610,7 +10620,7 @@ export declare class MessageText extends MessageBlock {
    * export const answer: MessageText = new MessageText("The build **passed**. See [the log](https://example.com/log).");
    * ```
    */
-  public constructor(text: string, interim?: boolean, key?: string | null);
+  public constructor(text: string, interim?: boolean, key?: string | null, shown?: boolean);
 }
 
 /**

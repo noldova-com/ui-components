@@ -1497,6 +1497,38 @@ describe("MessageComponent", () => {
     }
   });
 
+  it("shows a text block its reader has been shown already whole when it comes into a streaming message, and reveals what is written after it frame by frame", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      const written = `Read before, ${"word ".repeat(40)}end.`;
+      const longer = `${written} Written after, ${"word ".repeat(40)}end.`;
+      const seen = (): string => RevealedTextFixture.visible(find("nol-markdown-view")).trim();
+      const showAsync = async (reply: string): Promise<void> => {
+        await changeAsync(() => host.blocks.set([new MessageSlot("card"), new MessageText(reply, false, "reply", true)]));
+        await new Promise(resolve => setTimeout(resolve));
+      };
+      await renderAsync(t => {
+        t.status.set(MessageStatus.Streaming);
+        t.blocks.set([new MessageSlot("card")]);
+      });
+
+      await showAsync(written);
+      const opened = seen();
+      await showAsync(longer);
+      const grown = seen();
+      const frames = Array.from({ length: 20 }, () => {
+        vi.advanceTimersByTime(16);
+        return seen();
+      });
+
+      expect([opened, grown]).toEqual([written, written]);
+      expect([frames.every((t, i) => longer.startsWith(t) && t.length >= (frames[i - 1] ?? grown).length), (frames.at(-1) ?? String.empty).length > written.length + 10,
+        frames.includes(longer)]).toEqual([true, true, false]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reveals its first text block from nothing when it was first drawn with only a slot, such as an app's working row", async () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     try {
