@@ -35,6 +35,7 @@ export class ToolCall {
   public readonly hasOutputControl: boolean;
   public readonly error: string | null;
   public readonly canCancel: boolean;
+  public readonly showsState: boolean;
   public readonly children: readonly ToolCall[];
 
   public constructor(id: string, title: string, kind: ToolCallKind, status: ToolCallStatus, options: IToolCallOptions = {}) {
@@ -68,6 +69,7 @@ export class ToolCall {
     this.hasOutputControl = options.hasOutputControl ?? false;
     this.error = options.error ?? null;
     this.canCancel = options.canCancel ?? false;
+    this.showsState = options.showsState ?? true;
     this.children = [...options.children ?? []];
   }
 

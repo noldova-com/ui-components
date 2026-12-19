@@ -130,6 +130,20 @@ describe("ToolCallComponent, plain", () => {
     ]);
   });
 
+  it("shows and names no state of a call that says so, with no dot, and keeps its short error in the body", async () => {
+    const child = new ToolCall("call-2", "Nested", ToolCallKind.Read, ToolCallStatus.Succeeded, { showsState: false });
+    await renderAsync(callOf(ToolCallStatus.Pending, { showsState: false, children: [child] }), true);
+
+    for (const status of Object.values(ToolCallStatus)) {
+      host.call.set(callOf(status, { showsState: false, error: "exit 1", children: [child] }));
+      await settleAsync();
+
+      expect(all(".nol-step-row-toggle").map(t => t.getAttribute("aria-describedby"))).toEqual([null, null]);
+      expect([all(".nol-tool-call-plain-state").length, all(".nol-tool-call-plain-description").length, all(".nol-step-row-dot").length]).toEqual([0, 0, 0]);
+      expect(all(".nol-tool-call-error > :last-child").map(t => t.textContent)).toEqual(["exit 1"]);
+    }
+  });
+
   it("gives a call whose only content is its short error no arrow, and one with a long error an arrow", async () => {
     await renderAsync(callOf(ToolCallStatus.Failed, { error: "exit 1", outputState: ToolCallOutputState.None }));
     const tags = [find(".nol-step-row-toggle").tagName];

@@ -42,6 +42,8 @@ An output still loading shows a spinner and Loading output; one that failed says
 Retry pressed while it has the focus moves the focus to the card's toggle before the button goes; when the output's loading then ends, the focus moves to Retry again if it failed again, or to the output if it scrolls, and stays on the toggle otherwise, unless the person has moved it meanwhile; a change to the call before its loading starts moves it no further.
 The first 20 nested calls show, then Show N more, which moves focus to the first call it shows.
 The end of a call the card saw running is announced once, politely, as "Title: Done"; Escape passes out of the card, unless a tooltip of the card shows, which it hides first.
+A call whose `showsState` is false, such as a written note among calls, shows no state: no status, spinner, time taken, Depth or nested count, on a card, in `compact` and in `plain`; with `compact` it keeps its kind's icon.
+Its toggle has no description, a running one shows no dot, and its end isn't announced. Its target, its actions and Cancel stay, and an error it has stands in its body.
 
 ## Plain
 
