@@ -124,6 +124,10 @@ export class VirtualListComponent<T> {
   private domTop: number = 0;
   // A clamp taken while following a feed's end, which the checker looks at again once the frame is laid out.
   private isClampFollowed: boolean = false;
+  // A clamp of the view or of the list's own write while following no end, until the list has put the row it holds back where it was: the measure of the
+  // rows that made the content shorter does, or else the checker once the frame is laid out, as when the content grew back. The clamp's scroll event,
+  // which can come first, moves nothing.
+  private isClampHeld: boolean = false;
   // The place the list set its scroll to while following, where the browser clamped that write, until the checker has set it again.
   private clampedTop: number | null = null;
   private toldFollowing: boolean = false;
@@ -414,6 +418,12 @@ export class VirtualListComponent<T> {
     const top = viewport.scrollTop;
     const moved = top - this.domTop;
     this.domTop = top;
+    if (this.isClampHeld && moved === 0) {
+      this.checker.unobserve(viewport);
+      this.checker.observe(viewport);
+      return;
+    }
+    this.isClampHeld = false;
     if (this.isUnprompted(moved)) {
       this.correct();
       return;
@@ -442,8 +452,8 @@ export class VirtualListComponent<T> {
       return;
     if (moved !== 0)
       this.follow(this.distanceOf(at), true);
-    if (!this.isPlaced)
-      this.anchor = this.anchorAt(at);
+    this.anchor = this.anchorAt(at);
+    this.keepDistance(at);
     if (this.isGestureMoving)
       this.holdRowsHeight();
     this.scrollTop.set(at);
@@ -1083,9 +1093,11 @@ export class VirtualListComponent<T> {
   }
 
   // A view moved since the list last saw it, by a gesture or by a script or the browser bringing an element into view before the scroll's event
-  // comes, is where the reader is; a measure that lands first keeps that place rather than the list's own.
+  // comes, is where the reader is; a measure that lands first keeps that place rather than the list's own. While a place the list set waits to be
+  // written again, as between the passes of one measure, the browser clamped the list's own scroll, as rows shorter than their estimates rendered, and
+  // the list keeps the row it holds.
   private isMovedOutside(moved: number): boolean {
-    return Object.isNull(this.heldHeight()) && Math.abs(moved) >= 1 && !this.isUnprompted(moved);
+    return Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && Math.abs(moved) >= 1 && !this.isUnprompted(moved);
   }
 
   private isUnprompted(moved: number): boolean {
@@ -1317,6 +1329,7 @@ export class VirtualListComponent<T> {
         top = this.domTop;
         if (!this.isPlaced)
           this.anchor = this.anchorAt(top);
+        this.keepDistance(top);
       }
       this.pendingTop = top;
     } else {
@@ -1372,9 +1385,11 @@ export class VirtualListComponent<T> {
       viewport.scrollTop = wanted;
       this.domTop = viewport.scrollTop;
       this.pendingTop = null;
-      this.clampedTop = this.isFollowing() && wanted - this.domTop >= 1 ? wanted : null;
+      const isClamped = wanted - this.domTop >= 1;
+      this.clampedTop = this.isFollowing() && isClamped ? wanted : null;
+      this.isClampHeld = !this.isFollowing() && isClamped;
     }
-    if (!isPending || this.isCheckerReleased || !Object.isNull(this.clampedTop)) {
+    if (!isPending || this.isCheckerReleased || this.isClampHeld || !Object.isNull(this.clampedTop)) {
       this.isCheckerReleased = false;
       this.checker.unobserve(viewport);
       this.checker.observe(viewport);
@@ -1458,7 +1473,9 @@ export class VirtualListComponent<T> {
     if (!viewport.isConnected || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()) || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
       return;
     this.domTop = top;
-    this.isClampFollowed ||= this.isFeed() && this.isFollowing() && !this.isLatestAtStart();
+    const isFollowing = this.isFeed() && this.isFollowing();
+    this.isClampFollowed ||= isFollowing && !this.isLatestAtStart();
+    this.isClampHeld ||= !isFollowing;
   }
 
   // Content that shrinks and grows back to its old height within a frame, after the browser clamped the scroll to it, leaves no size change for the
@@ -1473,6 +1490,15 @@ export class VirtualListComponent<T> {
     if (!Object.isNull(clamped) && Object.isNull(this.pendingTop) && Math.abs(viewport.scrollTop - this.domTop) < 1) {
       viewport.scrollTop = clamped;
       this.domTop = viewport.scrollTop;
+      this.restAtEnd(this.domTop + this.shift());
+    }
+    if (this.isClampHeld) {
+      this.isClampHeld = false;
+      if (Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight()) && Math.abs(viewport.scrollTop - this.domTop) < 1) {
+        viewport.scrollTop = this.scrollTop() - this.shift();
+        this.domTop = viewport.scrollTop;
+        this.restAtEnd(this.domTop + this.shift());
+      }
     }
     if (!this.isClampFollowed)
       return;
@@ -1480,6 +1506,26 @@ export class VirtualListComponent<T> {
     if (this.isFollowing() && !this.hasPersonInput && Object.isNull(this.pendingTop) && Object.isNull(this.heldHeight())
       && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 1)
       this.correct();
+  }
+
+  // A feed that follows its newest row first holds the view's distance from it, which the end its rows leave can be short of.
+  private keepDistance(top: number): void {
+    if (this.isFollowing() && this.isLatestAtStart())
+      this.latestDistance = this.distanceOf(top);
+  }
+
+  // A place past the end its rows leave, as once rows below the view are taken out, can't be reached, so the reader is at that end from here on, as if
+  // they had scrolled there: rows added later bring nothing back to the old place, and a feed whose newest row is last follows it. A row the list was
+  // asked to show keeps its place to come back to. A hidden view, which has no end to reach, changes nothing.
+  private restAtEnd(top: number): void {
+    if (this.scrollTop() - top < 1 || this.endTop() - top >= 1)
+      return;
+    if (!this.isPlaced) {
+      this.follow(this.distanceOf(top));
+      this.anchor = this.anchorAt(top);
+    }
+    this.scrollTop.set(top);
+    this.tellScrolled();
   }
 
   private reserve(): void {
