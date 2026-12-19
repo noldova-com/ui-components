@@ -452,8 +452,7 @@ export class VirtualListComponent<T> {
       return;
     if (moved !== 0)
       this.follow(this.distanceOf(at), true);
-    if (!this.isPlaced)
-      this.anchor = this.anchorAt(at);
+    this.anchor = this.anchorAt(at);
     if (this.isGestureMoving)
       this.holdRowsHeight();
     this.scrollTop.set(at);
