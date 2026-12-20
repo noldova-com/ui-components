@@ -106,6 +106,10 @@ export class VirtualListComponent<T> {
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
+  // Whether it isn't known yet if the place asked for is a feed's end, which the feed then follows: until the rows up to the end are measured, or the list
+  // settles with every row it draws measured. From then on a held row is let go by the reader's scroll, Jump to latest or a later placement, never by a
+  // change of layout.
+  private isPlacing: boolean = false;
   // Whether a row was measured, with its item, since the list's source was last set: the first measure that does tells its place.
   private isOpenTold: boolean = false;
   // Whether the browser moved the scroll, with no input from the person, before that measure, which then tells it.
@@ -405,6 +409,7 @@ export class VirtualListComponent<T> {
     const rowTop = this.state().ledger.offsetOf(at);
     this.align = null;
     this.isPlaced = true;
+    this.isPlacing = false;
     this.part = part;
     this.partGap = top - rowTop - box[0];
     this.partIndex.set(at);
@@ -752,6 +757,7 @@ export class VirtualListComponent<T> {
     this.toldFollowing = this.isFollowing();
     this.release();
     this.isPlaced = !Object.isNull(position) && !this.isFollowing();
+    this.isPlacing = this.isPlaced;
     this.isOpenTold = false;
     this.isOpenMoved = false;
     this.latestDistance = 0;
@@ -796,12 +802,14 @@ export class VirtualListComponent<T> {
     const isNear = this.isClickStopped ? distance < 1 : distance <= VirtualListResources.virtualListFollowDistance;
     if (this.isFollowing() && !isNear)
       this.isFollowing.set(false);
-    else if (!this.isFollowing() && isNear && this.isDistanceKnown(top)
+    else if (!this.isFollowing() && isNear && (!this.isPlaced || this.isPlacing) && this.isDistanceKnown(top)
       && !Object.isUndefined(cache.itemAt(this.isLatestAtStart() ? 0 : source.length() - 1))) {
       this.isFollowing.set(true);
       this.isClickStopped = false;
       this.isPlaced = false;
-    }
+      this.isPlacing = false;
+    } else if (this.isPlacing)
+      this.isPlacing = this.canBeEnd(top);
     if (this.isFollowing())
       this.latestDistance = isOwn ? distance : Math.max(0, distance);
   }
@@ -924,6 +932,11 @@ export class VirtualListComponent<T> {
     return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, held)) : ledger.isMeasured(Math.min(index, held), ledger.count);
   }
 
+  // Whether a place asked for is within the follow's reach of a feed's end, or the rows up to the end aren't measured yet to tell.
+  private canBeEnd(top: number): boolean {
+    return this.distanceOf(top) <= VirtualListResources.virtualListFollowDistance || !this.isDistanceKnown(top);
+  }
+
   private alignedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
     return Math.min(Math.max(0, this.wantedTop(index, align, scrollTop)), this.endTop());
   }
@@ -960,6 +973,7 @@ export class VirtualListComponent<T> {
     this.isPlaced = !this.isFollowing();
     this.align = held;
     this.anchor = new VirtualListAnchor(index, top - ledger.offsetOf(index));
+    this.isPlacing = this.isPlaced && this.canBeEnd(top);
     this.scrollTo(top);
   }
 
@@ -1002,6 +1016,7 @@ export class VirtualListComponent<T> {
       this.partIndex.set(index);
     }
     this.anchor = new VirtualListAnchor(index, top - rowTop);
+    this.isPlacing = this.isPlaced && this.canBeEnd(top);
     this.scrollTo(Math.min(top, this.endTop()));
   }
 
@@ -1151,6 +1166,7 @@ export class VirtualListComponent<T> {
     this.partIndex.set(null);
     this.isClickStopped = false;
     this.isPlaced = false;
+    this.isPlacing = false;
     this.isJumped = false;
     this.heldJump = null;
     this.isJumpHeld.set(false);
@@ -1213,11 +1229,12 @@ export class VirtualListComponent<T> {
   // every row's item or its failed read, but for the row an unfocused list keeps for the Tab key, and no image is decoding. A frame's sizes come after
   // its layout, so this is known in the frame it settles.
   private checkSettled(): void {
-    const { cache } = this.state();
+    const { cache, ledger } = this.state();
     if (!this.isRenderDue && Object.isNull(this.pendingTop) && this.decoding === 0
       && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index) || this.isUnreadStop(t.index))) {
       this.settled.set(true);
       cache.placeAll();
+      this.isPlacing &&= this.rows().some(t => !ledger.isMeasured(t.index, t.index + 1));
       if (!this.isPlaced)
         this.anchor = this.anchorAt(this.scrollTop());
     }
@@ -1328,10 +1345,13 @@ export class VirtualListComponent<T> {
     let top = this.targetTop();
     if (!Object.isNull(kept)) {
       top = Math.max(0, ledger.topOf(kept));
-      if (Object.isNull(part))
-        this.anchor = this.anchorAt(top);
-      else
+      if (!Object.isNull(part))
         this.holdPartAt(top, part);
+      else if (this.isPlaced) {
+        this.align = null;
+        this.anchor = new VirtualListAnchor(this.anchor.index, top - ledger.offsetOf(this.anchor.index));
+      } else
+        this.anchor = this.anchorAt(top);
       this.clicked = null;
       if (this.distanceOf(top) < 1)
         this.follow(top);
