@@ -59,8 +59,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     return this.slow.has(Math.floor(index / VirtualListCacheResources.virtualListPageSize));
   }
 
-  // Whether a row's item is here and its page hasn't just landed. Until the list has measured the rows it draws of a page that landed, they stand at
-  // their estimates, so a list that held its place on one would move the rows its reader has seen.
+  // Whether a row's item is here and hasn't just come, read or taken from what the source knows. Until the list has measured the rows that came, they
+  // stand at their estimates, so a list that held its place on one would move the rows its reader has seen.
   public isPlaced(index: number): boolean {
     return this.items.has(index) && !this.landed.has(index);
   }
@@ -178,7 +178,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
       if (!this.items.has(index) || this.stale.has(index)) {
         const item = this.source.knownAt(index);
         if (!Object.isUndefined(item)) {
-          this.items.set(index, item);
+          this.add(index, item);
           if (this.stale.delete(index))
             this.loading.get(page)?.renewed.add(index);
           isTaken = true;
@@ -187,6 +187,13 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     if (isTaken)
       this.changes.update(t => t + 1);
     return this.needsRead(page);
+  }
+
+  // An item in a row that had none lands; one that takes another's place keeps that row's.
+  private add(index: number, item: T): void {
+    if (!this.items.has(index))
+      this.landed.add(index);
+    this.items.set(index, item);
   }
 
   private load(page: number): void {
@@ -215,10 +222,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     for (const [offset, item] of items.entries()) {
       const index = read.start + offset;
       const known = this.source.knownAt(index);
-      if (!this.items.has(index))
-        this.landed.add(index);
       if (!Object.isUndefined(known) || !read.renewed.has(index))
-        this.items.set(index, Object.isUndefined(known) ? item : known);
+        this.add(index, Object.isUndefined(known) ? item : known);
       const mark = this.stale.get(index);
       if (!Object.isUndefined(known) || !Object.isUndefined(mark) && mark <= read.lastUpdate)
         this.stale.delete(index);

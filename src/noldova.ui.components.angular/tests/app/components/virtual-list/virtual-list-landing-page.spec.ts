@@ -88,25 +88,41 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
     await settledAsync("The list at the loaded rows' edge");
   }
 
-  // Scrolls on, with the next page answered and drawn before the scroll's event or after it, and says which came first.
-  async function landAsync(pixels: number, isBeforeEvent: boolean, height: string): Promise<string> {
+  // Scrolls on, with the next page's rows here and drawn before the scroll's event, at the moment given, or after it without one, and says which came
+  // first. The source reports the page's rows that it knows, and answers the page's read for the others.
+  async function landAsync(pixels: number, momentAsync: (() => Promise<void>) | null, height: string, knows: (offset: number) => boolean): Promise<string> {
     const order: string[] = [];
     viewport.addEventListener("scroll", () => order.push("scrolled"), { once: true });
-    const answerAsync = async (): Promise<void> => {
-      const read = source.readAt(source.reads.findIndex(t => !t.isSettled && !t.abort.aborted));
-      await read.answerAsync(Array.from({ length: read.end - read.start }, (_, t) => `${height} ${read.start + t}`));
-      TestBed.inject(ApplicationRef).tick();
-      order.push("landed");
-    };
-    if (isBeforeEvent)
-      await RenderedFrameFixture.animationFramesAsync(1);
+    await momentAsync?.();
     wheel(pixels);
-    if (!isBeforeEvent)
+    if (Object.isNull(momentAsync))
       await settledAsync("The list scrolled on");
-    await answerAsync();
+    const read = source.readAt(source.reads.findIndex(t => !t.isSettled && !t.abort.aborted));
+    const items = Array.from({ length: read.end - read.start }, (_, t) => `${height} ${read.start + t}`);
+    const known = [...items.keys()].filter(knows);
+    for (const offset of known)
+      source.known.set(read.start + offset, items[offset] ?? "");
+    for (const offset of known)
+      source.reportUpdated(read.start + offset, 1);
+    if (known.length < items.length)
+      await read.answerAsync(items);
+    TestBed.inject(ApplicationRef).tick();
+    order.push("landed");
     await settledAsync("The landed page");
     return order.join(" ");
   }
+
+  // A scroll in an animation callback has its event a frame later, after the sizes of the rows that landed; one between two frames has it before them.
+  const moments = [
+    ["just before the event", () => RenderedFrameFixture.nextAsync()],
+    ["a frame before the event", () => RenderedFrameFixture.animationFramesAsync(1)],
+    ["after the event", null]
+  ] as const;
+  const arrivals = [
+    ["read", () => false, moments],
+    ["known to the source", () => true, moments.slice(0, 2)],
+    ["half known to the source", (offset: number) => offset % 2 === 0, moments.slice(0, 2)]
+  ] as const;
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
     for (const [view, isAtEnd, held, from, to] of [
@@ -116,41 +132,58 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
       ["past every loaded row", false, "item 49", 200, -160]
     ] as const)
       for (const [size, landed] of [["shorter", 20], ["taller", 200]] as const)
-        for (const [when, isBeforeEvent] of [["before", true], ["after", false]] as const)
-          it(`keeps the loaded rows in place in a list of kind ${kind} when a page of rows ${size} than their estimates lands ${when} the event of a scroll that took the view ${view}`, async () => {
-            await openAsync(kind, 200, landed, isAtEnd, held, from);
-            const tall = viewport.scrollHeight;
+        for (const [origin, knows, when] of arrivals)
+          for (const [moment, momentAsync] of when)
+            it(`keeps the loaded rows in place in a list of kind ${kind} when a page of rows ${size} than their estimates, ${origin}, lands ${moment} of a scroll that took the view ${view}`, async () => {
+              await openAsync(kind, 200, landed, isAtEnd, held, from);
 
-            const order = await landAsync(from - to, isBeforeEvent, size);
+              const order = await landAsync(from - to, momentAsync, size, knows);
 
-            expect([order, Math.sign(viewport.scrollHeight - tall)]).toEqual([isBeforeEvent ? "landed scrolled" : "scrolled landed", size === "taller" ? 1 : -1]);
-            expect(Math.abs(placeOf(held) - to)).toBeLessThan(1);
+              expect([order, viewport.querySelectorAll(`[data-row^="${size}"]`).length > 0]).toEqual([Object.isNull(momentAsync) ? "scrolled landed" : "landed scrolled", true]);
+              expect(Math.abs(placeOf(held) - to)).toBeLessThan(1);
 
-            const box = viewport.getBoundingClientRect();
-            const shown = [...viewport.querySelectorAll<HTMLElement>("[data-row]")].filter(t => t.getBoundingClientRect().bottom > box.top + 1 && t.getBoundingClientRect().top < box.bottom - 1)
-              .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(t => t.dataset["row"] ?? "");
-            const [first = "", second = ""] = shown;
-            const before = placeOf(first);
-            const below = placeOf(second);
-            DomFixture.one(viewport, `[data-row="${second}"]`).style.height = "400px";
-            await settledAsync("The grown row");
+              const box = viewport.getBoundingClientRect();
+              const shown = [...viewport.querySelectorAll<HTMLElement>("[data-row]")].filter(t => t.getBoundingClientRect().bottom > box.top + 1 && t.getBoundingClientRect().top < box.bottom - 1)
+                .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(t => t.dataset["row"] ?? "");
+              const [first = "", second = ""] = shown;
+              const before = placeOf(first);
+              const below = placeOf(second);
+              DomFixture.one(viewport, `[data-row="${second}"]`).style.height = "400px";
+              await settledAsync("The grown row");
 
-            expect([Math.abs(placeOf(first) - before) < 1, Math.abs(placeOf(second) - below) < 1]).toEqual([true, true]);
-          });
+              expect([Math.abs(placeOf(first) - before) < 1, Math.abs(placeOf(second) - below) < 1]).toEqual([true, true]);
+            });
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
-    for (const [when, isBeforeEvent] of [["before", true], ["after", false]] as const)
-      it(`rests at the end of a list of kind ${kind} when the last page lands ${when} the scroll's event and ends above the place held past the loaded rows`, async () => {
-        await openAsync(kind, 100, 1, false, "item 49", 200);
+    for (const [origin, knows, when] of arrivals)
+      for (const [moment, momentAsync] of when)
+        it(`rests at the end of a list of kind ${kind} when the last page, ${origin}, lands ${moment} and ends above the place held past the loaded rows`, async () => {
+          await openAsync(kind, 100, 1, false, "item 49", 200);
 
-        const order = await landAsync(360, isBeforeEvent, "shorter");
-        const rested = [order, Math.round(fromEnd())];
-        const top = viewport.scrollTop;
-        const isFollowing = kind === VirtualListKind.Feed;
-        source.reportInserted(100, 10);
-        await settledAsync("The list with rows added at its end");
+          const order = await landAsync(360, momentAsync, "shorter", knows);
+          const rested = [order, Math.round(fromEnd())];
+          const top = viewport.scrollTop;
+          const isFollowing = kind === VirtualListKind.Feed;
+          source.reportInserted(100, 10);
+          await settledAsync("The list with rows added at its end");
 
-        expect(rested).toEqual([isBeforeEvent ? "landed scrolled" : "scrolled landed", 0]);
-        expect(isFollowing ? Math.round(fromEnd()) : Math.round(viewport.scrollTop - top)).toBe(0);
-      });
+          expect(rested).toEqual([Object.isNull(momentAsync) ? "scrolled landed" : "landed scrolled", 0]);
+          expect(isFollowing ? Math.round(fromEnd()) : Math.round(viewport.scrollTop - top)).toBe(0);
+        });
+
+  for (const [size, landed, isReached] of [["shorter", 20, true], ["taller", 200, false]] as const)
+    for (const [origin, knows, when] of arrivals)
+      for (const [moment, momentAsync] of when)
+        it(`${isReached ? "reaches and follows" : "doesn't follow"} a feed's end when a last page of rows ${size} than their estimates, ${origin}, lands ${moment} of a scroll to 40px from the estimated end`, async () => {
+          await openAsync(VirtualListKind.Feed, 100, landed, false, "item 49", 200);
+
+          const order = await landAsync(fromEnd() - 40, momentAsync, size, knows);
+          const rested = fromEnd();
+          const top = viewport.scrollTop;
+          source.reportInserted(100, 10);
+          await settledAsync("The feed with rows added at its end");
+
+          expect(order).toBe(Object.isNull(momentAsync) ? "scrolled landed" : "landed scrolled");
+          expect([rested < 1, isReached ? fromEnd() < 1 : Math.abs(viewport.scrollTop - top) < 1]).toEqual([isReached, true]);
+        });
 });

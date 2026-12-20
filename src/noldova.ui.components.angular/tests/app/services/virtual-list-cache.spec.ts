@@ -81,6 +81,23 @@ describe("VirtualListCache", () => {
     expect([added, [cache.isPlaced(50), cache.isPlaced(51)]]).toEqual([[true, false, false], [true, false]]);
   });
 
+  it("holds no item as placed that the source has just made known, on its own or in a page partly here, and keeps one placed as its update comes", async () => {
+    const source = new VirtualListSourceFixture(100);
+    const cache = createCache(source);
+    source.know(0, 10);
+    cache.request(0, 50);
+    const known = [cache.itemAt(0), cache.isPlaced(0)];
+    cache.placeAll();
+
+    source.know(10, 20);
+    cache.onUpdated(0, 20);
+    const updated = [cache.isPlaced(0), cache.itemAt(10), cache.isPlaced(10)];
+    await answerAllAsync(source);
+
+    expect([known, updated]).toEqual([["item 0", false], [true, "item 10", false]]);
+    expect([cache.isPlaced(0), cache.itemAt(20), cache.isPlaced(20)]).toEqual([true, "item 20", false]);
+  });
+
   it("keeps a request inside the list, so it never reads before the first item", () => {
     const source = new VirtualListSourceFixture(30);
     const cache = createCache(source);
