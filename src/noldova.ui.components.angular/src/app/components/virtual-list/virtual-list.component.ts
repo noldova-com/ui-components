@@ -948,7 +948,10 @@ export class VirtualListComponent<T> {
     }
   }
 
+  // Each way to show a row takes a clamp first, so one whose scroll event is still to come isn't a move away from the row, also when the rows have grown
+  // again by then.
   private show(index: number, align: VirtualListAlign): void {
+    this.keepClamp(this.viewport().nativeElement);
     const { ledger } = this.state();
     const top = this.alignedTop(index, align);
     const held = this.heldAlign(index, align);
@@ -989,6 +992,7 @@ export class VirtualListComponent<T> {
     const { ledger } = this.state();
     const rowTop = ledger.offsetOf(index);
     const top = Math.max(0, this.alignTop(rowTop + box[0], rowTop + box[1], align));
+    this.keepClamp(this.viewport().nativeElement);
     this.release();
     this.follow(top);
     this.isPlaced = !this.isFollowing();
@@ -1487,11 +1491,15 @@ export class VirtualListComponent<T> {
   }
 
   // A view out of the document has no height to scroll and reads as clamped at 0, which isn't a clamp: the list keeps its place to restore when it's back.
+  // While a place the list set waits to be written, that write answers the clamp, whose scroll event then moves nothing: a row the list was asked to show
+  // stays the one it holds.
   private keepClamp(viewport: HTMLElement): void {
     const top = viewport.scrollTop;
-    if (!viewport.isConnected || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()) || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
+    if (!viewport.isConnected || !Object.isNull(this.heldHeight()) || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
       return;
     this.domTop = top;
+    if (!Object.isNull(this.pendingTop))
+      return;
     const isFollowing = this.isFeed() && this.isFollowing();
     this.isClampFollowed ||= isFollowing && !this.isLatestAtStart();
     this.isClampHeld ||= !isFollowing;
