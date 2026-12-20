@@ -106,9 +106,9 @@ export class VirtualListComponent<T> {
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
-  // Whether it isn't known yet if the place asked for is a feed's end, which the feed then follows: until the rows up to the end are measured, or the list
-  // settles with every row it draws measured. From then on a held row is let go by the reader's scroll, Jump to latest or a later placement, never by a
-  // change of layout.
+  // Whether the place asked for may still be a feed's end, which the feed then follows: until the place's own row is measured, or can't be, and then only
+  // while the place stays within the follow's reach of that end. The rows beside it never count, read or not. From then on a held row is let go by the
+  // reader's scroll, Jump to latest or a later placement, never by a change of layout.
   private isPlacing: boolean = false;
   // Whether a row was measured, with its item, since the list's source was last set: the first measure that does tells its place.
   private isOpenTold: boolean = false;
@@ -932,9 +932,16 @@ export class VirtualListComponent<T> {
     return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, held)) : ledger.isMeasured(Math.min(index, held), ledger.count);
   }
 
-  // Whether a place asked for is within the follow's reach of a feed's end, or the rows up to the end aren't measured yet to tell.
+  private isEndNear(top: number): boolean {
+    return this.distanceOf(top) <= VirtualListResources.virtualListFollowDistance;
+  }
+
+  // Whether a place asked for is within the follow's reach of a feed's end, or its own row is still to be measured. A row whose read failed won't be.
   private canBeEnd(top: number): boolean {
-    return this.distanceOf(top) <= VirtualListResources.virtualListFollowDistance || !this.isDistanceKnown(top);
+    const { ledger, cache } = this.state();
+    const { index } = this.anchor;
+    const isMeasured = ledger.isMeasured(index, index + 1);
+    return this.isEndNear(top) || !isMeasured && !(Object.isUndefined(cache.itemAt(index)) && cache.isFailed(index));
   }
 
   private alignedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
@@ -1227,16 +1234,17 @@ export class VirtualListComponent<T> {
 
   // The rows are settled once every element the list measures has had its sizes taken, none moved a row, the render they asked for has run and drawn
   // every row's item or its failed read, but for the row an unfocused list keeps for the Tab key, and no image is decoding. A frame's sizes come after
-  // its layout, so this is known in the frame it settles.
+  // its layout, so this is known in the frame it settles. A place whose own row a settled list doesn't draw waits for no measure of it.
   private checkSettled(): void {
-    const { cache, ledger } = this.state();
+    const { cache } = this.state();
     if (!this.isRenderDue && Object.isNull(this.pendingTop) && this.decoding === 0
       && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index) || this.isUnreadStop(t.index))) {
       this.settled.set(true);
       cache.placeAll();
-      this.isPlacing &&= this.rows().some(t => !ledger.isMeasured(t.index, t.index + 1));
+      const top = this.scrollTop();
+      this.isPlacing &&= this.isEndNear(top) || this.canBeEnd(top) && !Object.isUndefined(this.slotOf(this.anchor.index));
       if (!this.isPlaced)
-        this.anchor = this.anchorAt(this.scrollTop());
+        this.anchor = this.anchorAt(top);
     }
   }
 
