@@ -909,12 +909,16 @@ export class VirtualListComponent<T> {
     return Math.round(this.state().ledger.total - this.arrivedHeight()) - Math.round(this.viewHeight());
   }
 
+  // A distance within the follow's reach counts once the rows up to the end are measured: one told from estimates would stay once they shrink, and leave
+  // a feed that follows short of its end. A reader at the very end is there whatever the rows measure.
   private isDistanceKnown(top: number): boolean {
-    if (!this.isPlaced || this.distanceOf(top) > VirtualListResources.virtualListFollowDistance)
+    const distance = this.distanceOf(top);
+    if (distance > VirtualListResources.virtualListFollowDistance || !this.isPlaced && distance < 1)
       return true;
     const { ledger } = this.state();
     const index = ledger.indexAt(top);
-    return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, this.anchor.index)) : ledger.isMeasured(Math.min(index, this.anchor.index), ledger.count);
+    const held = this.isPlaced ? this.anchor.index : index;
+    return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, held)) : ledger.isMeasured(Math.min(index, held), ledger.count);
   }
 
   private alignedTop(index: number, align: VirtualListAlign, scrollTop: number = this.scrollTop()): number {
@@ -1178,10 +1182,10 @@ export class VirtualListComponent<T> {
     const end = top + this.viewHeight();
     let index = anchor.index;
     for (; index < ledger.count && ledger.offsetOf(index) < end; index++)
-      if (!Object.isUndefined(cache.itemAt(index)))
+      if (cache.isPlaced(index))
         return index === anchor.index ? anchor : new VirtualListAnchor(index, top - ledger.offsetOf(index));
-    const after = cache.firstLoadedFrom(index);
-    const before = cache.lastLoadedBefore(anchor.index);
+    const after = cache.firstPlacedFrom(index);
+    const before = cache.lastPlacedBefore(anchor.index);
     const isAfterNearer = !Object.isNull(after) && (Object.isNull(before) || ledger.offsetOf(after) - end <= top - ledger.offsetOf(before + 1));
     if (isAfterNearer)
       return new VirtualListAnchor(after, top - ledger.offsetOf(after));
@@ -1203,11 +1207,18 @@ export class VirtualListComponent<T> {
   private checkSettled(): void {
     const { cache } = this.state();
     if (!this.isRenderDue && Object.isNull(this.pendingTop) && this.decoding === 0
-      && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index))) {
+      && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index) || this.isUnreadStop(t.index))) {
       this.settled.set(true);
-      if (!this.isPlaced && this.isAnchorOutside())
+      cache.placeAll();
+      if (!this.isPlaced)
         this.anchor = this.anchorAt(this.scrollTop());
     }
+  }
+
+  // A list no one has focused keeps a row for the Tab key outside the view, whose item it doesn't read until the focus comes.
+  private isUnreadStop(index: number): boolean {
+    const range = this.range();
+    return Object.isNull(this.focusIndex()) && index === this.stop() && index !== this.partIndex() && (index < range.start || index >= range.end);
   }
 
   // Taking the rows' box on again makes the observer give its size once more, after the next layout.
@@ -1275,6 +1286,7 @@ export class VirtualListComponent<T> {
     }
     const clicked = this.clicked;
     let isChanged = false;
+    let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
     for (const { target, contentRect } of entries) {
       if (target === viewport) {
@@ -1288,6 +1300,7 @@ export class VirtualListComponent<T> {
       // A row drawn before its item came holds the estimate's height until the item is rendered into it, which isn't a measure of the row.
       const isItem = !Object.isUndefined(cache.itemAt(index)) && !(target instanceof HTMLElement && target.style.height !== String.empty);
       this.isRowMeasured ||= isItem;
+      hasLanded ||= isItem && !cache.isPlaced(index);
       if (isItem && this.remeasured().has(index))
         this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
       if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
@@ -1296,6 +1309,8 @@ export class VirtualListComponent<T> {
           kept = clicked;
       }
     }
+    if (hasLanded)
+      cache.placeAll();
     if (!isChanged)
       return false;
     if (this.latestDistance < 0)

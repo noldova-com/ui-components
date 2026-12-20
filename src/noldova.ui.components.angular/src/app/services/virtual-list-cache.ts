@@ -24,6 +24,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
   private readonly timeSource: ITimeSource;
   private readonly items: Map<number, T> = new Map();
   private readonly stale: Map<number, number> = new Map();
+  private readonly landed: Set<number> = new Set();
   private readonly loading: Map<number, VirtualListPageRead> = new Map();
   private readonly failed: Set<number> = new Set();
   private readonly slow: Set<number> = new Set();
@@ -58,18 +59,28 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     return this.slow.has(Math.floor(index / VirtualListCacheResources.virtualListPageSize));
   }
 
-  public firstLoadedFrom(index: number): number | null {
+  // Whether a row's item is here and its page hasn't just landed. Until the list has measured the rows it draws of a page that landed, they stand at
+  // their estimates, so a list that held its place on one would move the rows its reader has seen.
+  public isPlaced(index: number): boolean {
+    return this.items.has(index) && !this.landed.has(index);
+  }
+
+  public placeAll(): void {
+    this.landed.clear();
+  }
+
+  public firstPlacedFrom(index: number): number | null {
     let first: number | null = null;
     for (const loaded of this.items.keys())
-      if (loaded >= index && (Object.isNull(first) || loaded < first))
+      if (loaded >= index && (Object.isNull(first) || loaded < first) && this.isPlaced(loaded))
         first = loaded;
     return first;
   }
 
-  public lastLoadedBefore(index: number): number | null {
+  public lastPlacedBefore(index: number): number | null {
     let last: number | null = null;
     for (const loaded of this.items.keys())
-      if (loaded < index && (Object.isNull(last) || loaded > last))
+      if (loaded < index && (Object.isNull(last) || loaded > last) && this.isPlaced(loaded))
         last = loaded;
     return last;
   }
@@ -204,6 +215,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     for (const [offset, item] of items.entries()) {
       const index = read.start + offset;
       const known = this.source.knownAt(index);
+      if (!this.items.has(index))
+        this.landed.add(index);
       if (!Object.isUndefined(known) || !read.renewed.has(index))
         this.items.set(index, Object.isUndefined(known) ? item : known);
       const mark = this.stale.get(index);
@@ -246,6 +259,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     outside.sort((a, b) => this.distanceOf(b) - this.distanceOf(a));
     for (const index of outside.slice(0, excess)) {
       this.items.delete(index);
+      this.landed.delete(index);
       this.stale.delete(index);
     }
   }
@@ -257,7 +271,9 @@ export class VirtualListCache<T> implements IVirtualListObserver {
   private shift(at: number, move: (index: number) => number | null): void {
     const items = [...this.items];
     const stale = [...this.stale];
+    const landed = [...this.landed];
     this.items.clear();
+    this.landed.clear();
     this.stale.clear();
     for (const [index, item] of items) {
       const next = move(index);
@@ -268,6 +284,11 @@ export class VirtualListCache<T> implements IVirtualListObserver {
       const next = move(index);
       if (!Object.isNull(next))
         this.stale.set(next, update);
+    }
+    for (const index of landed) {
+      const next = move(index);
+      if (!Object.isNull(next))
+        this.landed.add(next);
     }
     for (const [page, read] of this.loading)
       if (read.end > at) {

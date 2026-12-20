@@ -48,18 +48,37 @@ describe("VirtualListCache", () => {
     expect(errors).toEqual([]);
   });
 
-  it("finds the nearest loaded item on each side of an index across a gap of half a million, and none in an empty cache", async () => {
+  it("finds the nearest placed item on each side of an index across a gap of half a million, and none in an empty cache or among items that have just landed", async () => {
     const source = new VirtualListSourceFixture(1_000_000);
     const cache = createCache(source);
-    const empty = [cache.firstLoadedFrom(0), cache.lastLoadedBefore(1_000_000)];
+    const empty = [cache.firstPlacedFrom(0), cache.lastPlacedBefore(1_000_000)];
 
     cache.request(0, 50);
     await answerAllAsync(source);
     cache.request(500_000, 500_050);
     await answerAllAsync(source);
+    const landed = [cache.firstPlacedFrom(0), cache.lastPlacedBefore(1_000_000), cache.isPlaced(0)];
+    cache.placeAll();
 
-    expect([empty, cache.firstLoadedFrom(50), cache.lastLoadedBefore(500_000), cache.firstLoadedFrom(25), cache.lastLoadedBefore(25),
-      cache.firstLoadedFrom(500_050), cache.lastLoadedBefore(0)]).toEqual([[null, null], 500_000, 49, 25, 24, null, null]);
+    expect([landed, cache.isPlaced(0)]).toEqual([[null, null, false], true]);
+    expect([empty, cache.firstPlacedFrom(50), cache.lastPlacedBefore(500_000), cache.firstPlacedFrom(25), cache.lastPlacedBefore(25),
+      cache.firstPlacedFrom(500_050), cache.lastPlacedBefore(0)]).toEqual([[null, null], 500_000, 49, 25, 24, null, null]);
+  });
+
+  it("keeps which items have just landed as items are added and removed before them", async () => {
+    const source = new VirtualListSourceFixture(100);
+    const cache = createCache(source);
+    cache.request(0, 50);
+    await answerAllAsync(source);
+    cache.placeAll();
+    cache.request(50, 100);
+    await answerAllAsync(source);
+
+    cache.onInserted(0, 2);
+    const added = [cache.isPlaced(51), cache.isPlaced(52), cache.isPlaced(101)];
+    cache.onRemoved(51, 2);
+
+    expect([added, [cache.isPlaced(50), cache.isPlaced(51)]]).toEqual([[true, false, false], [true, false]]);
   });
 
   it("keeps a request inside the list, so it never reads before the first item", () => {
