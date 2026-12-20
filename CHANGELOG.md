@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.101
+
+- `@noldova/ui.components.angular`: a virtual list keeps the reader's place as a page lands: the rows in view stay where they are when the page comes just before the scroll's event (#699, #694), and when a row grows after the page has settled (#699, #695).
+- `@noldova/ui.components.angular`: a feed rests at its end when its last page turns out shorter than estimated (#699, #696).
+- `@noldova/ui.components.angular`: a row the list was asked to show stays when another row gets shorter around the reveal, as the feed's end comes near, and when the reader resizes another row by a click. Only the reader's scroll, Jump to latest or a later placement lets go of it (#699).
+- `@noldova/ui.components.angular`: a plain list's `isSettled` turns true also while its Tab key row is outside the view and not read yet (#699).
+
 ## 0.0.100
 
 - `@noldova/ui.components.angular`: a virtual list keeps the row a reader is on where it was when the content gets shorter as the list measures: rows that render shorter than their estimates, close or are taken out. 0.0.99 could lose it in one more case (#692, #688).
