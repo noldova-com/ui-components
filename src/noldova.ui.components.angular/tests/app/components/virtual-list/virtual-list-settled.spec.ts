@@ -151,12 +151,13 @@ describe("VirtualListComponent's isSettled", () => {
     const unread = [host.list().isSettled(), option().textContent?.trim()];
 
     option().focus({ preventScroll: true });
-    await VirtualListSettledFixture.untilAsync(host.list(), false, injector);
+    await RenderedFrameFixture.nextAsync();
+    const focused = host.list().isSettled();
     await stillAsync("The list waiting for its focused row");
-    const waiting = [host.list().isSettled(), source.describeReads().at(-1)];
+    const waiting = [focused, host.list().isSettled(), source.describeReads().at(-1)];
     await VirtualListSettledFixture.answerUntilSettledAsync(host.list(), source, injector);
 
-    expect([unread, waiting, option().textContent?.trim()]).toEqual([[true, ""], [false, "150-200"], "item 150"]);
+    expect([unread, waiting, option().textContent?.trim()]).toEqual([[true, ""], [false, false, "150-200"], "item 150"]);
   });
 
   it("settles on a read that failed, with nothing left to place", async () => {
