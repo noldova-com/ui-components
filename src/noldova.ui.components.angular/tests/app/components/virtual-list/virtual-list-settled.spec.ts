@@ -27,7 +27,7 @@ import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Replies" [kind]="kind" [source]="source()">
+    <nol-virtual-list label="Replies" [kind]="kind()" [selected]="selected()" [source]="source()">
       <ng-template [nolVirtualRow]="source()" let-item>
         <div class="reply" [style.height.px]="heights().get(item) ?? 30 + item.length * 3">{{ item }}@if (item.startsWith("picture")) {<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">}</div>
       </ng-template>
@@ -36,7 +36,8 @@ import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.
   styles: "nol-virtual-list { width: 400px; height: 300px; } .reply { box-sizing: border-box; overflow: hidden; }"
 })
 class SettledFeedHostComponent {
-  public readonly kind: VirtualListKind = VirtualListKind.Feed;
+  public readonly kind: WritableSignal<VirtualListKind> = signal(VirtualListKind.Feed);
+  public readonly selected: WritableSignal<number | null> = signal(null);
   public readonly source: WritableSignal<VirtualListSource<string>> = signal(new ArrayVirtualListSource(Array.from({ length: 40 }, (_, t) => `reply ${t}`), t => t, 20));
   public readonly heights: WritableSignal<ReadonlyMap<string, number>> = signal(new Map());
   public readonly list = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
@@ -60,10 +61,11 @@ describe("VirtualListComponent's isSettled", () => {
   };
   const settledAsync = (): Promise<void> => VirtualListSettledFixture.untilAsync(host.list(), true, injector);
 
-  async function renderAsync(source?: VirtualListSource<string>): Promise<void> {
+  async function renderAsync(source?: VirtualListSource<string>, kind: VirtualListKind = VirtualListKind.Feed): Promise<void> {
     created = TestBed.createComponent(SettledFeedHostComponent);
     host = created.componentInstance;
     injector = TestBed.inject(Injector);
+    host.kind.set(kind);
     if (!Object.isUndefined(source))
       host.source.set(source);
     created.autoDetectChanges();
@@ -137,6 +139,25 @@ describe("VirtualListComponent's isSettled", () => {
     const settled = shape();
 
     expect([waiting, settled]).toEqual([false, await stillAsync("The feed with its rows read")]);
+  });
+
+  it("settles without the unread row an options list keeps for the Tab key outside its view, and waits for that row once the focus comes to it", async () => {
+    const source = new VirtualListSourceFixture(200, 30);
+    await renderAsync(source, VirtualListKind.Options);
+    host.selected.set(150);
+    await stillAsync("The list waiting for its first read");
+    await VirtualListSettledFixture.answerUntilSettledAsync(host.list(), source, injector);
+    const option = (): HTMLElement => DomFixture.one(viewport(), "[data-nol-row=\"150\"] [role=option]");
+    const unread = [host.list().isSettled(), option().textContent?.trim()];
+
+    option().focus({ preventScroll: true });
+    await RenderedFrameFixture.nextAsync();
+    const focused = host.list().isSettled();
+    await stillAsync("The list waiting for its focused row");
+    const waiting = [focused, host.list().isSettled(), source.describeReads().at(-1)];
+    await VirtualListSettledFixture.answerUntilSettledAsync(host.list(), source, injector);
+
+    expect([unread, waiting, option().textContent?.trim()]).toEqual([[true, ""], [false, false, "150-200"], "item 150"]);
   });
 
   it("settles on a read that failed, with nothing left to place", async () => {
