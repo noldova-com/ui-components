@@ -754,7 +754,7 @@ describe("ToolCallComponent", () => {
     });
 
     for (const look of [...AppearanceFixture.modes, "forced colors" as const])
-      it(`draws ANSI output on the terminal's colors, its colored runs in the kit's palette at least 4.5:1, bold runs bold, in ${look}`, async () => {
+      it(`draws ANSI output in the terminal's foreground on the code background, its colored runs in the kit's palette at least 4.5:1, bold runs bold, in ${look}`, async () => {
         await renderColoredAsync(colored, {}, look);
         const read = (key: string): string => AppearanceFixture.readColor(DefaultTheme.theme, look === ThemeMode.Dark ? ThemeMode.Dark : ThemeMode.Light, key);
         const style = getComputedStyle(output());
@@ -768,7 +768,7 @@ describe("ToolCallComponent", () => {
         if (look === "forced colors")
           expect([fail.color, getComputedStyle(spanOf("ok")).color]).toEqual([style.color, style.color]);
         else {
-          expect([style.backgroundColor, style.color]).toEqual([read("terminal-background"), read("terminal-foreground")]);
+          expect([style.backgroundColor, style.color]).toEqual([read("code"), read("terminal-foreground")]);
           expect([fail.color, getComputedStyle(spanOf("ok")).color].map(t => AppearanceFixture.contrast(t, style.backgroundColor) >= 4.5)).toEqual([true, true]);
           expect(fail.color).not.toBe(getComputedStyle(spanOf("ok")).color);
         }

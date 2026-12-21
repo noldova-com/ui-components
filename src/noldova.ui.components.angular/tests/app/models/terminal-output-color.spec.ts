@@ -79,6 +79,15 @@ describe("TerminalOutputPalette", () => {
     expect(document.querySelectorAll("span[hidden]")).toHaveLength(probes);
   });
 
+  it("takes the background it is asked for in the terminal's place", () => {
+    const element = document.body.appendChild(document.createElement("div"));
+    element.style.setProperty("--test-background", "rgb(7, 8, 9)");
+    const palette = TerminalOutputPalette.read(element, "var(--test-background)");
+    element.remove();
+
+    expect(palette?.background).toEqual(new TerminalOutputColor(7, 8, 9));
+  });
+
   it("gives no palette when the background, the foreground or an ANSI token isn't an sRGB color", () => {
     expect(["background", "foreground", "ansi-red"].map(t => readWith(t))).toEqual([null, null, null]);
   });
