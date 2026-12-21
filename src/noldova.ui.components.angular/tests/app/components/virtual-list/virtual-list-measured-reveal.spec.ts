@@ -124,7 +124,7 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
           const frames = await revealInMeasureAsync(row, part, resize(height));
 
           expect(frames.length).toBeGreaterThan(1);
-          expect(frames).toEqual(frames.map(() => `${0 - (part ?? 0)} 0/0`));
+          expect(frames).toEqual(frames.map(() => `${0 - (part ?? 0)} 0/0/0`));
           expect(placeOf(row)).toBe(0 - (part ?? 0));
         });
 
@@ -137,7 +137,7 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
         const frames = await revealInMeasureAsync(row, part, narrow);
 
         expect(frames.length).toBeGreaterThan(1);
-        expect(frames.filter(t => !t.endsWith(" 0/0") || (t !== `${0 - (part ?? 0)} 0/0` && !t.startsWith("NaN")))).toEqual([]);
+        expect(frames.filter(t => !t.endsWith(" 0/0/0") || (t !== `${0 - (part ?? 0)} 0/0/0` && !t.startsWith("NaN")))).toEqual([]);
         expect(placeOf(row)).toBe(0 - (part ?? 0));
       });
 });

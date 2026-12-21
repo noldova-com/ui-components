@@ -88,9 +88,9 @@ describe("VirtualListComponent holding a row whose place the rows below it leave
 
         expect(before).toBe(0 - (part ?? 0));
         expect(shrunk.length).toBeGreaterThan(1);
-        expect(shrunk).toEqual(shrunk.map(() => "0/0"));
+        expect(shrunk).toEqual(shrunk.map(() => "0/0/0"));
         expect(Math.round(end)).toBe(0);
-        expect(grown).toEqual(grown.map(() => "0/0"));
+        expect(grown).toEqual(grown.map(() => "0/0/0"));
         expect(placeOf(50)).toBe(0 - (part ?? 0));
       });
 });
