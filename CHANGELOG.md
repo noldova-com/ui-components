@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.102
+
+- `@noldova/ui.components.angular`: a virtual list asked to show a row reaches it when the rows below the view change size before the list draws the rows above it, rather than stopping where the browser cut the scroll short (#703, #702).
+- `@noldova/ui.components.angular`: a row the list was asked to show, whose place the shorter rows below it leave past the end, waits at the end and comes back to its place once they grow again; the view shows rows in every frame meanwhile (#703).
+
 ## 0.0.101
 
 - `@noldova/ui.components.angular`: a virtual list keeps the reader's place as a page lands: the rows in view stay where they are when the page comes just before the scroll's event (#699, #694), and when a row grows after the page has settled (#699, #695).
