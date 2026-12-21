@@ -13,5 +13,6 @@ export enum DocsTokenGroup {
   Radius = "Radius",
   Shadows = "Shadows",
   Metrics = "Metrics",
+  Motion = "Motion",
   Derived = "Derived"
 }

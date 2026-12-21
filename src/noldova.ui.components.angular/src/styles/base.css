@@ -39,6 +39,13 @@
   --nol-pointer-target: 24px;
   --nol-message-block-gap: var(--nol-space-2);
   --nol-message-sender-gap: var(--nol-space-2);
+  --nol-motion-pulse: nol-motion-pulse 1.6s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --nol-motion-pulse: none;
+  }
 }
 
 /* The sizes above again inside an element with the class nol-type-scope, grown by its --nol-type-scale, such as a chat that follows
@@ -154,6 +161,138 @@ body {
 
 .nol-chip.nol-chip-filled > .nol-chip-text > :is(:focus-visible, [data-nol-state="Focus"]) {
   outline: none;
+}
+
+/* A fade out and back in 32 steps of 50 ms, the ticks of the kit's one beat. */
+@keyframes nol-motion-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  3.125% {
+    opacity: 0.9928;
+  }
+
+  6.25% {
+    opacity: 0.9715;
+  }
+
+  9.375% {
+    opacity: 0.9368;
+  }
+
+  12.5% {
+    opacity: 0.8902;
+  }
+
+  15.625% {
+    opacity: 0.8333;
+  }
+
+  18.75% {
+    opacity: 0.7685;
+  }
+
+  21.875% {
+    opacity: 0.6982;
+  }
+
+  25% {
+    opacity: 0.625;
+  }
+
+  28.125% {
+    opacity: 0.5518;
+  }
+
+  31.25% {
+    opacity: 0.4815;
+  }
+
+  34.375% {
+    opacity: 0.4167;
+  }
+
+  37.5% {
+    opacity: 0.3598;
+  }
+
+  40.625% {
+    opacity: 0.3132;
+  }
+
+  43.75% {
+    opacity: 0.2785;
+  }
+
+  46.875% {
+    opacity: 0.2572;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+
+  53.125% {
+    opacity: 0.2572;
+  }
+
+  56.25% {
+    opacity: 0.2785;
+  }
+
+  59.375% {
+    opacity: 0.3132;
+  }
+
+  62.5% {
+    opacity: 0.3598;
+  }
+
+  65.625% {
+    opacity: 0.4167;
+  }
+
+  68.75% {
+    opacity: 0.4815;
+  }
+
+  71.875% {
+    opacity: 0.5518;
+  }
+
+  75% {
+    opacity: 0.625;
+  }
+
+  78.125% {
+    opacity: 0.6982;
+  }
+
+  81.25% {
+    opacity: 0.7685;
+  }
+
+  84.375% {
+    opacity: 0.8333;
+  }
+
+  87.5% {
+    opacity: 0.8902;
+  }
+
+  90.625% {
+    opacity: 0.9368;
+  }
+
+  93.75% {
+    opacity: 0.9715;
+  }
+
+  96.875% {
+    opacity: 0.9928;
+  }
 }
 
 @keyframes nol-copied-pop {

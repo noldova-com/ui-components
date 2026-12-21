@@ -13,6 +13,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { GalleryFormsFixture } from "../../../fixtures/gallery-forms.fixture";
 import { GalleryFixture } from "../../../fixtures/gallery.fixture";
+import { MotionFixture } from "../../../fixtures/motion.fixture";
 
 describe("GalleryFormsComponent", () => {
   afterEach(() => {
@@ -134,6 +135,19 @@ describe("GalleryFormsComponent", () => {
       for (const control of busy)
         GalleryFixture.expectSpinnerCentred(control);
     });
+
+  it("shows several pulsing dots, each beside its name, and a spinner, all still when reduced motion is preferred", async () => {
+    const forms = await GalleryFormsFixture.showAsync();
+    const dots = [...forms.cell("Several at work").querySelectorAll<HTMLElement>(".nol-gallery-motion-dot")];
+    const ring = DomFixture.one(forms.cell("Turning on the same beat"), ".nol-spinner-ring");
+    const names = (): readonly string[] => [...dots, ring].map(t => getComputedStyle(t).animationName);
+    const moving = names();
+    await MotionFixture.reduceForTestAsync();
+
+    expect(dots.map(t => t.parentElement?.textContent?.trim())).toEqual(["Build", "Tests", "Review", "Release notes", "Documents"]);
+    expect(moving.map(t => t === "nol-motion-pulse" || t.endsWith("nol-spinner-turn"))).toEqual(Array(6).fill(true));
+    expect(names()).toEqual(Array(6).fill("none"));
+  });
 
   it("shows the overlay text button between two overlay icon buttons at one height and centre line, inside its picture", async () => {
     const forms = await GalleryFormsFixture.showAsync();

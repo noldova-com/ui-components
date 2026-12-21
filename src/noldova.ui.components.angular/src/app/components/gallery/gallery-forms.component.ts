@@ -20,6 +20,7 @@ import { GalleryConfigurationTableComponent } from "./gallery-configuration-tabl
 import { GalleryIconButtonComponent } from "./gallery-icon-button.component.js";
 import { GalleryIconChooserComponent } from "./gallery-icon-chooser.component.js";
 import { GalleryMeterComponent } from "./gallery-meter.component.js";
+import { GalleryMotionComponent } from "./gallery-motion.component.js";
 import { GalleryProgressComponent } from "./gallery-progress.component.js";
 import { GalleryRadioComponent } from "./gallery-radio.component.js";
 import { GalleryResources } from "./gallery-resources.js";
@@ -35,7 +36,7 @@ import { GalleryTextFieldComponent } from "./gallery-text-field.component.js";
 @Component({
   selector: "nol-gallery-forms",
   imports: [GalleryAddressBarComponent, GalleryButtonComponent, GalleryCellComponent, GalleryCheckboxComponent, GalleryChipComponent, GalleryChoicePillsComponent, GalleryChoiceRowComponent, GalleryColorChooserComponent,
-    GalleryConfigurationTableComponent, GalleryIconButtonComponent, GalleryIconChooserComponent, GalleryMeterComponent, GalleryProgressComponent, GalleryRadioComponent, GallerySelectComponent,
+    GalleryConfigurationTableComponent, GalleryIconButtonComponent, GalleryIconChooserComponent, GalleryMeterComponent, GalleryMotionComponent, GalleryProgressComponent, GalleryRadioComponent, GallerySelectComponent,
     GallerySliderComponent, GallerySpecimenComponent, GallerySpinnerComponent, GallerySplitButtonComponent, GallerySplitTextButtonComponent, GallerySwitchComponent, GalleryTextFieldComponent],
   templateUrl: "./gallery-forms.component.html",
   styleUrl: "./gallery-forms.component.css"

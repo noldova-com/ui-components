@@ -367,7 +367,7 @@ describe("TabComponent's leading parts", () => {
       });
 
       expect(working).toEqual([TabLeadingFixture.pixels(1), TabLeadingFixture.pixels(1), `${TabLeadingFixture.pixels(0.5)}px`,
-        `${TabLeadingFixture.pixels(0.5)}px`, "50%",TabLeadingFixture.color(mode, "status-ok"),"nol-tab-work-fade", null, null, true, "true", false]);
+        `${TabLeadingFixture.pixels(0.5)}px`, "50%",TabLeadingFixture.color(mode, "status-ok"),"nol-motion-pulse", null, null, true, "true", false]);
       expect(waiting).toEqual([TabLeadingFixture.color(mode, "warning"), "none", null, null, true, null, "Plans and pricing, waiting for your answer"]);
       expect([view.maybe(".nol-tab-work-dot"), view.part(".nol-tab-icon").textContent]).toEqual([null, "description"]);
     });
@@ -436,7 +436,7 @@ describe("TabComponent's leading parts", () => {
 
         expect([places[1], places[2]]).toEqual([places[0], places[0]]);
         expect([circle.borderTopColor, circle.animationName, circle.width, contrasts.every(t => t >= 3)])
-          .toEqual([TabLeadingFixture.color(mode, "accent"), working ? "nol-tab-work-fade" : "none", `${TabLeadingFixture.pixels(0.5)}px`, true]);
+          .toEqual([TabLeadingFixture.color(mode, "accent"), working ? "nol-motion-pulse" : "none", `${TabLeadingFixture.pixels(0.5)}px`, true]);
         expect([view.tab().getAttribute("aria-label"), view.tab().getAttribute("aria-busy"), view.maybe(".nol-tab-icon"), TabLeadingFixture.isShown(view.part(".nol-tab-action"))])
           .toEqual(["Plans and pricing, for you, no rush", working ? "true" : null, null, true]);
       });
@@ -472,7 +472,7 @@ describe("TabComponent's leading parts", () => {
       const hovered = [TabLeadingFixture.isShown(view.part(dot)), TabLeadingFixture.isShown(view.part(".nol-tab-close"))];
       view.update(() => view.host.closable.set(false));
 
-      expect([atRest, animation, hovered]).toEqual([[true, false, null, null], working ? "nol-tab-work-fade" : "none", [false, true]]);
+      expect([atRest, animation, hovered]).toEqual([[true, false, null, null], working ? "nol-motion-pulse" : "none", [false, true]]);
       expect([TabLeadingFixture.isShown(view.part(dot)), view.maybe(".nol-tab-close")]).toEqual([true, null]);
     });
 

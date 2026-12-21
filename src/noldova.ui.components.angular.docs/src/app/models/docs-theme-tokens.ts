@@ -34,7 +34,8 @@ export class DocsThemeTokens {
     ["--nol-text-", DocsTokenGroup.Typography],
     ["--nol-line-", DocsTokenGroup.Typography],
     ["--nol-weight-", DocsTokenGroup.Typography],
-    ["--nol-letter-spacing-", DocsTokenGroup.Typography]
+    ["--nol-letter-spacing-", DocsTokenGroup.Typography],
+    ["--nol-motion-", DocsTokenGroup.Motion]
   ]), DocsTokenGroup.Metrics);
 
   public static readonly theme: Theme = DefaultTheme.theme;

@@ -377,11 +377,7 @@
   border: calc(var(--nol-tab-dot) / 2) solid currentColor;
   border-radius: 50%;
   content: "";
-  animation: nol-tab-work-fade 1.6s ease-in-out infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
+  animation: var(--nol-motion-pulse);
 }
 
 .nol-tab .nol-tab-work-dot-waiting {
@@ -406,15 +402,4 @@
 
 .nol-tab .nol-tab-leading.nol-tab-work-dot {
   margin-inline-end: var(--nol-space-1);
-}
-
-@keyframes nol-tab-work-fade {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.25;
-  }
 }
