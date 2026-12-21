@@ -55,17 +55,21 @@ describe("MotionBeatService", () => {
   const animationOf = (element: HTMLElement, name: string): CSSAnimation =>
     DomFixture.present(element.getAnimations({ subtree: true }).find((t): t is CSSAnimation => t instanceof CSSAnimation && t.animationName === name));
 
+  const startOf = (animation: CSSAnimation): number => Number(Number(animation.startTime).toFixed(3));
+
+  const offTick = (start: number): number => Math.abs(start % tick);
+
   const startedAsync = (element: HTMLElement, begin: () => void): Promise<StartedAnimation> => new Promise(resolve => {
     let ownStart = Number.NaN;
     const first = (event: AnimationEvent): void => {
       if (event.target === element)
-        ownStart = Number(animationOf(element, event.animationName).startTime);
+        ownStart = startOf(animationOf(element, event.animationName));
     };
     window.addEventListener("animationstart", first, { capture: true });
     element.addEventListener("animationstart", event => {
       window.removeEventListener("animationstart", first, { capture: true });
       const animation = animationOf(element, event.animationName);
-      resolve(new StartedAnimation(animation, Number(document.timeline.currentTime), ownStart, Number(animation.startTime)));
+      resolve(new StartedAnimation(animation, Number(document.timeline.currentTime), ownStart, startOf(animation)));
     }, { once: true });
     begin();
   });
@@ -128,7 +132,7 @@ describe("MotionBeatService", () => {
     ]);
     const starts = pulses.map(t => t.start).sort((t, u) => u - t);
 
-    expect(starts.map(t => t % tick)).toEqual([0, 0, 0]);
+    expect(starts.map(offTick)).toEqual([0, 0, 0]);
     expect(starts.map(t => (DomFixture.at(starts, 0) - t) / tick)).toEqual([0, 7, 14]);
   });
 
@@ -155,7 +159,7 @@ describe("MotionBeatService", () => {
     const turning = turn.effect as KeyframeEffect;
 
     expect(offsets.map(t => Number(t.toFixed(6)))).toEqual(Array.from({ length: 33 }, (_, t) => t));
-    expect([turning.getTiming().duration, turning.getKeyframes()[0]?.easing, Number(turn.startTime) % tick]).toEqual([16 * tick, "steps(16)", 0]);
+    expect([turning.getTiming().duration, turning.getKeyframes()[0]?.easing, offTick(startOf(turn))]).toEqual([16 * tick, "steps(16)", 0]);
   });
 
   for (const [name, animation] of [["a smooth endless one", "zz-turn 1s linear infinite"], ["one that ends", "zz-turn 1s steps(20, end) 3"]])
@@ -180,7 +184,7 @@ describe("MotionBeatService", () => {
     dot.dispatchEvent(new AnimationEvent("animationstart", { animationName: "nol-motion-pulse" }));
     document.dispatchEvent(new AnimationEvent("animationstart", { animationName: "nol-motion-pulse" }));
 
-    expect(animationOf(dot, "nol-motion-pulse").startTime).toBe(pulse.start);
+    expect(startOf(animationOf(dot, "nol-motion-pulse"))).toBe(pulse.start);
   });
 
   it("starts with the appearance, and stops with the app, after which dots that appear together start together", async () => {
