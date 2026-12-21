@@ -290,7 +290,7 @@ export class ToolCallComponent {
       if (Object.isNull(this.terminalLines()) || !Object.isNull(this.themes))
         return;
       const forced = matchMedia(DomResources.forcedColorsQuery);
-      const repaint = (): void => this.palette.set(forced.matches ? null : TerminalOutputPalette.read(this.host));
+      const repaint = (): void => this.palette.set(forced.matches ? null : TerminalOutputPalette.read(this.host, Resources.toolCallOutputBackground));
       this.themes = new ThemeChangeWatch(this.host, repaint);
       this.themes.start();
       forced.addEventListener(Resources.changeEvent, repaint);

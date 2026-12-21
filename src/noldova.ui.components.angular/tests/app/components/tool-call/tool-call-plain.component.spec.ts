@@ -20,8 +20,10 @@ import { ToolCall } from "../../../../src/app/models/tool-call";
 import { ToolCallInput } from "../../../../src/app/models/tool-call-input";
 import { ToolCallViews } from "../../../../src/app/models/tool-call-views";
 import { ClipboardWriter } from "../../../../src/app/services/clipboard-writer";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import type { ClipboardWriterFixture } from "../../../../src/testing/services/clipboard-writer-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
@@ -204,6 +206,37 @@ describe("ToolCallComponent, plain", () => {
     expect(output.getBoundingClientRect().left).toBeCloseTo(find(".nol-step-row-title").getBoundingClientRect().left, 0);
     expect(all(".nol-tool-call-more").length).toBe(0);
   });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const plain of [true, false])
+      it(`draws output with ANSI colors on the background of its input and of an output without any, each color at least 4.5:1 on it, in a ${plain ? "plain" : "framed"} call in ${mode}`, async () => {
+        AppearanceFixture.apply(DefaultTheme.theme, mode);
+        const escape = "\u001b";
+        const codes = [30, 90].flatMap(t => Array.from({ length: 8 }, (_, index) => t + index));
+        const colored = `none\n${codes.map(t => `${escape}[${t}m${t}${escape}[0m`).join("\n")}\n${escape}[7minverse${escape}[0m`;
+        const input = ToolCallInput.fromCode("npm test");
+        const backgroundOf = (selector: string): string => getComputedStyle(find(selector)).backgroundColor;
+        await renderAsync(callOf(ToolCallStatus.Succeeded, { input, output: "one\ntwo" }), true);
+        host.plain.set(plain);
+        await settleAsync();
+        const uncolored = backgroundOf(".nol-tool-call-output");
+        host.call.set(callOf(ToolCallStatus.Succeeded, { input, output: colored }));
+        await settleAsync();
+        const output = find(".nol-tool-call-output");
+        const runs = (): HTMLElement[] => [...output.querySelectorAll<HTMLElement>("span")].filter(t => /^\d+$/u.test(t.textContent));
+        await DomChangeFixture.untilAsync(() => {
+          fixture.detectChanges();
+          expect(runs().length).toBeGreaterThan(0);
+          expect(runs().filter(t => t.getAttribute("style")?.includes("var(") ?? false)).toEqual([]);
+        });
+        const selected = getComputedStyle(output, "::selection");
+
+        expect([backgroundOf(".nol-tool-call-output"), backgroundOf(".nol-tool-call-code")]).toEqual([uncolored, uncolored]);
+        expect(uncolored).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, "code"));
+        expect(runs().filter(t => AppearanceFixture.contrast(getComputedStyle(t).color, uncolored) < 4.5).map(t => t.textContent)).toEqual([]);
+        expect(AppearanceFixture.contrast(getComputedStyle(output).color, uncolored)).toBeGreaterThanOrEqual(4.5);
+        expect(AppearanceFixture.contrast(selected.color, selected.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+      });
 
   for (const size of [12, 18])
     it(`shows ten lines of a long output at a panel size of ${size}, then scrolls from its start`, async () => {

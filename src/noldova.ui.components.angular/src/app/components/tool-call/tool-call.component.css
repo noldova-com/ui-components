@@ -351,9 +351,9 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   white-space: pre-wrap;
 }
 
-/* Output that carries ANSI colors shows in the terminal's colors, which the kit's palette lifts to contrast with this background. */
+/* Output that carries ANSI colors shows in the terminal's colors on the same background as any other output, which the kit's palette lifts them to contrast with. */
 .nol-tool-call-output-terminal {
-  background-color: var(--nol-terminal-background);
+  --nol-terminal-background: var(--nol-code);
   color: var(--nol-terminal-foreground);
 }
 
@@ -623,10 +623,6 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   background-color: var(--nol-code);
   font-size: var(--nol-tool-call-code-size);
   line-height: var(--nol-tool-call-code-line);
-}
-
-.nol-tool-call-plain-body > .nol-tool-call-section > .nol-tool-call-output-terminal {
-  background-color: var(--nol-terminal-background);
 }
 
 .nol-tool-call-plain-body > .nol-tool-call-section > :is(.nol-tool-call-code, .nol-tool-call-fields):is(:focus-visible, [data-nol-state="Focus"]) {

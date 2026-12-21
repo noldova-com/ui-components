@@ -30,7 +30,7 @@ export class TerminalOutputPalette {
     return Object.isNull(first) || Object.isNull(second) ? first === second : first.key === second.key;
   }
 
-  public static read(element: HTMLElement): TerminalOutputPalette | null {
+  public static read(element: HTMLElement, backgroundToken: string = Resources.terminalOutputBackground): TerminalOutputPalette | null {
     const probe = element.appendChild(element.ownerDocument.createElement("span"));
     probe.hidden = true;
     const resolve = (token: string): TerminalOutputColor | null => {
@@ -38,7 +38,7 @@ export class TerminalOutputPalette {
       return TerminalOutputColor.parse(getComputedStyle(probe).color);
     };
     try {
-      const background = resolve(Resources.terminalOutputBackground);
+      const background = resolve(backgroundToken);
       const foreground = resolve(Resources.terminalOutputForeground);
       const ansi = Resources.terminalOutputAnsiTokens.map(resolve);
       const known = ansi.filter((t): t is TerminalOutputColor => !Object.isNull(t));

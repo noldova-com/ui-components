@@ -283,6 +283,7 @@ export class Resources {
     "bright-green", "bright-yellow", "bright-blue", "bright-magenta", "bright-cyan", "bright-white"].map(t => `var(--nol-terminal-ansi-${t})`);
   public static readonly terminalOutputForeground: string = "var(--nol-terminal-foreground)";
   public static readonly terminalOutputBackground: string = "var(--nol-terminal-background)";
+  public static readonly toolCallOutputBackground: string = "var(--nol-code)";
 
   public static readonly codeThemeName: string = "noldova";
   public static readonly codeLoadFailureHold: number = 10_000;
