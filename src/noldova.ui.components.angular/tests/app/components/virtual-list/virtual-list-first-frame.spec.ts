@@ -18,6 +18,7 @@ import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
 import type { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import { VirtualListSource } from "../../../../src/app/models/virtual-list-source";
+import { FrameTickerFixture } from "../../../fixtures/frame-ticker.fixture";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
@@ -100,46 +101,15 @@ class GatedSource extends VirtualListSource<string> {
   }
 }
 
-// Runs a callback in every frame, from a ResizeObserver: in a frame, observers run in the order they were made, after the frame's animation callbacks.
-// A marker it observes changes size every frame, so it runs in each.
-class FrameTicker {
-  private readonly marker: HTMLElement = document.createElement("div");
-  private readonly observer: ResizeObserver;
-  private frame: number = 0;
-  private isRunning: boolean = true;
-
-  public constructor(tick: () => void) {
-    this.marker.style.cssText = "position: fixed; left: 0; top: 0; height: 1px; width: 1px; visibility: hidden;";
-    document.body.append(this.marker);
-    this.observer = new ResizeObserver(tick);
-    this.observer.observe(this.marker);
-    requestAnimationFrame(() => this.next());
-  }
-
-  public stop(): void {
-    this.isRunning = false;
-    this.observer.disconnect();
-    this.marker.remove();
-  }
-
-  private next(): void {
-    if (!this.isRunning)
-      return;
-    this.frame++;
-    this.marker.style.width = `${1 + this.frame % 2}px`;
-    requestAnimationFrame(() => this.next());
-  }
-}
-
-// What each frame paints, read by a FrameTicker made after the list's observer: it runs after the list's measure, the last script before the paint.
+// What each frame paints, read by a FrameTickerFixture made after the list's observer: it runs after the list's measure, the last script before the paint.
 class PaintedFrames {
   public readonly shown: string[] = [];
   private readonly root: HTMLElement;
-  private readonly ticker: FrameTicker;
+  private readonly ticker: FrameTickerFixture;
 
   public constructor(root: HTMLElement) {
     this.root = root;
-    this.ticker = new FrameTicker(() => this.read());
+    this.ticker = new FrameTickerFixture(() => this.read());
   }
 
   // The visible rows, as index@top from the view's top, and the scroll, of the first painted frame that rendered any row.
@@ -214,7 +184,7 @@ class FeedOpening {
   // and before the list measures them.
   public async openGatedAsync(heights: readonly number[]): Promise<OpenedFeed> {
     const source = new GatedSource(heights.map((h, t) => `${h} ${t}`));
-    const gate = new FrameTicker(() => source.release());
+    const gate = new FrameTickerFixture(() => source.release());
     try {
       return await this.openSourceAsync(source);
     }

@@ -1287,10 +1287,10 @@ export class VirtualListComponent<T> {
   private renderMeasured(entries: readonly ResizeObserverEntry[]): void {
     let measured: readonly IMeasuredBox[] = entries;
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
-      if (!this.applyMeasures(measured))
+      if (!this.applyMeasures(measured) || this.isRangeRendered()) {
+        this.writePending();
         return;
-      if (this.isRangeRendered())
-        return;
+      }
       this.changeDetector.detectChanges();
       this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
@@ -1298,6 +1298,16 @@ export class VirtualListComponent<T> {
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  // A place a measure wrote before the render drew the rows above it, which the browser cut short, is reached once those rows are laid out, before
+  // the frame is painted, rather than at the settle a frame later.
+  private writePending(): void {
+    const viewport = this.viewport().nativeElement;
+    if (Object.isNull(this.pendingTop) || Math.abs(viewport.scrollTop - this.pendingTop) < 1)
+      return;
+    viewport.scrollTop = this.pendingTop;
+    this.domTop = viewport.scrollTop;
   }
 
   // Whether the measures moved the rows.
@@ -1375,10 +1385,13 @@ export class VirtualListComponent<T> {
       this.padRowsWithoutBinding(ledger.offsetOf(start));
       viewport.scrollTop = top;
       this.domTop = viewport.scrollTop;
+      isClamped = Math.abs(this.domTop - top) >= 1;
       // The rows of a range a reveal just moved aren't drawn yet, so the browser can clamp this write short of a row the list was asked to show: that
-      // place waits for the render, whose settle writes it again once the rows are laid out.
-      isClamped = Math.abs(this.domTop - top) >= 1 && !this.isPlaced;
-      if (isClamped) {
+      // place waits for the render, which writes it again once the rows are laid out, before the frame is painted. Only a place past the end the
+      // measured rows leave can't be reached, so the list goes to that end and draws the rows there, keeping the row to come back to.
+      if (isClamped && this.isPlaced)
+        top = Math.min(top, this.endTop());
+      else if (isClamped) {
         top = this.domTop;
         this.anchor = this.anchorAt(top);
         this.keepDistance(top);
