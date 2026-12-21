@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.103
+
+- `@noldova/ui.components.angular`: the tab's working dot and the spinner move in small steps on one shared beat of 20 ticks a second, so a window with many of them draws about 20 pictures a second rather than one for every frame of the screen (#707, #706).
+- `@noldova/ui.components.angular`: `--nol-motion-pulse`, new in `styles/base.css`, is that pulse for a product's own dots, and `none` with reduced motion; a product's own endless animation joins the beat with a `steps(<n>, end)` timing over n × 50 ms (#707).
+- `@noldova/ui.components.angular`: a tool call's output with ANSI colors has the same darker background as its input and as any other output, and its colors are lifted to 4.5:1 against that background (#709, #708).
+
 ## 0.0.102
 
 - `@noldova/ui.components.angular`: a virtual list asked to show a row reaches it when the rows below the view change size before the list draws the rows above it, rather than stopping where the browser cut the scroll short (#703, #702).
