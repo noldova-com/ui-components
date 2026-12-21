@@ -145,10 +145,11 @@ describe("TokensPageComponent", () => {
     const sections = DocsFixture.all(host, "main .nol-docs-section");
     const titles = sections.map(t => t.querySelector("h2")?.textContent?.trim());
 
-    expect(titles).toEqual(["Colors", "Text roles and fonts", "Spacing", "Radius", "Shadows", "Metrics", "Built from other tokens"]);
+    expect(titles).toEqual(["Colors", "Text roles and fonts", "Spacing", "Radius", "Shadows", "Metrics", "Motion", "Built from other tokens"]);
     expect(sections.map(t => DocsFixture.one(t, "table").getAttribute("aria-label"))).toEqual(titles);
     expect(DocsFixture.byText(host, "main h2", "Spacing").closest("section")?.textContent).toContain("--nol-space-4");
     expect(DocsFixture.byText(host, "main h2", "Radius").closest("section")?.textContent).toContain("--nol-radius-small");
+    expect(DocsFixture.byText(host, "main h2", "Motion").closest("section")?.textContent).toContain("--nol-motion-pulse");
     expect(DocsFixture.byText(host, "main h2", "Text roles and fonts").closest("section")?.textContent).toContain("--nol-text-heading");
   });
 

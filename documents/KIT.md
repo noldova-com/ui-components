@@ -396,7 +396,7 @@ Every endless animation that moves in steps changes on one beat, 20 times a seco
 | The pulse, `--nol-motion-pulse` | A fade to 25% and back in 32 steps over 1.6s | A tab's work dot, and a product's own dots, through the token |
 | The turn of the spinner | One turn in 16 steps over 0.8s | The spinner |
 
-- An app that uses `AppearanceService` has the beat, with nothing to turn on: as an animation begins, the kit moves its start back onto a tick, less than 50ms earlier.
+- An app that uses `AppearanceService` has the beat, with nothing to turn on: as an animation begins, the kit moves its start onto the tick that is running.
   Without the service the animations look the same, but each keeps the moment it began, so several draw more pictures.
 - Each pulse begins seven ticks after the one before, so dots that appear together don't fade together.
 - A product's own endless animation joins the beat by its timing alone: `steps(<n>, end) infinite` over n × 50ms, such as `steps(20, end)` over 1s.

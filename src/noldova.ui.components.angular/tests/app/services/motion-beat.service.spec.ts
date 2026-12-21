@@ -8,20 +8,24 @@
 
 import { TestBed } from "@angular/core/testing";
 
+import { GalleryMotionComponent } from "../../../src/app/components/gallery/gallery-motion.component";
 import { SpinnerComponent } from "../../../src/app/components/spinner/spinner.component";
 import { AppearanceService } from "../../../src/app/services/appearance.service";
 import { MotionBeatService } from "../../../src/app/services/motion-beat.service";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { MotionFixture } from "../../fixtures/motion.fixture";
+import { TabLeadingFixture } from "../../fixtures/tab-leading.fixture";
 
 class StartedAnimation {
   public readonly animation: CSSAnimation;
+  public readonly now: number;
   public readonly ownStart: number;
   public readonly start: number;
 
-  public constructor(animation: CSSAnimation, ownStart: number, start: number) {
+  public constructor(animation: CSSAnimation, now: number, ownStart: number, start: number) {
     this.animation = animation;
+    this.now = now;
     this.ownStart = ownStart;
     this.start = start;
   }
@@ -61,7 +65,7 @@ describe("MotionBeatService", () => {
     element.addEventListener("animationstart", event => {
       window.removeEventListener("animationstart", first, { capture: true });
       const animation = animationOf(element, event.animationName);
-      resolve(new StartedAnimation(animation, ownStart, Number(animation.startTime)));
+      resolve(new StartedAnimation(animation, Number(document.timeline.currentTime), ownStart, Number(animation.startTime)));
     }, { once: true });
     begin();
   });
@@ -71,11 +75,47 @@ describe("MotionBeatService", () => {
     return startedAsync(element, () => element.style.animation = animation);
   };
 
-  it("starts an endless animation that moves in steps on the tick it began in", async () => {
+  const redrawsOf = (element: HTMLElement): readonly number[] => {
+    const animation = DomFixture.present(element.getAnimations({ subtree: true }).find(t => t instanceof CSSAnimation));
+    const effect = animation.effect as KeyframeEffect;
+    const look = getComputedStyle(DomFixture.present(effect.target), effect.pseudoElement);
+    const step = tick / 10;
+    const redraws: number[] = [];
+    let before = "";
+    animation.pause();
+    for (let time = 0; time < 2 * Number(effect.getTiming().duration); time += step) {
+      animation.currentTime = time + step / 2;
+      const shown = `${look.opacity} ${look.transform}`;
+      if (time > 0 && shown !== before)
+        redraws.push(time);
+      before = shown;
+    }
+    return redraws;
+  };
+
+  const ticks = (count: number): readonly number[] => Array.from({ length: count }, (_, t) => (t + 1) * tick);
+
+  it("draws a working tab's dot, any dot with the pulse and the spinner anew 20 times a second, on the ticks, never on each of the screen's frames", () => {
+    const tab = TabLeadingFixture.render(t => {
+      t.leadingSpinner.set(true);
+      t.workDot.set(true);
+      t.working.set(true);
+    });
+    const tabDot = redrawsOf(tab.part(".nol-tab-leading.nol-tab-work-dot"));
+    const motion = TestBed.createComponent(GalleryMotionComponent);
+    motion.detectChanges();
+    const host = DomFixture.host(motion);
+
+    expect(tabDot).toEqual(ticks(63));
+    expect(redrawsOf(DomFixture.one(host, ".nol-gallery-motion-dot"))).toEqual(ticks(63));
+    expect(redrawsOf(DomFixture.one(host, ".nol-spinner-ring"))).toEqual(ticks(31));
+  });
+
+  it("starts an endless animation that moves in steps on the tick that runs as it begins", async () => {
     TestBed.inject(MotionBeatService);
     const turn = await animateAsync("zz-turn 1s steps(20, end) infinite");
 
-    expect([turn.start % tick, turn.ownStart - turn.start >= 0, turn.ownStart - turn.start < tick]).toEqual([0, true, true]);
+    expect(turn.start).toBe(Math.floor(turn.now / tick) * tick);
   });
 
   it("starts each pulse on a tick of its own, seven after the one before, on an element or its pseudo-element, so dots that appear together don't fade together", async () => {
@@ -95,10 +135,10 @@ describe("MotionBeatService", () => {
   it("gives 32 pulses 32 different ticks, and the next one the first's again", async () => {
     TestBed.inject(MotionBeatService);
     const pulses = await Promise.all(Array.from({ length: 33 }, () => animateAsync("var(--nol-motion-pulse)")));
-    const ticks = pulses.map(t => t.start / tick % 32);
+    const starts = pulses.map(t => t.start / tick % 32);
 
-    expect(new Set(ticks).size).toBe(32);
-    expect(ticks[32]).toBe(ticks[0]);
+    expect(new Set(starts).size).toBe(32);
+    expect(starts[32]).toBe(starts[0]);
   });
 
   it("changes the pulse on every tick and never between two, and the spinner on ticks alone", async () => {
