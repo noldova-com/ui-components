@@ -14,6 +14,7 @@ import { VirtualRowDirective } from "../../../../src/app/components/virtual-list
 import { VirtualListAlign } from "../../../../src/app/enums/virtual-list-align";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import { BareViewFixture } from "../../../fixtures/bare-view.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FrameTickerFixture } from "../../../fixtures/frame-ticker.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
@@ -55,21 +56,10 @@ describe("VirtualListComponent holding a row whose place the rows below it leave
     return Object.isNull(shown) ? Number.NaN : Math.round(shown.getBoundingClientRect().top - viewport.getBoundingClientRect().top);
   }
 
-  // How far the drawn rows leave the view's top and bottom bare, as a frame paints them.
-  function bare(): readonly [number, number] {
-    const view = viewport.getBoundingClientRect();
-    const rows = [...viewport.querySelectorAll<HTMLElement>("[data-nol-row]")].map(t => t.getBoundingClientRect()).filter(t => t.height > 0);
-    if (rows.length === 0)
-      return [view.height, view.height];
-    const top = Math.min(...rows.map(t => t.top));
-    const bottom = Math.max(...rows.map(t => t.bottom));
-    return [Math.max(0, Math.round(top - view.top)), Math.max(0, Math.round(view.bottom - bottom))];
-  }
-
   // Changes which rows are shrunk and reads, in each frame until the list settles, how bare the view is, after the list's measure in that frame.
-  async function shrinkAsync(rows: readonly string[]): Promise<readonly (readonly [number, number])[]> {
-    const frames: (readonly [number, number])[] = [];
-    const ticker = new FrameTickerFixture(() => frames.push(bare()));
+  async function shrinkAsync(rows: readonly string[]): Promise<readonly string[]> {
+    const frames: string[] = [];
+    const ticker = new FrameTickerFixture(() => frames.push(BareViewFixture.of(viewport).toString()));
     try {
       created.componentInstance.shrunk.set(new Set(rows));
       await settledAsync("The list with its rows changed");
@@ -98,9 +88,9 @@ describe("VirtualListComponent holding a row whose place the rows below it leave
 
         expect(before).toBe(0 - (part ?? 0));
         expect(shrunk.length).toBeGreaterThan(1);
-        expect(shrunk).toEqual(shrunk.map(() => [0, 0]));
+        expect(shrunk).toEqual(shrunk.map(() => "0/0"));
         expect(Math.round(end)).toBe(0);
-        expect(grown).toEqual(grown.map(() => [0, 0]));
+        expect(grown).toEqual(grown.map(() => "0/0"));
         expect(placeOf(50)).toBe(0 - (part ?? 0));
       });
 });

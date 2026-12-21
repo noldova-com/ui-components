@@ -1288,7 +1288,8 @@ export class VirtualListComponent<T> {
     let measured: readonly IMeasuredBox[] = entries;
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
       if (!this.applyMeasures(measured) || this.isRangeRendered()) {
-        this.writePending();
+        if (pass > 0 || this.isRangeRendered())
+          this.writePending();
         return;
       }
       this.changeDetector.detectChanges();
@@ -1301,7 +1302,9 @@ export class VirtualListComponent<T> {
   }
 
   // A place a measure wrote before the render drew the rows above it, which the browser cut short, is reached once those rows are laid out, before
-  // the frame is painted, rather than at the settle a frame later.
+  // the frame is painted, rather than at the settle a frame later. Only a page that shows the range's rows takes it, drawn before the measure or by
+  // its own render: a place asked for with rows yet to draw, by a measure that moved nothing, waits for its render, since the rows drawn for the old
+  // range would leave it blank.
   private writePending(): void {
     const viewport = this.viewport().nativeElement;
     if (Object.isNull(this.pendingTop) || Math.abs(viewport.scrollTop - this.pendingTop) < 1)

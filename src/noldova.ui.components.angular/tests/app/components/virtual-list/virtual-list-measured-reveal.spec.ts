@@ -14,6 +14,7 @@ import { VirtualRowDirective } from "../../../../src/app/components/virtual-list
 import { VirtualListAlign } from "../../../../src/app/enums/virtual-list-align";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import { BareViewFixture } from "../../../fixtures/bare-view.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FrameTickerFixture } from "../../../fixtures/frame-ticker.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
@@ -69,25 +70,25 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
     return Object.isNull(shown) ? Number.NaN : Math.round(shown.getBoundingClientRect().top - viewport.getBoundingClientRect().top);
   }
 
-  // Asks for the row and gives the last row its new height from a size change's callback, as a host that sizes its rows does, so the browser measures
-  // the last row again in that frame, before the list renders the rows it was asked for. The row's place is read in each frame from then on until
-  // the list settles: in that frame by an observer of the last row made after the list's, which runs after the list's measure, the last script
-  // before the paint, and then by a FrameTickerFixture.
-  async function revealInMeasureAsync(row: number, part: number | null, height: number): Promise<readonly number[]> {
-    const places: number[] = [];
+  // Asks for the row and changes the last row from a size change's callback, as a host that sizes its rows does, so the browser measures the last row
+  // again in that frame, before the list renders the rows it was asked for. The row's place and how bare the view is are read in each frame from then
+  // on until the list settles: in that frame by an observer of the changed element made after the list's, which runs after the list's measure, the
+  // last script before the paint, and then by a FrameTickerFixture.
+  async function revealInMeasureAsync(row: number, part: number | null, change: (last: HTMLElement) => HTMLElement): Promise<readonly string[]> {
+    const frames: string[] = [];
+    const read = (): number => frames.push(`${placeOf(row)} ${BareViewFixture.of(viewport).toString()}`);
     const tickers: FrameTickerFixture[] = [];
-    const last = DomFixture.one(viewport, "[data-nol-row=\"59\"] [data-row]");
+    const last = DomFixture.one(viewport, "[data-nol-row=\"59\"]");
     const painted = new ResizeObserver(() => {
       painted.disconnect();
-      places.push(placeOf(row));
-      tickers.push(new FrameTickerFixture(() => places.push(placeOf(row))));
+      read();
+      tickers.push(new FrameTickerFixture(read));
     });
     await new Promise<void>(resolve => {
       const observer = new ResizeObserver(() => {
         observer.disconnect();
         created.componentInstance.list().reveal(row, VirtualListAlign.Start, part);
-        last.style.height = `${height}px`;
-        painted.observe(last);
+        painted.observe(change(last));
         resolve();
       });
       observer.observe(DomFixture.host(created));
@@ -98,7 +99,20 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
       painted.disconnect();
       tickers.forEach(t => t.stop());
     }
-    return places;
+    return frames;
+  }
+
+  function resize(height: number): (last: HTMLElement) => HTMLElement {
+    return last => {
+      const shown = DomFixture.one(last, "[data-row]");
+      shown.style.height = `${height}px`;
+      return shown;
+    };
+  }
+
+  function narrow(last: HTMLElement): HTMLElement {
+    last.style.width = "300px";
+    return last;
   }
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
@@ -107,10 +121,23 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
         it(`shows row ${row}${Object.isNull(part) ? String.empty : ` ${part} pixels in`} at the view's top in every frame of a list of kind ${kind} when the last row's new height of ${height} is measured before the list renders it`, async () => {
           await openAtEndAsync(kind, row);
 
-          const places = await revealInMeasureAsync(row, part, height);
+          const frames = await revealInMeasureAsync(row, part, resize(height));
 
-          expect(places.length).toBeGreaterThan(1);
-          expect(places).toEqual(places.map(() => 0 - (part ?? 0)));
+          expect(frames.length).toBeGreaterThan(1);
+          expect(frames).toEqual(frames.map(() => `${0 - (part ?? 0)} 0/0`));
           expect(placeOf(row)).toBe(0 - (part ?? 0));
         });
+
+  // The list's measure in that frame finds no height changed, so the row's place waits for the render that draws the rows around it.
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    for (const [row, part] of [[30, null], [30, 120]] as const)
+      it(`shows row ${row}${Object.isNull(part) ? String.empty : ` ${part} pixels in`} at the view's top with rows over the whole view in every frame of a list of kind ${kind} when only the last row's width changes as it is asked for`, async () => {
+        await openAtEndAsync(kind, row);
+
+        const frames = await revealInMeasureAsync(row, part, narrow);
+
+        expect(frames.length).toBeGreaterThan(1);
+        expect(frames.filter(t => !t.endsWith(" 0/0") || (t !== `${0 - (part ?? 0)} 0/0` && !t.startsWith("NaN")))).toEqual([]);
+        expect(placeOf(row)).toBe(0 - (part ?? 0));
+      });
 });
