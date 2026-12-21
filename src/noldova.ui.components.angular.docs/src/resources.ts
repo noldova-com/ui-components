@@ -87,6 +87,7 @@ export class Resources {
     [DocsTokenGroup.Radius]: "Radius",
     [DocsTokenGroup.Shadows]: "Shadows",
     [DocsTokenGroup.Metrics]: "Metrics",
+    [DocsTokenGroup.Motion]: "Motion",
     [DocsTokenGroup.Derived]: "Built from other tokens"
   };
   public static readonly missingComponent: string = "The kit exports no component named";

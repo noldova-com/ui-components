@@ -16,6 +16,7 @@ import type { Theme } from "../models/theme.js";
 import { Typography } from "../models/typography.js";
 import { DefaultTheme } from "../models/default-theme.js";
 import { Resources } from "../../resources.js";
+import { MotionBeatService } from "./motion-beat.service.js";
 import { ScrollRevealService } from "./scroll-reveal.service.js";
 import { ThemePainter } from "./theme-painter.js";
 import { TypographyPainter } from "./typography-painter.js";
@@ -39,6 +40,7 @@ export class AppearanceService {
 
   public constructor() {
     inject(ScrollRevealService);
+    inject(MotionBeatService);
     const listener = (event: MediaQueryListEvent): void => this.isSystemDark.set(event.matches);
     this.systemScheme?.addEventListener(Resources.changeEvent, listener);
     inject(DestroyRef).onDestroy(() => {

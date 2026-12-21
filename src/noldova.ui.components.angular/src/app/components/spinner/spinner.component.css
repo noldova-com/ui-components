@@ -30,7 +30,7 @@
   border: var(--nol-spinner-stroke) solid color-mix(in srgb, var(--nol-progress) 25%, transparent);
   border-top-color: var(--nol-progress);
   border-radius: 50%;
-  animation: nol-spinner-turn 0.8s linear infinite;
+  animation: nol-spinner-turn 0.8s steps(16, end) infinite;
 
   @media (forced-colors: active) {
     border-width: var(--nol-border-width);

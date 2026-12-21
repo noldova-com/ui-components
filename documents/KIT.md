@@ -280,6 +280,9 @@ Each but the display text pair is a look key, which a theme can change like the 
 | `--nol-text-display` | none | 1.75rem | Display text, such as a code shown to type elsewhere |
 | `--nol-letter-spacing-display` | none | 0.12em | Between the letters of display text |
 
+A dot that shows work under way pulses with one token, `animation: var(--nol-motion-pulse)`, as [Motion](#motion) says.
+It is in `styles/base.css`, no look key, and `none` when the person prefers reduced motion.
+
 A compact row, as tall as an icon button, takes `--nol-icon-button`, 1.375rem, for its minimum height.
 
 ## Icons a site subsets
@@ -383,6 +386,23 @@ A list that fills a row while it is hovered, active, chosen or current keeps two
 An app's own scrolling area that grows over time, such as a log or a list of tasks, follows its end as a streaming code block does with `ScrollEndFollower`, created with the distance from the end that turns following back on, 16px in the code block and the tool call.
 The area calls its `see` on each of its scroll events, and its `follow` after each change to its content and from a `ResizeObserver` on the area, so an area at its end, such as a list in a dock, holds its end when it is resized, as the chat does: `follow` scrolls the area to its end while it follows, a scroll toward the start by any amount that leaves the end stops it, and a scroll toward the end that comes within the distance, or reaches the end, starts it again; a view the browser pulls back to its end as the area grows keeps following.
 It follows from the start, so an area that calls `follow` once it first has content opens at its end.
+
+## Motion
+
+Every endless animation that moves in steps changes on one beat, 20 times a second, a tick each 50ms, so however many a window shows, it draws 20 pictures a second for them rather than one for each of the screen's frames.
+
+| Motion | Steps | Who draws it |
+|---|---|---|
+| The pulse, `--nol-motion-pulse` | A fade to 25% and back in 32 steps over 1.6s | A tab's work dot, and a product's own dots, through the token |
+| The turn of the spinner | One turn in 16 steps over 0.8s | The spinner |
+
+- An app that uses `AppearanceService` has the beat, with nothing to turn on: as an animation begins, the kit moves its start onto the tick that is running.
+  Without the service the animations look the same, but each keeps the moment it began, so several draw more pictures.
+- Each pulse begins seven ticks after the one before, so dots that appear together don't fade together.
+- A product's own endless animation joins the beat by its timing alone: `steps(<n>, end) infinite` over n × 50ms, such as `steps(20, end)` over 1s.
+  Stop one with `animation: none` rather than `animation-play-state`, since a paused one goes on from the moment it is resumed, off the beat.
+- An animation that ends, a transition and a smooth endless animation, such as the progress bar's slide, keep their own timing.
+- With reduced motion preferred, no endless animation runs.
 
 ## Fixture theme, new controls and the Gallery
 
