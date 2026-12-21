@@ -1375,11 +1375,12 @@ export class VirtualListComponent<T> {
       this.padRowsWithoutBinding(ledger.offsetOf(start));
       viewport.scrollTop = top;
       this.domTop = viewport.scrollTop;
-      isClamped = Math.abs(this.domTop - top) >= 1;
+      // The rows of a range a reveal just moved aren't drawn yet, so the browser can clamp this write short of a row the list was asked to show: that
+      // place waits for the render, whose settle writes it again once the rows are laid out.
+      isClamped = Math.abs(this.domTop - top) >= 1 && !this.isPlaced;
       if (isClamped) {
         top = this.domTop;
-        if (!this.isPlaced)
-          this.anchor = this.anchorAt(top);
+        this.anchor = this.anchorAt(top);
         this.keepDistance(top);
       }
       this.pendingTop = top;
