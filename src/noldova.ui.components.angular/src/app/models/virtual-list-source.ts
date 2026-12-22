@@ -68,6 +68,12 @@ export abstract class VirtualListSource<T> {
     this.tell(t => t.onUpdated(at, count));
   }
 
+  public reportSwapped(at: number, item: T): void {
+    this.checkRange(at, 1);
+
+    this.tell(t => t.onSwapped?.(at, item));
+  }
+
   protected checkInsert(at: number, count: number): void {
     if (!Number.isSafeInteger(at) || !Number.isSafeInteger(count) || at < 0 || at > this.length() || count < 1)
       throw new VirtualListException(VirtualListSourceResources.formatVirtualListInsertInvalid(at, count, this.length()));

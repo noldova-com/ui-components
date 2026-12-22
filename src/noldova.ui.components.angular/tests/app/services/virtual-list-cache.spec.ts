@@ -8,6 +8,7 @@
 
 import { VirtualListException } from "../../../src/app/exceptions/virtual-list.exception";
 import { VirtualListCache } from "../../../src/app/services/virtual-list-cache";
+import { KeyedVirtualListSourceFixture } from "../../fixtures/keyed-virtual-list-source.fixture";
 import { TestTimeSource } from "../../fixtures/test-time-source";
 import { VirtualListSourceFixture } from "../../fixtures/virtual-list-source.fixture";
 
@@ -616,6 +617,72 @@ describe("VirtualListCache", () => {
     cache.request(0, 50);
 
     expect(source.describeReads()).toEqual(["0-50", "50-100"]);
+  });
+
+  it("takes a swapped item for a row it holds, in or out of the request, at once, without a read, and keeps the row placed", async () => {
+    const source = new KeyedVirtualListSourceFixture(100);
+    const cache = createCache(source);
+    cache.request(0, 50);
+    await answerAllAsync(source);
+    cache.placeAll();
+    cache.request(50, 100);
+    await answerAllAsync(source);
+    const revision = cache.revision();
+
+    source.reportSwapped(5, "item 5 short");
+    source.reportSwapped(60, "item 60 short");
+    const swapped = [cache.itemAt(5), cache.isPlaced(5), cache.itemAt(60), cache.revision() - revision];
+    cache.request(0, 50);
+
+    expect([swapped, cache.itemAt(5), source.describeReads()]).toEqual([["item 5 short", true, "item 60 short", 2], "item 5 short", ["0-50", "50-100"]]);
+  });
+
+  it("ignores a swapped item whose row was removed or replaced meanwhile, or that it doesn't hold", async () => {
+    const source = new KeyedVirtualListSourceFixture(200);
+    const cache = createCache(source);
+    cache.request(0, 100);
+    await answerAllAsync(source);
+    source.reportRemoved(5, 1);
+    await answerAllAsync(source);
+    source.reportUpdated(80, 1);
+    await source.readAt(source.reads.length - 1).answerAsync(Array.from({ length: 50 }, (_, t) => `other ${t + 50}`));
+    const revision = cache.revision();
+
+    source.reportSwapped(4, "item 5 short");
+    source.reportSwapped(80, "item 80 short");
+    source.reportSwapped(150, "item 150 short");
+
+    expect([cache.itemAt(4), cache.itemAt(80), cache.itemAt(150), cache.revision() - revision, errors]).toEqual(["item 4", "other 80", undefined, 0, []]);
+  });
+
+  it("keeps an item swapped while its page is read over the older one the read answers, for a row it held and one it didn't", async () => {
+    const source = new KeyedVirtualListSourceFixture(100);
+    const cache = createCache(source);
+    cache.request(0, 100);
+    await source.readAt(0).answerAsync();
+    source.reportUpdated(5, 1);
+
+    source.reportSwapped(6, "item 6 short");
+    source.reportSwapped(60, "item 60 short");
+    source.reportSwapped(61, "other 61 short");
+    const held = [cache.itemAt(6), cache.itemAt(60)];
+    await answerAllAsync(source);
+
+    expect([held, cache.itemAt(6), cache.itemAt(60), cache.itemAt(61)]).toEqual([["item 6 short", undefined], "item 6 short", "item 60 short", "item 61"]);
+    expect(source.describeReads()).toEqual(["0-50", "50-100", "0-50"]);
+  });
+
+  it("reads a row again that changes after its item was swapped while its page is read, and takes the new item", async () => {
+    const source = new KeyedVirtualListSourceFixture(50);
+    const cache = createCache(source);
+    cache.request(0, 50);
+
+    source.reportSwapped(5, "item 5 short");
+    source.reportUpdated(5, 1);
+    await source.readAt(0).answerAsync();
+    await source.readAt(1).answerAsync(Array.from({ length: 50 }, (_, t) => `item ${t} changed`));
+
+    expect([cache.itemAt(5), source.describeReads()]).toEqual(["item 5 changed", ["0-50", "0-50"]]);
   });
 
   it("stops its reads and no longer follows its source once disposed", () => {

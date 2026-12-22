@@ -25,7 +25,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
   private readonly items: Map<number, T> = new Map();
   private readonly stale: Map<number, number> = new Map();
   private readonly landed: Set<number> = new Set();
-  private readonly loading: Map<number, VirtualListPageRead> = new Map();
+  private readonly loading: Map<number, VirtualListPageRead<T>> = new Map();
   private readonly failed: Set<number> = new Set();
   private readonly slow: Set<number> = new Set();
   private readonly reveals: Map<number, () => void> = new Map();
@@ -161,6 +161,17 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     this.request(this.wantedStart, this.wantedEnd);
   }
 
+  // A swapped item shows only in the row of its own key, so one that comes after its row left changes nothing. A page still being read keeps it for its
+  // answer.
+  public onSwapped(at: number, item: T): void {
+    this.loading.get(Math.floor(at / VirtualListCacheResources.virtualListPageSize))?.swaps.set(at, item);
+    const held = this.items.get(at);
+    if (Object.isUndefined(held) || this.source.keyOf(held) !== this.source.keyOf(item))
+      return;
+    this.items.set(at, item);
+    this.changes.update(t => t + 1);
+  }
+
   private needsRead(page: number): boolean {
     const start = Math.max(page * VirtualListCacheResources.virtualListPageSize, this.wantedStart);
     const end = Math.min((page + 1) * VirtualListCacheResources.virtualListPageSize, this.wantedEnd);
@@ -198,7 +209,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
 
   private load(page: number): void {
     const start = page * VirtualListCacheResources.virtualListPageSize;
-    const read = new VirtualListPageRead(start, Math.min(start + VirtualListCacheResources.virtualListPageSize, this.source.length()), this.updates);
+    const read = new VirtualListPageRead<T>(start, Math.min(start + VirtualListCacheResources.virtualListPageSize, this.source.length()), this.updates);
     this.loading.set(page, read);
     this.reveals.set(page, this.timeSource.after(() => this.reveal(page), Resources.virtualListSlowRead));
     try {
@@ -211,7 +222,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     }
   }
 
-  private receive(page: number, read: VirtualListPageRead, items: readonly T[]): void {
+  private receive(page: number, read: VirtualListPageRead<T>, items: readonly T[]): void {
     if (this.loading.get(page) !== read)
       return;
     if (items.length !== read.end - read.start) {
@@ -223,7 +234,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
       const index = read.start + offset;
       const known = this.source.knownAt(index);
       if (!Object.isUndefined(known) || !read.renewed.has(index))
-        this.add(index, Object.isUndefined(known) ? item : known);
+        this.add(index, Object.isUndefined(known) ? this.answerOf(read, index, item) : known);
       const mark = this.stale.get(index);
       if (!Object.isUndefined(known) || !Object.isUndefined(mark) && mark <= read.lastUpdate)
         this.stale.delete(index);
@@ -234,7 +245,13 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     this.request(this.wantedStart, this.wantedEnd);
   }
 
-  private fail(page: number, read: VirtualListPageRead, error: unknown): void {
+  // What a read gives a row: the item swapped in while it ran, when that is the same row's, and otherwise the one it answered.
+  private answerOf(read: VirtualListPageRead<T>, index: number, item: T): T {
+    const swapped = read.swaps.get(index);
+    return !Object.isUndefined(swapped) && this.source.keyOf(swapped) === this.source.keyOf(item) ? swapped : item;
+  }
+
+  private fail(page: number, read: VirtualListPageRead<T>, error: unknown): void {
     if (this.loading.get(page) !== read)
       return;
     this.finish(page);

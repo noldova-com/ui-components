@@ -10,4 +10,5 @@ export interface IVirtualListObserver {
   onInserted(at: number, count: number): void;
   onRemoved(at: number, count: number): void;
   onUpdated(at: number, count: number): void;
+  onSwapped?(at: number, item: unknown): void;
 }

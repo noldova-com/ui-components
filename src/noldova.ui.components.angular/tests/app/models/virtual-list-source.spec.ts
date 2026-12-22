@@ -56,6 +56,25 @@ describe("VirtualListSource", () => {
     ]);
   });
 
+  it("gives a swapped item to each observer that takes one, keeps its length, and refuses a place outside the list", () => {
+    const source = new VirtualListSourceFixture(10);
+    const log: string[] = [];
+    observe(source, "without swaps", log);
+    source.observe({
+      onInserted: () => undefined,
+      onRemoved: () => undefined,
+      onUpdated: () => undefined,
+      onSwapped: (at, item) => log.push(`swapped ${String(item)} at ${at}`)
+    });
+
+    source.reportSwapped(9, "item 9");
+
+    for (const at of [-1, 10, 1.5])
+      expect(() => source.reportSwapped(at, "item")).toThrow(new VirtualListException(
+        `1 items from ${at} are not in a list of 10; the count must be a whole number of 1 or more and every item inside the list.`));
+    expect([source.length(), log]).toEqual([10, ["swapped item 9 at 9"]]);
+  });
+
   it("refuses an insert outside the list or of no whole number of items, and changes nothing", () => {
     const source = new VirtualListSourceFixture(10);
     const log: string[] = [];
