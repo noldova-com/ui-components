@@ -33,6 +33,7 @@ export class GalleryPermissionCards {
   public readonly unscoped: PermissionRequest;
   public readonly expired: PermissionRequest;
   public readonly withdrawn: PermissionRequest;
+  public readonly withdrawnAt: Date;
   public readonly longDetails: PermissionRequest;
   public readonly expanded: PermissionRequest;
   public readonly longLine: PermissionRequest;
@@ -75,6 +76,7 @@ export class GalleryPermissionCards {
     this.unscoped = answer(text.permissionUnscopedCaption, PermissionStatus.Decided, text.permissionSessionId, { ...command, options: sessionOptions });
     this.expired = ask(text.permissionExpiredCaption, PermissionRisk.Low, { ...command, status: PermissionStatus.Expired });
     this.withdrawn = ask(text.permissionWithdrawnCaption, PermissionRisk.Low, { ...command, status: PermissionStatus.Withdrawn });
+    this.withdrawnAt = now;
     this.longDetails = ask(text.permissionLongDetailsCaption, PermissionRisk.Medium, { details: log });
     this.expanded = ask(text.permissionExpandedCaption, PermissionRisk.Medium, { details: log });
     this.longLine = ask(text.permissionLongLineCaption, PermissionRisk.Medium, { details: text.permissionLongLine });

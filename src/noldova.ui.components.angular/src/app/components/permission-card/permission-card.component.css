@@ -99,6 +99,7 @@
 }
 
 .nol-permission-card-decided-by {
+  margin-inline-start: calc((var(--nol-space-2) + var(--nol-border-width)) * -1);
   padding-inline-start: var(--nol-space-2);
   border-inline-start: var(--nol-border-width) solid var(--nol-card-border);
 }
@@ -237,14 +238,27 @@
 
 .nol-permission-card-outcome {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nol-space-1) var(--nol-space-2);
+  align-items: flex-start;
+  gap: var(--nol-space-1);
   margin: 0;
 }
 
-.nol-permission-card-outcome-label {
-  margin-inline-start: calc(var(--nol-space-1) - var(--nol-space-2));
+.nol-permission-card-outcome > .nol-permission-card-outcome-glyph {
+  line-height: var(--nol-line-panel);
+}
+
+/* The divider before who decided and when hangs out of its line's start, so it is clipped once that text wraps under the label. */
+.nol-permission-card-outcome-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: var(--nol-space-1);
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.nol-permission-card-outcome-label:not(:last-child) {
+  margin-inline-end: calc(var(--nol-space-2) * 2 + var(--nol-border-width));
 }
 
 .nol-permission-card-allowed .nol-permission-card-outcome-glyph {

@@ -149,7 +149,7 @@ export const appConfig: ApplicationConfig = {
 
 The message, `MessageComponent`, and the permission card, `PermissionCardComponent`, write their times in the app's locale, and a message on a 24-hour clock with `twentyFourHour`.
 An app that writes times in its own formats, such as a pattern its settings hold, gives the kit those formats with `provideTimeFormats` in its application's providers, so every message and card writes its times as the app's other panels do.
-Its function runs once, in an injection context, and returns a signal of `TimeFormats`: `clock` writes the time of day, a message's time with the clock format and a card's decided time today, and `full` writes the date with the time of day, a message's tooltip and name and a card's decided time on an earlier day.
+Its function runs once, in an injection context, and returns a signal of `TimeFormats`: `clock` writes the time of day, a message's time with the clock format and the time a card was decided or withdrawn today, and `full` writes the date with the time of day, a message's tooltip and name and that card's time on an earlier day.
 A new value redraws every message and card already shown.
 Without the provider, or for a format that is null, the kit writes the time as it does without it; a message's relative time, such as 2 minutes ago, is always the kit's own.
 

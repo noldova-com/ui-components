@@ -15634,8 +15634,8 @@ export declare class ThemePainter {
 /**
  * The app's own ways to write a time, which {@link provideTimeFormats} gives
  * the kit: a {@link MessageComponent}'s time of day and its tooltip, and a
- * {@link PermissionCardComponent}'s decided time. A null way leaves that time
- * as the kit writes it.
+ * {@link PermissionCardComponent}'s decided or withdrawn time. A null way
+ * leaves that time as the kit writes it.
  */
 export declare class TimeFormats {
   /**
@@ -15645,8 +15645,8 @@ export declare class TimeFormats {
 
   /**
    * Writes the time of day: a message's time with
-   * {@link MessageTimeFormat.Clock}, and a permission card's decided time
-   * when it was today. Null for the kit's own, in the app's `LOCALE_ID`,
+   * {@link MessageTimeFormat.Clock}, and the time a permission card was
+   * decided or withdrawn when it was today. Null for the kit's own, in the app's `LOCALE_ID`,
    * and for a message's time on a 24-hour clock with
    * {@link MessageComponent.twentyFourHour}.
    */
@@ -15654,8 +15654,8 @@ export declare class TimeFormats {
 
   /**
    * Writes the date with the time of day: a message's time tooltip and the
-   * name its feed article takes, a permission card's decided time on an
-   * earlier day, and the tooltip of a link reference card's age. Null for
+   * name its feed article takes, the time a permission card was decided or
+   * withdrawn on an earlier day, and the tooltip of a link reference card's age. Null for
    * the kit's own, in the app's `LOCALE_ID`, and for
    * a message's time on a 24-hour clock with
    * {@link MessageComponent.twentyFourHour}.

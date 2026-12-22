@@ -738,6 +738,37 @@ describe("PermissionCardComponent", () => {
       expect(getComputedStyle(find(".nol-permission-card-decided-by")).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted"));
     });
 
+  for (const direction of ["ltr", "rtl"])
+    it(`divides an outcome from who decided and when on one line, and starts that text under the outcome's without the divider once it wraps, ${direction}`, async () => {
+      AppearanceFixture.apply();
+      provideTimeSource(new Date(DECIDED_AT.getTime() + 24 * 60 * 60_000));
+      await renderAsync(
+        answeredOf(PermissionStatus.Decided, "allow-once"),
+        answeredOf(PermissionStatus.Decided, "deny", PermissionRisk.Low, {}, "request-2"),
+        requestOf(PermissionRisk.Low, { status: PermissionStatus.Withdrawn }, "request-3"));
+      host.withdrawnAt.set(DECIDED_AT);
+      find(".frame").dir = direction;
+      const startOf = (rect: DOMRect): number => direction === "ltr" ? rect.left : -rect.right;
+      const labelOf = (within: HTMLElement): DOMRect => box(find(".nol-permission-card-outcome-label", within));
+      const decidedByOf = (within: HTMLElement): DOMRect => box(find(".nol-permission-card-decided-by", within));
+      const wraps = (within: HTMLElement): boolean => decidedByOf(within).top >= labelOf(within).bottom;
+      const dividerInset = (within: HTMLElement): number => startOf(decidedByOf(within)) - startOf(box(find(".nol-permission-card-outcome-text", within)));
+      const textInset = (within: HTMLElement): number => {
+        const range = document.createRange();
+        range.selectNodeContents(find(".nol-permission-card-decided-by", within));
+        return startOf(range.getBoundingClientRect()) - startOf(labelOf(within));
+      };
+
+      find(".frame").style.width = "30rem";
+      await fixture.whenStable();
+      expect(cards().map(t => [wraps(t), dividerInset(t) > 0])).toEqual([[false, true], [false, true], [false, true]]);
+      find(".frame").style.width = "12rem";
+      await fixture.whenStable();
+      expect(cards().map(t => [wraps(t), dividerInset(t) <= -1])).toEqual([[true, true], [true, true], [true, true]]);
+      cards().forEach(t => AppearanceFixture.expectPixels(textInset(t), 0));
+      expect(cards().map(t => getComputedStyle(find(".nol-permission-card-outcome-text", t)).overflowX)).toEqual(["clip", "clip", "clip"]);
+    });
+
   it("shows the minutes left before it expires, each minute, from the shared clock, which it stops watching once answered", async () => {
     const source = provideTimeSource();
     await renderAsync(requestOf(PermissionRisk.Low, { expiresAt: new Date(DECIDED_AT.getTime() + 5 * 60_000) }));
