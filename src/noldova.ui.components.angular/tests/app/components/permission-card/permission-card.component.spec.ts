@@ -10,9 +10,10 @@ import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { Component, Injectable, LOCALE_ID, type WritableSignal, inject, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { PermissionCardComponent } from "../../../../src/app/components/permission-card/permission-card.component";
+import { PermissionDetailsDirective } from "../../../../src/app/components/permission-card/permission-details.directive";
 import { PermissionEffect } from "../../../../src/app/enums/permission-effect";
 import { PermissionRisk } from "../../../../src/app/enums/permission-risk";
 import { PermissionScope } from "../../../../src/app/enums/permission-scope";
@@ -84,6 +85,34 @@ class PermissionCardHostComponent {
   public readonly heard: string[] = [];
 }
 
+@Component({
+  imports: [PermissionCardComponent, PermissionDetailsDirective],
+  template: `
+    <div style="width: 30rem">
+      <nol-permission-card [request]="request" [(detailsExpanded)]="expanded" [detailLines]="4">
+        @if (isOwn()) {
+          <ng-template nolPermissionDetails>
+            <div [style.margin-block]="margin()">
+              <a class="first" href="#first">First</a>
+              @for (row of rows(); track row) {
+                <p style="margin: 0">Row {{ row }}</p>
+              }
+              <a class="last" href="#last">Last</a>
+            </div>
+          </ng-template>
+        }
+      </nol-permission-card>
+    </div>
+  `
+})
+class OwnDetailsHostComponent {
+  public readonly request: PermissionRequest = requestOf(PermissionRisk.Low, { details: "rm -rf build/" });
+  public readonly expanded: WritableSignal<boolean> = signal(false);
+  public readonly isOwn: WritableSignal<boolean> = signal(true);
+  public readonly rows: WritableSignal<readonly number[]> = signal([1]);
+  public readonly margin: WritableSignal<string> = signal("0");
+}
+
 class WrappedDetails {
   public readonly name: string;
   public readonly details: string;
@@ -91,6 +120,20 @@ class WrappedDetails {
   public constructor(name: string, details: string) {
     this.name = name;
     this.details = details;
+  }
+}
+
+class OpenedHeight {
+  public readonly name: string;
+  public readonly height: number;
+  public readonly detailLines: number;
+  public readonly heightOf: (line: number) => number;
+
+  public constructor(name: string, height: number, detailLines: number, heightOf: (line: number) => number) {
+    this.name = name;
+    this.height = height;
+    this.detailLines = detailLines;
+    this.heightOf = heightOf;
   }
 }
 
@@ -164,6 +207,23 @@ describe("PermissionCardComponent", () => {
   const partLeft = (line: HTMLElement, start: number, end: number): number => partOf(line, start, end).getBoundingClientRect().left - box(code()).left;
   const partWidth = (line: HTMLElement, start: number, end: number): number => partOf(line, start, end).getBoundingClientRect().width;
   const rowStarts = (line: HTMLElement): number[] => [...partOf(line, 0, DomFixture.present(line.textContent).length).getClientRects()].map(t => Math.round(t.left - box(code()).left));
+  const expectThumbShownAsync = async (area: HTMLElement): Promise<void> => {
+    const park = await AppearanceFixture.parkPointerAsync();
+    try {
+      const thumb = (): string => getComputedStyle(area).getPropertyValue("--nol-scroll-thumb");
+      const isSettled = (): boolean => area.getAnimations().length === 0;
+
+      await expect.poll(() => [isSettled(), area.matches(":hover"), thumb()]).toEqual([true, false, AppearanceFixture.readShownThumb()]);
+    }
+    finally {
+      park.remove();
+    }
+  };
+  const expectBarGap = (area: HTMLElement, text: HTMLElement, foldedWidth: number): void => {
+    AppearanceFixture.expectPixels(area.offsetWidth - area.clientWidth, AppearanceFixture.measureLook("scrollbar-size"));
+    AppearanceFixture.expectPixels(box(area).left + area.clientWidth - box(text).right, AppearanceFixture.measureLook("space-2"));
+    AppearanceFixture.expectPixels(box(text).width, foldedWidth);
+  };
   const channels = (color: string): string[] => (color.match(/[\d.]+/gu) ?? []).slice(0, 3);
   const minutes = (count: number, locale: string = "en-US"): string => new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" }).format(count);
   const time = (date: Date, locale: string = "en-US"): string => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(date);
@@ -174,7 +234,11 @@ describe("PermissionCardComponent", () => {
     return new Date(midnight.getTime() - 1000);
   };
 
+  const windowWidth = window.innerWidth;
+  const windowHeight = window.innerHeight;
+
   afterEach(async () => {
+    await page.viewport(windowWidth, windowHeight);
     AppearanceFixture.reset();
     await ForcedColorsFixture.resetAsync();
   });
@@ -885,21 +949,99 @@ describe("PermissionCardComponent", () => {
     expect([code().textContent, find(".nol-permission-card-more").textContent]).toEqual([linesOf(12), "Show all 13 lines"]);
   });
 
-  it("keeps details past 12 lines as high when Show all is pressed as when they were cut, at as many lines as its owner asks for, and scrolls the rest", async () => {
+  it.each([
+    new OpenedHeight("to 24 lines in a high window", 1200, 12, line => 24 * line),
+    new OpenedHeight("to two fifths of a lower window", 700, 12, () => 280),
+    new OpenedHeight("no lower than their fold in a low window", 300, 12, line => 12 * line),
+    new OpenedHeight("no lower than a fold past 24 lines", 1200, 30, line => 30 * line)
+  ])("opens long details $name, scrolls the rest, and folds them again at the height they had", async ({ height, detailLines, heightOf }) => {
+    await page.viewport(windowWidth, height);
     AppearanceFixture.apply();
-    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(30) }));
-    host.detailLines.set(20);
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }));
+    host.detailLines.set(detailLines);
     await fixture.whenStable();
-    const code = (): HTMLElement => find(".nol-permission-card-code");
     const lineHeight = Number.parseFloat(getComputedStyle(code()).lineHeight);
-    const cut = box(code()).height;
 
-    expect(Math.abs(cut - 20 * lineHeight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box(code()).height - detailLines * lineHeight)).toBeLessThanOrEqual(1);
 
     await clickAsync(find(".nol-permission-card-more"));
 
-    expect(Math.abs(box(code()).height - cut)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box(code()).height - heightOf(lineHeight))).toBeLessThanOrEqual(1);
     expect(code().scrollHeight).toBeGreaterThan(code().clientHeight);
+
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect(Math.abs(box(code()).height - detailLines * lineHeight)).toBeLessThanOrEqual(1);
+  });
+
+  it("opens details of 24 lines or fewer whole, with nothing to scroll", async () => {
+    await page.viewport(windowWidth, 1200);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(24) }));
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([code().textContent, code().scrollHeight]).toEqual([linesOf(24), code().clientHeight]);
+  });
+
+  it("scrolls its options into view when Show all pushes them out, and moves nothing while they stay in view", async () => {
+    await page.viewport(windowWidth, 700);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }), requestOf(PermissionRisk.Low, { details: linesOf(3) }, "request-2"));
+    const frame = find(".frame");
+    frame.style.boxSizing = "border-box";
+    frame.style.height = "500px";
+    frame.style.overflowY = "auto";
+    frame.style.paddingTop = "200px";
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([frame.scrollTop > 0, box(card()).bottom <= box(frame).bottom + 1, box(card()).top >= box(frame).top - 1]).toEqual([true, true, true]);
+
+    await clickAsync(find(".nol-permission-card-more"));
+    frame.style.paddingTop = "0";
+    frame.scrollTop = 0;
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([frame.scrollHeight > frame.clientHeight, frame.scrollTop]).toEqual([true, 0]);
+  });
+
+  it("scrolls its options into view when the opened card is higher than the space it scrolls in", async () => {
+    await page.viewport(windowWidth, 700);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }));
+    const frame = find(".frame");
+    frame.style.height = "300px";
+    frame.style.overflowY = "auto";
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([box(card()).height > box(frame).height, box(find(".nol-permission-card-options")).bottom <= box(frame).bottom + 1]).toEqual([true, true]);
+  });
+
+  it("keeps the same room for the scroll bar in open details that need none, so whether they're cut never changes their width", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(2) }));
+    host.expanded.set(true);
+    await fixture.whenStable();
+
+    expect(more()).toBeNull();
+    expectBarGap(code(), find(".nol-permission-card-text"), box(find(".nol-permission-card-text")).width);
+  });
+
+  it.each([40, 20])("keeps a gap between %s lines and the scroll bar, and their width when they open", async count => {
+    await page.viewport(windowWidth, 1200);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(count) }));
+    const folded = box(find(".nol-permission-card-text")).width;
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expectBarGap(code(), find(".nol-permission-card-text"), folded);
+  });
+
+  it("keeps the scroll bar of opened details in view while the pointer is elsewhere", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }));
+    await clickAsync(find(".nol-permission-card-more"));
+
+    await expectThumbShownAsync(code());
   });
 
   it.each([[0, 1], [-1, 1], [2.5, 2], [Number.NaN, 3], [Number.POSITIVE_INFINITY, 3]])("takes %s detail lines as %s", async (asked, shown) => {
@@ -916,6 +1058,7 @@ describe("PermissionCardComponent", () => {
       new WrappedDetails("a long word without spaces", "x".repeat(3000)),
       new WrappedDetails("two lines, one of them long", `rm -rf out/\n${"rm build/chunk.js ".repeat(200)}`)
     ])(`folds $name at the height of 3 short lines behind Show all, which opens it in a region that scrolls and folds it again, in the ${mode} mode`, async ({ details }) => {
+      await page.viewport(windowWidth, 1200);
       AppearanceFixture.apply(DefaultTheme.theme, mode);
       await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(3) }));
       const short = box(code()).height;
@@ -929,7 +1072,7 @@ describe("PermissionCardComponent", () => {
       await clickAsync(DomFixture.present(more()));
 
       expect([more()?.textContent, more()?.getAttribute("aria-expanded"), code().getAttribute("role"), code().tabIndex]).toEqual(["Show fewer lines", "true", "region", 0]);
-      expect(Math.abs(box(code()).height - 4 * short)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box(code()).height - 8 * short)).toBeLessThanOrEqual(1);
       expect(code().scrollHeight).toBeGreaterThan(code().clientHeight);
 
       await clickAsync(DomFixture.present(more()));
@@ -1110,6 +1253,122 @@ describe("PermissionCardComponent", () => {
     await fixture.whenStable();
 
     expect(find(".nol-permission-card-code").textContent).toBe(linesOf(5));
+  });
+
+  describe("with the app's own details", () => {
+    const content = (own: ComponentFixture<OwnDetailsHostComponent>): HTMLElement => DomFixture.one(DomFixture.host(own), ".nol-permission-card-content");
+    const button = (own: ComponentFixture<OwnDetailsHostComponent>): HTMLElement | null => DomFixture.maybe(DomFixture.host(own), ".nol-permission-card-more");
+    const renderOwnAsync = async (count: number): Promise<ComponentFixture<OwnDetailsHostComponent>> => {
+      AppearanceFixture.apply();
+      const own = TestBed.createComponent(OwnDetailsHostComponent);
+      own.componentInstance.rows.set(Array.from({ length: count }, (_, index) => index + 1));
+      await own.whenStable();
+      return own;
+    };
+
+    it("shows them in place of the request's text, whole while they fit, and the text again once the app takes them away", async () => {
+      const own = await renderOwnAsync(1);
+
+      expect([content(own).textContent?.includes("Row 1"), DomFixture.maybe(DomFixture.host(own), ".nol-permission-card-code"), button(own), content(own).getAttribute("role")])
+        .toEqual([true, null, null, null]);
+
+      own.componentInstance.isOwn.set(false);
+      await own.whenStable();
+
+      expect([DomFixture.maybe(DomFixture.host(own), ".nol-permission-card-content"), DomFixture.one(DomFixture.host(own), ".nol-permission-card-code").textContent])
+        .toEqual([null, "rm -rf build/"]);
+    });
+
+    it("folds long ones at the height of as many lines as its owner asks for behind Show all, which opens them in a region that scrolls, no higher than two fifths of a low window", async () => {
+      await page.viewport(windowWidth, 1200);
+      const own = await renderOwnAsync(40);
+      const line = Number.parseFloat(getComputedStyle(content(own)).lineHeight);
+
+      expect(Math.abs(box(content(own)).height - 4 * line)).toBeLessThanOrEqual(1);
+      expect([button(own)?.textContent, button(own)?.getAttribute("aria-controls")]).toEqual(["Show all", content(own).id]);
+
+      button(own)?.click();
+      await own.whenStable();
+
+      expect([own.componentInstance.expanded(), content(own).getAttribute("role"), content(own).getAttribute("aria-label"), content(own).tabIndex, button(own)?.textContent])
+        .toEqual([true, "region", "Details", 0, "Show fewer lines"]);
+      expect(Math.abs(box(content(own)).height - 24 * line)).toBeLessThanOrEqual(1);
+      expect(content(own).scrollHeight).toBeGreaterThan(content(own).clientHeight);
+      await expectThumbShownAsync(content(own));
+
+      await page.viewport(windowWidth, 400);
+
+      expect(Math.abs(box(content(own)).height - 160)).toBeLessThanOrEqual(1);
+
+      await page.viewport(windowWidth, 100);
+
+      expect(Math.abs(box(content(own)).height - 4 * line)).toBeLessThanOrEqual(1);
+    });
+
+    it.each([40, 15])("keeps a gap between %s rows and the scroll bar, and their width when they open", async count => {
+      await page.viewport(windowWidth, 1200);
+      const own = await renderOwnAsync(count);
+      const drawn = DomFixture.one(DomFixture.host(own), ".nol-permission-card-own");
+      const folded = box(drawn).width;
+      button(own)?.click();
+      await own.whenStable();
+
+      expectBarGap(content(own), drawn, folded);
+    });
+
+    it("keeps the same room for the scroll bar while open ones need none", async () => {
+      const own = await renderOwnAsync(1);
+      own.componentInstance.expanded.set(true);
+      await own.whenStable();
+      const drawn = DomFixture.one(DomFixture.host(own), ".nol-permission-card-own");
+
+      expect(button(own)).toBeNull();
+      expectBarGap(content(own), drawn, box(drawn).width);
+    });
+
+    it("counts the margins around them, so Show all shows once a margin moves the last line past the fold", async () => {
+      const own = await renderOwnAsync(1);
+
+      expect(button(own)).toBeNull();
+
+      own.componentInstance.margin.set("1lh");
+
+      await expect.poll(() => button(own)?.textContent).toBe("Show all");
+    });
+
+    it("shows Show all once they end less than half a line past the fold, and not while they end at it", async () => {
+      const own = await renderOwnAsync(1);
+
+      own.componentInstance.margin.set("1.4lh 0");
+
+      await expect.poll(() => button(own)?.textContent).toBe("Show all");
+
+      own.componentInstance.margin.set("1lh 0");
+
+      await expect.poll(() => button(own)).toBeNull();
+      expect(content(own).scrollHeight).toBe(content(own).clientHeight);
+    });
+
+    it("opens them when focus reaches a part the fold hides, and not for a part in view", async () => {
+      const own = await renderOwnAsync(40);
+      const link = (name: string): HTMLElement => DomFixture.one(DomFixture.host(own), `.${name}`);
+      link("first").focus();
+      await own.whenStable();
+
+      expect(own.componentInstance.expanded()).toBe(false);
+
+      link("last").focus();
+      await own.whenStable();
+
+      expect([own.componentInstance.expanded(), document.activeElement === link("last")]).toEqual([true, true]);
+      expect(box(link("last")).bottom).toBeLessThanOrEqual(box(content(own)).bottom + 1);
+      expect(box(link("last")).top).toBeGreaterThanOrEqual(box(content(own)).top - 1);
+
+      link("first").focus();
+      await own.whenStable();
+
+      expect(own.componentInstance.expanded()).toBe(true);
+    });
   });
 
   it("lays out its parts with the theme's geometry", async () => {

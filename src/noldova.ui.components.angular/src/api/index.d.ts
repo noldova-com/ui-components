@@ -1002,7 +1002,7 @@ export declare enum PopoverOpening {
    * {@link PopoverOpening.Click} does; on a link, Enter follows the link and
    * only Space does so. A tap opens and closes it as a click
    * does, since touch has no hover, and a mouse click on the host does
-   * nothing.
+   * nothing, unless `nolPopoverPins` lets it pin the popover.
    */
   Hover = "Hover"
 }
@@ -11069,8 +11069,10 @@ export declare class PermissionCardComponent {
    * the card's width wraps them; details with that many lines or fewer show
    * whole. The button says how many lines there are only when the details'
    * own line breaks pass the count. When a wider card fits the text, the
-   * button goes and the details take its focus. Once Show all is pressed, the details
-   * scroll inside a block as high as the larger of 12 lines and this count.
+   * button goes and the details take its focus. Once Show all is pressed, the block
+   * grows to at most 24 lines or two fifths of the window's height, whichever is
+   * less, but never below this count, and scrolls the rest with its scroll bar in
+   * view, and the card scrolls into view with its options.
    * A value is rounded down to a whole number of at least 1, and one that
    * isn't a finite number counts as 3. 3 when not bound.
    */
@@ -11130,6 +11132,35 @@ export declare class PermissionCardComponent {
    * ```
    */
   public focus(): void;
+}
+
+/**
+ * The details of a {@link PermissionCardComponent} that an app draws itself,
+ * such as formatted text, written `<ng-template nolPermissionDetails>` inside
+ * the card. They show in place of the request's `details`, fold at the height
+ * of `detailLines` lines behind Show all, and open when focus reaches a part
+ * the fold hides.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { PermissionCardComponent, PermissionDetailsDirective, PermissionRequest, PermissionRequester, PermissionRisk } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "app-plan-request",
+ *   imports: [PermissionCardComponent, PermissionDetailsDirective],
+ *   template: "<nol-permission-card [request]=\"request\"><ng-template nolPermissionDetails><h3>Clean up</h3><p>Delete the build folder.</p></ng-template></nol-permission-card>"
+ * })
+ * export class PlanRequestComponent {
+ *   protected readonly request: PermissionRequest = new PermissionRequest("request-1", new PermissionRequester("Build agent", "Agent"), "Approve the plan", PermissionRisk.Low);
+ * }
+ * ```
+ */
+export declare class PermissionDetailsDirective {
+  /**
+   * The template drawn as the card's details.
+   */
+  public readonly template: TemplateRef<unknown>;
 }
 
 /**
@@ -11639,6 +11670,19 @@ export declare class PopoverTriggerDirective {
    * host when it was inside.
    */
   public readonly openOn: InputSignal<PopoverOpening>;
+
+  /**
+   * Whether a mouse click pins a popover that opens on hover,
+   * `nolPopoverPins`; not when not bound. A click on the host, which opens
+   * the popover at once if needed and moves the focus into it, or a mouse click
+   * inside the popover then keeps it open after the pointer and the focus
+   * have left. A second click on the host, a press outside or Escape closes
+   * it, and Escape returns the focus to the host. The host's own click still
+   * happens, so leave it off where that click already does something. It
+   * changes nothing on a link, on a tap or on
+   * {@link PopoverOpening.Click}.
+   */
+  public readonly pins: InputSignal<boolean>;
 
   /**
    * Emits, as `opened`, each time the popover opens.

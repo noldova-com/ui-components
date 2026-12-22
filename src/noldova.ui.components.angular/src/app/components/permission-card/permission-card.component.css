@@ -165,17 +165,51 @@
   overflow: clip;
 }
 
+/* Two fifths of the window at most leave room for the head and the options in a low one, but opening never makes the details lower than their fold. */
 .nol-permission-card-code-scrolls {
-  max-height: calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-scroll-lines));
-  overflow-y: auto;
+  max-height: max(calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-fold-lines)),
+    min(calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-scroll-lines)), 40vh));
 }
 
-.nol-permission-card-code:is(:focus-visible, [data-nol-state="Focus"]) {
+.nol-permission-card-content {
+  min-width: 0;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+/* A block of its own, so the margins of what the app draws count in the height measured. */
+.nol-permission-card-own {
+  display: flow-root;
+}
+
+.nol-permission-card-content-folds {
+  max-height: calc(1lh * var(--nol-permission-card-fold-lines));
+  overflow: clip;
+}
+
+.nol-permission-card-content-scrolls {
+  max-height: max(calc(1lh * var(--nol-permission-card-fold-lines)), min(calc(1lh * var(--nol-permission-card-scroll-lines)), 40vh));
+}
+
+/* Details always leave room for a gap and the scroll bar, so opening them wraps no line again. Open ones keep it whether they're cut or not, since a width that followed the cut could change it back. */
+:is(.nol-permission-card-code, .nol-permission-card-content) {
+  padding-inline-end: calc(var(--nol-space-2) + var(--nol-scrollbar-size));
+}
+
+/* The scroll bar stays in view without the pointer, since it alone says that more follows. */
+:is(.nol-permission-card-code-scrolls, .nol-permission-card-content-scrolls) {
+  --nol-scroll-thumb: var(--nol-scrollbar);
+  padding-inline-end: var(--nol-space-2);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+:is(.nol-permission-card-code, .nol-permission-card-content):is(:focus-visible, [data-nol-state="Focus"]) {
   outline: var(--nol-border-width) solid var(--nol-accent);
 }
 
 @media (forced-colors: active) {
-  .nol-permission-card-code:is(:focus-visible, [data-nol-state="Focus"]) {
+  :is(.nol-permission-card-code, .nol-permission-card-content):is(:focus-visible, [data-nol-state="Focus"]) {
     outline: calc(var(--nol-border-width) * 2) solid Highlight;
   }
 }
