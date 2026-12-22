@@ -62,6 +62,7 @@ export class PopoverTriggerDirective {
   private overlay: AnchoredOverlay | null = null;
   private pointerType: string = String.empty;
   private isHeldByFocus: boolean = false;
+  private isPinned: boolean = false;
   private cancelShow: (() => void) | null = null;
   private cancelHide: (() => void) | null = null;
   private stopGrace: (() => void) | null = null;
@@ -70,6 +71,7 @@ export class PopoverTriggerDirective {
   public readonly side = input<OverlaySide>(OverlaySide.above, { alias: "nolPopoverSide" });
   public readonly alignment = input<OverlayAlignment>(OverlayAlignment.End, { alias: "nolPopoverAlignment" });
   public readonly openOn = input<PopoverOpening>(PopoverOpening.Click, { alias: "nolPopoverOpenOn" });
+  public readonly pins = input<boolean>(false, { alias: "nolPopoverPins" });
   public readonly opened = output<void>();
   public readonly isOpen: Signal<boolean> = this.open.asReadonly();
 
@@ -98,6 +100,7 @@ export class PopoverTriggerDirective {
     if (this.open() && this.opensOnHover)
       this.pace.close();
     this.isHeldByFocus = false;
+    this.isPinned = false;
     this.open.set(false);
     this.overlay?.dispose();
     this.overlay = null;
@@ -126,6 +129,8 @@ export class PopoverTriggerDirective {
     this.pointerType = String.empty;
     if (!this.opensOnHover || isTap)
       this.toggle();
+    else if (this.pinsOnClick)
+      this.togglePin();
   }
 
   protected enter(event: PointerEvent): void {
@@ -141,13 +146,13 @@ export class PopoverTriggerDirective {
       return;
     if (Object.isNull(this.overlay))
       this.cancelPending();
-    else if (!this.isHeldByFocus)
+    else if (!this.isHeldByFocus && !this.isPinned)
       this.leave(event, this.overlay, true);
   }
 
   protected leaveFocus(event: FocusEvent): void {
     const pane = this.overlay;
-    if (!this.isHeldByFocus || Object.isNull(pane))
+    if (!this.isHeldByFocus || this.isPinned || Object.isNull(pane))
       return;
     const target = event.relatedTarget;
     if (!(target instanceof Node && (this.host.contains(target) || pane.element.contains(target))))
@@ -156,6 +161,19 @@ export class PopoverTriggerDirective {
 
   private get opensOnHover(): boolean {
     return this.openOn() === PopoverOpening.Hover;
+  }
+
+  private get pinsOnClick(): boolean {
+    return this.opensOnHover && this.pins() && !this.host.matches(PopoverTriggerResources.linkSelector);
+  }
+
+  private togglePin(): void {
+    if (this.isPinned) {
+      this.close();
+      return;
+    }
+    this.isPinned = true;
+    this.show(true, false);
   }
 
   private show(movesFocus: boolean, byFocus: boolean): void {
@@ -178,10 +196,16 @@ export class PopoverTriggerDirective {
     overlay.keydownEvents.subscribe(event => this.closeFromKeyboard(event, overlay.element));
     overlay.originLost.subscribe(() => this.close());
     overlay.element.addEventListener(DomResources.pointerLeaveEvent, event => {
-      if (this.opensOnHover && !this.isHeldByFocus && event.pointerType !== PopoverTriggerResources.touchPointerType)
+      if (this.opensOnHover && !this.isHeldByFocus && !this.isPinned && event.pointerType !== PopoverTriggerResources.touchPointerType)
         this.leave(event, overlay, false);
     });
     overlay.element.addEventListener(PopoverTriggerResources.focusOutEvent, event => this.leaveFocus(event));
+    overlay.element.addEventListener(Resources.clickEvent, () => {
+      if (this.pinsOnClick && this.overlay === overlay) {
+        this.cancelPending();
+        this.isPinned = true;
+      }
+    });
     this.overlay = overlay;
     this.open.set(true);
     overlay.openTemplate(new TemplatePortal(this.template(), this.viewContainer), this.host, new OverlayAnchoring(this.side(), this.alignment(), this.bounds.gap));
@@ -193,9 +217,12 @@ export class PopoverTriggerDirective {
     if (event.defaultPrevented || ComposingKey.isComposing(event) || (event.key !== DomResources.escapeKey && !(event.key === Resources.tabKey && PopoverTriggerDirective.isLeaving(event, pane))))
       return;
     event.preventDefault();
+    const wasPinned = this.isPinned;
     this.close();
     if (!this.opensOnHover)
       this.host.focus();
+    else if (wasPinned)
+      this.focus.focusVia(this.host, PopoverTriggerResources.returnedFocusOrigin);
   }
 
   private leave(event: PointerEvent, overlay: AnchoredOverlay, isFromTrigger: boolean): void {

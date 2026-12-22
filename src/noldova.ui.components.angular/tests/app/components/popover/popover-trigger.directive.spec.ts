@@ -371,11 +371,11 @@ describe("PopoverTriggerDirective", () => {
   imports: [PopoverDirective, PopoverTriggerDirective, TooltipDirective],
   template: `
     <button type="button" class="before">Before</button>
-    <div class="card" tabindex="0" style="position: fixed; right: 4rem; top: 16rem; width: 15rem; height: 4rem" [nolPopoverTrigger]="details" [nolPopoverOpenOn]="openOn">
+    <div class="card" tabindex="0" style="position: fixed; right: 4rem; top: 16rem; width: 15rem; height: 4rem" [nolPopoverTrigger]="details" [nolPopoverOpenOn]="openOn" [nolPopoverPins]="pins" (click)="clicks = clicks + 1">
       <span class="hint" nolTooltip="Leads Design">Alice</span>
     </div>
     <button type="button" class="after">After</button>
-    <a class="profile" href="#alice" [nolPopoverTrigger]="details" [nolPopoverOpenOn]="openOn">Alice's profile</a>
+    <a class="profile" href="#alice" [nolPopoverTrigger]="details" [nolPopoverOpenOn]="openOn" [nolPopoverPins]="pins" (click)="$event.preventDefault()">Alice's profile</a>
     <ng-template #details>
       <div nolPopover label="Alice's details">
         <p>Developer</p>
@@ -386,18 +386,21 @@ describe("PopoverTriggerDirective", () => {
 })
 class HoverPopoverHostComponent {
   public openOn: PopoverOpening = PopoverOpening.Hover;
+  public pins: boolean = false;
+  public clicks: number = 0;
 }
 
 describe("PopoverTriggerDirective on hover and focus", () => {
   let fixture: ComponentFixture<HoverPopoverHostComponent>;
   let source: TestTimeSource;
 
-  async function renderAsync(openOn: PopoverOpening = PopoverOpening.Hover): Promise<void> {
+  async function renderAsync(openOn: PopoverOpening = PopoverOpening.Hover, pins: boolean = false): Promise<void> {
     AppearanceFixture.apply();
     source = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: source }] });
     fixture = TestBed.createComponent(HoverPopoverHostComponent);
     fixture.componentInstance.openOn = openOn;
+    fixture.componentInstance.pins = pins;
     await fixture.whenStable();
   }
 
@@ -423,6 +426,26 @@ describe("PopoverTriggerDirective on hover and focus", () => {
     card().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
     source.advance(500);
     return shownAsync();
+  }
+
+  async function clickAsync(target: HTMLElement): Promise<void> {
+    target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "mouse", bubbles: true }));
+    target.click();
+    await fixture.whenStable();
+  }
+
+  async function pinAsync(): Promise<HTMLElement> {
+    await clickAsync(card());
+    const popover = await shownAsync();
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(popover));
+    return popover;
+  }
+
+  async function leaveAsync(popover: HTMLElement): Promise<void> {
+    card().dispatchEvent(pointer("mouse", document.body));
+    pane(popover).dispatchEvent(pointer("mouse", document.body));
+    source.advance(60_000);
+    await settleAsync();
   }
 
   async function focusByKeyboardAsync(): Promise<HTMLElement> {
@@ -674,6 +697,95 @@ describe("PopoverTriggerDirective on hover and focus", () => {
     await settleAsync();
 
     expect([shown, surface() !== null]).toEqual([null, true]);
+  });
+
+  it("pins its popover on a mouse click when it may, opening it at once with the focus in, and closes it on a second click", async () => {
+    await renderAsync(PopoverOpening.Hover, true);
+
+    const popover = await pinAsync();
+    await leaveAsync(popover);
+    button("after").focus();
+    await settleAsync();
+    const pinned = [surface() === popover, card().getAttribute("aria-expanded"), fixture.componentInstance.clicks];
+    await clickAsync(card());
+    await settleAsync();
+
+    expect([pinned, surface(), card().getAttribute("aria-expanded"), fixture.componentInstance.clicks]).toEqual([[true, "true", 1], null, "false", 2]);
+  });
+
+  it("pins a popover the pointer or the keyboard already opened, and starts unpinned the next time", async () => {
+    await renderAsync(PopoverOpening.Hover, true);
+
+    const hovered = await hoverAsync();
+    card().dispatchEvent(pointer("mouse", document.body));
+    const pinned = await pinAsync();
+    await leaveAsync(pinned);
+    const afterHover = [pinned === hovered, surface() === hovered];
+    await clickAsync(card());
+    await leaveAsync(await hoverAsync());
+    const unpinned = surface();
+    const focused = await focusByKeyboardAsync();
+    await pinAsync();
+    button("after").focus();
+    await settleAsync();
+
+    expect([afterHover, unpinned, surface() === focused]).toEqual([[true, true], null, true]);
+  });
+
+  it("pins on a click inside the popover, and closes on a press outside both", async () => {
+    await renderAsync(PopoverOpening.Hover, true);
+
+    const popover = await hoverAsync();
+    pane(popover).dispatchEvent(pointer("mouse", document.body));
+    await clickAsync(DomFixture.oneOf(popover, ".inside", HTMLButtonElement));
+    await leaveAsync(popover);
+    const afterInside = surface() === popover;
+    await clickAsync(button("after"));
+
+    expect([afterInside, surface()]).toEqual([true, null]);
+  });
+
+  it("returns the focus to the trigger on Escape from a pinned popover, wherever the focus is, without opening again", async () => {
+    await renderAsync(PopoverOpening.Hover, true);
+
+    await pinAsync();
+    await userEvent.keyboard("{Escape}");
+    source.advance(60_000);
+    await settleAsync();
+    const fromInside = [surface(), document.activeElement === card()];
+    await pinAsync();
+    button("before").focus();
+    await userEvent.keyboard("{Escape}");
+    source.advance(60_000);
+    await settleAsync();
+
+    expect([fromInside, surface(), document.activeElement === card()]).toEqual([[null, true], null, true]);
+  });
+
+  it("leaves a click on a link to the link, and a tap opening and closing, when it may pin", async () => {
+    await renderAsync(PopoverOpening.Hover, true);
+
+    await clickAsync(DomFixture.one(DomFixture.host(fixture), ".profile"));
+    await settleAsync();
+    const afterLink = surface();
+    card().dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+    card().click();
+    await shownAsync();
+    card().dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+    card().click();
+    await fixture.whenStable();
+
+    expect([afterLink, surface()]).toEqual([null, null]);
+  });
+
+  it("closes a popover clicked inside once the pointer leaves it when it may not pin", async () => {
+    await renderAsync();
+
+    const popover = await hoverAsync();
+    await clickAsync(DomFixture.oneOf(popover, ".inside", HTMLButtonElement));
+    await leaveAsync(popover);
+
+    expect(surface()).toBeNull();
   });
 
   it("places a hovered popover above the trigger, a gap away, end-aligned and in its preferred width", async () => {
