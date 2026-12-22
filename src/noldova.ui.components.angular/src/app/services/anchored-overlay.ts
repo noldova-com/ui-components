@@ -132,11 +132,10 @@ export class AnchoredOverlay {
       this.shownFocus = this.focusInside();
     };
     const scrolled = (event: Event): void => {
-      if (!(event.target instanceof Node))
-        return;
-      if (pane.contains(event.target))
+      const target = event.target;
+      if (target instanceof Node && pane.contains(target))
         this.noteScroll();
-      else if (event.target.contains(origin) && this.hasOriginMoved(origin))
+      else if (target instanceof Node && target.contains(origin) && this.hasOriginMoved(origin))
         this.originLostValue.next();
     };
     const moved = (event: Event): void => {

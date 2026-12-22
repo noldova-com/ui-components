@@ -24,7 +24,10 @@ import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
     <ng-template #card>
       <div nolPopover label="Card" class="card">
         <div class="wide" style="flex: none; overflow-x: auto;">
-          <div style="width: 2000px;"><button type="button" class="aside">Aside</button></div>
+          <div style="display: flex; justify-content: space-between; width: 2000px;">
+            <button type="button" class="aside">Aside</button>
+            <button type="button" class="far">Far</button>
+          </div>
         </div>
         @for (control of controls(); track control) {
           <button type="button" style="flex: none; height: 24px;" [class]="'control-' + control">Control {{ control }}</button>
@@ -101,5 +104,18 @@ describe("A popover whose window gets shorter", () => {
     await settledAsync();
 
     expect([sideways, wide.scrollLeft, card().scrollTop]).toEqual([400, 400, 500]);
+  });
+
+  it("stays where the reader scrolled it back from a control at its far end", async () => {
+    await openAsync(60, ".far");
+    const wide = DomFixture.one(card(), ".wide");
+    const atFarEnd = wide.scrollLeft;
+    wide.scrollLeft = 0;
+    await settledAsync();
+    await page.viewport(width, 300);
+    await settledAsync();
+
+    expect(atFarEnd).toBeGreaterThan(0);
+    expect(wide.scrollLeft).toBe(0);
   });
 });
