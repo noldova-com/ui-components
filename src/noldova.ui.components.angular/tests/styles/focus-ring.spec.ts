@@ -44,13 +44,19 @@ class FocusRingHostComponent {
 @Component({
   imports: [MessageComponent],
   template: `
-    @for (layout of layouts; track layout) {
-      <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="blocks" [labelId]="'ring-' + $index" />
-      <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="folded" [collapsedHeight]="5" [labelId]="'folded-' + $index" />
+    @for (scope of scopes; track scope) {
+      <div [class]="scope" style="--nol-type-scale: 1.5">
+        @for (layout of layouts; track layout) {
+          <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="blocks" [labelId]="'ring-' + scope + $index" />
+          <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="folded" [collapsedHeight]="5" [labelId]="'folded-' + scope + $index" />
+        }
+      </div>
     }
   `
 })
 class MessageRingHostComponent {
+  // Inside nol-type-scope the sizes are calc() values.
+  public readonly scopes: readonly string[] = ["plain", "nol-type-scope"];
   public readonly layouts: readonly MessageLayout[] = [MessageLayout.Row, MessageLayout.Bubble];
   public readonly author: MessageAuthor = new MessageAuthor("builder", "Builder", MessageAuthorKind.Agent);
   public readonly time: Date = new Date(2026, 9, 13, 14, 5);
@@ -120,7 +126,7 @@ describe("The focus ring of a link that starts a message's line", () => {
     AppearanceFixture.apply();
     fixture = TestBed.createComponent(MessageRingHostComponent);
     await fixture.whenStable();
-    await DomChangeFixture.untilAsync(() => expect(DomFixture.host(fixture).querySelectorAll(".nol-markdown-link, .nol-message-clipped")).toHaveLength(6));
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.host(fixture).querySelectorAll(".nol-markdown-link, .nol-message-clipped")).toHaveLength(12));
   });
 
   afterEach(async () => {
@@ -143,10 +149,10 @@ describe("The focus ring of a link that starts a message's line", () => {
         if (getComputedStyle(around).overflow !== "visible") {
           const box = around.getBoundingClientRect();
           const { maskImage, overflowClipMargin } = getComputedStyle(around);
-          const room = reach - (maskImage === "none" ? Number.parseFloat(overflowClipMargin) : 0);
+          const room = reach - (maskImage === "none" ? Number.parseFloat(overflowClipMargin.replace("padding-box ", "")) : 0);
           cut = Math.max(cut, box.left - (left - room), box.top - (top - room), bottom + room - box.bottom);
         }
-      const message = link.closest("nol-message") ?? document;
+      const message = DomFixture.closest(link, "nol-message");
       const run = DomFixture.one(message, ".nol-message-run").getBoundingClientRect();
       const text = DomFixture.one(message, ".nol-message-run-content").getBoundingClientRect();
       found.push(`ring ${style.outlineWidth}, cut ${cut}, text moved ${text.left - run.left} ${text.top - run.top} ${text.right - run.right}`);
@@ -154,14 +160,14 @@ describe("The focus ring of a link that starts a message's line", () => {
     return found;
   }
 
-  it("is whole in a short and a folded message, whose text stays in its place", async () => {
-    expect(DomFixture.host(fixture).querySelectorAll(".nol-message-collapsed")).toHaveLength(4);
-    expect(await overrunsAsync()).toEqual(Array.from({ length: 4 }, () => "ring 1px, cut 0, text moved 0 0 0"));
+  it("is whole in a short and a folded message, also inside a type scope, and the text stays in its place", async () => {
+    expect(DomFixture.host(fixture).querySelectorAll(".nol-message-collapsed")).toHaveLength(8);
+    expect(await overrunsAsync()).toEqual(Array.from({ length: 8 }, () => "ring 1px, cut 0, text moved 0 0 0"));
   });
 
   it("is whole in forced colors, at twice the width", async () => {
     await ForcedColorsFixture.activateAsync();
 
-    expect(await overrunsAsync()).toEqual(Array.from({ length: 4 }, () => "ring 2px, cut 0, text moved 0 0 0"));
+    expect(await overrunsAsync()).toEqual(Array.from({ length: 8 }, () => "ring 2px, cut 0, text moved 0 0 0"));
   });
 });

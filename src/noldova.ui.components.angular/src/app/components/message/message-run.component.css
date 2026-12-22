@@ -32,12 +32,12 @@
   min-width: 0;
 }
 
-/* What is drawn may leave the box by the room a link's focus ring takes, at most three border widths, in forced colors. The browser takes no
- * calc() for it. */
+/* What is drawn may leave the box by the room a link's focus ring takes, at most three border widths, in forced colors. The browser refuses
+ * a value that begins with calc(), as the space is inside nol-type-scope, so the box's name, the one it has by itself, stands first. */
 .nol-message-collapsed {
   max-height: var(--nol-message-collapsed-height);
   overflow: clip;
-  overflow-clip-margin: var(--nol-space-1);
+  overflow-clip-margin: padding-box var(--nol-space-1);
 }
 
 /* A mask also cuts what leaves the box, so the box itself takes the same room above and at its sides, and the text stays where it was. */
