@@ -150,6 +150,12 @@ body {
   }
 }
 
+/* A control without padding, whose box ends where its letters do, has the ring outside it, clear of them: a link in a text, and any other
+ * such control with the class nol-text-control. A link with a class of its own may have padding, so it takes the class too. */
+:where(a:not([class]), .nol-markdown-link:not(.nol-link-reference-chip), .nol-text-control):is(:focus-visible, [data-nol-state="Focus"]) {
+  outline-offset: var(--nol-border-width);
+}
+
 /* A control that is all a chip holds shows its focus on the chip's own border; the chip's styles reach only its own template. */
 .nol-chip.nol-chip-filled:has(> .nol-chip-text > :is(:focus-visible, [data-nol-state="Focus"])) {
   outline: var(--nol-border-width) solid var(--nol-accent);
