@@ -96,6 +96,10 @@ export class MarkdownDocumentComponent {
     });
   }
 
+  protected ngAfterViewInit(): void {
+    this.code.draw();
+  }
+
   protected toggle(): void {
     this.view.set(this.isPreview() ? MarkdownDocumentView.Code : MarkdownDocumentView.Preview);
   }

@@ -11,6 +11,7 @@ import type { IconName } from "../../models/icon-name.js";
 export class CodeBlockResources {
   public static readonly codeBlockActionsLabel: string = "Code block actions";
   public static readonly codeBlockFollowDistance: number = 16;
+  public static readonly codeScrollbarHeightProperty: string = "--nol-code-scrollbar-height";
   public static readonly codeAdvanceCharacter: string = "0";
   public static readonly codeAdvanceSample: string = CodeBlockResources.codeAdvanceCharacter.repeat(1000);
   public static readonly shellRunGlyph: IconName = "play_arrow";
