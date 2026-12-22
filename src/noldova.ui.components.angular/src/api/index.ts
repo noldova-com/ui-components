@@ -65,6 +65,7 @@ export { MeterComponent } from "../app/components/meter/meter.component.js";
 export { ProgressComponent } from "../app/components/progress/progress.component.js";
 export { PanelCardComponent } from "../app/components/panel-card/panel-card.component.js";
 export { PermissionCardComponent } from "../app/components/permission-card/permission-card.component.js";
+export { PermissionDetailsDirective } from "../app/components/permission-card/permission-details.directive.js";
 export { PlanComponent } from "../app/components/plan/plan.component.js";
 export { PopoverDirective } from "../app/components/popover/popover.directive.js";
 export { PopoverTriggerDirective } from "../app/components/popover/popover-trigger.directive.js";

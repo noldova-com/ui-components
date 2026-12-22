@@ -169,12 +169,33 @@
   overflow-y: auto;
 }
 
-.nol-permission-card-code:is(:focus-visible, [data-nol-state="Focus"]) {
+.nol-permission-card-content {
+  min-width: 0;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+/* A block of its own, so the margins of what the app draws count in the height measured. */
+.nol-permission-card-own {
+  display: flow-root;
+}
+
+.nol-permission-card-content-folds {
+  max-height: calc(1lh * var(--nol-permission-card-fold-lines));
+  overflow: clip;
+}
+
+.nol-permission-card-content-scrolls {
+  max-height: calc(1lh * var(--nol-permission-card-scroll-lines));
+  overflow-y: auto;
+}
+
+:is(.nol-permission-card-code, .nol-permission-card-content):is(:focus-visible, [data-nol-state="Focus"]) {
   outline: var(--nol-border-width) solid var(--nol-accent);
 }
 
 @media (forced-colors: active) {
-  .nol-permission-card-code:is(:focus-visible, [data-nol-state="Focus"]) {
+  :is(.nol-permission-card-code, .nol-permission-card-content):is(:focus-visible, [data-nol-state="Focus"]) {
     outline: calc(var(--nol-border-width) * 2) solid Highlight;
   }
 }

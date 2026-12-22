@@ -10,6 +10,7 @@ import { Component } from "@angular/core";
 
 import { GallerySize } from "../../enums/gallery-size.js";
 import { PermissionCardComponent } from "../permission-card/permission-card.component.js";
+import { PermissionDetailsDirective } from "../permission-card/permission-details.directive.js";
 import { GalleryCellComponent } from "./gallery-cell.component.js";
 import { GalleryPermissionCards } from "./gallery-permission-cards.js";
 import { GalleryPressDirective } from "./gallery-press.directive.js";
@@ -19,7 +20,7 @@ import { GalleryStateDirective } from "./gallery-state.directive.js";
 
 @Component({
   selector: "nol-gallery-permission-card",
-  imports: [GalleryCellComponent, GalleryPressDirective, GallerySpecimenComponent, GalleryStateDirective, PermissionCardComponent],
+  imports: [GalleryCellComponent, GalleryPressDirective, GallerySpecimenComponent, GalleryStateDirective, PermissionCardComponent, PermissionDetailsDirective],
   templateUrl: "./gallery-permission-card.component.html",
   styleUrl: "./gallery-content.component.css"
 })

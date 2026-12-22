@@ -11095,6 +11095,35 @@ export declare class PermissionCardComponent {
 }
 
 /**
+ * The details of a {@link PermissionCardComponent} that an app draws itself,
+ * such as formatted text, written `<ng-template nolPermissionDetails>` inside
+ * the card. They show in place of the request's `details`, fold at the height
+ * of `detailLines` lines behind Show all, and open when focus reaches a part
+ * the fold hides.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { PermissionCardComponent, PermissionDetailsDirective, PermissionRequest, PermissionRequester, PermissionRisk } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "app-plan-request",
+ *   imports: [PermissionCardComponent, PermissionDetailsDirective],
+ *   template: "<nol-permission-card [request]=\"request\"><ng-template nolPermissionDetails><h3>Clean up</h3><p>Delete the build folder.</p></ng-template></nol-permission-card>"
+ * })
+ * export class PlanRequestComponent {
+ *   protected readonly request: PermissionRequest = new PermissionRequest("request-1", new PermissionRequester("Build agent", "Agent"), "Approve the plan", PermissionRisk.Low);
+ * }
+ * ```
+ */
+export declare class PermissionDetailsDirective {
+  /**
+   * The template drawn as the card's details.
+   */
+  public readonly template: TemplateRef<unknown>;
+}
+
+/**
  * The answer a person gave to a {@link PermissionRequest}.
  */
 export declare class PermissionDecision {

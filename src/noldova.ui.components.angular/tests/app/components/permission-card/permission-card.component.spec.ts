@@ -13,6 +13,7 @@ import { By } from "@angular/platform-browser";
 import { userEvent } from "vitest/browser";
 
 import { PermissionCardComponent } from "../../../../src/app/components/permission-card/permission-card.component";
+import { PermissionDetailsDirective } from "../../../../src/app/components/permission-card/permission-details.directive";
 import { PermissionEffect } from "../../../../src/app/enums/permission-effect";
 import { PermissionRisk } from "../../../../src/app/enums/permission-risk";
 import { PermissionScope } from "../../../../src/app/enums/permission-scope";
@@ -81,6 +82,31 @@ class PermissionCardHostComponent {
   public readonly detailLines: WritableSignal<number> = signal(3);
   public readonly decided: string[] = [];
   public readonly heard: string[] = [];
+}
+
+@Component({
+  imports: [PermissionCardComponent, PermissionDetailsDirective],
+  template: `
+    <div style="width: 30rem">
+      <nol-permission-card [request]="request" [(detailsExpanded)]="expanded" [detailLines]="4">
+        @if (isOwn()) {
+          <ng-template nolPermissionDetails>
+            <a class="first" href="#first">First</a>
+            @for (row of rows(); track row) {
+              <p style="margin: 0">Row {{ row }}</p>
+            }
+            <a class="last" href="#last">Last</a>
+          </ng-template>
+        }
+      </nol-permission-card>
+    </div>
+  `
+})
+class OwnDetailsHostComponent {
+  public readonly request: PermissionRequest = requestOf(PermissionRisk.Low, { details: "rm -rf build/" });
+  public readonly expanded: WritableSignal<boolean> = signal(false);
+  public readonly isOwn: WritableSignal<boolean> = signal(true);
+  public readonly rows: WritableSignal<readonly number[]> = signal([1]);
 }
 
 class WrappedDetails {
@@ -984,6 +1010,68 @@ describe("PermissionCardComponent", () => {
     await fixture.whenStable();
 
     expect(find(".nol-permission-card-code").textContent).toBe(linesOf(5));
+  });
+
+  describe("with the app's own details", () => {
+    const content = (own: ComponentFixture<OwnDetailsHostComponent>): HTMLElement => DomFixture.one(DomFixture.host(own), ".nol-permission-card-content");
+    const button = (own: ComponentFixture<OwnDetailsHostComponent>): HTMLElement | null => DomFixture.maybe(DomFixture.host(own), ".nol-permission-card-more");
+    const renderOwnAsync = async (count: number): Promise<ComponentFixture<OwnDetailsHostComponent>> => {
+      AppearanceFixture.apply();
+      const own = TestBed.createComponent(OwnDetailsHostComponent);
+      own.componentInstance.rows.set(Array.from({ length: count }, (_, index) => index + 1));
+      await own.whenStable();
+      return own;
+    };
+
+    it("shows them in place of the request's text, whole while they fit, and the text again once the app takes them away", async () => {
+      const own = await renderOwnAsync(1);
+
+      expect([content(own).textContent?.includes("Row 1"), DomFixture.maybe(DomFixture.host(own), ".nol-permission-card-code"), button(own), content(own).getAttribute("role")])
+        .toEqual([true, null, null, null]);
+
+      own.componentInstance.isOwn.set(false);
+      await own.whenStable();
+
+      expect([DomFixture.maybe(DomFixture.host(own), ".nol-permission-card-content"), DomFixture.one(DomFixture.host(own), ".nol-permission-card-code").textContent])
+        .toEqual([null, "rm -rf build/"]);
+    });
+
+    it("folds long ones at the height of as many lines as its owner asks for behind Show all, which opens them in a region that scrolls", async () => {
+      const own = await renderOwnAsync(40);
+      const line = Number.parseFloat(getComputedStyle(content(own)).lineHeight);
+
+      expect(Math.abs(box(content(own)).height - 4 * line)).toBeLessThanOrEqual(1);
+      expect([button(own)?.textContent, button(own)?.getAttribute("aria-controls")]).toEqual(["Show all", content(own).id]);
+
+      button(own)?.click();
+      await own.whenStable();
+
+      expect([own.componentInstance.expanded(), content(own).getAttribute("role"), content(own).getAttribute("aria-label"), content(own).tabIndex, button(own)?.textContent])
+        .toEqual([true, "region", "Details", 0, "Show fewer lines"]);
+      expect(Math.abs(box(content(own)).height - 12 * line)).toBeLessThanOrEqual(1);
+      expect(content(own).scrollHeight).toBeGreaterThan(content(own).clientHeight);
+    });
+
+    it("opens them when focus reaches a part the fold hides, and not for a part in view", async () => {
+      const own = await renderOwnAsync(40);
+      const link = (name: string): HTMLElement => DomFixture.one(DomFixture.host(own), `.${name}`);
+      link("first").focus();
+      await own.whenStable();
+
+      expect(own.componentInstance.expanded()).toBe(false);
+
+      link("last").focus();
+      await own.whenStable();
+
+      expect([own.componentInstance.expanded(), document.activeElement === link("last")]).toEqual([true, true]);
+      expect(box(link("last")).bottom).toBeLessThanOrEqual(box(content(own)).bottom + 1);
+      expect(box(link("last")).top).toBeGreaterThanOrEqual(box(content(own)).top - 1);
+
+      link("first").focus();
+      await own.whenStable();
+
+      expect(own.componentInstance.expanded()).toBe(true);
+    });
   });
 
   it("lays out its parts with the theme's geometry", async () => {
