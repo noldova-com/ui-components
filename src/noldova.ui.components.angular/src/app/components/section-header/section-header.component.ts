@@ -74,7 +74,11 @@ export class SectionHeaderComponent {
       const text = this.detailText()?.nativeElement;
       if (Object.isUndefined(detail) || Object.isUndefined(text) || Object.isNull(this.count()))
         return;
-      const observer = this.observers.create(() => this.isCountHidden.set(text.getBoundingClientRect().top >= detail.getBoundingClientRect().bottom));
+      const observer = this.observers.create(() => {
+        const line = detail.getBoundingClientRect();
+        // A hidden count sits a line lower; half a line of room keeps the rounding of a zoomed page out of it.
+        this.isCountHidden.set(text.getBoundingClientRect().top > (line.top + line.bottom) / 2);
+      });
       observer.observe(detail);
       observer.observe(text);
       onCleanup(() => observer.disconnect());

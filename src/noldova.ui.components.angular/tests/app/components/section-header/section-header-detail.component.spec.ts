@@ -337,6 +337,26 @@ describe("SectionHeaderComponent with a detail and three actions in the narrowes
       await userEvent.unhover(anchor());
     });
 
+  // A zoomed page rounds an element's top and bottom apart, which no scale set from a test does, so the error is added here.
+  it("knows a hidden count whose top reads a rounding error above its line's end, and one that fits again", async () => {
+    host.label.set("Staged");
+    host.hasMore.set(false);
+    host.detail.set("1,204,120");
+    host.width.set("18rem");
+    await fixture.whenStable();
+    const text = one(".nol-section-header-detail-text");
+    const read = text.getBoundingClientRect.bind(text);
+    text.getBoundingClientRect = () => {
+      const box = read();
+      return new DOMRect(box.x, box.y - 0.00001, box.width, box.height);
+    };
+    for (const [width, described] of [["9rem", "1,204,120"], ["18rem", ""]] as const) {
+      host.width.set(width);
+      await fixture.whenStable();
+      await DomChangeFixture.untilAsync(() => expect(descriptionOf(one(".nol-section-header-toggle"))).toBe(described));
+    }
+  });
+
   it("gives a hidden count in its tooltip when the keyboard reaches its button", async () => {
     host.label.set("Staged");
     host.hasMore.set(false);
