@@ -103,7 +103,7 @@ describe("Hover handoff", () => {
       let previous: string | null = null;
       for (const name of names) {
         await edgeAsync(name);
-        if (previous !== null)
+        if (!Object.isNull(previous))
           expect(cards()).toEqual([previous]);
         await restAsync();
         expect(cards()).toEqual([name]);
