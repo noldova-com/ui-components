@@ -878,6 +878,28 @@ describe("PermissionCardComponent", () => {
     expect([frame.scrollHeight > frame.clientHeight, frame.scrollTop]).toEqual([true, 0]);
   });
 
+  it("scrolls its options into view when the opened card is higher than the space it scrolls in", async () => {
+    await page.viewport(windowWidth, 700);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }));
+    const frame = find(".frame");
+    frame.style.height = "300px";
+    frame.style.overflowY = "auto";
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([box(card()).height > box(frame).height, box(find(".nol-permission-card-options")).bottom <= box(frame).bottom + 1]).toEqual([true, true]);
+  });
+
+  it("keeps the same room for the scroll bar in open details that need none, so whether they're cut never changes their width", async () => {
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(2) }));
+    host.expanded.set(true);
+    await fixture.whenStable();
+
+    expect(more()).toBeNull();
+    expectBarGap(code(), find(".nol-permission-card-text"), box(find(".nol-permission-card-text")).width);
+  });
+
   it.each([40, 20])("keeps a gap between %s lines and the scroll bar, and their width when they open", async count => {
     await page.viewport(windowWidth, 1200);
     AppearanceFixture.apply();
@@ -1166,6 +1188,16 @@ describe("PermissionCardComponent", () => {
       await own.whenStable();
 
       expectBarGap(content(own), drawn, folded);
+    });
+
+    it("keeps the same room for the scroll bar while open ones need none", async () => {
+      const own = await renderOwnAsync(1);
+      own.componentInstance.expanded.set(true);
+      await own.whenStable();
+      const drawn = DomFixture.one(DomFixture.host(own), ".nol-permission-card-own");
+
+      expect(button(own)).toBeNull();
+      expectBarGap(content(own), drawn, box(drawn).width);
     });
 
     it("counts the margins around them, so Show all shows once a margin moves the last line past the fold", async () => {

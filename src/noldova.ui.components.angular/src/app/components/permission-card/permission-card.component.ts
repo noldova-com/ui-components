@@ -247,11 +247,14 @@ export class PermissionCardComponent {
     return PermissionCardResources.formatPermissionDecidedBy(decision.decidedBy, this.isDecidedToday() ? clock?.(at) ?? this.times.format(at) : full?.(at) ?? this.dates.format(at));
   }
 
-  // Opened details push the options down, so the card moves only as far as it must to stay in view with them.
+  // Opened details push the options down, so the card moves only as far as it must to stay in view, and then its options, when the card is higher than the space.
   protected toggleDetails(): void {
     this.detailsExpanded.update(t => !t);
     if (this.detailsExpanded())
-      afterNextRender(() => this.host.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
+      afterNextRender(() => {
+        for (const part of [this.host, ...this.host.querySelectorAll(".nol-permission-card-answer")])
+          part.scrollIntoView({ block: Resources.nearestEdge });
+      }, { injector: this.injector });
   }
 
   // A fold hides what it cuts, so focus that lands there, as on a link of the app's own details, opens them.

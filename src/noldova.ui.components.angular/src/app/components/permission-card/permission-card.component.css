@@ -190,7 +190,7 @@
   max-height: max(calc(1lh * var(--nol-permission-card-fold-lines)), min(calc(1lh * var(--nol-permission-card-scroll-lines)), 40vh));
 }
 
-/* Details always leave room for a gap and the scroll bar, so opening them wraps no line again. */
+/* Details always leave room for a gap and the scroll bar, so opening them wraps no line again. Open ones keep it whether they're cut or not, since a width that followed the cut could change it back. */
 :is(.nol-permission-card-code, .nol-permission-card-content) {
   padding-inline-end: calc(var(--nol-space-2) + var(--nol-scrollbar-size));
 }
