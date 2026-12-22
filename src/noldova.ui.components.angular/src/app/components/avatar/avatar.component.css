@@ -20,6 +20,7 @@
   color: var(--nol-avatar-letter);
   font-size: var(--nol-text-panel);
   font-weight: 400;
+  user-select: none;
 }
 
 .nol-avatar-initials {

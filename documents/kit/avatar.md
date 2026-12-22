@@ -24,6 +24,7 @@ Shown alone, it is an image named by its name, or by the label the owner gives; 
 An unavailable avatar is dimmed to half its opacity, and its name ends in "unavailable".
 Under forced colors it keeps a 1px `CanvasText` edge round its circle, at the same size.
 It has no hover or focus of its own; the control around it, such as a row, gives those.
+Its initials aren't part of text selected across it, so they are never copied.
 
 ## Colors
 
