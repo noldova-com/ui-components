@@ -136,8 +136,9 @@ describe("MotionBeatService", () => {
 
   it("gives 32 pulses 32 different ticks, and the next one the first's again", async () => {
     TestBed.inject(MotionBeatService);
-    const pulses = await Promise.all(Array.from({ length: 33 }, () => animateAsync("var(--nol-motion-pulse)")));
-    const backs = pulses.map(ticksBack);
+    // In the order they start, as the browser doesn't always start elements in the order they were made (#722).
+    const backs: number[] = [];
+    await Promise.all(Array.from({ length: 33 }, async () => backs.push(ticksBack(await animateAsync("var(--nol-motion-pulse)")))));
 
     expect(backs.slice(0, 32).sort((t, u) => t - u)).toEqual(Array.from({ length: 32 }, (_, t) => t));
     expect(backs[32]).toBe(backs[0]);
