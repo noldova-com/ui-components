@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.105
+
+- `@noldova/ui.components.angular`: a permission card can show an app's own details, such as formatted text, in place of the text ones, with an `ng-template nolPermissionDetails`; they fold behind the same **Show all** (#718, #717).
+- `@noldova/ui.components.angular`: a permission card's open details, text or an app's own, take up to 24 lines, up from 12, and at most two fifths of a low window, then scroll with a scroll bar that stays in view. Focus that lands on a folded part opens them (#718).
+- `@noldova/ui.components.angular`: in a very fast scroll the virtual list draws the next rows further ahead, up to 3,600 pixels, so a reader meets an empty band for less time (#726).
+- `@noldova/ui.components.angular`: a virtual list's source can report an item it now holds in another form, such as without its long texts, with `reportSwapped`: the list takes it for that row without a read and lets the old item go (#728, #727).
+- `@noldova/ui.components.angular`: a popover that opens on hover can be pinned with a mouse click, with the trigger's new option `nolPopoverPins`, off by default; a second click, a click outside or Escape closes it (#731, #617).
+
 ## 0.0.104
 
 - `@noldova/ui.components.angular`: selecting text across icons and avatars leaves the icons' names and the avatars' initials out, so they aren't copied either; a product sets nothing (#721, #719).
