@@ -57,7 +57,7 @@ describe("MotionBeatService", () => {
 
   const startOf = (animation: CSSAnimation): number => Number(Number(animation.startTime).toFixed(3));
 
-  const offTick = (start: number): number => Math.abs(start % tick);
+  const ticksBack = (started: StartedAnimation): number => (Math.floor(started.now / tick) * tick - started.start) / tick;
 
   const startedAsync = (element: HTMLElement, begin: () => void): Promise<StartedAnimation> => new Promise(resolve => {
     let ownStart = Number.NaN;
@@ -119,7 +119,7 @@ describe("MotionBeatService", () => {
     TestBed.inject(MotionBeatService);
     const turn = await animateAsync("zz-turn 1s steps(20, end) infinite");
 
-    expect(turn.start).toBe(Math.floor(turn.now / tick) * tick);
+    expect(ticksBack(turn)).toBe(0);
   });
 
   it("starts each pulse on a tick of its own, seven after the one before, on an element or its pseudo-element, so dots that appear together don't fade together", async () => {
@@ -130,19 +130,17 @@ describe("MotionBeatService", () => {
       ...plain.map(t => startedAsync(t, () => t.style.animation = "var(--nol-motion-pulse)")),
       startedAsync(dotted, () => dotted.classList.add("zz-before"))
     ]);
-    const starts = pulses.map(t => t.start).sort((t, u) => u - t);
 
-    expect(starts.map(offTick)).toEqual([0, 0, 0]);
-    expect(starts.map(t => (DomFixture.at(starts, 0) - t) / tick)).toEqual([0, 7, 14]);
+    expect(pulses.map(ticksBack).sort((t, u) => t - u)).toEqual([0, 7, 14]);
   });
 
   it("gives 32 pulses 32 different ticks, and the next one the first's again", async () => {
     TestBed.inject(MotionBeatService);
     const pulses = await Promise.all(Array.from({ length: 33 }, () => animateAsync("var(--nol-motion-pulse)")));
-    const starts = pulses.map(t => t.start / tick % 32);
+    const backs = pulses.map(ticksBack);
 
-    expect(new Set(starts).size).toBe(32);
-    expect(starts[32]).toBe(starts[0]);
+    expect(backs.slice(0, 32).sort((t, u) => t - u)).toEqual(Array.from({ length: 32 }, (_, t) => t));
+    expect(backs[32]).toBe(backs[0]);
   });
 
   it("changes the pulse on every tick and never between two, and the spinner on ticks alone", async () => {
@@ -152,14 +150,11 @@ describe("MotionBeatService", () => {
     const offsets = effect.getKeyframes().map(t => t.computedOffset * Number(effect.getTiming().duration) / tick);
     const spinner = TestBed.createComponent(SpinnerComponent);
     const ring = DomFixture.one(DomFixture.host(spinner), ".nol-spinner-ring");
-    const turn = await new Promise<CSSAnimation>(resolve => {
-      ring.addEventListener("animationstart", event => resolve(animationOf(ring, event.animationName)), { once: true });
-      spinner.detectChanges();
-    });
-    const turning = turn.effect as KeyframeEffect;
+    const turn = await startedAsync(ring, () => spinner.detectChanges());
+    const turning = turn.animation.effect as KeyframeEffect;
 
     expect(offsets.map(t => Number(t.toFixed(6)))).toEqual(Array.from({ length: 33 }, (_, t) => t));
-    expect([turning.getTiming().duration, turning.getKeyframes()[0]?.easing, offTick(startOf(turn))]).toEqual([16 * tick, "steps(16)", 0]);
+    expect([turning.getTiming().duration, turning.getKeyframes()[0]?.easing, ticksBack(turn)]).toEqual([16 * tick, "steps(16)", 0]);
   });
 
   for (const [name, animation] of [["a smooth endless one", "zz-turn 1s linear infinite"], ["one that ends", "zz-turn 1s steps(20, end) 3"]])
