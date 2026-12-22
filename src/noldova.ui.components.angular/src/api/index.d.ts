@@ -12915,10 +12915,11 @@ export declare class SectionHeaderComponent {
  * capitals, on one line centered on the label's first line, ending 0.5rem
  * from the header's end, or 0.25rem before its first action. A count, a
  * detail of digits, signs and separators alone, that is too long for the
- * room left is hidden whole, still read by a screen reader, and the header's
- * tooltip gives it under the label meanwhile. Any other detail
- * too long for that room shrinks and ends with an ellipsis. The label keeps
- * at least its longest word on a line meanwhile. It is outside
+ * room left is hidden whole. Any other detail too long for that room shrinks
+ * and ends with an ellipsis while about four of its letters fit before it,
+ * and is hidden whole below that. A screen reader still reads a hidden
+ * detail, and the header's tooltip gives it under the label meanwhile. The
+ * label keeps at least its longest word on a line meanwhile. It is outside
  * the heading and its button, so the heading is named by its label alone,
  * and the header's height, insets, label, icon and caret are a header's
  * without it.

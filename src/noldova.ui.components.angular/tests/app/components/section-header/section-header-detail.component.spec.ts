@@ -156,7 +156,7 @@ describe("SectionHeaderComponent with a detail", () => {
       host.names.set("origin, upstream, backup, mirror, archive, fork");
     });
     const label = DomFixture.one(header("acting"), ".nol-section-header-label");
-    const names = detail("acting");
+    const names = DomFixture.one(detail("acting"), ".nol-section-header-detail-text");
     const box = names.getBoundingClientRect();
     const action = part("acting", "[nolSectionHeaderAction]");
 
@@ -302,6 +302,31 @@ describe("SectionHeaderComponent with a detail and three actions in the narrowes
         expect([one(".nol-section-header-detail").textContent.trim(), style.display, style.visibility]).toEqual([count, "inline", "visible"]);
       });
 
+  for (const direction of ["ltr", "rtl"])
+    it(`shows a text whole, then cut after at least four letters with its whole ellipsis, then not at all, as its header narrows, in a ${direction} layout`, async () => {
+      host.direction.set(direction);
+      const seenOf = async (words: string): Promise<readonly string[]> => {
+        host.detail.set(words);
+        const seen: string[] = [];
+        for (let width = 20; width >= 8; width -= 0.125) {
+          host.width.set(`${width}rem`);
+          await fixture.whenStable();
+          expectActionsInside();
+          seen.push(shownDetail());
+          if (seen.at(-1) === "cut")
+            expect(one(".nol-section-header-detail-text").getBoundingClientRect().width).toBeGreaterThanOrEqual(leastWidth);
+        }
+        return seen.filter((t, index) => t !== seen[index - 1]);
+      };
+      host.width.set("20rem");
+      host.detail.set("orig\u2026");
+      await fixture.whenStable();
+      const leastWidth = one(".nol-section-header-detail-text").getBoundingClientRect().width;
+
+      expect([await seenOf("origin, upstream"), await seenOf("main")]).toEqual([["whole", "cut", "hidden"], ["whole", "hidden"]]);
+      expect(one(".nol-section-header-detail").textContent.trim()).toBe("main");
+    });
+
   it("shows a short count and hides a long one at the dock's narrowest width beside two actions", async () => {
     host.label.set("Staged");
     host.hasMore.set(false);
@@ -318,21 +343,22 @@ describe("SectionHeaderComponent with a detail and three actions in the narrowes
   const descriptionOf = (element: HTMLElement): string => (element.getAttribute("aria-describedby") ?? "").split(" ")
     .map(t => document.getElementById(t)?.textContent ?? "").join(" ").trim();
 
-  for (const isCollapsible of [true, false])
-    it(`gives a hidden count in its tooltip and its description, the new one once it changes, and neither while it shows, ${isCollapsible ? "" : "not "}collapsible`, async () => {
+  for (const [isCollapsible, first, second] of [[true, "1,204,120", "98,765,432"], [false, "1,204,120", "98,765,432"], [true, "origin, upstream", "upstream, backup"],
+    [false, "origin, upstream", "upstream, backup"]] as const)
+    it(`gives a hidden detail in its tooltip and its description, the new one once it changes, and neither while it shows, ${first}, ${isCollapsible ? "" : "not "}collapsible`, async () => {
       host.collapsible.set(isCollapsible);
       host.label.set("Staged");
       host.width.set(isCollapsible ? "10rem" : "9rem");
       host.hasMore.set(false);
-      host.detail.set("1,204,120");
+      host.detail.set(first);
       await fixture.whenStable();
       const anchor = (): HTMLElement => one(isCollapsible ? ".nol-section-header-toggle" : ".nol-section-header-heading");
-      await DomChangeFixture.untilAsync(() => expect(descriptionOf(anchor())).toBe("1,204,120"));
+      await DomChangeFixture.untilAsync(() => expect(descriptionOf(anchor())).toBe(first));
       await userEvent.hover(anchor());
-      await DomChangeFixture.untilAsync(() => expect(tipParts()).toEqual(["Staged", "1,204,120"]));
-      host.detail.set("98,765,432");
-      await DomChangeFixture.untilAsync(() => expect([tipParts(), descriptionOf(anchor())]).toEqual([["Staged", "98,765,432"], "98,765,432"]));
-      host.width.set("16rem");
+      await DomChangeFixture.untilAsync(() => expect(tipParts()).toEqual(["Staged", first]));
+      host.detail.set(second);
+      await DomChangeFixture.untilAsync(() => expect([tipParts(), descriptionOf(anchor())]).toEqual([["Staged", second], second]));
+      host.width.set("20rem");
       await DomChangeFixture.untilAsync(() => expect([tipParts(), descriptionOf(anchor()), shownDetail()]).toEqual([[], "", "whole"]));
       await userEvent.unhover(anchor());
     });
@@ -370,28 +396,29 @@ describe("SectionHeaderComponent with a detail and three actions in the narrowes
     await DomChangeFixture.untilAsync(() => expect(tipParts()).toEqual(["Staged", "1,204,120"]));
   });
 
-  it("cuts a detail with words again once a count becomes one", async () => {
+  it("cuts a detail with words once a count becomes one", async () => {
     host.label.set("Staged");
     host.hasMore.set(false);
+    host.width.set("12.25rem");
     host.detail.set("120");
     await fixture.whenStable();
-    host.detail.set("120 files");
+    const count = shownDetail();
+    host.detail.set("120 changed files");
     await fixture.whenStable();
-    const detail = one(".nol-section-header-detail");
+    const text = one(".nol-section-header-detail-text");
 
-    expect([shownDetail(), detail.scrollWidth > detail.clientWidth, getComputedStyle(detail).textOverflow]).toEqual(["cut", true, "ellipsis"]);
+    expect([count, shownDetail(), text.scrollWidth > text.clientWidth, getComputedStyle(text).textOverflow]).toEqual(["whole", "cut", true, "ellipsis"]);
   });
 
   it("cuts its detail first, with its label whole, while the label fits", async () => {
     host.detail.set("origin");
     const label = one(".nol-section-header-label");
-    const detail = one(".nol-section-header-detail");
     const cut: boolean[][] = [];
     for (let width = 14; width >= 8; width -= 0.25) {
       host.width.set(`${width}rem`);
       await fixture.whenStable();
       expectActionsInside();
-      cut.push([detail.scrollWidth > detail.clientWidth, label.scrollWidth > label.clientWidth]);
+      cut.push([shownDetail() !== "whole", label.scrollWidth > label.clientWidth]);
     }
 
     expect(cut[0]).toEqual([false, false]);

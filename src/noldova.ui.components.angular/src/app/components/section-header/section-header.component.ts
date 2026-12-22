@@ -59,9 +59,10 @@ export class SectionHeaderComponent {
   private readonly details: Signal<readonly SectionHeaderDetailDirective[]> = contentChildren(SectionHeaderDetailDirective);
   private readonly detail: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("detail");
   private readonly detailText: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("detailText");
-  private readonly isCountHidden: WritableSignal<boolean> = signal(false);
-  protected readonly count: WritableSignal<string | null> = signal(null);
-  protected readonly hiddenCount: Signal<string | null> = computed(() => this.isCountHidden() ? this.count() : null);
+  private readonly isDetailHidden: WritableSignal<boolean> = signal(false);
+  private readonly words: WritableSignal<string> = signal(String.empty);
+  protected readonly isCount: Signal<boolean> = computed(() => SectionHeaderResources.sectionHeaderCountPattern.test(this.words()));
+  protected readonly hiddenDetail: Signal<string | null> = computed(() => this.isDetailHidden() && !String.isNullOrEmpty(this.words()) ? this.words() : null);
   protected readonly hasActions: Signal<boolean> = computed(() => this.actions().length > 0);
   protected readonly hasDetail: Signal<boolean> = computed(() => this.details().length > 0);
   protected readonly hasEnd: Signal<boolean> = computed(() => this.hasActions() || this.hasDetail());
@@ -72,12 +73,12 @@ export class SectionHeaderComponent {
     afterRenderEffect(onCleanup => {
       const detail = this.detail()?.nativeElement;
       const text = this.detailText()?.nativeElement;
-      if (Object.isUndefined(detail) || Object.isUndefined(text) || Object.isNull(this.count()))
+      if (Object.isUndefined(detail) || Object.isUndefined(text) || String.isNullOrEmpty(this.words()))
         return;
       const observer = this.observers.create(() => {
         const line = detail.getBoundingClientRect();
-        // A hidden count sits a line lower; half a line of room keeps the rounding of a zoomed page out of it.
-        this.isCountHidden.set(text.getBoundingClientRect().top > (line.top + line.bottom) / 2);
+        // A hidden detail sits a line lower; half a line of room keeps the rounding of a zoomed page out of it.
+        this.isDetailHidden.set(text.getBoundingClientRect().top > (line.top + line.bottom) / 2);
       });
       observer.observe(detail);
       observer.observe(text);
@@ -90,7 +91,6 @@ export class SectionHeaderComponent {
   }
 
   private readDetail(): void {
-    const text = this.detailText()?.nativeElement.textContent.trim();
-    this.count.set(!Object.isUndefined(text) && SectionHeaderResources.sectionHeaderCountPattern.test(text) ? text : null);
+    this.words.set(this.detailText()?.nativeElement.textContent.trim() ?? String.empty);
   }
 }

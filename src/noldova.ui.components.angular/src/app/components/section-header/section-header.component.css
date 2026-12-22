@@ -160,40 +160,43 @@
   flex-basis: min-content;
 }
 
-/* Shrinks so much faster than the heading that the label keeps its longest word until the detail has no room left. */
+/* Shrinks so much faster than the heading that the label keeps its longest word until the detail has no room left.
+ * Its text wraps whole below the line, which alone shows, once too little of it fits: a cut count reads as another
+ * number, and a letter or two say nothing. The empty first item gives it a line to wrap from, and it stays in the page
+ * for a screen reader. */
 .nol-section-header-detail {
+  display: flex;
   flex: 0 100000 auto;
+  flex-wrap: wrap;
   min-width: 0;
-  overflow: hidden;
+  height: var(--nol-line-label);
+  overflow: clip;
+  margin-block: calc((var(--nol-section-header-height) - var(--nol-line-label)) / 2);
   margin-inline-end: var(--nol-space-1);
-  padding-block: calc((var(--nol-section-header-height) - var(--nol-line-label)) / 2);
   color: var(--nol-text-muted);
   font-size: var(--nol-text-small);
   font-weight: normal;
   line-height: var(--nol-line-label);
   letter-spacing: normal;
-  text-overflow: ellipsis;
   text-transform: none;
   white-space: nowrap;
 }
 
-/* A cut count reads as another number, so a count that doesn't fit wraps whole below its line, which alone shows. It stays in the page for a screen reader. */
-.nol-section-header-detail-count {
-  overflow: clip;
-  height: var(--nol-line-label);
-  margin-block: calc((var(--nol-section-header-height) - var(--nol-line-label)) / 2);
-  padding-block: 0;
-  white-space: normal;
-}
-
-.nol-section-header-detail-count::before {
+.nol-section-header-detail::before {
   content: "\200b";
 }
 
+/* Stays on the line while about four letters and an ellipsis fit, or all of a shorter text. */
+.nol-section-header-detail-text {
+  flex: 1 1 calc(4ch + 1em);
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .nol-section-header-detail-count > .nol-section-header-detail-text {
-  display: inline-block;
-  vertical-align: top;
-  white-space: nowrap;
+  flex: none;
 }
 
 .nol-section-header-actions {
