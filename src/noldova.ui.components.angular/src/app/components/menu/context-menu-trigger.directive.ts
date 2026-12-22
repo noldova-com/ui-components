@@ -7,9 +7,9 @@
  */
 
 import type { FocusOrigin } from "@angular/cdk/a11y";
-import { CdkMenuTriggerBase, MENU_STACK, MenuStack, MenuTracker } from "@angular/cdk/menu";
+import { CdkMenuTriggerBase, MENU_STACK, MenuStack } from "@angular/cdk/menu";
 import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, inject } from "@angular/core";
-import { takeUntil } from "rxjs";
+import { merge, takeUntil } from "rxjs";
 
 import "@noldova/context.core";
 
@@ -20,6 +20,7 @@ import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
+import { OpenMenuTracker } from "../../services/open-menu-tracker.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
 import { ContextMenuTriggerResources } from "./context-menu-trigger.resources.js";
@@ -40,7 +41,7 @@ import { ContextMenuTriggerResources } from "./context-menu-trigger.resources.js
 export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document: Document = inject(DOCUMENT);
-  private readonly tracker: MenuTracker = inject(MenuTracker);
+  private readonly tracker: OpenMenuTracker = inject(OpenMenuTracker);
   private readonly changes: ChangeDetectorRef = inject(ChangeDetectorRef);
   private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
   private echoes: readonly string[] = [];
@@ -50,6 +51,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
 
   public constructor() {
     super();
+    merge(this.closed, this.destroyed).subscribe(() => this.tracker.release(this));
     this.overlayRef = this.anchored.overlayRef;
     this.menuStack.closed.pipe(takeUntil(this.destroyed)).subscribe(({ item, focusParentTrigger }) => {
       if (item === this.childMenu && this.isOpen()) {
@@ -118,8 +120,8 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
 
   private openOn(target: HTMLElement, point: DOMRect, origin: FocusOrigin): void {
     this.target = target;
-    this.tracker.update(this);
     this.menuStack.closeAll();
+    this.tracker.update(this);
     const portal = this.getMenuContentPortal();
     if (Object.isUndefined(portal))
       return;
