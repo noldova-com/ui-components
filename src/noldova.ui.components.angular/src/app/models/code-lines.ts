@@ -40,7 +40,8 @@ export class CodeLines {
     let next = pending.next();
     let carried: CodeToken[] = [];
     let start = 0;
-    let endsBeforeReplacing: readonly [readonly [Node, number], readonly [Node, number]] | null | undefined;
+    // No selection stands in lines that aren't there yet, and to read it would lay the page out.
+    let endsBeforeReplacing: readonly [readonly [Node, number], readonly [Node, number]] | null | undefined = this.spans.length === 0 ? null : undefined;
     for (const [index, line] of lines.entries()) {
       const [span, node] = this.spans[index] ?? this.addLine();
       if (span.parentNode !== element)

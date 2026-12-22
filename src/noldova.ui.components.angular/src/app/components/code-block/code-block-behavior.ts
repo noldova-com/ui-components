@@ -118,10 +118,8 @@ export class CodeBlockBehavior {
         this.errors.handleError(error);
     });
     afterRenderEffect(() => {
-      const { tokens } = this.shown();
-      const isStreaming = this.source.streaming();
-      this.lines.show(this.elements.text().nativeElement, this.source.code(), tokens, !isStreaming);
-      this.grewStreaming ||= isStreaming;
+      this.showLines();
+      this.grewStreaming ||= this.source.streaming();
     });
     afterNextRender(() => {
       const measureAfterLayout = this.observers.create(() => {
@@ -136,6 +134,17 @@ export class CodeBlockBehavior {
       // the line stops, so the block measures the bar again each time.
       measureAfterLayout.observe(this.elements.body().nativeElement, { box: "border-box" });
     });
+  }
+
+  // Gives the block its full height while it is drawn, which its component asks for once its view is there: a virtual list measures a row as soon as
+  // it has drawn it, before any work after the render, and would take a block without its text, or with its sideways scrollbar below its full bottom
+  // padding, for the row's height. A block that isn't laid out yet measures its scrollbar after the layout.
+  public draw(): void {
+    if (!this.isInBrowser)
+      return;
+    this.showLines();
+    if (this.elements.body().nativeElement.offsetHeight > 0)
+      this.measureScrollbar();
   }
 
   public follow(body: HTMLElement): void {
@@ -168,6 +177,10 @@ export class CodeBlockBehavior {
         this.showCopy(CopyState.Failed);
         this.errors.handleError(error);
       });
+  }
+
+  private showLines(): void {
+    this.lines.show(this.elements.text().nativeElement, this.source.code(), this.shown().tokens, !this.source.streaming());
   }
 
   private measureAdvance(): void {

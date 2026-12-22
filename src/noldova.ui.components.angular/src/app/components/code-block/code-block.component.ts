@@ -56,4 +56,8 @@ export class CodeBlockComponent {
     this.view = new CodeBlockBehavior(this, new CodeBlockElements(this.text, this.body, this.advanceOne, this.advanceRun));
     this.block = this.view.block;
   }
+
+  protected ngAfterViewInit(): void {
+    this.view.draw();
+  }
 }
