@@ -32,6 +32,7 @@ import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
 import { VirtualListChoice } from "../../models/virtual-list-choice.js";
 import { VirtualListGap } from "../../models/virtual-list-gap.js";
+import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
 import { VirtualListPosition } from "../../models/virtual-list-position.js";
 import { VirtualListReturn } from "../../models/virtual-list-return.js";
@@ -173,6 +174,7 @@ export class VirtualListComponent<T> {
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
+  private readonly pace: VirtualListPace = new VirtualListPace();
   private endAhead: (() => void) | null = null;
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
   // A held drag's rows' offset below the whole pixels of their padding.
@@ -846,11 +848,11 @@ export class VirtualListComponent<T> {
     return this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), this.overscanBefore() + margin, this.overscanAfter() + margin);
   }
 
-  // A step faster than the overscan would show rows not drawn yet for a frame, so the list draws as far as the next step reaches. As the scroll slows,
+  // A step faster than the overscan would show rows not drawn yet for a frame, so the list draws as far as the next step can reach. As the scroll slows,
   // the rows already drawn ahead stay until the view reaches them, so none is drawn twice, and the ones left when it rests go soon after.
   private drawAhead(moved: number): void {
     const step = Math.abs(moved);
-    const reach = step > VirtualListResources.virtualListLongestStep ? 0 : step * VirtualListResources.virtualListStepsAhead;
+    const reach = this.pace.take(moved, this.timeSource.elapsed());
     this.endAhead?.();
     this.overscanBefore.update(t => moved < 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
@@ -1235,17 +1237,29 @@ export class VirtualListComponent<T> {
   // The rows are settled once every element the list measures has had its sizes taken, none moved a row, the render they asked for has run and drawn
   // every row's item or its failed read, but for the row an unfocused list keeps for the Tab key, and no image is decoding. A frame's sizes come after
   // its layout, so this is known in the frame it settles. A place whose own row a settled list doesn't draw waits for no measure of it.
+  // The place the list holds waits for no row drawn only for a fast scroll's next step: held by a row out of the view until those are read, the rows
+  // in view would move when one of them grows.
   private checkSettled(): void {
     const { cache } = this.state();
-    if (!this.isRenderDue && Object.isNull(this.pendingTop) && this.decoding === 0
-      && this.rows().every(t => !Object.isUndefined(cache.itemAt(t.index)) || cache.isFailed(t.index) || this.isUnreadStop(t.index))) {
+    if (this.isRenderDue || !Object.isNull(this.pendingTop) || this.decoding > 0)
+      return;
+    const waiting = this.rows().map(t => t.index).filter(t => Object.isUndefined(cache.itemAt(t)) && !cache.isFailed(t) && !this.isUnreadStop(t));
+    if (waiting.length > 0 && !this.areOnlyAhead(waiting))
+      return;
+    cache.placeAll();
+    const top = this.scrollTop();
+    if (waiting.length === 0) {
       this.settled.set(true);
-      cache.placeAll();
-      const top = this.scrollTop();
       this.isPlacing &&= this.isEndNear(top) || this.canBeEnd(top) && !Object.isUndefined(this.slotOf(this.anchor.index));
-      if (!this.isPlaced)
-        this.anchor = this.anchorAt(top);
     }
+    if (!this.isPlaced)
+      this.anchor = this.anchorAt(top);
+  }
+
+  private areOnlyAhead(indexes: readonly number[]): boolean {
+    const drawn = this.range();
+    const near = this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), VirtualListResources.virtualListOverscan);
+    return indexes.every(t => t >= drawn.start && t < drawn.end && (t < near.start || t >= near.end));
   }
 
   // A list no one has focused keeps a row for the Tab key outside the view, whose item it doesn't read until the focus comes.
