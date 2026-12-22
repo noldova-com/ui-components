@@ -20,9 +20,9 @@ describe("VirtualListPace", () => {
   });
 
   it("reaches what the pace covers in the slowest of the last steps, up or down", () => {
-    const reach = [-400, -800, -400].map((t, index) => Math.round(pace.take(t, 5000 + [0, 20, 30][index]!)));
+    const reach = [pace.take(-400, 5000), pace.take(-800, 5020), pace.take(-400, 5030)];
 
-    expect(reach).toEqual([480, 960, 960]);
+    expect(reach.map(t => Math.round(t))).toEqual([480, 960, 960]);
   });
 
   it("reaches 3,600px at most, also after steps longer than 3,000px", () => {
@@ -44,6 +44,6 @@ describe("VirtualListPace", () => {
     const atOnce = new VirtualListPace();
     atOnce.take(1000, 5000);
 
-    expect([after[0]! > 120, after.at(-1), atOnce.take(1000, 5000)]).toEqual([true, 120, 1200]);
+    expect([after.at(0), after.at(-1), atOnce.take(1000, 5000)]).toEqual([218, 120, 1200]);
   });
 });
