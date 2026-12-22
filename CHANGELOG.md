@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.104
+
+- `@noldova/ui.components.angular`: selecting text across icons and avatars leaves the icons' names and the avatars' initials out, so they aren't copied either; a product sets nothing (#721, #719).
+- `@noldova/ui.components.angular`: a button's tooltip hides when that button's own popup or menu opens and stays hidden until it closes, so one press of Escape closes the popup (#716, #715).
+
 ## 0.0.103
 
 - `@noldova/ui.components.angular`: the tab's working dot and the spinner move in small steps on one shared beat of 20 ticks a second, so a window with many of them draws about 20 pictures a second rather than one for every frame of the screen (#707, #706).
