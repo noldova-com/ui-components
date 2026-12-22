@@ -105,7 +105,7 @@
   width: 100%;
   height: 0;
   border: none;
-  border-top: var(--nol-border-width) solid var(--nol-border);
+  border-top: var(--nol-border-width) solid color-mix(in srgb, var(--nol-text) 25%, transparent);
 }
 
 .nol-markdown-link {
@@ -144,13 +144,18 @@
   overflow-x: auto;
 }
 
+/* The line color lets the surface through, so each line is drawn once: collapsed borders would paint their crossings twice. */
 .nol-markdown-table table {
-  border-collapse: collapse;
+  border: solid color-mix(in srgb, var(--nol-text) 25%, transparent);
+  border-width: var(--nol-border-width) 0 0 var(--nol-border-width);
+  border-spacing: 0;
+  border-collapse: separate;
 }
 
 .nol-markdown-table :where(th, td) {
   padding: var(--nol-space-1) var(--nol-space-2);
-  border: var(--nol-border-width) solid var(--nol-border);
+  border: solid color-mix(in srgb, var(--nol-text) 25%, transparent);
+  border-width: 0 var(--nol-border-width) var(--nol-border-width) 0;
   text-align: start;
   vertical-align: top;
   overflow-wrap: normal;
@@ -191,7 +196,7 @@
   display: inline-block;
   max-width: 100%;
   overflow: clip;
-  overflow-clip-margin: var(--nol-space-1);
+  overflow-clip-margin: padding-box var(--nol-space-1);
 }
 
 .nol-markdown-math-display {

@@ -8,8 +8,8 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 Fills its container's width and never widens it; automatic height; no padding, border or radius of its own; 0.5rem between its blocks, and between the blocks of a quote; a heading among the view's own blocks, unless it is the first, sits 0.75rem further from the block before it, and one in a quote or a list item keeps the usual gap.
 A list is indented 1.5rem, with 0.25rem between its items and 0.5rem above each block after an item's first; a task item's mark, 1rem, sits in the marker space 0.25rem before the text and centred on its first line.
-A quote has a 3px start border, its text's color at 40%, so it shows on every surface, and 0.75rem between it and the text; a rule is a 1px line across the view.
-A table is as wide as its columns, never wider than the view, scrolling sideways inside itself past it; its cells have 0.25rem by 0.5rem padding and a 1px border, collapsed between them.
+A quote has a 3px start border, its text's color at 40%, so it shows on every surface, and 0.75rem between it and the text; a rule is a 1px line across the view, in the text color at 25%, so it shows on every surface too.
+A table is as wide as its columns, never wider than the view, scrolling sideways inside itself past it; its cells have 0.25rem by 0.5rem padding and a 1px line in a rule's color around and between them, each drawn once.
 A file link's badge, 1rem, sits 0.25rem before the link's text and centred on its first line.
 An image the app draws sits in an inline block no wider than the block it sits in, whose children are no wider than the inline block.
 Display math takes a line of its own, scrolling sideways when wider than the view, with 0.5rem above and below it inside a paragraph.

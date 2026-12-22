@@ -20,10 +20,13 @@ LICENSE file in the root directory of this source tree.
   <nol-gallery-cell [caption]="text.permissionAlwaysDeniedCaption"><nol-permission-card [request]="permissions.alwaysDenied" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.permissionUnscopedCaption"><nol-permission-card [request]="permissions.unscoped" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.permissionExpiredCaption"><nol-permission-card [request]="permissions.expired" /></nol-gallery-cell>
-  <nol-gallery-cell [caption]="text.permissionWithdrawnCaption"><nol-permission-card [request]="permissions.withdrawn" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.permissionWithdrawnCaption"><nol-permission-card [request]="permissions.withdrawn" [withdrawnAt]="permissions.withdrawnAt" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.permissionLongDetailsCaption"><nol-permission-card [request]="permissions.longDetails" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.permissionExpandedCaption"><nol-permission-card [request]="permissions.expanded" [detailsExpanded]="true" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.permissionLongLineCaption"><nol-permission-card class="nol-gallery-narrow" [request]="permissions.longLine" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.permissionOwnDetailsCaption">
+    <nol-permission-card [request]="permissions.ownDetails"><ng-template nolPermissionDetails>{{ text.permissionDescription }}</ng-template></nol-permission-card>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.hover"><nol-permission-card [nolGalleryHover]="option" [request]="permissions.hover" /></nol-gallery-cell>
   <nol-gallery-cell [caption]="text.focus"><nol-permission-card [nolGalleryFocus]="option" [request]="permissions.focus" /></nol-gallery-cell>
   <nol-gallery-cell long [caption]="text.longCaption">

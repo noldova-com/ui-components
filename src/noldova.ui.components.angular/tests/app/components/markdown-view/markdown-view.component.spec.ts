@@ -148,6 +148,21 @@ describe("MarkdownViewComponent", () => {
     expect([queries, shown]).toEqual([[], `Start of a reply with ${"word ".repeat(40)}end`]);
   });
 
+  for (const direction of ["ltr", "rtl"])
+    it(`draws each line of a table once, so no crossing is darker than its lines, ${direction}`, async () => {
+      AppearanceFixture.apply();
+      await renderAsync(["| a | b |", "| --- | --- |", "| 1 | 2 |", "| 3 | 4 |"].join("\n"));
+      view().dir = direction;
+      const table = DomFixture.one(view(), "table");
+      const widthsOf = (element: Element): string => getComputedStyle(element).borderWidth;
+      const [shown, cells] = [table.getBoundingClientRect(), all("th, td").map(t => t.getBoundingClientRect())];
+      const line = Number.parseFloat(getComputedStyle(table).borderTopWidth);
+      const area = cells.reduce((sum, t) => sum + t.width * t.height, 0);
+
+      expect([getComputedStyle(table).borderCollapse, widthsOf(table), [...new Set(all("th, td").map(widthsOf))]]).toEqual(["separate", "1px 0px 0px 1px", ["0px 1px 1px 0px"]]);
+      expect(area).toBeCloseTo((shown.width - line) * (shown.height - line), 0);
+    });
+
   it("renders each kind of block as its element", async () => {
     await renderAsync([
       "## Title", "", "Text", "", "> Quote", "", "- one", "- two", "", "3. three", "", "```ts", "let a;", "```", "", "---", "", "| a | b |", "|:-:|---|", "| 1 | 2 |"

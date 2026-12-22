@@ -27,7 +27,7 @@
 
 .nol-chip-text {
   overflow: clip;
-  overflow-clip-margin: var(--nol-space-1);
+  overflow-clip-margin: padding-box var(--nol-space-1);
   line-height: normal;
 }
 
@@ -56,7 +56,7 @@
 
 :host(.nol-chip-status) {
   padding-inline: var(--nol-space-2);
-  border-color: var(--nol-border);
+  border-color: color-mix(in srgb, var(--nol-text) 25%, transparent);
   color: var(--nol-text-muted);
   font-weight: 400;
 }

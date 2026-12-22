@@ -23,6 +23,7 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { OverlayWrapperFixture } from "../../../fixtures/overlay-wrapper.fixture";
+import { PaintedColorFixture } from "../../../fixtures/painted-color.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 @Component({
@@ -477,7 +478,7 @@ describe("SelectComponent", () => {
         expect([...row.children]).toEqual([heading, chip]);
         expect(options().map(t => Object.isNull(t.querySelector(".nol-select-option-tag")))).toEqual([true, false, true]);
         expect(chip.textContent).toBe("Recommended");
-        expect([getComputedStyle(chip).color, getComputedStyle(chip).borderTopColor]).toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), AppearanceFixture.readColor(theme, mode, "border")]);
+        expect([getComputedStyle(chip).color, getComputedStyle(chip).borderTopColor]).toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), PaintedColorFixture.line]);
         AppearanceFixture.expectPixels(tag.height, AppearanceFixture.measureLook("chip"));
         AppearanceFixture.expectPixels(tag.left - title.right, AppearanceFixture.measureLook("space-2"));
         AppearanceFixture.expectPixels((tag.top + tag.bottom) / 2, (title.top + title.bottom) / 2);

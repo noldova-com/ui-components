@@ -33,9 +33,11 @@ export class GalleryPermissionCards {
   public readonly unscoped: PermissionRequest;
   public readonly expired: PermissionRequest;
   public readonly withdrawn: PermissionRequest;
+  public readonly withdrawnAt: Date;
   public readonly longDetails: PermissionRequest;
   public readonly expanded: PermissionRequest;
   public readonly longLine: PermissionRequest;
+  public readonly ownDetails: PermissionRequest;
   public readonly hover: PermissionRequest;
   public readonly focus: PermissionRequest;
   public readonly long: PermissionRequest;
@@ -75,9 +77,11 @@ export class GalleryPermissionCards {
     this.unscoped = answer(text.permissionUnscopedCaption, PermissionStatus.Decided, text.permissionSessionId, { ...command, options: sessionOptions });
     this.expired = ask(text.permissionExpiredCaption, PermissionRisk.Low, { ...command, status: PermissionStatus.Expired });
     this.withdrawn = ask(text.permissionWithdrawnCaption, PermissionRisk.Low, { ...command, status: PermissionStatus.Withdrawn });
+    this.withdrawnAt = now;
     this.longDetails = ask(text.permissionLongDetailsCaption, PermissionRisk.Medium, { details: log });
     this.expanded = ask(text.permissionExpandedCaption, PermissionRisk.Medium, { details: log });
     this.longLine = ask(text.permissionLongLineCaption, PermissionRisk.Medium, { details: text.permissionLongLine });
+    this.ownDetails = ask(text.permissionOwnDetailsCaption, PermissionRisk.Low, {});
     this.hover = ask(text.hover, PermissionRisk.Low, command);
     this.focus = ask(text.focus, PermissionRisk.Low, command);
     this.long = new PermissionRequest(text.longCaption, new PermissionRequester(text.permissionLongRequester, text.permissionLongKind), text.permissionLongHeading, PermissionRisk.High,

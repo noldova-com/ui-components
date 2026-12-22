@@ -285,7 +285,7 @@ export declare enum ChipKind {
   /**
    * A status, such as Cancelled, whose label is the chip's content: muted
    * text at the regular weight, 0.5rem side padding and a border in the
-   * border color; the count is not shown.
+   * text color at 25%; the count is not shown.
    */
   Status = "Status",
 
@@ -11050,6 +11050,15 @@ export declare class PermissionCardComponent {
   public readonly request: InputSignal<PermissionRequest>;
 
   /**
+   * When a withdrawn request ended, its `withdrawnAt` input, shown beside
+   * Withdrawn as a decision's time is: the time of day, with the date once it
+   * isn't today, in the app's own formats when it gives them. A request with
+   * any other status ignores it. Null, for a time that isn't known, when not
+   * bound.
+   */
+  public readonly withdrawnAt: InputSignal<Date | null>;
+
+  /**
    * Whether long details show all their lines; the card updates it as the
    * person presses Show all and Show fewer lines, and the owner keeps it, so
    * a card drawn again, such as a row a virtual list scrolls back into view,
@@ -11062,8 +11071,10 @@ export declare class PermissionCardComponent {
    * the card's width wraps them; details with that many lines or fewer show
    * whole. The button says how many lines there are only when the details'
    * own line breaks pass the count. When a wider card fits the text, the
-   * button goes and the details take its focus. Once Show all is pressed, the details
-   * scroll inside a block as high as the larger of 12 lines and this count.
+   * button goes and the details take its focus. Once Show all is pressed, the block
+   * grows to at most 24 lines or two fifths of the window's height, whichever is
+   * less, but never below this count, and scrolls the rest with its scroll bar in
+   * view, and the card scrolls into view with its options.
    * A value is rounded down to a whole number of at least 1, and one that
    * isn't a finite number counts as 3. 3 when not bound.
    */
@@ -11123,6 +11134,35 @@ export declare class PermissionCardComponent {
    * ```
    */
   public focus(): void;
+}
+
+/**
+ * The details of a {@link PermissionCardComponent} that an app draws itself,
+ * such as formatted text, written `<ng-template nolPermissionDetails>` inside
+ * the card. They show in place of the request's `details`, fold at the height
+ * of `detailLines` lines behind Show all, and open when focus reaches a part
+ * the fold hides.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { PermissionCardComponent, PermissionDetailsDirective, PermissionRequest, PermissionRequester, PermissionRisk } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "app-plan-request",
+ *   imports: [PermissionCardComponent, PermissionDetailsDirective],
+ *   template: "<nol-permission-card [request]=\"request\"><ng-template nolPermissionDetails><h3>Clean up</h3><p>Delete the build folder.</p></ng-template></nol-permission-card>"
+ * })
+ * export class PlanRequestComponent {
+ *   protected readonly request: PermissionRequest = new PermissionRequest("request-1", new PermissionRequester("Build agent", "Agent"), "Approve the plan", PermissionRisk.Low);
+ * }
+ * ```
+ */
+export declare class PermissionDetailsDirective {
+  /**
+   * The template drawn as the card's details.
+   */
+  public readonly template: TemplateRef<unknown>;
 }
 
 /**
@@ -12832,6 +12872,12 @@ export declare class SectionHeaderActionDirective {
  */
 export declare class SectionHeaderComponent {
   /**
+   * Creates the header, which reads after each render whether its detail is a
+   * count. Angular creates it from its selector.
+   */
+  public constructor();
+
+  /**
    * The header's text, its required `label` input.
    */
   public readonly label: InputSignal<string>;
@@ -12922,9 +12968,13 @@ export declare class SectionHeaderComponent {
  * header shows it after the heading and before any actions, in
  * `--nol-text-small` at the normal weight in `text-muted`, never in
  * capitals, on one line centered on the label's first line, ending 0.5rem
- * from the header's end, or 0.25rem before its first action. A detail too
- * long for the room left shrinks and ends with an ellipsis, while the label
- * keeps at least its longest word on a line. It is outside
+ * from the header's end, or 0.25rem before its first action. A count, a
+ * detail of digits, signs and separators alone, that is too long for the
+ * room left is hidden whole. Any other detail too long for that room shrinks
+ * and ends with an ellipsis while about four of its letters fit before it,
+ * and is hidden whole below that. A screen reader still reads a hidden
+ * detail, and the header's tooltip gives it under the label meanwhile. The
+ * label keeps at least its longest word on a line meanwhile. It is outside
  * the heading and its button, so the heading is named by its label alone,
  * and the header's height, insets, label, icon and caret are a header's
  * without it.
@@ -15640,8 +15690,8 @@ export declare class ThemePainter {
 /**
  * The app's own ways to write a time, which {@link provideTimeFormats} gives
  * the kit: a {@link MessageComponent}'s time of day and its tooltip, and a
- * {@link PermissionCardComponent}'s decided time. A null way leaves that time
- * as the kit writes it.
+ * {@link PermissionCardComponent}'s decided or withdrawn time. A null way
+ * leaves that time as the kit writes it.
  */
 export declare class TimeFormats {
   /**
@@ -15651,8 +15701,8 @@ export declare class TimeFormats {
 
   /**
    * Writes the time of day: a message's time with
-   * {@link MessageTimeFormat.Clock}, and a permission card's decided time
-   * when it was today. Null for the kit's own, in the app's `LOCALE_ID`,
+   * {@link MessageTimeFormat.Clock}, and the time a permission card was
+   * decided or withdrawn when it was today. Null for the kit's own, in the app's `LOCALE_ID`,
    * and for a message's time on a 24-hour clock with
    * {@link MessageComponent.twentyFourHour}.
    */
@@ -15660,8 +15710,8 @@ export declare class TimeFormats {
 
   /**
    * Writes the date with the time of day: a message's time tooltip and the
-   * name its feed article takes, a permission card's decided time on an
-   * earlier day, and the tooltip of a link reference card's age. Null for
+   * name its feed article takes, the time a permission card was decided or
+   * withdrawn on an earlier day, and the tooltip of a link reference card's age. Null for
    * the kit's own, in the app's `LOCALE_ID`, and for
    * a message's time on a 24-hour clock with
    * {@link MessageComponent.twentyFourHour}.

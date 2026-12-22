@@ -1639,12 +1639,15 @@ describe("MessageComponent", () => {
   it("collapses to the theme's collapsed height, or to the height it is given in rem", async () => {
     const long = new MessageText(Array.from({ length: 60 }, (_, index) => `Paragraph ${index + 1}`).join("\n\n"));
     AppearanceFixture.apply();
+    // A folded message's box reaches above its text by the room a link's focus ring takes, so the text's own room is measured.
+    const shownText = (): number => find(".nol-message-clipped").getBoundingClientRect().bottom - find(".nol-message-run-content").getBoundingClientRect().top;
     await renderAsync(t => t.blocks.set([long]));
-    const themed = find(".nol-message-run-body").getBoundingClientRect().height;
+    await DomChangeFixture.untilAsync(() => expect(all(".nol-message-clipped")).toHaveLength(1));
+    const themed = shownText();
     await changeAsync(() => host.collapsedHeight.set(10));
 
     AppearanceFixture.expectPixels(themed, AppearanceFixture.measureLook("message-collapsed-height"));
-    AppearanceFixture.expectPixels(find(".nol-message-run-body").getBoundingClientRect().height, AppearanceFixture.toPixels(10));
+    AppearanceFixture.expectPixels(shownText(), AppearanceFixture.toPixels(10));
   });
 
   it("fills its avatar with the hue of its author's accent, one of the eight author colors, or the default hue, and marks system authors and a selected message, also in its name", async () => {
@@ -1732,21 +1735,24 @@ describe("MessageComponent", () => {
     });
 
   for (const mode of AppearanceFixture.modes)
-    it(`shows a quote's bar on the page, in a bubble and on the selected fill in ${mode} mode`, async () => {
+    it(`shows a quote's bar, a rule and a table's lines on the page, in a bubble and on the selected fill in ${mode} mode`, async () => {
       AppearanceFixture.apply(DefaultTheme.theme, mode);
-      const contrastOf = (ground: string): number => {
-        const bar = getComputedStyle(find(".nol-markdown-quote")).borderInlineStartColor;
-        return AppearanceFixture.contrast(PaintedColorFixture.over(ground, bar), ground);
-      };
-      await renderAsync(t => t.blocks.set([new MessageText("> Quoted.")]));
-      const contrasts = [contrastOf(AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"))];
+      const contrastsOn = (ground: string): readonly number[] => [
+        getComputedStyle(find(".nol-markdown-quote")).borderInlineStartColor,
+        getComputedStyle(find(".nol-markdown-rule")).borderTopColor,
+        getComputedStyle(find(".nol-markdown-table table")).borderTopColor,
+        getComputedStyle(find(".nol-markdown-table th")).borderBottomColor,
+        getComputedStyle(find(".nol-markdown-table td")).borderBottomColor
+      ].map(t => AppearanceFixture.contrast(PaintedColorFixture.over(ground, t), ground));
+      await renderAsync(t => t.blocks.set([new MessageText("> Quoted.\n\n---\n\n| A | B |\n| - | - |\n| 1 | 2 |")]));
+      const contrasts = [...contrastsOn(AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"))];
       await changeAsync(() => host.layout.set(MessageLayout.Bubble));
-      contrasts.push(contrastOf(getComputedStyle(find(".nol-message-content")).backgroundColor));
+      contrasts.push(...contrastsOn(getComputedStyle(find(".nol-message-content")).backgroundColor));
       await changeAsync(() => {
         host.layout.set(MessageLayout.Row);
         host.selected.set(true);
       });
-      contrasts.push(contrastOf(getComputedStyle(find("nol-message")).backgroundColor));
+      contrasts.push(...contrastsOn(getComputedStyle(find("nol-message")).backgroundColor));
       AppearanceFixture.reset();
 
       expect(contrasts.filter(t => t < 1.5)).toEqual([]);
