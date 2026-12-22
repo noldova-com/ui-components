@@ -20,7 +20,9 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import type { IconName } from "../../../../src/app/models/icon-name";
 import type { Theme } from "../../../../src/app/models/theme";
 import { TreeNode } from "../../../../src/app/models/tree.node";
+import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 
 @Component({
@@ -119,7 +121,7 @@ describe("SectionHeaderComponent with a detail", () => {
           AppearanceFixture.expectPixels(count.top + count.height / 2, text.top + lineHeight("counted") / 2);
           AppearanceFixture.expectPixels(names.top + names.height / 2, part("acting", ".nol-section-header-label").top + lineHeight("acting") / 2);
           AppearanceFixture.expectRem(style.fontSize, 0.75);
-          expect([style.color, style.fontWeight, style.textTransform, style.letterSpacing, style.whiteSpace])
+          expect([style.color, style.fontWeight, style.textTransform, style.letterSpacing, getComputedStyle(DomFixture.one(header("counted"), "[nolSectionHeaderDetail]")).whiteSpace])
             .toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), "400", "none", "normal", "nowrap"]);
         });
 
@@ -195,11 +197,13 @@ describe("SectionHeaderComponent with a detail", () => {
   imports: [IconButtonComponent, SectionHeaderActionDirective, SectionHeaderComponent, SectionHeaderDetailDirective],
   template: `
     <div [attr.dir]="direction()" [style.width]="width()">
-      <nol-section-header label="Changes" [uppercase]="true" [collapsible]="collapsible()" [caretPosition]="position" [icon]="icon()" [actionsShown]="true">
-        <span nolSectionHeaderDetail>128</span>
+      <nol-section-header [label]="label()" [uppercase]="true" [collapsible]="collapsible()" [caretPosition]="position" [icon]="icon()" [actionsShown]="true">
+        <span nolSectionHeaderDetail>{{ detail() }}</span>
         <button type="button" nol-icon-button nolSectionHeaderAction icon="undo" label="Discard all"></button>
         <button type="button" nol-icon-button nolSectionHeaderAction icon="add" label="Stage all"></button>
-        <button type="button" nol-icon-button nolSectionHeaderAction icon="more_horiz" label="More"></button>
+        @if (hasMore()) {
+          <button type="button" nol-icon-button nolSectionHeaderAction icon="more_horiz" label="More"></button>
+        }
       </nol-section-header>
     </div>
   `
@@ -210,6 +214,9 @@ class NarrowSectionHeaderHostComponent {
   public readonly direction = signal("ltr");
   public readonly icon = signal<IconName | null>(null);
   public readonly width = signal("var(--nol-dock-min-size)");
+  public readonly label = signal("Changes");
+  public readonly detail = signal("128");
+  public readonly hasMore = signal(true);
 }
 
 describe("SectionHeaderComponent with a detail and three actions in the narrowest dock", () => {
@@ -217,6 +224,7 @@ describe("SectionHeaderComponent with a detail and three actions in the narrowes
   let host: NarrowSectionHeaderHostComponent;
 
   beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] });
     AppearanceFixture.apply();
     fixture = TestBed.createComponent(NarrowSectionHeaderHostComponent);
     host = fixture.componentInstance;
@@ -266,7 +274,96 @@ describe("SectionHeaderComponent with a detail and three actions in the narrowes
       expect([text.scrollWidth > text.clientWidth, getComputedStyle(text).textOverflow, getComputedStyle(text).overflowX]).toEqual([true, "ellipsis", "hidden"]);
     });
 
+  const shownDetail = (): string => {
+    const box = one(".nol-section-header-detail").getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(one("[nolSectionHeaderDetail]"));
+    const text = range.getBoundingClientRect();
+    if (text.top >= box.bottom || box.width === 0)
+      return "hidden";
+    return text.left >= box.left - 0.5 && text.right <= box.right + 0.5 ? "whole" : "cut";
+  };
+
+  for (const direction of ["ltr", "rtl"])
+    for (const count of ["7", "120", "1,204", "+120 \u22123"])
+      it(`shows the count ${count} whole or not at all at every width, always in the page for a screen reader, in a ${direction} layout`, async () => {
+        host.direction.set(direction);
+        host.detail.set(count);
+        const seen: string[] = [];
+        for (let width = 18; width >= 8; width -= 0.125) {
+          host.width.set(`${width}rem`);
+          await fixture.whenStable();
+          expectActionsInside();
+          seen.push(shownDetail());
+        }
+        const style = getComputedStyle(one("[nolSectionHeaderDetail]"));
+
+        expect([seen[0], seen.at(-1), seen.includes("cut"), seen.lastIndexOf("whole") < seen.indexOf("hidden")]).toEqual(["whole", "hidden", false, true]);
+        expect([one(".nol-section-header-detail").textContent.trim(), style.display, style.visibility]).toEqual([count, "inline", "visible"]);
+      });
+
+  it("shows a short count and hides a long one at the dock's narrowest width beside two actions", async () => {
+    host.label.set("Staged");
+    host.hasMore.set(false);
+    host.detail.set("7");
+    await fixture.whenStable();
+    const short = shownDetail();
+    host.detail.set("120");
+    await fixture.whenStable();
+
+    expect([short, shownDetail()]).toEqual(["whole", "hidden"]);
+  });
+
+  const tipParts = (): readonly string[] => [...document.querySelectorAll(".nol-tooltip-title, .nol-tooltip-description")].map(t => t.textContent.trim());
+  const descriptionOf = (element: HTMLElement): string => (element.getAttribute("aria-describedby") ?? "").split(" ")
+    .map(t => document.getElementById(t)?.textContent ?? "").join(" ").trim();
+
+  for (const isCollapsible of [true, false])
+    it(`gives a hidden count in its tooltip and its description, the new one once it changes, and neither while it shows, ${isCollapsible ? "" : "not "}collapsible`, async () => {
+      host.collapsible.set(isCollapsible);
+      host.label.set("Staged");
+      host.width.set(isCollapsible ? "10rem" : "9rem");
+      host.hasMore.set(false);
+      host.detail.set("1,204,120");
+      await fixture.whenStable();
+      const anchor = (): HTMLElement => one(isCollapsible ? ".nol-section-header-toggle" : ".nol-section-header-heading");
+      await DomChangeFixture.untilAsync(() => expect(descriptionOf(anchor())).toBe("1,204,120"));
+      await userEvent.hover(anchor());
+      await DomChangeFixture.untilAsync(() => expect(tipParts()).toEqual(["Staged", "1,204,120"]));
+      host.detail.set("98,765,432");
+      await DomChangeFixture.untilAsync(() => expect([tipParts(), descriptionOf(anchor())]).toEqual([["Staged", "98,765,432"], "98,765,432"]));
+      host.width.set("16rem");
+      await DomChangeFixture.untilAsync(() => expect([tipParts(), descriptionOf(anchor()), shownDetail()]).toEqual([[], "", "whole"]));
+      await userEvent.unhover(anchor());
+    });
+
+  it("gives a hidden count in its tooltip when the keyboard reaches its button", async () => {
+    host.label.set("Staged");
+    host.hasMore.set(false);
+    host.detail.set("1,204,120");
+    await fixture.whenStable();
+    await DomChangeFixture.untilAsync(() => expect(descriptionOf(one(".nol-section-header-toggle"))).toBe("1,204,120"));
+
+    await userEvent.keyboard("{Tab}");
+
+    expect(document.activeElement).toBe(one(".nol-section-header-toggle"));
+    await DomChangeFixture.untilAsync(() => expect(tipParts()).toEqual(["Staged", "1,204,120"]));
+  });
+
+  it("cuts a detail with words again once a count becomes one", async () => {
+    host.label.set("Staged");
+    host.hasMore.set(false);
+    host.detail.set("120");
+    await fixture.whenStable();
+    host.detail.set("120 files");
+    await fixture.whenStable();
+    const detail = one(".nol-section-header-detail");
+
+    expect([shownDetail(), detail.scrollWidth > detail.clientWidth, getComputedStyle(detail).textOverflow]).toEqual(["cut", true, "ellipsis"]);
+  });
+
   it("cuts its detail first, with its label whole, while the label fits", async () => {
+    host.detail.set("origin");
     const label = one(".nol-section-header-label");
     const detail = one(".nol-section-header-detail");
     const cut: boolean[][] = [];

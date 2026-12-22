@@ -71,7 +71,9 @@ Text the owner marks `nolSectionHeaderDetail` that always shows, such as a group
 - It is in `--nol-text-small` at the normal weight in `text-muted`, on one line, centered on the label's first line, and never in capitals, even under an uppercase header.
 - It is outside the heading and its button, as actions are, so the heading is named by its label alone, and a press on it doesn't fold the group.
 - The header's height, insets, label, icon and caret are a header's without it, and a long label wraps before it.
-- A detail too long for the room left shrinks and ends with an ellipsis, while the label keeps at least its longest word on a line.
+- A count, a detail of digits, signs and separators alone, such as 120, 1,204 or +12 −3, shows whole or not at all, since a cut one reads as another number; a screen reader reads it whole either way.
+- While a count is hidden, the header's tooltip gives it under the label, on hover and on keyboard focus, and it is the description of the heading, or of a collapsible header's button.
+- Any other detail too long for the room left shrinks and ends with an ellipsis, while the label keeps at least its longest word on a line.
 - When the detail has no room left and the actions still don't fit, the label is cut too and ends with an ellipsis, so the actions stay whole inside the header; its accessible name stays whole.
 - Without it, the header is as above.
 

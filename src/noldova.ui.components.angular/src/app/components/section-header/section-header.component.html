@@ -7,12 +7,13 @@ LICENSE file in the root directory of this source tree.
 -->
 
 @if (hasEnd()) {
-  <div class="nol-section-header-heading" role="heading" [attr.aria-level]="level()">
+  <div class="nol-section-header-heading" role="heading" [attr.aria-level]="level()" [nolTooltip]="label()" [nolTooltipDescription]="collapsible() ? null : hiddenCount()"
+    [nolTooltipDisabled]="collapsible() || hiddenCount() === null">
     <ng-container [ngTemplateOutlet]="content" />
   </div>
   @if (hasDetail()) {
-    <span class="nol-section-header-detail">
-      <ng-content select="[nolSectionHeaderDetail]" />
+    <span #detail class="nol-section-header-detail" [class.nol-section-header-detail-count]="count() !== null">
+      <span #detailText class="nol-section-header-detail-text"><ng-content select="[nolSectionHeaderDetail]" /></span>
     </span>
   }
   @if (hasActions()) {
@@ -26,7 +27,8 @@ LICENSE file in the root directory of this source tree.
 
 <ng-template #content>
   @if (collapsible()) {
-    <button type="button" class="nol-section-header-toggle" [attr.aria-expanded]="expanded()" [attr.aria-controls]="controls()" (click)="toggle()">
+    <button type="button" class="nol-section-header-toggle" [attr.aria-expanded]="expanded()" [attr.aria-controls]="controls()" [nolTooltip]="label()"
+      [nolTooltipDescription]="hiddenCount()" [nolTooltipDisabled]="hiddenCount() === null" (click)="toggle()">
       @if (caretAtStart()) {
         <span class="nol-section-header-caret material-symbols-rounded" aria-hidden="true">{{ partResources.sectionHeaderCaretGlyph }}</span>
       }

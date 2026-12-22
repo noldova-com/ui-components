@@ -12817,6 +12817,12 @@ export declare class SectionHeaderActionDirective {
  */
 export declare class SectionHeaderComponent {
   /**
+   * Creates the header, which reads after each render whether its detail is a
+   * count. Angular creates it from its selector.
+   */
+  public constructor();
+
+  /**
    * The header's text, its required `label` input.
    */
   public readonly label: InputSignal<string>;
@@ -12907,9 +12913,12 @@ export declare class SectionHeaderComponent {
  * header shows it after the heading and before any actions, in
  * `--nol-text-small` at the normal weight in `text-muted`, never in
  * capitals, on one line centered on the label's first line, ending 0.5rem
- * from the header's end, or 0.25rem before its first action. A detail too
- * long for the room left shrinks and ends with an ellipsis, while the label
- * keeps at least its longest word on a line. It is outside
+ * from the header's end, or 0.25rem before its first action. A count, a
+ * detail of digits, signs and separators alone, that is too long for the
+ * room left is hidden whole, still read by a screen reader, and the header's
+ * tooltip gives it under the label meanwhile. Any other detail
+ * too long for that room shrinks and ends with an ellipsis. The label keeps
+ * at least its longest word on a line meanwhile. It is outside
  * the heading and its button, so the heading is named by its label alone,
  * and the header's height, insets, label, icon and caret are a header's
  * without it.

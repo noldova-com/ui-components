@@ -177,6 +177,25 @@
   white-space: nowrap;
 }
 
+/* A cut count reads as another number, so a count that doesn't fit wraps whole below its line, which alone shows. It stays in the page for a screen reader. */
+.nol-section-header-detail-count {
+  overflow: clip;
+  height: var(--nol-line-label);
+  margin-block: calc((var(--nol-section-header-height) - var(--nol-line-label)) / 2);
+  padding-block: 0;
+  white-space: normal;
+}
+
+.nol-section-header-detail-count::before {
+  content: "\200b";
+}
+
+.nol-section-header-detail-count > .nol-section-header-detail-text {
+  display: inline-block;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
 .nol-section-header-actions {
   display: flex;
   flex: none;
