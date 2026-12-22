@@ -47,9 +47,14 @@ export class Test extends Script {
   private static readonly ANGULAR_TESTS_TITLE: string = "The Angular tests";
   private static readonly COVERAGE_TITLE: string = "The Angular tests' coverage";
   private static readonly FILTERS_TITLE: string = "The filters";
+  private static readonly ROOT: string = path.resolve(Config.ROOT);
+  private static readonly BUILD_FOLDER: string = "_build";
   private static readonly NODE_TESTS_FOLDER: string = "tests/node";
   private static readonly NODE_TEST_FILE: string = ".test.ts";
-  private static readonly NODE_TEST_OPTIONS: readonly string[] = ["--import", "./scripts/source-imports.ts", "--test"];
+  private static readonly NODE_FAILURES_FILE: string = path.join(Test.ROOT, Test.BUILD_FOLDER, "node-test-failures.txt");
+  private static readonly NODE_TEST_OPTIONS: readonly string[] = ["--import", "./scripts/source-imports.ts", "--test",
+    "--test-reporter=spec", "--test-reporter-destination=stdout",
+    "--test-reporter=./scripts/node-test-failures.ts", `--test-reporter-destination=${Test.NODE_FAILURES_FILE}`];
   // The Node.js code's own coverage gate, which a whole run and a shard's first part keep: every line, branch and function of the
   // Node.js entry's code, which no Angular spec loads.
   private static readonly NODE_COVERAGE_OPTIONS: readonly string[] = [
@@ -69,8 +74,6 @@ export class Test extends Script {
   private static readonly OPTION_PREFIX: string = "--";
   private static readonly SHARD_PATTERN: RegExp = /^--shard=([1-8])\/([2-8])$/;
   private static readonly ACCEPTED_OPTIONS: readonly string[] = ["--skip-test-details", "--skip-coverage-details"];
-  private static readonly ROOT: string = path.resolve(Config.ROOT);
-  private static readonly BUILD_FOLDER: string = "_build";
   private static readonly PART_RUNNER: ProcessRunner = new ProcessRunner();
   private static readonly ANGULAR_CLI_PATH: string = path.join(Test.ROOT, "node_modules/@angular/cli/bin/ng.js");
   private static readonly ANGULAR_PROJECT: string = "components";
@@ -183,6 +186,8 @@ export class Test extends Script {
       return 0;
     await this.writeLogAsync(Test.BLANK_LINE);
     await this.writeLogAsync(Test.NODE_TESTS_TITLE);
+    await fs.mkdir(path.dirname(Test.NODE_FAILURES_FILE), { recursive: true });
+    await this.writeFileAsync(Test.NODE_FAILURES_FILE, String.empty);
     await this.runCommandAsync(process.execPath, [...Test.NODE_TEST_OPTIONS, ...filters.length === 0 ? Test.NODE_COVERAGE_OPTIONS : [], ...selected], Test.WORKSPACE_FOLDER);
     return selected.length;
   }
@@ -272,7 +277,8 @@ export class Test extends Script {
     catch (error) {
       if (!(error instanceof CommandFailedException))
         throw error;
-      this.failures.add(Test.NODE_TESTS_TITLE, error.message);
+      const failed = (await this.readFileAsync(Test.NODE_FAILURES_FILE)).trimEnd();
+      this.failures.add(Test.NODE_TESTS_TITLE, error.message, ...String.isNullOrEmpty(failed) ? [] : [failed]);
     }
   }
 
