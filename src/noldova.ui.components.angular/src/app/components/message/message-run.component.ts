@@ -109,9 +109,8 @@ export class MessageRunComponent {
     const body = this.body().nativeElement;
     const target = event.target as HTMLElement;
     const shownBottom = body.getBoundingClientRect().bottom - (Number.parseFloat(getComputedStyle(body).scrollPaddingBlockEnd) || 0);
-    if (!this.isCollapsed() || (body.scrollTop === 0 && target.getBoundingClientRect().bottom <= shownBottom))
+    if (!this.isCollapsed() || target.getBoundingClientRect().bottom <= shownBottom)
       return;
-    body.scrollTop = 0;
     this.isExpanded.set(true);
     afterNextRender(() => target.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
   }

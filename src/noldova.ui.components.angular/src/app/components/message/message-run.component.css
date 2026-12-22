@@ -32,12 +32,19 @@
   min-width: 0;
 }
 
+/* What is drawn may leave the box by the room a link's focus ring takes, at most three border widths, in forced colors. The browser takes no
+ * calc() for it. */
 .nol-message-collapsed {
   max-height: var(--nol-message-collapsed-height);
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: var(--nol-space-1);
 }
 
+/* A mask also cuts what leaves the box, so the box itself takes the same room above and at its sides, and the text stays where it was. */
 .nol-message-clipped {
+  box-sizing: content-box;
+  margin: calc(var(--nol-space-1) * -1) calc(var(--nol-space-1) * -1) 0;
+  padding: var(--nol-space-1) var(--nol-space-1) 0;
   scroll-padding-block-end: var(--nol-space-6);
   mask-image: linear-gradient(to bottom, black calc(100% - var(--nol-space-6)), transparent);
 }

@@ -314,7 +314,7 @@ A control's own variables, which the code that uses it sets on the control's ele
 An overlay anchored to a control, such as a menu, a select list, a popover, a tooltip or a mention list, is placed for the size it has in the frame it first paints, and placed again before the next paint whenever a render changes its size.
 A list that fills a row while it is hovered, active, chosen or current keeps two neighboring fills `--nol-row-gap` apart, twice the tab's side inset `--nol-tab-inset`, so 0.25rem, as two tabs' pills stand: the tree's rows and a virtual list's options have the gap between rows, and menu items and select, quick input, mention and completion options are each that much taller, with their fill inset by the tab's side inset above and below, so the rows meet.
 A link, a button or a row that a window draws itself takes the kit's focus ring, one border wide in the accent color, just inside its edge.
-A control without padding has the ring outside its letters instead, one border width clear of them: a plain `<a>` and a Markdown link by themselves, and any other such control, such as a button in a line of text, with the class `nol-text-control`.
+A control without padding has the ring outside its letters instead, one border width clear of them: a plain `<a>`, a Markdown link and a link reference chip by themselves, and any other such control, such as a button in a line of text, with the class `nol-text-control`.
 
 - [Address bar](kit/address-bar.md)
 - [Avatar](kit/avatar.md)

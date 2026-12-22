@@ -152,7 +152,7 @@ body {
 
 /* A control without padding, whose box ends where its letters do, has the ring outside it, clear of them: a link in a text, and any other
  * such control with the class nol-text-control. A link with a class of its own may have padding, so it takes the class too. */
-:where(a:not([class]), .nol-markdown-link:not(.nol-link-reference-chip), .nol-text-control):is(:focus-visible, [data-nol-state="Focus"]) {
+:where(a:not([class]), .nol-markdown-link, .nol-link-reference-chip, .nol-text-control):is(:focus-visible, [data-nol-state="Focus"]) {
   outline-offset: var(--nol-border-width);
 }
 
