@@ -182,7 +182,7 @@ export class TabComponent {
     if (this.editing())
       this.isFieldFocused = false;
     if (TabComponent.isMenu(event.relatedTarget))
-      this.document.addEventListener(Resources.focusInEvent, this.onMenuFocusLeft);
+      this.document.addEventListener(DomResources.focusInEvent, this.onMenuFocusLeft);
     else
       this.keep();
   }
@@ -211,7 +211,7 @@ export class TabComponent {
   }
 
   private stopWaitingOnMenu(): void {
-    this.document.removeEventListener(Resources.focusInEvent, this.onMenuFocusLeft);
+    this.document.removeEventListener(DomResources.focusInEvent, this.onMenuFocusLeft);
   }
 
   private settle(report: () => void): void {

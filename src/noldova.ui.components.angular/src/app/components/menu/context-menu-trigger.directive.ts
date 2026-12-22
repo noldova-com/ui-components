@@ -137,7 +137,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     this.anchored.follow(target, new OverlayAnchoring(OverlaySide.below, OverlayAlignment.Start, 0), () => point);
     const focused = this.document.activeElement;
     if (!Object.isNull(this.anchored.placement?.maxHeight ?? null) && focused instanceof HTMLElement && this.anchored.element.contains(focused))
-      focused.scrollIntoView({ block: Resources.nearestEdge });
+      focused.scrollIntoView({ block: DomResources.nearestEdge });
   }
 
   private takeLostFocus(): void {

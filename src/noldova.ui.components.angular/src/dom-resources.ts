@@ -47,6 +47,10 @@ export class DomResources {
 
   public static readonly scrollEvent: string = "scroll";
 
+  public static readonly focusInEvent: string = "focusin";
+
+  public static readonly nearestEdge: ScrollLogicalPosition = "nearest";
+
   public static formatLookVariable(name: string): string {
     return `--nol-${name}`;
   }

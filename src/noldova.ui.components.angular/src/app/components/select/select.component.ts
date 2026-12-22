@@ -119,7 +119,7 @@ export class SelectComponent {
     for (const type of [Resources.mousedownEvent, Resources.clickEvent])
       overlay.element.addEventListener(type, SelectComponent.ignoreDisabled, { capture: true });
     overlay.element.querySelector<HTMLElement>(SelectResources.listboxSelector)?.focus();
-    this.revealer = new ResizeObserver(() => this.optionItems().find(t => t.isActive())?.element.scrollIntoView({ block: Resources.nearestEdge }));
+    this.revealer = new ResizeObserver(() => this.optionItems().find(t => t.isActive())?.element.scrollIntoView({ block: DomResources.nearestEdge }));
     this.revealer.observe(overlay.element);
   }
 

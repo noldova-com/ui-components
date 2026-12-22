@@ -21,6 +21,7 @@ import { MessageText } from "../../models/message-text.js";
 import { MarkdownLinkSchemes } from "../../models/markdown-link-schemes.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
 import type { ShellRun } from "../../models/shell-run.js";
+import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { CodeBlockComponent } from "../code-block/code-block.component.js";
@@ -112,7 +113,7 @@ export class MessageRunComponent {
     if (!this.isCollapsed() || target.getBoundingClientRect().bottom <= shownBottom)
       return;
     this.isExpanded.set(true);
-    afterNextRender(() => target.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
+    afterNextRender(() => target.scrollIntoView({ block: DomResources.nearestEdge }), { injector: this.injector });
   }
 
   private measure(): void {
