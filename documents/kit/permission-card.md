@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-Fills its container's width; padded 0.75rem, its parts 0.5rem apart; the head's icon, title, risk and expiry 0.5rem apart on one row, centered on the title, wrapping with 0.25rem between lines; options 0.5rem apart at the end, wrapping; details unpadded, with no border or fill, at most as high as the larger of 12 lines and `detailLines` once all their lines show; medium radius; 1px border.
+Fills its container's width; padded 0.75rem, its parts 0.5rem apart; the head's icon, title, risk and expiry 0.5rem apart on one row, centered on the title, wrapping with 0.25rem between lines; options 0.5rem apart at the end, wrapping; details unpadded, with no border or fill, once all their lines show at most as high as 24 lines or half the window, whichever is less, but never lower than `detailLines` lines; medium radius; 1px border.
 
 ## Text role
 

@@ -11031,8 +11031,9 @@ export declare class PermissionCardComponent {
    * the card's width wraps them; details with that many lines or fewer show
    * whole. The button says how many lines there are only when the details'
    * own line breaks pass the count. When a wider card fits the text, the
-   * button goes and the details take its focus. Once Show all is pressed, the details
-   * scroll inside a block as high as the larger of 12 lines and this count.
+   * button goes and the details take its focus. Once Show all is pressed, the block
+   * grows to at most 24 lines or half the window's height, whichever is less,
+   * but never below this count, and scrolls the rest with its scroll bar in view.
    * A value is rounded down to a whole number of at least 1, and one that
    * isn't a finite number counts as 3. 3 when not bound.
    */
