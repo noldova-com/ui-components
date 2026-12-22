@@ -91,11 +91,13 @@ class PermissionCardHostComponent {
       <nol-permission-card [request]="request" [(detailsExpanded)]="expanded" [detailLines]="4">
         @if (isOwn()) {
           <ng-template nolPermissionDetails>
-            <a class="first" href="#first">First</a>
-            @for (row of rows(); track row) {
-              <p style="margin: 0">Row {{ row }}</p>
-            }
-            <a class="last" href="#last">Last</a>
+            <div [style.margin-block]="margin()">
+              <a class="first" href="#first">First</a>
+              @for (row of rows(); track row) {
+                <p style="margin: 0">Row {{ row }}</p>
+              }
+              <a class="last" href="#last">Last</a>
+            </div>
           </ng-template>
         }
       </nol-permission-card>
@@ -107,6 +109,7 @@ class OwnDetailsHostComponent {
   public readonly expanded: WritableSignal<boolean> = signal(false);
   public readonly isOwn: WritableSignal<boolean> = signal(true);
   public readonly rows: WritableSignal<readonly number[]> = signal([1]);
+  public readonly margin: WritableSignal<string> = signal("0");
 }
 
 class WrappedDetails {
@@ -1050,6 +1053,16 @@ describe("PermissionCardComponent", () => {
         .toEqual([true, "region", "Details", 0, "Show fewer lines"]);
       expect(Math.abs(box(content(own)).height - 12 * line)).toBeLessThanOrEqual(1);
       expect(content(own).scrollHeight).toBeGreaterThan(content(own).clientHeight);
+    });
+
+    it("counts the margins around them, so Show all shows once a margin moves the last line past the fold", async () => {
+      const own = await renderOwnAsync(1);
+
+      expect(button(own)).toBeNull();
+
+      own.componentInstance.margin.set("1lh");
+
+      await expect.poll(() => button(own)?.textContent).toBe("Show all");
     });
 
     it("opens them when focus reaches a part the fold hides, and not for a part in view", async () => {
