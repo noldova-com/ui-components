@@ -820,7 +820,7 @@ describe("PermissionCardComponent", () => {
 
   it.each([
     new OpenedHeight("to 24 lines in a high window", 1200, 12, line => 24 * line),
-    new OpenedHeight("to half a lower window", 700, 12, () => 350),
+    new OpenedHeight("to two fifths of a lower window", 700, 12, () => 280),
     new OpenedHeight("no lower than their fold in a low window", 300, 12, line => 12 * line),
     new OpenedHeight("no lower than a fold past 24 lines", 1200, 30, line => 30 * line)
   ])("opens long details $name, scrolls the rest, and folds them again at the height they had", async ({ height, detailLines, heightOf }) => {
@@ -850,6 +850,27 @@ describe("PermissionCardComponent", () => {
     await clickAsync(find(".nol-permission-card-more"));
 
     expect([code().textContent, code().scrollHeight]).toEqual([linesOf(24), code().clientHeight]);
+  });
+
+  it("scrolls its options into view when Show all pushes them out, and moves nothing while they stay in view", async () => {
+    await page.viewport(windowWidth, 700);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }), requestOf(PermissionRisk.Low, { details: linesOf(3) }, "request-2"));
+    const frame = find(".frame");
+    frame.style.boxSizing = "border-box";
+    frame.style.height = "500px";
+    frame.style.overflowY = "auto";
+    frame.style.paddingTop = "200px";
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([frame.scrollTop > 0, box(card()).bottom <= box(frame).bottom + 1, box(card()).top >= box(frame).top - 1]).toEqual([true, true, true]);
+
+    await clickAsync(find(".nol-permission-card-more"));
+    frame.style.paddingTop = "0";
+    frame.scrollTop = 0;
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expect([frame.scrollHeight > frame.clientHeight, frame.scrollTop]).toEqual([true, 0]);
   });
 
   it("keeps the scroll bar of opened details in view while the pointer is elsewhere", async () => {
@@ -1095,7 +1116,7 @@ describe("PermissionCardComponent", () => {
         .toEqual([null, "rm -rf build/"]);
     });
 
-    it("folds long ones at the height of as many lines as its owner asks for behind Show all, which opens them in a region that scrolls, no higher than half a low window", async () => {
+    it("folds long ones at the height of as many lines as its owner asks for behind Show all, which opens them in a region that scrolls, no higher than two fifths of a low window", async () => {
       await page.viewport(windowWidth, 1200);
       const own = await renderOwnAsync(40);
       const line = Number.parseFloat(getComputedStyle(content(own)).lineHeight);
@@ -1114,7 +1135,7 @@ describe("PermissionCardComponent", () => {
 
       await page.viewport(windowWidth, 400);
 
-      expect(Math.abs(box(content(own)).height - 200)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box(content(own)).height - 160)).toBeLessThanOrEqual(1);
 
       await page.viewport(windowWidth, 100);
 

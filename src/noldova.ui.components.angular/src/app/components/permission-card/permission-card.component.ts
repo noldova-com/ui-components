@@ -247,8 +247,11 @@ export class PermissionCardComponent {
     return PermissionCardResources.formatPermissionDecidedBy(decision.decidedBy, this.isDecidedToday() ? clock?.(at) ?? this.times.format(at) : full?.(at) ?? this.dates.format(at));
   }
 
+  // Opened details push the options down, so the card moves only as far as it must to stay in view with them.
   protected toggleDetails(): void {
     this.detailsExpanded.update(t => !t);
+    if (this.detailsExpanded())
+      afterNextRender(() => this.host.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
   }
 
   // A fold hides what it cuts, so focus that lands there, as on a link of the app's own details, opens them.
@@ -258,7 +261,7 @@ export class PermissionCardComponent {
     if (this.detailsExpanded() || Object.isUndefined(hidden))
       return;
     this.detailsExpanded.set(true);
-    afterNextRender(() => hidden.scrollIntoView({ block: "nearest" }), { injector: this.injector });
+    afterNextRender(() => hidden.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
   }
 
   // The text keeps its whole height inside the block that cuts it, so the cut and its button never change what is measured.

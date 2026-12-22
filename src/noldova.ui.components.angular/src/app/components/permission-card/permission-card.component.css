@@ -164,10 +164,10 @@
   overflow: clip;
 }
 
-/* Half the window at most leaves room for the options in a low one, but opening never makes the details lower than their fold. */
+/* Two fifths of the window at most leave room for the head and the options in a low one, but opening never makes the details lower than their fold. */
 .nol-permission-card-code-scrolls {
   max-height: max(calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-fold-lines)),
-    min(calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-scroll-lines)), 50vh));
+    min(calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-permission-card-scroll-lines)), 40vh));
 }
 
 .nol-permission-card-content {
@@ -187,7 +187,7 @@
 }
 
 .nol-permission-card-content-scrolls {
-  max-height: max(calc(1lh * var(--nol-permission-card-fold-lines)), min(calc(1lh * var(--nol-permission-card-scroll-lines)), 50vh));
+  max-height: max(calc(1lh * var(--nol-permission-card-fold-lines)), min(calc(1lh * var(--nol-permission-card-scroll-lines)), 40vh));
 }
 
 /* The scroll bar stays in view without the pointer, since it alone says that more follows. */
