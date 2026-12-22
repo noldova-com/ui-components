@@ -11048,6 +11048,15 @@ export declare class PermissionCardComponent {
   public readonly request: InputSignal<PermissionRequest>;
 
   /**
+   * When a withdrawn request ended, its `withdrawnAt` input, shown beside
+   * Withdrawn as a decision's time is: the time of day, with the date once it
+   * isn't today, in the app's own formats when it gives them. A request with
+   * any other status ignores it. Null, for a time that isn't known, when not
+   * bound.
+   */
+  public readonly withdrawnAt: InputSignal<Date | null>;
+
+  /**
    * Whether long details show all their lines; the card updates it as the
    * person presses Show all and Show fewer lines, and the owner keeps it, so
    * a card drawn again, such as a row a virtual list scrolls back into view,

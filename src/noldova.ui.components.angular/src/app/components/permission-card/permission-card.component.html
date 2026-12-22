@@ -76,8 +76,8 @@ LICENSE file in the root directory of this source tree.
         <p class="nol-permission-card-outcome" [class.nol-permission-card-allowed]="chosen.isAllow" [class.nol-permission-card-denied]="!chosen.isAllow">
           <span class="nol-permission-card-outcome-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.permissionDecidedGlyphs[chosen.effect] }}</span>
           <span class="nol-permission-card-outcome-label">{{ decidedLabel(chosen) }}</span>
-          @if (request().decision; as decision) {
-            <span class="nol-permission-card-decided-by">{{ decidedText(decision) }}</span>
+          @if (outcomeText(); as text) {
+            <span class="nol-permission-card-decided-by">{{ text }}</span>
           }
         </p>
       }
@@ -92,6 +92,9 @@ LICENSE file in the root directory of this source tree.
       <p class="nol-permission-card-outcome">
         <span class="nol-permission-card-outcome-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.permissionWithdrawnGlyph }}</span>
         <span class="nol-permission-card-outcome-label">{{ partResources.permissionWithdrawnLabel }}</span>
+        @if (outcomeText(); as text) {
+          <span class="nol-permission-card-decided-by">{{ text }}</span>
+        }
       </p>
     }
   }

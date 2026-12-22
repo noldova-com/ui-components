@@ -70,13 +70,14 @@ class TimeSettings {
   template: `
     <div class="frame" style="width: 30rem" (keydown)="heard.push($event.key)">
       @for (request of requests(); track request.id) {
-        <nol-permission-card [request]="request" [(detailsExpanded)]="expanded" [detailLines]="detailLines()" (decide)="decided.push(request.id + ':' + $event)" />
+        <nol-permission-card [request]="request" [withdrawnAt]="withdrawnAt()" [(detailsExpanded)]="expanded" [detailLines]="detailLines()" (decide)="decided.push(request.id + ':' + $event)" />
       }
     </div>
   `
 })
 class PermissionCardHostComponent {
   public readonly requests: WritableSignal<readonly PermissionRequest[]> = signal([]);
+  public readonly withdrawnAt: WritableSignal<Date | null> = signal(null);
   public readonly expanded: WritableSignal<boolean> = signal(false);
   public readonly detailLines: WritableSignal<number> = signal(3);
   public readonly decided: string[] = [];
@@ -671,6 +672,71 @@ describe("PermissionCardComponent", () => {
     expect(cards().map(t => [text(".nol-permission-card-outcome", t), answerButtons(t)])).toEqual([["timer_offExpired", []], ["undoWithdrawn", []]]);
     expect(document.activeElement).toBe(card());
   });
+
+  const endedTexts = (): (string | undefined)[] => cards().map(t => DomFixture.maybe(t, ".nol-permission-card-decided-by")?.textContent?.trim());
+
+  it("shows the time a request was withdrawn beside Withdrawn, with the date once it isn't today, nothing for a time it isn't given, and ignores it for every other status", async () => {
+    provideTimeSource();
+    const withdrawn = requestOf(PermissionRisk.Low, { status: PermissionStatus.Withdrawn });
+    await renderAsync(withdrawn);
+    const without = [text(".nol-permission-card-outcome-label"), endedTexts()];
+    host.withdrawnAt.set(DECIDED_AT);
+    await fixture.whenStable();
+    const today = [text(".nol-permission-card-outcome-label"), endedTexts()];
+    const earlier = new Date(DECIDED_AT.getTime() - 24 * 60 * 60_000);
+    host.withdrawnAt.set(earlier);
+    await fixture.whenStable();
+    const before = endedTexts();
+    await showAsync(requestOf(PermissionRisk.Low, {}, "request-2"), requestOf(PermissionRisk.Low, { status: PermissionStatus.Expired }, "request-3"),
+      answeredOf(PermissionStatus.Decided, "deny", PermissionRisk.Low, {}, "request-4"), answeredOf(PermissionStatus.SendFailed, "deny", PermissionRisk.Low, {}, "request-5"));
+
+    expect([without, today, before, endedTexts()]).toEqual([
+      ["Withdrawn", [undefined]], ["Withdrawn", [time(DECIDED_AT)]], [dateTime(earlier)], [undefined, undefined, `You, ${time(DECIDED_AT)}`, undefined]
+    ]);
+  });
+
+  it("adds the date to a withdrawal made today once midnight passes, on the shared clock's one timer, and writes both in the app's formats", async () => {
+    TestBed.configureTestingModule({ providers: [provideTimeFormats(() => inject(TimeSettings).formats)] });
+    const source = provideTimeSource(lastSecond());
+    await renderAsync(requestOf(PermissionRisk.Low, { status: PermissionStatus.Withdrawn }));
+    const idle = source.timerCount;
+    host.withdrawnAt.set(DECIDED_AT);
+    await fixture.whenStable();
+    const today = [endedTexts(), source.timerCount];
+    source.advance(1000);
+    await fixture.whenStable();
+
+    expect([idle, today, endedTexts(), source.timerCount]).toEqual([0, [[`clock ${DECIDED_AT.toISOString()}`], 1], [`full ${DECIDED_AT.toISOString()}`], 0]);
+  });
+
+  it("follows a card given another request: from withdrawn to pending, with no time or timer left, and back", async () => {
+    const source = provideTimeSource();
+    await renderAsync(requestOf(PermissionRisk.Low, { status: PermissionStatus.Withdrawn }));
+    host.withdrawnAt.set(DECIDED_AT);
+    await fixture.whenStable();
+    const seen = [[endedTexts(), source.timerCount]];
+    for (const status of [PermissionStatus.Pending, PermissionStatus.Withdrawn]) {
+      await showAsync(requestOf(PermissionRisk.Low, { status }));
+      seen.push([endedTexts(), source.timerCount]);
+    }
+
+    expect(seen).toEqual([[[time(DECIDED_AT)], 1], [[undefined], 0], [[time(DECIDED_AT)], 1]]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`keeps Withdrawn and its time whole inside a narrow card, muted, in ${mode} mode`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      provideTimeSource(new Date(DECIDED_AT.getTime() + 24 * 60 * 60_000));
+      await renderAsync(requestOf(PermissionRisk.Low, { status: PermissionStatus.Withdrawn }));
+      find(".frame").style.width = "12rem";
+      host.withdrawnAt.set(DECIDED_AT);
+      await fixture.whenStable();
+      const parts = [find(".nol-permission-card-outcome-label"), find(".nol-permission-card-decided-by")];
+
+      expect(parts.map(t => [box(t).left >= box(card()).left, box(t).right <= box(card()).right, t.scrollWidth <= t.clientWidth || t.clientWidth === 0]))
+        .toEqual([[true, true, true], [true, true, true]]);
+      expect(getComputedStyle(find(".nol-permission-card-decided-by")).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted"));
+    });
 
   it("shows the minutes left before it expires, each minute, from the shared clock, which it stops watching once answered", async () => {
     const source = provideTimeSource();
