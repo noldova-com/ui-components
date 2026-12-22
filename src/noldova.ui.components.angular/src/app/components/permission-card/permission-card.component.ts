@@ -263,8 +263,11 @@ export class PermissionCardComponent {
 
   // The text keeps its whole height inside the block that cuts it, so the cut and its button never change what is measured.
   private measureDetails(text: HTMLElement): void {
-    if (text.getClientRects().length > 0)
-      this.isWrapped.set(Math.round(text.offsetHeight / Number.parseFloat(getComputedStyle(text).lineHeight)) > this.detailLines());
+    if (text.getClientRects().length === 0)
+      return;
+    // An app's own details needn't end at a whole line, so any part past the fold counts, but not the half pixel offsetHeight may round up by.
+    const line = Number.parseFloat(getComputedStyle(text).lineHeight);
+    this.isWrapped.set(Object.isNull(this.template()) ? Math.round(text.offsetHeight / line) > this.detailLines() : text.offsetHeight - this.detailLines() * line > 0.5);
   }
 
   private answer(option: PermissionOption): void {

@@ -1065,6 +1065,19 @@ describe("PermissionCardComponent", () => {
       await expect.poll(() => button(own)?.textContent).toBe("Show all");
     });
 
+    it("shows Show all once they end less than half a line past the fold, and not while they end at it", async () => {
+      const own = await renderOwnAsync(1);
+
+      own.componentInstance.margin.set("1.4lh 0");
+
+      await expect.poll(() => button(own)?.textContent).toBe("Show all");
+
+      own.componentInstance.margin.set("1lh 0");
+
+      await expect.poll(() => button(own)).toBeNull();
+      expect(content(own).scrollHeight).toBe(content(own).clientHeight);
+    });
+
     it("opens them when focus reaches a part the fold hides, and not for a part in view", async () => {
       const own = await renderOwnAsync(40);
       const link = (name: string): HTMLElement => DomFixture.one(DomFixture.host(own), `.${name}`);
