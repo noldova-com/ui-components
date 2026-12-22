@@ -2324,8 +2324,9 @@ export declare class AnchoredOverlay {
    * or, in the next animation frame, when the pane's size changes, and emits
    * {@link AnchoredOverlay.originLost} when the origin hides, a scroll moves
    * it, or a canvas's pan or zoom takes it out of the canvas's free area, the
-   * canvas then taking the focus the pane held. It follows until the content
-   * closes. Opening calls it;
+   * canvas then taking the focus the pane held. Each placement scrolls the
+   * focused element in the pane back into view, unless a scroll took it out
+   * of view before. It follows until the content closes. Opening calls it;
    * call it after attaching through {@link AnchoredOverlay.overlayRef}, or to
    * move open content to another origin or anchoring.
    *
@@ -2350,8 +2351,9 @@ export declare class AnchoredOverlay {
   /**
    * Places the pane again against the origin it follows, such as after its
    * content changed size, and gives the pane the origin's writing direction,
-   * so its content and the overlays it opens follow it; nothing happens
-   * while it follows no origin.
+   * so its content and the overlays it opens follow it. The focused element
+   * in the pane scrolls back into view, unless a scroll took it out of view
+   * before. Nothing happens while it follows no origin.
    *
    * @example
    * ```ts

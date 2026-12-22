@@ -20,7 +20,7 @@ Panel; section labels muted.
 
 ## Surface and behavior
 
-Menu surface and large shadow; opens below its trigger, aligned with its start or end, or at the pointer as a context menu, also from the menu key or Shift+F10; kept within the overlay bounds and scrolling under the thin scrollbar when bounded, never sideways.
+Menu surface and large shadow; opens below its trigger, aligned with its start or end, or at the pointer as a context menu, also from the menu key or Shift+F10; kept within the overlay bounds and scrolling under the thin scrollbar when bounded, never sideways; when the window gets shorter, the row with the keyboard focus stays in view, unless the reader has scrolled it away.
 A menu that opens under a resting pointer ignores it until the pointer moves, so it neither highlights a row nor opens a submenu by itself.
 A submenu opens on hover or Right flush against its menu's end side, its first row level with its trigger row, and flips to the other side at the overlay bounds' edge.
 A row that opens a submenu ends with a chevron; with `isShowingChevron` false it leaves the chevron out, so its value or shortcut ends at the row's end padding, as a Zoom row showing the page's zoom does, while it still opens its submenu by the pointer, Enter and the arrow key and still tells screen readers it opens a menu.

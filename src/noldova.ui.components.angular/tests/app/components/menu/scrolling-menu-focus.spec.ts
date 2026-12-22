@@ -30,7 +30,7 @@ import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
     </ng-template>
     <ng-template #long>
       <nol-menu class="long">
-        @for (row of rows; track row) {
+        @for (row of rows(); track row) {
           <button nol-menu-item [class]="'row-' + row" [label]="'Row ' + row + (row === 3 ? added() : '')" [checked]="checked() === null ? null : checked() === row"></button>
         }
       </nol-menu>
@@ -38,7 +38,7 @@ import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
   `
 })
 class ScrollingMenuHostComponent {
-  public readonly rows: readonly number[] = Array.from({ length: 60 }, (_, index) => index);
+  public readonly rows = signal(Array.from({ length: 60 }, (_, index) => index));
   public readonly checked = signal<number | null>(null);
   public readonly added = signal("");
 }
@@ -150,6 +150,25 @@ describe("A menu longer than its room", () => {
       }
     });
 
+  for (const { kind, keys } of kinds)
+    it(`keeps the row with the keyboard focus in view when the window gets too short for a menu that fitted, ${kind}`, async () => {
+      const [width, height] = [window.innerWidth, window.innerHeight];
+      AppearanceFixture.apply();
+      await createAsync();
+      fixture.componentInstance.rows.update(t => t.slice(0, 14));
+      await openAsync(kind, `${keys}{ArrowDown>12/}`);
+      const menu = DomFixture.one(document, "nol-menu.long");
+      const isWhole = menu.scrollHeight === menu.clientHeight;
+      try {
+        await page.viewport(width, 240);
+
+        expect([isWhole, await focusedAsync()]).toEqual([true, "row-12 in view"]);
+      }
+      finally {
+        await page.viewport(width, height);
+      }
+    });
+
   it("stays where the reader scrolled it when the window gets shorter", async () => {
     const [width, height] = [window.innerWidth, window.innerHeight];
     AppearanceFixture.apply();
@@ -157,6 +176,8 @@ describe("A menu longer than its room", () => {
     await openAsync("menu", "{Enter}");
     const menu = DomFixture.one(document, "nol-menu.long");
     menu.scrollTop = 300;
+    // A reader's scroll is some frames old when the window shrinks; in one frame the browser would tell of the resize first.
+    await focusedAsync();
     try {
       await page.viewport(width, 240);
       await focusedAsync();

@@ -29,6 +29,9 @@ import { OverlayBoundsService } from "./overlay-bounds.service.js";
 import { OverlayOriginsService } from "./overlay-origins.service.js";
 
 export class AnchoredOverlay {
+  // A scroll stops at a whole device pixel, so an element scrolled just into view may reach this far past the edge.
+  private static readonly SCROLL_ROUNDING: number = 1;
+
   private readonly injector: Injector;
   private readonly overlay: OverlayRef;
   private readonly strategy: GlobalPositionStrategy;
@@ -52,6 +55,9 @@ export class AnchoredOverlay {
   private isChanged: boolean = false;
   private direction: string | null = null;
   private isReset: boolean = false;
+  // The focused element inside the pane, which focus and each placement bring into view; null once the reader has scrolled it away. Only a
+  // scroll is measured, so opening and placing force no layout for it.
+  private shownFocus: Element | null = null;
 
   public constructor(injector: Injector, panelClass: string) {
     this.injector = injector;
@@ -121,8 +127,16 @@ export class AnchoredOverlay {
     this.anchoring = anchoring;
     this.area = area;
     const reposition = (): void => this.reposition();
+    const pane = this.element;
+    const focused = (): void => {
+      this.shownFocus = this.focusInside();
+    };
     const scrolled = (event: Event): void => {
-      if (event.target instanceof Node && !this.element.contains(event.target) && event.target.contains(origin) && this.hasOriginMoved(origin))
+      if (!(event.target instanceof Node))
+        return;
+      if (pane.contains(event.target))
+        this.noteScroll();
+      else if (event.target.contains(origin) && this.hasOriginMoved(origin))
         this.originLostValue.next();
     };
     const moved = (event: Event): void => {
@@ -163,6 +177,7 @@ export class AnchoredOverlay {
       }
     }, { injector: this.injector }));
     window.addEventListener(DomResources.resizeEvent, reposition);
+    pane.addEventListener(Resources.focusInEvent, focused);
     document.addEventListener(DomResources.scrollEvent, scrolled, { capture: true, passive: true });
     document.addEventListener(DomResources.contentMovedEvent, moved, { capture: true });
     this.cleanups.push(
@@ -172,9 +187,11 @@ export class AnchoredOverlay {
       () => hidden.disconnect(),
       () => cancelFrame?.(),
       () => window.removeEventListener(DomResources.resizeEvent, reposition),
+      () => pane.removeEventListener(Resources.focusInEvent, focused),
       () => document.removeEventListener(DomResources.scrollEvent, scrolled, { capture: true }),
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
+    this.shownFocus = this.focusInside();
   }
 
   public reposition(): void {
@@ -186,7 +203,6 @@ export class AnchoredOverlay {
       this.overlay.setDirection(direction);
       this.direction = direction;
     }
-    const focused = this.shownFocus();
     if (!this.isReset)
       this.reset();
     const bounds = this.bounds.boundsFor(this.origin);
@@ -198,7 +214,8 @@ export class AnchoredOverlay {
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
-    focused?.scrollIntoView({ block: Resources.nearestEdge });
+    if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement)
+      this.shownFocus.scrollIntoView({ block: Resources.nearestEdge });
     this.placementValue = placement;
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
     this.placedWidth = size.width;
@@ -217,18 +234,27 @@ export class AnchoredOverlay {
     this.overlay.dispose();
   }
 
-  // The focused element inside the pane, unless the reader has scrolled it out of view.
-  private shownFocus(): Element | null {
+  private focusInside(): Element | null {
     const focused = document.activeElement;
-    if (Object.isNull(this.placedWidth) || Object.isNull(focused) || !this.element.contains(focused))
-      return null;
-    const { top, bottom } = focused.getBoundingClientRect();
-    for (let around = focused.parentElement; !Object.isNull(around) && this.element.contains(around); around = around.parentElement) {
+    return this.element.contains(focused) ? focused : null;
+  }
+
+  // Noted when the reader scrolls, since the window's resize event comes only after the pane and its content have been cut.
+  private noteScroll(): void {
+    const focused = this.focusInside();
+    this.shownFocus = !Object.isNull(focused) && this.isInView(focused) ? focused : null;
+  }
+
+  private isInView(element: Element): boolean {
+    const { top, right, bottom, left } = element.getBoundingClientRect();
+    for (let around = element.parentElement; !Object.isNull(around) && this.element.contains(around); around = around.parentElement) {
       const box = around.getBoundingClientRect();
-      if (around.scrollHeight > around.clientHeight && (top < box.top || bottom > box.bottom))
-        return null;
+      const slack = AnchoredOverlay.SCROLL_ROUNDING;
+      if (around.scrollHeight > around.clientHeight && (top < box.top - slack || bottom > box.bottom + slack)
+        || around.scrollWidth > around.clientWidth && (left < box.left - slack || right > box.right + slack))
+        return false;
     }
-    return focused;
+    return true;
   }
 
   private reset(): void {
@@ -247,6 +273,7 @@ export class AnchoredOverlay {
     this.isReset = true;
     this.origin = null;
     this.originAt = null;
+    this.shownFocus = null;
     this.area = null;
     this.anchoring = null;
     this.placementValue = null;
