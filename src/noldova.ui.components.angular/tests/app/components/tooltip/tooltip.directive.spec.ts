@@ -118,6 +118,9 @@ class TooltipPairHostComponent {
 })
 class PopupTriggersHostComponent {
   public readonly tooltips = viewChildren(TooltipDirective);
+  public readonly popover = viewChild.required(PopoverTriggerDirective);
+  public readonly menu = viewChild.required(MenuTriggerDirective);
+  public readonly contextMenu = viewChild.required(ContextMenuTriggerDirective);
 }
 
 @Component({
@@ -825,6 +828,24 @@ describe("TooltipDirective on a control that opens a popover or a menu", () => {
       leave(name);
 
       expect([before, opening, returned, asked, isClosed, rest(name)]).toEqual([text, undefined, undefined, undefined, true, text]);
+    });
+
+  for (const [name, index] of [["popover", 0], ["menu", 1], ["context-menu", 2]] as const)
+    it(`stays hidden when code asks for it at once as its own ${name} says it opened, with the focus elsewhere, so one Escape closes the ${name}`, async () => {
+      const host = fixture.componentInstance;
+      const asked: (string | undefined)[] = [];
+      [host.popover(), host.menu(), host.contextMenu()][index]?.opened.subscribe(() => {
+        host.tooltips()[index]?.show();
+        asked.push(tooltip());
+      });
+
+      open(name);
+      await openedAsync();
+      const whileOpen = tooltip();
+      await userEvent.keyboard("{Escape}");
+      await fixture.whenStable();
+
+      expect([asked, whileOpen, document.querySelector(".cdk-overlay-container .opened")]).toEqual([[undefined], undefined, null]);
     });
 
   it("shows on another control while a popover is open", async () => {

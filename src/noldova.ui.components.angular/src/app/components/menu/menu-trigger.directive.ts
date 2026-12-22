@@ -38,6 +38,8 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly changes: ChangeDetectorRef = inject(ChangeDetectorRef);
   private readonly parent: Menu | null = MenuTriggerDirective.submenuParent(inject(CDK_MENU, { optional: true }));
   private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
+  // The CDK says the menu opened before it attaches it.
+  private isOpening: boolean = false;
 
   public readonly alignment = input<OverlayAlignment>(OverlayAlignment.Start, { alias: "nolMenuAlignment" });
 
@@ -62,7 +64,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   // A row that opens a submenu keeps its tooltip beside it, so only a trigger outside a menu counts.
   private static popup(): IPopupTrigger | null {
     const trigger = inject(MenuTriggerDirective, { self: true });
-    return Object.isNull(trigger.parent) ? trigger : null;
+    return Object.isNull(trigger.parent) ? { opened: trigger.opened, isOpen: () => trigger.isOpening || trigger.isOpen() } : null;
   }
 
   public override toggle(): void {
@@ -74,7 +76,13 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
 
   public override open(): void {
     const wasOpen = this.isOpen();
-    super.open();
+    this.isOpening = true;
+    try {
+      super.open();
+    }
+    finally {
+      this.isOpening = false;
+    }
     if (!wasOpen && this.isOpen())
       this.follow();
   }
