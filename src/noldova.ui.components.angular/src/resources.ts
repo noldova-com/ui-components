@@ -258,13 +258,11 @@ export class Resources {
   public static readonly closeGlyph: IconName = "close";
   public static readonly badgeLimit: number = 99;
   public static readonly badgeOverflow: string = "99+";
-  public static readonly focusInEvent: string = "focusin";
   public static readonly mouseFocusOrigin: FocusOrigin = "mouse";
   public static readonly programFocusOrigin: FocusOrigin = "program";
   public static readonly keyboardModality: InputModality = "keyboard";
   public static readonly menuPaneClass: string = "nol-menu-pane";
   public static readonly dropdownPaneClass: string = "nol-dropdown-pane";
-  public static readonly nearestEdge: ScrollLogicalPosition = "nearest";
   public static readonly tabKey: string = "Tab";
   public static readonly spaceKey: string = " ";
   public static readonly twistieGlyph: IconName = "chevron_right";

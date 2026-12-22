@@ -23,7 +23,6 @@ import type { OverlayPlacement } from "../models/overlay-placement.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
 import { ResizeTokens } from "../models/resize-tokens.js";
 import { DomResources } from "../../dom-resources.js";
-import { Resources } from "../../resources.js";
 import { AnchoredOverlayResources } from "./anchored-overlay.resources.js";
 import { OverlayBoundsService } from "./overlay-bounds.service.js";
 import { OverlayOriginsService } from "./overlay-origins.service.js";
@@ -176,7 +175,7 @@ export class AnchoredOverlay {
       }
     }, { injector: this.injector }));
     window.addEventListener(DomResources.resizeEvent, reposition);
-    pane.addEventListener(Resources.focusInEvent, focused);
+    pane.addEventListener(DomResources.focusInEvent, focused);
     document.addEventListener(DomResources.scrollEvent, scrolled, { capture: true, passive: true });
     document.addEventListener(DomResources.contentMovedEvent, moved, { capture: true });
     this.cleanups.push(
@@ -186,7 +185,7 @@ export class AnchoredOverlay {
       () => hidden.disconnect(),
       () => cancelFrame?.(),
       () => window.removeEventListener(DomResources.resizeEvent, reposition),
-      () => pane.removeEventListener(Resources.focusInEvent, focused),
+      () => pane.removeEventListener(DomResources.focusInEvent, focused),
       () => document.removeEventListener(DomResources.scrollEvent, scrolled, { capture: true }),
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
@@ -214,7 +213,7 @@ export class AnchoredOverlay {
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
     if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement)
-      this.shownFocus.scrollIntoView({ block: Resources.nearestEdge });
+      this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
     this.placementValue = placement;
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
     this.placedWidth = size.width;

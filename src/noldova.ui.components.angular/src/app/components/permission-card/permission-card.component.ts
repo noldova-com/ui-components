@@ -12,6 +12,7 @@ import { Component, ElementRef, Injector, LOCALE_ID, type Signal, type TemplateR
 
 import "@noldova/context.core";
 
+import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { ButtonVariant } from "../../enums/button-variant.js";
@@ -262,7 +263,7 @@ export class PermissionCardComponent {
     if (this.detailsExpanded())
       afterNextRender(() => {
         for (const part of [this.host, ...this.host.querySelectorAll(".nol-permission-card-answer")])
-          part.scrollIntoView({ block: Resources.nearestEdge });
+          part.scrollIntoView({ block: DomResources.nearestEdge });
       }, { injector: this.injector });
   }
 
@@ -273,7 +274,7 @@ export class PermissionCardComponent {
     if (this.detailsExpanded() || Object.isUndefined(hidden))
       return;
     this.detailsExpanded.set(true);
-    afterNextRender(() => hidden.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
+    afterNextRender(() => hidden.scrollIntoView({ block: DomResources.nearestEdge }), { injector: this.injector });
   }
 
   // The text keeps its whole height inside the block that cuts it, so the cut and its button never change what is measured.
