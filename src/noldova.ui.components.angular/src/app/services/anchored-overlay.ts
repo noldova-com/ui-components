@@ -23,6 +23,7 @@ import type { OverlayPlacement } from "../models/overlay-placement.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
 import { ResizeTokens } from "../models/resize-tokens.js";
 import { DomResources } from "../../dom-resources.js";
+import { Resources } from "../../resources.js";
 import { AnchoredOverlayResources } from "./anchored-overlay.resources.js";
 import { OverlayBoundsService } from "./overlay-bounds.service.js";
 import { OverlayOriginsService } from "./overlay-origins.service.js";
@@ -185,6 +186,7 @@ export class AnchoredOverlay {
       this.overlay.setDirection(direction);
       this.direction = direction;
     }
+    const focused = this.shownFocus();
     if (!this.isReset)
       this.reset();
     const bounds = this.bounds.boundsFor(this.origin);
@@ -196,6 +198,7 @@ export class AnchoredOverlay {
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
+    focused?.scrollIntoView({ block: Resources.nearestEdge });
     this.placementValue = placement;
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
     this.placedWidth = size.width;
@@ -212,6 +215,20 @@ export class AnchoredOverlay {
 
   public dispose(): void {
     this.overlay.dispose();
+  }
+
+  // The focused element inside the pane, unless the reader has scrolled it out of view.
+  private shownFocus(): Element | null {
+    const focused = document.activeElement;
+    if (Object.isNull(this.placedWidth) || Object.isNull(focused) || !this.element.contains(focused))
+      return null;
+    const { top, bottom } = focused.getBoundingClientRect();
+    for (let around = focused.parentElement; !Object.isNull(around) && this.element.contains(around); around = around.parentElement) {
+      const box = around.getBoundingClientRect();
+      if (around.scrollHeight > around.clientHeight && (top < box.top || bottom > box.bottom))
+        return null;
+    }
+    return focused;
   }
 
   private reset(): void {
