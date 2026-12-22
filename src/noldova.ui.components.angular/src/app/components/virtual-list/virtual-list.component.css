@@ -170,7 +170,7 @@
   justify-self: center;
   min-width: max(var(--nol-icon-button-target), var(--nol-button-height));
   min-height: max(var(--nol-icon-button-target), var(--nol-button-height));
-  margin-block-end: var(--nol-space-3);
+  margin-block-end: var(--nol-virtual-list-jump-gap, var(--nol-space-3));
   opacity: 0;
   visibility: hidden;
   transition: opacity 150ms linear, visibility 0s linear 150ms;
@@ -180,9 +180,10 @@
   box-sizing: border-box;
   width: var(--nol-button-height);
   height: var(--nol-button-height);
-  border: var(--nol-border-width) solid var(--nol-border);
+  border: var(--nol-border-width) solid var(--nol-hover-widget-border);
   border-radius: 50%;
   background-color: var(--nol-raised);
+  box-shadow: var(--nol-shadow-large);
 }
 
 .nol-virtual-list-jump:not(:disabled):is(:hover, [data-nol-state="Hover"])::before {
@@ -191,7 +192,7 @@
 
 .nol-virtual-list-jump-start {
   align-self: start;
-  margin-block: var(--nol-space-3) 0;
+  margin-block: var(--nol-virtual-list-jump-gap, var(--nol-space-3)) 0;
 }
 
 .nol-virtual-list-jump-shown {

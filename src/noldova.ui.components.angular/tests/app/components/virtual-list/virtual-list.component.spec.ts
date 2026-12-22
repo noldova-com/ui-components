@@ -3380,16 +3380,20 @@ describe("VirtualListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`draws Jump to latest as a circle the button's height across, on the raised fill with the border color and no shadow, its glyph centred, and takes the hover fill under the pointer, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`draws Jump to latest as a circle the button's height across, on the raised fill with the hover boxes' border and the menus' shadow, its glyph centred, and takes the hover fill under the pointer, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await renderFeedAsync();
         await scrollAsync(1000);
         const pad = (): CSSStyleDeclaration => getComputedStyle(jump(), "::before");
         const [view, button] = [viewport().getBoundingClientRect(), jump().getBoundingClientRect()];
         const glyph = DomFixture.one(jump(), ".nol-icon-button-glyph").getBoundingClientRect();
-        const resting = [pad().backgroundColor, pad().backgroundImage, pad().borderTopLeftRadius, pad().borderTopStyle, pad().borderTopColor, pad().boxShadow];
+        const resting = [pad().backgroundColor, pad().backgroundImage, pad().borderTopLeftRadius, pad().borderTopStyle, pad().borderTopColor];
         jump().setAttribute("data-nol-state", "Hover");
-        const hovered = [pad().backgroundColor, pad().backgroundImage];
+        const hovered = [pad().backgroundColor, pad().backgroundImage, pad().borderTopColor];
+        const probe = element().appendChild(document.createElement("i"));
+        probe.style.color = "var(--nol-hover-widget-border)";
+        const border = getComputedStyle(probe).color;
+        probe.remove();
 
         const target = Math.max(AppearanceFixture.measureLook("icon-button-target"), AppearanceFixture.measureLook("button-height"));
         AppearanceFixture.expectLook(pad().width, theme, "button-height", "width");
@@ -3401,8 +3405,33 @@ describe("VirtualListComponent", () => {
         AppearanceFixture.expectPixels(view.bottom - button.bottom, AppearanceFixture.measureLook("space-3"));
         AppearanceFixture.expectLook(pad().borderTopWidth, theme, "border-width", "border-top-width");
         expect([isJumpShown(), resting, hovered]).toEqual([true, [AppearanceFixture.readColor(theme, mode, "raised"), "none", "50%", "solid",
-          AppearanceFixture.readColor(theme, mode, "border"), "none"], [AppearanceFixture.readColor(theme, mode, "hover"), "none"]]);
+          border], [AppearanceFixture.readColor(theme, mode, "hover"), "none", border]]);
+        AppearanceFixture.expectLook(pad().boxShadow, theme, "shadow-large", "box-shadow");
       });
+
+  for (const latest of [VirtualListEdge.End, VirtualListEdge.Start])
+    it(`stands Jump to latest past the list's ${latest === VirtualListEdge.End ? "end" : "start"} by the gap its owner sets, whole and pressed there by a pointer and by the keyboard`, async () => {
+      await renderFeedAsync(numbered(1000), null, latest);
+      Object.assign(element().style, { display: "block", paddingBlock: "60px" });
+      const list = DomFixture.one(element(), "nol-virtual-list");
+      list.style.setProperty("--nol-virtual-list-jump-gap", "-40px");
+      for (const press of [(): Promise<void> => userEvent.click(jump()), async (): Promise<void> => {
+        jump().focus();
+        await userEvent.keyboard("{Enter}");
+      }]) {
+        await scrollAsync(1000);
+        const [view, button] = [viewport().getBoundingClientRect(), jump().getBoundingClientRect()];
+        const corners = [button.top + 4, button.bottom - 4].map(t => document.elementFromPoint(button.left + button.width / 2, t));
+
+        AppearanceFixture.expectPixels(latest === VirtualListEdge.End ? button.bottom - view.bottom : view.top - button.top, 40);
+        expect([isJumpShown(), ...corners.map(t => jump().contains(t))]).toEqual([true, true, true]);
+
+        await press();
+        await settleAsync();
+
+        expect([isJumpShown(), document.activeElement === feedList()]).toEqual([false, true]);
+      }
+    });
 
   it("tells its owner once that it follows its end again when Jump to latest is chosen", async () => {
     await renderFeedAsync();
