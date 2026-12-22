@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
+import { BrowserSessionDiagnostics } from "./scripts/angular/browser-session-diagnostics.ts";
 import { StuckTestLimits } from "./scripts/angular/stuck-test-limits.ts";
 import { StuckTestPlugin } from "./scripts/angular/stuck-test-plugin.ts";
 import { ShortScreenshotNames } from "./src/testing/node/short-screenshot-names.ts";
@@ -54,7 +55,13 @@ const isStuckTraced = process.env["NOLDOVA_STUCK_TRACE"] === "1";
 // The Angular builder makes each test project from this file's test, resolve, optimizeDeps and plugins alone, so the project's Vite cache comes from a plugin;
 // "pre" sets it before Vitest adds its vitest/<project> folder under it.
 export default defineConfig({
-  plugins: [new ClassMetadataCoverage(), new KeptConnections(), new StuckTestPlugin(StuckTestLimits.DEFAULT, isStuckArmedEarly, isStuckTraced), { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }],
+  plugins: [
+    new ClassMetadataCoverage(),
+    new KeptConnections(),
+    new BrowserSessionDiagnostics(),
+    new StuckTestPlugin(StuckTestLimits.DEFAULT, isStuckArmedEarly, isStuckTraced),
+    { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }
+  ],
   resolve: {
     alias: Object.entries(compilerOptions.paths).map(([name, targets]) => aliasOf(name, String(targets[0])))
   },
