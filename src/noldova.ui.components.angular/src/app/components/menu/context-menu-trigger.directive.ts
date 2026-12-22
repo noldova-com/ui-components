@@ -15,6 +15,7 @@ import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
+import { MenuPopupTrigger } from "../../models/menu-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
@@ -70,7 +71,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
 
   private static popup(): IPopupTrigger {
     const trigger = inject(ContextMenuTriggerDirective, { self: true });
-    return { opened: trigger.opened, isOpen: () => trigger.isOpening || trigger.isOpen() };
+    return new MenuPopupTrigger(trigger.opened, () => trigger.isOpening || trigger.isOpen());
   }
 
   private static isEditable(target: EventTarget | null): boolean {

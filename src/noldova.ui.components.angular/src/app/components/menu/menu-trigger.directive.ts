@@ -15,6 +15,7 @@ import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
+import { MenuPopupTrigger } from "../../models/menu-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
@@ -64,7 +65,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   // A row that opens a submenu keeps its tooltip beside it, so only a trigger outside a menu counts.
   private static popup(): IPopupTrigger | null {
     const trigger = inject(MenuTriggerDirective, { self: true });
-    return Object.isNull(trigger.parent) ? { opened: trigger.opened, isOpen: () => trigger.isOpening || trigger.isOpen() } : null;
+    return Object.isNull(trigger.parent) ? new MenuPopupTrigger(trigger.opened, () => trigger.isOpening || trigger.isOpen()) : null;
   }
 
   public override toggle(): void {
