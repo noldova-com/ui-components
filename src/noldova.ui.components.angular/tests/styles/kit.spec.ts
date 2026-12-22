@@ -11,6 +11,7 @@ import { Component, type Type } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import { AvatarComponent } from "../../src/app/components/avatar/avatar.component";
 import { GalleryContentComponent } from "../../src/app/components/gallery/gallery-content.component";
 import { GalleryFormsComponent } from "../../src/app/components/gallery/gallery-forms.component";
 import { GalleryNavigationComponent } from "../../src/app/components/gallery/gallery-navigation.component";
@@ -68,6 +69,20 @@ class TextMenuHostComponent {
 class InlineCodeHostComponent {
 }
 
+@Component({
+  imports: [AvatarComponent],
+  template: `
+    <div style="user-select: text">
+      <p>First words</p>
+      <nol-avatar name="Lead" />
+      <button><span class="material-symbols-rounded" aria-hidden="true">content_copy</span></button>
+      <p>Second words</p>
+    </div>
+  `
+})
+class SelectableHostComponent {
+}
+
 describe("kit styles", () => {
   afterEach(async () => {
     await userEvent.keyboard("{Escape}");
@@ -102,6 +117,19 @@ describe("kit styles", () => {
     expect([paragraph.fontFamily, code.fontFamily]).toEqual([TypographyPainterResources.noldovaSansFonts, TypographyPainterResources.noldovaMonoFonts]);
     expect([root.getPropertyValue(TypographyPainterResources.messageSizeVariable), root.getPropertyValue(TypographyPainterResources.codeSizeVariable)])
       .toEqual([`${TypographyResources.defaultMessageSize / TypographyResources.defaultRootSize}rem`, `${TypographyResources.defaultCodeSize / TypographyResources.defaultRootSize}rem`]);
+  });
+
+  it("leave an icon's name and an avatar's initials out of text selected across them", async () => {
+    const fixture = TestBed.createComponent(SelectableHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host = DomFixture.host(fixture);
+    const selection = getSelection();
+    selection?.selectAllChildren(host);
+    const selected = selection?.toString().split("\n").filter(t => t.trim() !== "");
+    selection?.removeAllRanges();
+
+    expect([host.textContent.includes("content_copy"), selected]).toEqual([true, ["First words", "Second words"]]);
   });
 
   it("draw the page's text with grayscale smoothing, which the kit's parts inherit and only macOS applies", async () => {

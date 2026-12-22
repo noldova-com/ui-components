@@ -126,6 +126,7 @@ body {
   font-size: var(--nol-icon);
   font-variation-settings: "opsz" 24, "wght" 300, "FILL" 0, "GRAD" 0;
   line-height: 1;
+  user-select: none;
 }
 
 /* Content projected into a disabled icon button, such as a view badge, fades as the button's own face does; the button's styles reach
