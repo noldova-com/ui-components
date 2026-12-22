@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { BrowserSessionRecord } from "./browser-session-record.ts";
+import { BrowserSessionRecord } from "./browser-session-record.ts";
 import type { IWatchedPage } from "./interfaces/i-watched-page.ts";
 
 export class WatchedPages extends Map<string, IWatchedPage> {
@@ -27,7 +27,7 @@ export class WatchedPages extends Map<string, IWatchedPage> {
   }
 
   public override set(sessionId: string, page: IWatchedPage): this {
-    this.expected.get(sessionId)?.watch(page);
+    BrowserSessionRecord.observe(() => this.expected.get(sessionId)?.watch(page));
     this.forget(sessionId);
     return super.set(sessionId, page);
   }
