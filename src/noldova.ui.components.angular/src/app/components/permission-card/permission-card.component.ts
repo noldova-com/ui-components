@@ -6,8 +6,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ElementRef, Injector, LOCALE_ID, type Signal, ViewEncapsulation, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject, input,
-  model, output, signal, untracked, viewChild } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
+import { Component, ElementRef, Injector, LOCALE_ID, type Signal, type TemplateRef, ViewEncapsulation, type WritableSignal, afterNextRender, afterRenderEffect, computed, contentChild,
+  effect, inject, input, model, output, signal, untracked, viewChild } from "@angular/core";
 
 import "@noldova/context.core";
 
@@ -32,13 +33,14 @@ import { PendingPermissions } from "../../services/pending-permissions.js";
 import { SharedClock } from "../../services/shared-clock.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { PermissionCardResources } from "./permission-card.resources.js";
+import { PermissionDetailsDirective } from "./permission-details.directive.js";
 import { SpinnerComponent } from "../spinner/spinner.component.js";
 import { ToolbarItemDirective } from "../toolbar/toolbar-item.directive.js";
 import { ToolbarDirective } from "../toolbar/toolbar.directive.js";
 
 @Component({
   selector: "nol-permission-card",
-  imports: [ButtonComponent, SpinnerComponent, ToolbarDirective, ToolbarItemDirective],
+  imports: [ButtonComponent, NgTemplateOutlet, SpinnerComponent, ToolbarDirective, ToolbarItemDirective],
   templateUrl: "./permission-card.component.html",
   styleUrl: "./permission-card.component.css",
   encapsulation: ViewEncapsulation.None,
@@ -66,6 +68,7 @@ export class PermissionCardComponent {
   private readonly dates: Intl.DateTimeFormat = new Intl.DateTimeFormat(inject(LOCALE_ID), { dateStyle: "medium", timeStyle: "short" });
   private readonly formats: Signal<TimeFormats> = inject(TimeFormatTokens.formats);
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly ownDetails: Signal<PermissionDetailsDirective | undefined> = contentChild(PermissionDetailsDirective);
   private readonly detailsText: Signal<ElementRef<HTMLElement> | undefined> = viewChild("details", { read: ElementRef });
   private readonly code: Signal<ElementRef<HTMLElement> | undefined> = viewChild("code", { read: ElementRef });
   private readonly moreButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild("more", { read: ElementRef });
@@ -117,9 +120,11 @@ export class PermissionCardComponent {
     const minutes = Math.max(1, Math.ceil((expiresAt - this.clock.now()) / PermissionCardResources.permissionMinute));
     return PermissionCardResources.formatPermissionExpiry(this.minutes.format(minutes));
   });
-  protected readonly lines: Signal<readonly string[]> = computed(() => this.request().details?.split(Resources.permissionLineBreak) ?? []);
+  protected readonly template: Signal<TemplateRef<unknown> | null> = computed(() => this.ownDetails()?.template ?? null);
+  protected readonly lines: Signal<readonly string[]> = computed(() => Object.isNull(this.template()) ? this.request().details?.split(Resources.permissionLineBreak) ?? [] : []);
+  protected readonly hasDetails: Signal<boolean> = computed(() => !Object.isNull(this.template()) || this.lines().length > 0);
   protected readonly hasMoreLines: Signal<boolean> = computed(() => this.lines().length > this.detailLines());
-  protected readonly isCut: Signal<boolean> = computed(() => this.hasMoreLines() || this.isWrapped() && this.lines().length > 0);
+  protected readonly isCut: Signal<boolean> = computed(() => this.hasMoreLines() || this.isWrapped() && this.hasDetails());
   protected readonly scrollLines: Signal<number> = computed(() => Math.max(PermissionCardResources.permissionScrollLines, this.detailLines()));
   // Each line but the last keeps its line break, so the lines' elements hold the exact text to select and copy.
   protected readonly shownLines: Signal<readonly string[]> = computed(() => {
@@ -242,14 +247,33 @@ export class PermissionCardComponent {
     return PermissionCardResources.formatPermissionDecidedBy(decision.decidedBy, this.isDecidedToday() ? clock?.(at) ?? this.times.format(at) : full?.(at) ?? this.dates.format(at));
   }
 
+  // Opened details push the options down, so the card moves only as far as it must to stay in view, and then its options, when the card is higher than the space.
   protected toggleDetails(): void {
     this.detailsExpanded.update(t => !t);
+    if (this.detailsExpanded())
+      afterNextRender(() => {
+        for (const part of [this.host, ...this.host.querySelectorAll(".nol-permission-card-answer")])
+          part.scrollIntoView({ block: Resources.nearestEdge });
+      }, { injector: this.injector });
+  }
+
+  // A fold hides what it cuts, so focus that lands there, as on a link of the app's own details, opens them.
+  protected showFocused(block: HTMLElement): void {
+    const end = block.getBoundingClientRect().bottom;
+    const hidden = [...block.querySelectorAll<HTMLElement>(":focus")].find(t => t.getBoundingClientRect().bottom > end);
+    if (this.detailsExpanded() || Object.isUndefined(hidden))
+      return;
+    this.detailsExpanded.set(true);
+    afterNextRender(() => hidden.scrollIntoView({ block: Resources.nearestEdge }), { injector: this.injector });
   }
 
   // The text keeps its whole height inside the block that cuts it, so the cut and its button never change what is measured.
   private measureDetails(text: HTMLElement): void {
-    if (text.getClientRects().length > 0)
-      this.isWrapped.set(Math.round(text.offsetHeight / Number.parseFloat(getComputedStyle(text).lineHeight)) > this.detailLines());
+    if (text.getClientRects().length === 0)
+      return;
+    // An app's own details needn't end at a whole line, so any part past the fold counts, but not the half pixel offsetHeight may round up by.
+    const line = Number.parseFloat(getComputedStyle(text).lineHeight);
+    this.isWrapped.set(Object.isNull(this.template()) ? Math.round(text.offsetHeight / line) > this.detailLines() : text.offsetHeight - this.detailLines() * line > 0.5);
   }
 
   private answer(option: PermissionOption): void {

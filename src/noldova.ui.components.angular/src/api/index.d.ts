@@ -11060,8 +11060,10 @@ export declare class PermissionCardComponent {
    * the card's width wraps them; details with that many lines or fewer show
    * whole. The button says how many lines there are only when the details'
    * own line breaks pass the count. When a wider card fits the text, the
-   * button goes and the details take its focus. Once Show all is pressed, the details
-   * scroll inside a block as high as the larger of 12 lines and this count.
+   * button goes and the details take its focus. Once Show all is pressed, the block
+   * grows to at most 24 lines or two fifths of the window's height, whichever is
+   * less, but never below this count, and scrolls the rest with its scroll bar in
+   * view, and the card scrolls into view with its options.
    * A value is rounded down to a whole number of at least 1, and one that
    * isn't a finite number counts as 3. 3 when not bound.
    */
@@ -11121,6 +11123,35 @@ export declare class PermissionCardComponent {
    * ```
    */
   public focus(): void;
+}
+
+/**
+ * The details of a {@link PermissionCardComponent} that an app draws itself,
+ * such as formatted text, written `<ng-template nolPermissionDetails>` inside
+ * the card. They show in place of the request's `details`, fold at the height
+ * of `detailLines` lines behind Show all, and open when focus reaches a part
+ * the fold hides.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { PermissionCardComponent, PermissionDetailsDirective, PermissionRequest, PermissionRequester, PermissionRisk } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "app-plan-request",
+ *   imports: [PermissionCardComponent, PermissionDetailsDirective],
+ *   template: "<nol-permission-card [request]=\"request\"><ng-template nolPermissionDetails><h3>Clean up</h3><p>Delete the build folder.</p></ng-template></nol-permission-card>"
+ * })
+ * export class PlanRequestComponent {
+ *   protected readonly request: PermissionRequest = new PermissionRequest("request-1", new PermissionRequester("Build agent", "Agent"), "Approve the plan", PermissionRisk.Low);
+ * }
+ * ```
+ */
+export declare class PermissionDetailsDirective {
+  /**
+   * The template drawn as the card's details.
+   */
+  public readonly template: TemplateRef<unknown>;
 }
 
 /**

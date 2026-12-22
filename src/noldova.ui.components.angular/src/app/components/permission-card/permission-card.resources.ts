@@ -15,7 +15,7 @@ export class PermissionCardResources {
   public static readonly permissionCardIdPrefix: string = "nol-permission-card-";
   public static readonly permissionAnnouncementKeyPrefix: string = "nol-permission-request-";
   public static readonly permissionDetailsLines: number = 3;
-  public static readonly permissionScrollLines: number = 12;
+  public static readonly permissionScrollLines: number = 24;
   public static readonly permissionMinute: number = 60_000;
   public static readonly permissionRiskLabels: Readonly<Record<PermissionRisk, string>> = {
     [PermissionRisk.Low]: "Low risk",
