@@ -14,9 +14,11 @@ import "@noldova/context.core";
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
+import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
+import { TestTimeSource } from "../../../fixtures/test-time-source";
 import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.fixture";
 
 @Component({
@@ -112,6 +114,20 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
     return order.join(" ");
   }
 
+  // Makes the second row in view taller, and says whether the first two rows' tops stayed where they were.
+  async function growSecondAsync(): Promise<readonly boolean[]> {
+    const box = viewport.getBoundingClientRect();
+    const shown = [...viewport.querySelectorAll<HTMLElement>("[data-row]")]
+      .filter(t => t.getBoundingClientRect().bottom > box.top + 1 && t.getBoundingClientRect().top < box.bottom - 1)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(t => t.dataset["row"] ?? "");
+    const [first = "", second = ""] = shown;
+    const before = placeOf(first);
+    const below = placeOf(second);
+    DomFixture.one(viewport, `[data-row="${second}"]`).style.height = "400px";
+    await settledAsync("The grown row");
+    return [Math.abs(placeOf(first) - before) < 1, Math.abs(placeOf(second) - below) < 1];
+  }
+
   // A scroll in an animation callback has its event a frame later, after the sizes of the rows that landed; one between two frames has it before them.
   const moments = [
     ["just before the event", () => RenderedFrameFixture.nextAsync()],
@@ -142,17 +158,21 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
               expect([order, viewport.querySelectorAll(`[data-row^="${size}"]`).length > 0]).toEqual([Object.isNull(momentAsync) ? "scrolled landed" : "landed scrolled", true]);
               expect(Math.abs(placeOf(held) - to)).toBeLessThan(1);
 
-              const box = viewport.getBoundingClientRect();
-              const shown = [...viewport.querySelectorAll<HTMLElement>("[data-row]")].filter(t => t.getBoundingClientRect().bottom > box.top + 1 && t.getBoundingClientRect().top < box.bottom - 1)
-                .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(t => t.dataset["row"] ?? "");
-              const [first = "", second = ""] = shown;
-              const before = placeOf(first);
-              const below = placeOf(second);
-              DomFixture.one(viewport, `[data-row="${second}"]`).style.height = "400px";
-              await settledAsync("The grown row");
-
-              expect([Math.abs(placeOf(first) - before) < 1, Math.abs(placeOf(second) - below) < 1]).toEqual([true, true]);
+              expect(await growSecondAsync()).toEqual([true, true]);
             });
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    it(`keeps the rows in view in place in a list of kind ${kind} when one grows while rows drawn far ahead wait for their items`, async () => {
+      const time = new TestTimeSource();
+      TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
+      await openAsync(kind, 200, 20, true, "item 150", 100);
+      time.advance(16);
+      await landAsync(-300, null, "shorter", () => false);
+
+      const waiting = viewport.querySelectorAll("[data-nol-row]").length - viewport.querySelectorAll("[data-row]").length;
+
+      expect([waiting > 1, await growSecondAsync()]).toEqual([true, [true, true]]);
+    });
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
     for (const [origin, knows, when] of arrivals)

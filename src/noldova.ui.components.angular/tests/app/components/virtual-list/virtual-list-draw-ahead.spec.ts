@@ -76,9 +76,20 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
   it("draws no more than the rows within 600px of the view while a scroll is no faster than 500px a step, and after a jump further than 3,000px", async () => {
     const steady = [await stepAsync(500), await stepAsync(500), await stepAsync(-500)];
     await stepAsync(1200);
+    time.advance(201);
     const jumped = await stepAsync(4000);
 
     expect([steady, jumped]).toEqual([["0 398-428", "0 408-438", "0 398-428"], "300 502-532"]);
+  });
+
+  it("draws 3,600px ahead in a scroll whose steps are longer than 3,000px, so only its first step shows empty space", async () => {
+    const first = await stepAsync(3500);
+    time.advance(16);
+    const second = await stepAsync(3500);
+    time.advance(16);
+    const third = await stepAsync(3500);
+
+    expect([first, second, third]).toEqual(["300 458-488", "300 528-618", "0 598-688"]);
   });
 
   it("keeps the rows drawn ahead as a scroll slows until the view nears them, and lets them go 200 ms after the scroll ends", async () => {

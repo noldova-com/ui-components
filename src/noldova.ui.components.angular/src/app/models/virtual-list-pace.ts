@@ -1,0 +1,37 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { VirtualListResources } from "../components/virtual-list/virtual-list.resources.js";
+import { VirtualListStep } from "./virtual-list-step.js";
+
+// How fast a reader's scroll goes, by its latest steps the same way, and so how far beyond the view its next step can land.
+export class VirtualListPace {
+  private steps: readonly VirtualListStep[] = [];
+  private lastMoved: number = 0;
+  private lastAt: number = 0;
+
+  // Takes a scroll step and the time it came, and gives how far ahead to draw. A long step alone is a jump, whose direction tells nothing of the next;
+  // after another step the same way it is a fast scroll, whose next step can take as long as its slowest one did.
+  public take(moved: number, at: number): number {
+    const milliseconds = at - this.lastAt;
+    const isGoingOn = Math.sign(moved) === Math.sign(this.lastMoved) && milliseconds <= VirtualListResources.virtualListAheadRestMilliseconds;
+    this.lastMoved = moved;
+    this.lastAt = at;
+    this.steps = isGoingOn ? [...this.steps, new VirtualListStep(Math.abs(moved), milliseconds)].slice(-VirtualListResources.virtualListPaceSteps) : [];
+    const next = Math.abs(moved) > VirtualListResources.virtualListLongestStep ? 0 : Math.abs(moved);
+    return Math.min(VirtualListResources.virtualListFarthestAhead, Math.max(next, this.nextByPace()) * VirtualListResources.virtualListStepsAhead);
+  }
+
+  private nextByPace(): number {
+    const milliseconds = this.steps.reduce((sum, t) => sum + t.milliseconds, 0);
+    if (milliseconds === 0)
+      return 0;
+    const distance = this.steps.reduce((sum, t) => sum + t.distance, 0);
+    return distance / milliseconds * Math.max(...this.steps.map(t => t.milliseconds));
+  }
+}
