@@ -26,6 +26,7 @@ import { OverlaySide } from "../../models/overlay-side.js";
 import { PointerGraceArea } from "../../models/pointer-grace-area.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
+import { HoverPopoverTracker } from "../../services/hover-popover-tracker.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { DomResources } from "../../../dom-resources.js";
@@ -56,6 +57,7 @@ export class PopoverTriggerDirective {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document: Document = inject(DOCUMENT);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
+  private readonly popovers: HoverPopoverTracker = inject(HoverPopoverTracker);
   private readonly pace: TooltipPace = inject(TooltipPace);
   private readonly focus: FocusMonitor = inject(FocusMonitor);
   private readonly open: WritableSignal<boolean> = signal(false);
@@ -95,17 +97,9 @@ export class PopoverTriggerDirective {
   }
 
   public close(): void {
-    this.cancelPending();
-    const hadFocus = this.overlay?.element.contains(document.activeElement) ?? false;
     if (this.open() && this.opensOnHover)
       this.pace.close();
-    this.isHeldByFocus = false;
-    this.isPinned = false;
-    this.open.set(false);
-    this.overlay?.dispose();
-    this.overlay = null;
-    if (hadFocus)
-      this.focus.focusVia(this.host, PopoverTriggerResources.returnedFocusOrigin);
+    this.dismiss();
   }
 
   protected notePointer(event: PointerEvent): void {
@@ -167,6 +161,21 @@ export class PopoverTriggerDirective {
     return this.opensOnHover && this.pins() && !this.host.matches(PopoverTriggerResources.linkSelector);
   }
 
+  private dismiss(): void {
+    this.cancelPending();
+    const hadFocus = this.overlay?.element.contains(document.activeElement) ?? false;
+    this.isHeldByFocus = false;
+    this.isPinned = false;
+    this.open.set(false);
+    if (!Object.isNull(this.overlay)) {
+      this.popovers.release(this.overlay.element);
+      this.overlay.dispose();
+    }
+    this.overlay = null;
+    if (hadFocus)
+      this.focus.focusVia(this.host, PopoverTriggerResources.returnedFocusOrigin);
+  }
+
   private togglePin(): void {
     if (this.isPinned) {
       this.close();
@@ -209,6 +218,14 @@ export class PopoverTriggerDirective {
     this.overlay = overlay;
     this.open.set(true);
     overlay.openTemplate(new TemplatePortal(this.template(), this.viewContainer), this.host, new OverlayAnchoring(this.side(), this.alignment(), this.bounds.gap));
+    if (this.opensOnHover) {
+      this.popovers.dismissOthers(this.host);
+      this.popovers.track(overlay.element, this.host, () => {
+        // Replacing a card must not shorten the wait on the next trigger crossed on the way to this one.
+        if (!this.isPinned && !this.isHeldByFocus)
+          this.dismiss();
+      });
+    }
     this.opened.emit();
     return overlay;
   }

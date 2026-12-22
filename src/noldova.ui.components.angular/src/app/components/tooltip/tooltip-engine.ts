@@ -24,6 +24,7 @@ import type { OverlaySide } from "../../models/overlay-side.js";
 import { PointerGraceArea } from "../../models/pointer-grace-area.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
+import { HoverPopoverTracker } from "../../services/hover-popover-tracker.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { DomResources } from "../../../dom-resources.js";
@@ -46,6 +47,7 @@ export class TooltipEngine {
   private overlay: AnchoredOverlay | null = null;
   private tooltip: ComponentRef<TooltipComponent> | null = null;
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
+  private readonly popovers: HoverPopoverTracker = inject(HoverPopoverTracker);
   private readonly pace: TooltipPace = inject(TooltipPace);
   private cancelShow: (() => void) | null = null;
   private cancelHide: (() => void) | null = null;
@@ -173,6 +175,7 @@ export class TooltipEngine {
 
   private open(): void {
     this.pace.cancel();
+    this.popovers.dismissOthers(this.host);
     TooltipEngine.shown.get(this.document)?.hide();
     TooltipEngine.shown.set(this.document, this);
     const overlay = this.overlay ?? this.createOverlay();
