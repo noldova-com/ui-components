@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.107
+
+- `@noldova/ui.components.angular`: a code block, a tool call's code and a diff's lines have their full height as soon as they are drawn, so rows of a virtual list no longer move by a few pixels when one comes into view in a fast scroll (#746, #740).
+
 ## 0.0.106
 
 - `@noldova/ui.components.angular`: a virtual list's Jump to latest button takes its distance from the list's edge from `--nol-virtual-list-jump-gap`, also past that edge, and its circle has a border and a shadow that show over any row (#745, #742).
