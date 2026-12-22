@@ -200,8 +200,8 @@ export class PopoverTriggerDirective {
         this.leave(event, overlay, false);
     });
     overlay.element.addEventListener(PopoverTriggerResources.focusOutEvent, event => this.leaveFocus(event));
-    overlay.element.addEventListener(Resources.clickEvent, () => {
-      if (this.pinsOnClick && this.overlay === overlay) {
+    overlay.element.addEventListener(Resources.clickEvent, event => {
+      if (this.pinsOnClick && this.overlay === overlay && PopoverTriggerDirective.isMouseClick(event)) {
         this.cancelPending();
         this.isPinned = true;
       }
@@ -264,6 +264,10 @@ export class PopoverTriggerDirective {
     this.cancelShow = null;
     this.cancelHide = null;
     this.stopGrace = null;
+  }
+
+  private static isMouseClick(event: Event): boolean {
+    return event instanceof PointerEvent && !String.isNullOrEmpty(event.pointerType) && event.pointerType !== PopoverTriggerResources.touchPointerType;
   }
 
   private static pointOf(event: PointerEvent): DOMPoint {

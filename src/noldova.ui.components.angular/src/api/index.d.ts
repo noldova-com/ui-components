@@ -11634,7 +11634,7 @@ export declare class PopoverTriggerDirective {
   /**
    * Whether a mouse click pins a popover that opens on hover,
    * `nolPopoverPins`; not when not bound. A click on the host, which opens
-   * the popover at once if needed and moves the focus into it, or a click
+   * the popover at once if needed and moves the focus into it, or a mouse click
    * inside the popover then keeps it open after the pointer and the focus
    * have left. A second click on the host, a press outside or Escape closes
    * it, and Escape returns the focus to the host. The host's own click still

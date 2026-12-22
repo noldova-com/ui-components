@@ -434,6 +434,10 @@ describe("PopoverTriggerDirective on hover and focus", () => {
     await fixture.whenStable();
   }
 
+  function clickInside(popover: HTMLElement, pointerType: string): void {
+    DomFixture.one(popover, ".inside").dispatchEvent(new PointerEvent("click", { pointerType, bubbles: true }));
+  }
+
   async function pinAsync(): Promise<HTMLElement> {
     await clickAsync(card());
     const popover = await shownAsync();
@@ -737,7 +741,7 @@ describe("PopoverTriggerDirective on hover and focus", () => {
 
     const popover = await hoverAsync();
     pane(popover).dispatchEvent(pointer("mouse", document.body));
-    await clickAsync(DomFixture.oneOf(popover, ".inside", HTMLButtonElement));
+    clickInside(popover, "mouse");
     await leaveAsync(popover);
     const afterInside = surface() === popover;
     await clickAsync(button("after"));
@@ -782,10 +786,33 @@ describe("PopoverTriggerDirective on hover and focus", () => {
     await renderAsync();
 
     const popover = await hoverAsync();
-    await clickAsync(DomFixture.oneOf(popover, ".inside", HTMLButtonElement));
+    clickInside(popover, "mouse");
     await leaveAsync(popover);
 
     expect(surface()).toBeNull();
+  });
+
+  it("doesn't pin on a tap, Enter or Space inside the popover", async () => {
+    await renderAsync(PopoverOpening.Hover, true);
+    const left: (HTMLElement | null)[] = [];
+
+    const tapped = await hoverAsync();
+    clickInside(tapped, "touch");
+    await leaveAsync(tapped);
+    left.push(surface());
+    for (const key of ["{Enter}", " "]) {
+      const popover = await hoverAsync();
+      const inside = DomFixture.oneOf(popover, ".inside", HTMLButtonElement);
+      const clicked = vi.fn<() => void>();
+      inside.addEventListener("click", clicked);
+      inside.focus();
+      await userEvent.keyboard(key);
+      expect(clicked).toHaveBeenCalledOnce();
+      await leaveAsync(popover);
+      left.push(surface());
+    }
+
+    expect(left).toEqual([null, null, null]);
   });
 
   it("places a hovered popover above the trigger, a gap away, end-aligned and in its preferred width", async () => {
