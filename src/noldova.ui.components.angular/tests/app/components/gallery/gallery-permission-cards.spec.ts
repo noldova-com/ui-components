@@ -31,6 +31,7 @@ describe("GalleryPermissionCards", () => {
       .toEqual(["Allow once", "Always allow", "Deny", "Never", "Allow for this session"]);
     expect(cards.unscoped.chosenOption?.scope).toBeNull();
     expect(cards.allowedOnce.decision?.decidedAt).toEqual(now);
+    expect(cards.withdrawnAt).toEqual(now);
   });
 
   it("expires the pending requests five minutes after the time it is given", () => {

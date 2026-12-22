@@ -20,7 +20,6 @@ import { PermissionStatus } from "../../enums/permission-status.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
-import type { PermissionDecision } from "../../models/permission-decision.js";
 import type { PermissionOption } from "../../models/permission-option.js";
 import type { PermissionRequest } from "../../models/permission-request.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
@@ -78,10 +77,16 @@ export class PermissionCardComponent {
   private readonly expiresAt: Signal<number | null> = computed(() => this.request().status === PermissionStatus.Pending ? this.request().expiresAt?.getTime() ?? null : null);
   private readonly phase: Signal<Pick<PermissionRequest, "id" | "status">> = computed(() => ({ id: this.request().id, status: this.request().status }),
     { equal: (a, b) => a.id === b.id && a.status === b.status });
-  private readonly isDecidedToday: Signal<boolean> = computed(() => {
-    const decision = this.request().decision;
+  private readonly endedAt: Signal<Date | null> = computed(() => {
+    const { decision, status } = this.request();
+    if (status === PermissionStatus.Withdrawn)
+      return this.withdrawnAt();
+    return Object.isNull(decision) || status !== PermissionStatus.Decided ? null : decision.decidedAt;
+  });
+  private readonly hasEndedToday: Signal<boolean> = computed(() => {
+    const endedAt = this.endedAt();
     this.midnight.today();
-    return !Object.isNull(decision) && MidnightTicker.dayOf(decision.decidedAt.getTime()) === MidnightTicker.dayOf(this.timeSource.now());
+    return !Object.isNull(endedAt) && MidnightTicker.dayOf(endedAt.getTime()) === MidnightTicker.dayOf(this.timeSource.now());
   });
   private readonly confirming: WritableSignal<string | null> = signal(null);
   private readonly isAnswered: WritableSignal<boolean> = signal(false);
@@ -120,6 +125,15 @@ export class PermissionCardComponent {
     const minutes = Math.max(1, Math.ceil((expiresAt - this.clock.now()) / PermissionCardResources.permissionMinute));
     return PermissionCardResources.formatPermissionExpiry(this.minutes.format(minutes));
   });
+  protected readonly outcomeText: Signal<string | null> = computed(() => {
+    const endedAt = this.endedAt();
+    if (Object.isNull(endedAt))
+      return null;
+    const { clock, full } = this.formats();
+    const time = this.hasEndedToday() ? clock?.(endedAt) ?? this.times.format(endedAt) : full?.(endedAt) ?? this.dates.format(endedAt);
+    const decision = this.request().decision;
+    return Object.isNull(decision) ? time : PermissionCardResources.formatPermissionDecidedBy(decision.decidedBy, time);
+  });
   protected readonly template: Signal<TemplateRef<unknown> | null> = computed(() => this.ownDetails()?.template ?? null);
   protected readonly lines: Signal<readonly string[]> = computed(() => Object.isNull(this.template()) ? this.request().details?.split(Resources.permissionLineBreak) ?? [] : []);
   protected readonly hasDetails: Signal<boolean> = computed(() => !Object.isNull(this.template()) || this.lines().length > 0);
@@ -133,6 +147,7 @@ export class PermissionCardComponent {
   });
 
   public readonly request = input.required<PermissionRequest>();
+  public readonly withdrawnAt = input<Date | null>(null);
   public readonly detailsExpanded = model<boolean>(false);
   public readonly detailLines = input<number, number>(PermissionCardResources.permissionDetailsLines, { transform: PermissionCardResources.toPermissionDetailsLines });
   public readonly decide = output<string>();
@@ -158,7 +173,7 @@ export class PermissionCardComponent {
         onCleanup(this.clock.watch());
     });
     effect(onCleanup => {
-      if (this.status() === PermissionStatus.Decided && this.isDecidedToday())
+      if (this.hasEndedToday())
         onCleanup(this.midnight.watch());
     });
     // On any new phase, a new request's id too, as the confirming question it clears may have held the focus.
@@ -239,12 +254,6 @@ export class PermissionCardComponent {
 
   protected decidedLabel(option: PermissionOption): string {
     return Object.isNull(option.scope) ? option.label : PermissionCardResources.permissionDecidedLabels[option.effect][option.scope];
-  }
-
-  protected decidedText(decision: PermissionDecision): string {
-    const { clock, full } = this.formats();
-    const at = decision.decidedAt;
-    return PermissionCardResources.formatPermissionDecidedBy(decision.decidedBy, this.isDecidedToday() ? clock?.(at) ?? this.times.format(at) : full?.(at) ?? this.dates.format(at));
   }
 
   // Opened details push the options down, so the card moves only as far as it must to stay in view, and then its options, when the card is higher than the space.

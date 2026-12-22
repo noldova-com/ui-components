@@ -11048,6 +11048,15 @@ export declare class PermissionCardComponent {
   public readonly request: InputSignal<PermissionRequest>;
 
   /**
+   * When a withdrawn request ended, its `withdrawnAt` input, shown beside
+   * Withdrawn as a decision's time is: the time of day, with the date once it
+   * isn't today, in the app's own formats when it gives them. A request with
+   * any other status ignores it. Null, for a time that isn't known, when not
+   * bound.
+   */
+  public readonly withdrawnAt: InputSignal<Date | null>;
+
+  /**
    * Whether long details show all their lines; the card updates it as the
    * person presses Show all and Show fewer lines, and the owner keeps it, so
    * a card drawn again, such as a row a virtual list scrolls back into view,
@@ -15679,8 +15688,8 @@ export declare class ThemePainter {
 /**
  * The app's own ways to write a time, which {@link provideTimeFormats} gives
  * the kit: a {@link MessageComponent}'s time of day and its tooltip, and a
- * {@link PermissionCardComponent}'s decided time. A null way leaves that time
- * as the kit writes it.
+ * {@link PermissionCardComponent}'s decided or withdrawn time. A null way
+ * leaves that time as the kit writes it.
  */
 export declare class TimeFormats {
   /**
@@ -15690,8 +15699,8 @@ export declare class TimeFormats {
 
   /**
    * Writes the time of day: a message's time with
-   * {@link MessageTimeFormat.Clock}, and a permission card's decided time
-   * when it was today. Null for the kit's own, in the app's `LOCALE_ID`,
+   * {@link MessageTimeFormat.Clock}, and the time a permission card was
+   * decided or withdrawn when it was today. Null for the kit's own, in the app's `LOCALE_ID`,
    * and for a message's time on a 24-hour clock with
    * {@link MessageComponent.twentyFourHour}.
    */
@@ -15699,8 +15708,8 @@ export declare class TimeFormats {
 
   /**
    * Writes the date with the time of day: a message's time tooltip and the
-   * name its feed article takes, a permission card's decided time on an
-   * earlier day, and the tooltip of a link reference card's age. Null for
+   * name its feed article takes, the time a permission card was decided or
+   * withdrawn on an earlier day, and the tooltip of a link reference card's age. Null for
    * the kit's own, in the app's `LOCALE_ID`, and for
    * a message's time on a 24-hour clock with
    * {@link MessageComponent.twentyFourHour}.
