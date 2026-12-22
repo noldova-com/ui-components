@@ -8,4 +8,5 @@
 
 export class TooltipTokensResources {
   public static readonly tooltipRestDelayToken: string = "nol-tooltip-rest-delay";
+  public static readonly tooltipPopupTriggersToken: string = "nol-tooltip-popup-triggers";
 }

@@ -10,7 +10,7 @@ import { FocusMonitor } from "@angular/cdk/a11y";
 import { DOCUMENT } from "@angular/common";
 import { TemplatePortal } from "@angular/cdk/portal";
 import {
-  DestroyRef, Directive, ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, inject, input, output, signal
+  DestroyRef, Directive, ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, forwardRef, inject, input, output, signal
 } from "@angular/core";
 
 import "@noldova/context.core";
@@ -24,6 +24,7 @@ import { ElementVisibility } from "../../models/element-visibility.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { PointerGraceArea } from "../../models/pointer-grace-area.js";
+import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
@@ -45,7 +46,8 @@ import { PopoverTriggerResources } from "./popover-trigger.resources.js";
     "(pointerenter)": "enter($event)",
     "(pointerleave)": "leaveTrigger($event)",
     "(focusout)": "leaveFocus($event)"
-  }
+  },
+  providers: [{ provide: TooltipTokens.popupTriggers, useExisting: forwardRef(() => PopoverTriggerDirective), multi: true }]
 })
 export class PopoverTriggerDirective {
   private readonly injector: Injector = inject(Injector);

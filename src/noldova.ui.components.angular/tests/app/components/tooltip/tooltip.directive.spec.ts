@@ -16,7 +16,10 @@ import { DialogComponent } from "../../../../src/app/components/dialog/dialog.co
 import { IconButtonComponent } from "../../../../src/app/components/icon-button/icon-button.component";
 import { ContextMenuTriggerDirective } from "../../../../src/app/components/menu/context-menu-trigger.directive";
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
+import { MenuTriggerDirective } from "../../../../src/app/components/menu/menu-trigger.directive";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
+import { PopoverTriggerDirective } from "../../../../src/app/components/popover/popover-trigger.directive";
+import { PopoverDirective } from "../../../../src/app/components/popover/popover.directive";
 import { TooltipDirective } from "../../../../src/app/components/tooltip/tooltip.directive";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { OverlaySide } from "../../../../src/app/models/overlay-side";
@@ -66,13 +69,10 @@ class ImageDialogComponent {
 }
 
 @Component({
-  imports: [TooltipDirective, ContextMenuTriggerDirective, MenuComponent, MenuItemComponent],
-  template: `
-    <button type="button" class="image" nolTooltip="shot.png" [nolContextMenuTriggerFor]="menu">Image</button>
-    <ng-template #menu><nol-menu><button nol-menu-item class="open" label="Open" (triggered)="open()"></button></nol-menu></ng-template>
-  `
+  imports: [TooltipDirective],
+  template: `<button type="button" class="image" nolTooltip="shot.png">Image</button>`
 })
-class ImageMenuHostComponent {
+class ImageHostComponent {
   private readonly dialogs: DialogService = inject(DialogService);
 
   public open(): void {
@@ -101,6 +101,26 @@ class DialogOpenerHostComponent {
 })
 class TooltipPairHostComponent {
   public readonly tooltips = viewChildren(TooltipDirective);
+}
+
+@Component({
+  imports: [MenuComponent, MenuItemComponent, ContextMenuTriggerDirective, MenuTriggerDirective, PopoverDirective, PopoverTriggerDirective, TooltipDirective],
+  template: `
+    <div style="position: fixed; top: 300px; left: 400px; display: flex;">
+      <button type="button" class="popover" nolTooltip="Token details" [nolPopoverTrigger]="details">Tokens</button>
+      <button type="button" class="menu" nolTooltip="Choose a shell" [nolMenuTriggerFor]="choices">Shell</button>
+      <button type="button" class="context-menu" nolTooltip="shot.png" [nolContextMenuTriggerFor]="choices">Image</button>
+      <button type="button" class="plain" nolTooltip="Split the group">Split</button>
+    </div>
+    <ng-template #details><div nolPopover label="Tokens" class="opened"><button type="button">Copy</button></div></ng-template>
+    <ng-template #choices><nol-menu class="opened"><button nol-menu-item label="First"></button></nol-menu></ng-template>
+  `
+})
+class PopupTriggersHostComponent {
+  public readonly tooltips = viewChildren(TooltipDirective);
+  public readonly popover = viewChild.required(PopoverTriggerDirective);
+  public readonly menu = viewChild.required(MenuTriggerDirective);
+  public readonly contextMenu = viewChild.required(ContextMenuTriggerDirective);
 }
 
 @Component({
@@ -365,19 +385,16 @@ describe("TooltipDirective", () => {
     expect(document.activeElement).toBe(other);
   });
 
-  it("hides when a dialog opens, so one Escape closes a dialog opened from its anchor's menu while it shows", async () => {
-    const menuHost = TestBed.createComponent(ImageMenuHostComponent);
-    await menuHost.whenStable();
-    const image: HTMLElement = DomFixture.one(DomFixture.host(menuHost), ".image");
+  it("hides when a dialog opens, so one Escape closes a dialog opened while it shows", async () => {
+    const imageHost = TestBed.createComponent(ImageHostComponent);
+    await imageHost.whenStable();
+    const image: HTMLElement = DomFixture.one(DomFixture.host(imageHost), ".image");
     const inside = (): HTMLElement | null => document.querySelector<HTMLElement>(".inside");
     let state: unknown[] = [];
     try {
       await userEvent.hover(image);
       await DomChangeFixture.untilAsync(() => expect(tooltip()?.textContent?.trim()).toBe("shot.png"));
-      const box = image.getBoundingClientRect();
-      image.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: box.left + 10, clientY: box.top + 10 }));
-      await menuHost.whenStable();
-      DomFixture.one(document, ".open").click();
+      imageHost.componentInstance.open();
       await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(inside()));
       const shown = tooltip();
       await userEvent.keyboard("{Escape}");
@@ -387,7 +404,7 @@ describe("TooltipDirective", () => {
     finally {
       TestBed.inject(Dialog).closeAll();
       await userEvent.unhover(image);
-      menuHost.destroy();
+      imageHost.destroy();
     }
 
     expect(state).toEqual([null, null]);
@@ -741,6 +758,101 @@ describe("TooltipDirective on a time source", () => {
     source.advance(0);
 
     expect([first, removed, tooltip()]).toEqual(["Split the group to the right", undefined, "Split the group to the right"]);
+  });
+});
+
+describe("TooltipDirective on a control that opens a popover or a menu", () => {
+  let fixture: ComponentFixture<PopupTriggersHostComponent>;
+  let source: TestTimeSource;
+
+  beforeEach(async () => {
+    AppearanceFixture.apply();
+    source = new TestTimeSource();
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: source }] });
+    fixture = TestBed.createComponent(PopupTriggersHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  function control(name: string): HTMLElement {
+    return DomFixture.one(DomFixture.host(fixture), `.${name}`);
+  }
+
+  function tooltip(): string | undefined {
+    return document.querySelector<HTMLElement>(".cdk-overlay-container nol-tooltip")?.textContent?.trim();
+  }
+
+  function rest(name: string): string | undefined {
+    control(name).dispatchEvent(new PointerEvent("pointerenter"));
+    source.advance(500);
+    return tooltip();
+  }
+
+  function leave(name: string): void {
+    control(name).dispatchEvent(new PointerEvent("pointerleave", { relatedTarget: document.body }));
+    source.advance(500);
+  }
+
+  function open(name: string): void {
+    if (name === "context-menu")
+      control(name).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+    else
+      control(name).click();
+  }
+
+  async function openedAsync(): Promise<HTMLElement> {
+    await fixture.whenStable();
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container .opened")?.contains(document.activeElement)).toBe(true));
+    return DomFixture.one(document, ".cdk-overlay-container .opened");
+  }
+
+  for (const [name, text, index] of [["popover", "Token details", 0], ["menu", "Choose a shell", 1], ["context-menu", "shot.png", 2]] as const)
+    it(`hides as its own ${name} opens and stays hidden while the pointer comes back, so one Escape closes the ${name}, and shows again after`, async () => {
+      const before = rest(name);
+      open(name);
+      const opening = tooltip();
+      await openedAsync();
+      leave(name);
+      const returned = rest(name);
+      fixture.componentInstance.tooltips()[index]?.show();
+      const asked = tooltip();
+
+      await userEvent.keyboard("{Escape}");
+      await fixture.whenStable();
+      const isClosed = document.querySelector(".cdk-overlay-container .opened") === null;
+      leave(name);
+
+      expect([before, opening, returned, asked, isClosed, rest(name)]).toEqual([text, undefined, undefined, undefined, true, text]);
+    });
+
+  for (const [name, index] of [["popover", 0], ["menu", 1], ["context-menu", 2]] as const)
+    it(`stays hidden when code asks for it at once as its own ${name} says it opened, with the focus elsewhere, so one Escape closes the ${name}`, async () => {
+      const host = fixture.componentInstance;
+      const asked: (string | undefined)[] = [];
+      [host.popover(), host.menu(), host.contextMenu()][index]?.opened.subscribe(() => {
+        host.tooltips()[index]?.show();
+        asked.push(tooltip());
+      });
+
+      open(name);
+      await openedAsync();
+      const whileOpen = tooltip();
+      await userEvent.keyboard("{Escape}");
+      await fixture.whenStable();
+
+      expect([asked, whileOpen, document.querySelector(".cdk-overlay-container .opened")]).toEqual([[undefined], undefined, null]);
+    });
+
+  it("shows on another control while a popover is open", async () => {
+    open("popover");
+    await openedAsync();
+
+    expect(rest("plain")).toBe("Split the group");
   });
 });
 

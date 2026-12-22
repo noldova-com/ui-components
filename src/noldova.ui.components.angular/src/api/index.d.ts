@@ -16588,10 +16588,13 @@ export declare class TooltipComponent {
  * pointer leaves both the host and the tooltip, on a press on the host, on
  * Escape, when the host loses focus, when the host is hidden or scrolled
  * away, and when a dialog opens, so the dialog's first Escape is the
- * dialog's own; a menu or popover that opens hides it only by the press or
- * the focus change that opens it. An Escape that hides the tooltip is marked handled, with
- * `preventDefault`, as the document captures it, before it reaches any
- * element or a bubbling listener, so the page's listeners and a dialog
+ * dialog's own. On a host that also opens a popover, a menu or a context
+ * menu, it hides when that one opens and doesn't show while it's open, so
+ * the first Escape closes the popover or menu; a menu row's stays beside the
+ * submenu the row opens. Another control's popover or menu hides it only by
+ * the press or the focus change that opens it. An Escape that hides
+ * the tooltip is marked handled, with `preventDefault`, as the document
+ * captures it, before it reaches any element or a bubbling listener, so the page's listeners and a dialog
  * around it can leave it alone; on the host it also goes no further. An
  * Escape while no tooltip shows passes untouched.
  * A page shows at most one tooltip: showing one hides any other at once,
@@ -16696,8 +16699,9 @@ export declare class TooltipDirective {
 
   /**
    * Shows the tooltip at once and cancels a pending show or hide. Nothing
-   * shows while it already shows, while it is disabled, or while it is
-   * truncated-only and the host's text fits.
+   * shows while it already shows, while it is disabled, while the host's own
+   * popover or menu is open, or while it is truncated-only and the host's
+   * text fits.
    *
    * @example
    * ```ts

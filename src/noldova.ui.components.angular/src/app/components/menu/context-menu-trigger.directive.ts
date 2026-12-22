@@ -14,8 +14,11 @@ import { takeUntil } from "rxjs";
 import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
+import { MenuPopupTrigger } from "../../models/menu-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
+import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
@@ -31,7 +34,8 @@ import { ContextMenuTriggerResources } from "./context-menu-trigger.resources.js
     "(contextmenu)": "openUnlessEditable($event)",
     "(keydown)": "openFromKeyboardUnlessEditable($event)"
   },
-  providers: [{ provide: MENU_STACK, useClass: MenuStack }]
+  providers: [{ provide: MENU_STACK, useClass: MenuStack },
+    { provide: TooltipTokens.popupTriggers, useFactory: () => ContextMenuTriggerDirective.popup(), multi: true }]
 })
 export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -41,6 +45,8 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
   private echoes: readonly string[] = [];
   private target: HTMLElement = this.host;
+  // As the CDK's menu trigger does, this one says its menu opened before it attaches it.
+  private isOpening: boolean = false;
 
   public constructor() {
     super();
@@ -61,6 +67,11 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     });
     this.anchored.outsidePointerEvents.pipe(takeUntil(this.destroyed)).subscribe(event => this.closeFromOutside(event));
     this.anchored.originLost.pipe(takeUntil(this.destroyed)).subscribe(() => this.menuStack.closeAll());
+  }
+
+  private static popup(): IPopupTrigger {
+    const trigger = inject(ContextMenuTriggerDirective, { self: true });
+    return new MenuPopupTrigger(trigger.opened, () => trigger.isOpening || trigger.isOpen());
   }
 
   private static isEditable(target: EventTarget | null): boolean {
@@ -112,8 +123,14 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     const portal = this.getMenuContentPortal();
     if (Object.isUndefined(portal))
       return;
-    this.opened.next();
-    this.anchored.overlayRef.attach(portal);
+    this.isOpening = true;
+    try {
+      this.opened.next();
+      this.anchored.overlayRef.attach(portal);
+    }
+    finally {
+      this.isOpening = false;
+    }
     this.childMenu?.focusFirstItem(origin);
     this.anchored.follow(target, new OverlayAnchoring(OverlaySide.below, OverlayAlignment.Start, 0), () => point);
     const focused = this.document.activeElement;

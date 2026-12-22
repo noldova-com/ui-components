@@ -16,11 +16,13 @@ import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
+import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
 import type { ITooltipSource } from "../../interfaces/i-tooltip-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import type { OverlaySide } from "../../models/overlay-side.js";
 import { PointerGraceArea } from "../../models/pointer-grace-area.js";
+import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
@@ -40,6 +42,7 @@ export class TooltipEngine {
   private readonly injector: Injector = inject(Injector);
   private readonly bounds: OverlayBoundsService = inject(OverlayBoundsService);
   private readonly document: Document = inject(DOCUMENT);
+  private readonly popups: readonly IPopupTrigger[] = (inject(TooltipTokens.popupTriggers, { self: true, optional: true }) ?? []).filter(t => !Object.isNull(t));
   private overlay: AnchoredOverlay | null = null;
   private tooltip: ComponentRef<TooltipComponent> | null = null;
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
@@ -74,6 +77,8 @@ export class TooltipEngine {
         this.hide();
     });
     const opened = inject(Dialog).afterOpened.subscribe(() => this.hide());
+    for (const popup of this.popups)
+      popup.opened.subscribe(() => this.hide());
     effect(() => {
       const message = this.source.text();
       this.tooltip?.setInput(TooltipDirectiveResources.tooltipTextInput, message);
@@ -237,7 +242,7 @@ export class TooltipEngine {
   }
 
   private declines(): boolean {
-    return this.source.isDisabled() || (this.source.isTruncatedOnly() && !this.isTruncated());
+    return this.source.isDisabled() || this.popups.some(t => t.isOpen()) || (this.source.isTruncatedOnly() && !this.isTruncated());
   }
 
   private isTruncated(): boolean {
