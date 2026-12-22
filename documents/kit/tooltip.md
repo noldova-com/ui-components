@@ -22,7 +22,7 @@ A tooltip that shows nothing as the pointer enters its anchor, such as a truncat
 A tooltip whose anchor also opens a popover, a menu or a context menu hides when that one opens and doesn't show while it's open, on hover, on keyboard focus or when asked, so the first Escape closes the popover or menu; once it closes, the tooltip shows as before.
 A menu row that opens a submenu is the exception: its tooltip stays beside the submenu, as [the menu item](menu-item.md) says.
 Another control's popover or menu hides a tooltip only by the press or the focus change that opens it.
-When a tooltip opens, it dismisses an unrelated [hover popover](popover.md) unless the popover is pinned or held by keyboard focus.
+When a tooltip opens, it dismisses an unrelated [hover popover](popover.md) unless the popover is pinned or held by keyboard focus. A tooltip anchored inside the popover's trigger, the popover itself or a nested popover leaves it open.
 A tooltip describes its anchor for assistive technology, except a truncation tooltip and one whose text is the anchor's own accessible name, such as an icon button's label, so it isn't read twice.
 A tooltip's description is read after its text, and also where the text isn't: on a truncation tooltip, and where the text is the anchor's name.
 The text and the name compare without case and with runs of spaces as one, and the tooltip follows the name as it changes, from the anchor's `aria-label`, `aria-labelledby`, `aria-hidden` parts and text, and the text of the elements its `aria-labelledby` names; a labeling element added to the page after those ids are read is seen at the anchor's next change.

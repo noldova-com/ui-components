@@ -220,7 +220,7 @@ export class PopoverTriggerDirective {
     overlay.openTemplate(new TemplatePortal(this.template(), this.viewContainer), this.host, new OverlayAnchoring(this.side(), this.alignment(), this.bounds.gap));
     if (this.opensOnHover) {
       this.popovers.dismissOthers(this.host);
-      this.popovers.track(overlay.element, () => {
+      this.popovers.track(overlay.element, this.host, () => {
         // Replacing a card must not shorten the wait on the next trigger crossed on the way to this one.
         if (!this.isPinned && !this.isHeldByFocus)
           this.dismiss();

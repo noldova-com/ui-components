@@ -40,6 +40,10 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
         </ng-template>
       }
       <button type="button" class="hint" nolTooltip="More">?</button>
+      <button type="button" class="owner" [nolPopoverTrigger]="details" [nolPopoverOpenOn]="hover">
+        <span class="status" nolTooltip="On leave">!</span>
+      </button>
+      <ng-template #details><div nolPopover label="Details">Details</div></ng-template>
     </div>
     <ng-template #child><div nolPopover label="Child">More</div></ng-template>
   `
@@ -118,6 +122,21 @@ describe("Hover handoff", () => {
     await restAsync();
     expect(cards()).toEqual(["A", "Child"]);
   });
+
+  for (const route of ["directly", "after opening the card"]) {
+    it(`keeps the card when the pointer reaches a tooltip inside its trigger ${route}`, async () => {
+      await renderAsync();
+      if (route === "after opening the card") {
+        await edgeAsync("owner");
+        await restAsync();
+        expect(cards()).toEqual(["Details"]);
+      }
+      await userEvent.hover(button("status"));
+      await restAsync();
+      expect(document.querySelector("nol-tooltip")?.textContent?.trim()).toBe("On leave");
+      expect(cards()).toEqual(["Details"]);
+    });
+  }
 
   it("hands a card over to a tooltip only once the tooltip opens", async () => {
     await renderAsync();

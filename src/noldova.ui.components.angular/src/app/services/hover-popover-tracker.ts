@@ -15,10 +15,13 @@ import { OverlayOriginsService } from "./overlay-origins.service.js";
 @Injectable({ providedIn: "root" })
 export class HoverPopoverTracker {
   private readonly origins: OverlayOriginsService = inject(OverlayOriginsService);
-  private readonly panes: Map<HTMLElement, () => void> = new Map();
+  private readonly panes: Map<HTMLElement, (trigger: HTMLElement) => void> = new Map();
 
-  public track(pane: HTMLElement, dismiss: () => void): void {
-    this.panes.set(pane, dismiss);
+  public track(pane: HTMLElement, owner: HTMLElement, dismiss: () => void): void {
+    this.panes.set(pane, trigger => {
+      if (!this.contains(pane, owner, trigger))
+        dismiss();
+    });
   }
 
   public release(pane: HTMLElement): void {
@@ -26,15 +29,13 @@ export class HoverPopoverTracker {
   }
 
   public dismissOthers(trigger: HTMLElement): void {
-    for (const [pane, dismiss] of this.panes) {
-      if (!this.contains(pane, trigger))
-        dismiss();
-    }
+    for (const dismissIfUnrelated of this.panes.values())
+      dismissIfUnrelated(trigger);
   }
 
-  private contains(pane: HTMLElement, trigger: HTMLElement): boolean {
+  private contains(pane: HTMLElement, owner: HTMLElement, trigger: HTMLElement): boolean {
     for (let at: Element | null = trigger; !Object.isNull(at); at = this.origins.originOf(at)) {
-      if (pane.contains(at))
+      if (pane.contains(at) || owner.contains(at))
         return true;
     }
     return false;
