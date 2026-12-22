@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { NgTemplateOutlet } from "@angular/common";
 import { Component, type Signal, type TemplateRef, ViewEncapsulation, inject, input, linkedSignal, output } from "@angular/core";
 
 import { MarkdownNodeKind } from "../../enums/markdown-node-kind.js";
@@ -29,12 +28,13 @@ import { FileBadgeComponent } from "../file-badge/file-badge.component.js";
 import { InlineCodeComponent } from "../inline-code/inline-code.component.js";
 import { LinkReferenceChipComponent } from "../link-reference/link-reference-chip.component.js";
 import { LinkReferenceWorkItemStateComponent } from "../link-reference/link-reference-work-item-state.component.js";
+import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import { MarkdownMathComponent } from "./markdown-math.component.js";
 import { MarkdownViewNodesResources } from "./markdown-view-nodes.resources.js";
 
 @Component({
   selector: "[nol-markdown-nodes]",
-  imports: [CodeBlockComponent, FileBadgeComponent, InlineCodeComponent, LinkReferenceChipComponent, LinkReferenceWorkItemStateComponent, MarkdownMathComponent, NgTemplateOutlet, ShellRunOutputComponent],
+  imports: [CodeBlockComponent, FileBadgeComponent, InlineCodeComponent, LinkReferenceChipComponent, LinkReferenceWorkItemStateComponent, MarkdownMathComponent, ShellRunOutputComponent, TemplateViewDirective],
   templateUrl: "./markdown-view-nodes.component.html",
   encapsulation: ViewEncapsulation.None
 })

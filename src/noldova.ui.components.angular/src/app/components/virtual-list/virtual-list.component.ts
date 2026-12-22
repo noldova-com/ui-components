@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectorRef, Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterEveryRender, afterNextRender, computed, contentChild, effect, inject, input, output,
   signal, untracked, viewChild, viewChildren
@@ -48,13 +47,14 @@ import { Announcer } from "../../services/announcer.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { FieldMessageComponent } from "../field-message/field-message.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
+import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { VirtualListResources } from "./virtual-list.resources.js";
 import { VirtualRowDirective } from "./virtual-row.directive.js";
 
 @Component({
   selector: "nol-virtual-list",
-  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, NgTemplateOutlet, TooltipDirective],
+  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, TemplateViewDirective, TooltipDirective],
   templateUrl: "./virtual-list.component.html",
   styleUrl: "./virtual-list.component.css"
 })

@@ -42,13 +42,14 @@ import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { SpinnerComponent } from "../spinner/spinner.component.js";
 import { StepRowComponent } from "../step-row/step-row.component.js";
 import { ToolCallComponentResources } from "./tool-call-component.resources.js";
+import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { ToolCallCodeDirective } from "./tool-call-code.directive.js";
 import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
 
 @Component({
   selector: "nol-tool-call",
-  imports: [IconButtonComponent, NgTemplateOutlet, SpinnerComponent, StepRowComponent, ToolCallCodeDirective, TooltipDirective],
+  imports: [IconButtonComponent, NgTemplateOutlet, SpinnerComponent, StepRowComponent, TemplateViewDirective, ToolCallCodeDirective, TooltipDirective],
   templateUrl: "./tool-call.component.html",
   styleUrl: "./tool-call.component.css",
   encapsulation: ViewEncapsulation.None,

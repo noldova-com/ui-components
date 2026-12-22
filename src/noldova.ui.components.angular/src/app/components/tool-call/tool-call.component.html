@@ -134,7 +134,7 @@ LICENSE file in the root directory of this source tree.
           }
         </div>
         @if (control(); as template) {
-          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: call() }" />
+          <ng-container [nolTemplateView]="template" [nolTemplateViewContext]="{ $implicit: call() }" />
         } @else if (lines().length > 0) {
           <pre #output class="nol-tool-call-output" [class.nol-tool-call-output-scrolls]="isScrolling()" [class.nol-tool-call-output-terminal]="segments() !== null" [style.--nol-tool-call-lines]="outputLines()" [attr.tabindex]="isOutputFocusable() ? 0 : null"
             [attr.role]="isOutputFocusable() ? 'region' : null" [attr.aria-label]="isOutputFocusable() ? partResources.toolCallOutputLabel : null" [nolToolCallCode]="isInBrowser ? outputCode() : null" [nolToolCallCodeLanguage]="call().outputLanguage" [nolToolCallCodeNumbered]="call().isOutputNumbered"

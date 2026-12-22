@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { NgTemplateOutlet } from "@angular/common";
 import { Component, DestroyRef, ElementRef, type Signal, type TemplateRef, ViewEncapsulation, type WritableSignal, afterNextRender, computed, inject, input,
   signal } from "@angular/core";
 
@@ -17,13 +16,14 @@ import type { IShellRunOutputContext } from "../../interfaces/i-shell-run-output
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
 import { DomResources } from "../../../dom-resources.js";
+import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import type { CodeBlockComponent } from "./code-block.component.js";
 import { HorizontalExtent } from "./horizontal-extent.js";
 
 @Component({
   selector: "nol-shell-run-output",
-  imports: [NgTemplateOutlet],
-  template: "@if (template(); as shown) {<ng-container *ngTemplateOutlet=\"shown; context: context()\" />}",
+  imports: [TemplateViewDirective],
+  template: "@if (template(); as shown) {<ng-container [nolTemplateView]=\"shown\" [nolTemplateViewContext]=\"context()\" />}",
   encapsulation: ViewEncapsulation.None,
   host: {
     "class": "nol-shell-run-output",
