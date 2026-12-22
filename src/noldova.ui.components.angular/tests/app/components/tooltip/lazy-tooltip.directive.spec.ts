@@ -11,6 +11,8 @@ import { Component, ErrorHandler, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import { PopoverTriggerDirective } from "../../../../src/app/components/popover/popover-trigger.directive";
+import { PopoverDirective } from "../../../../src/app/components/popover/popover.directive";
 import { LazyTooltipDirective } from "../../../../src/app/components/tooltip/lazy-tooltip.directive";
 import { TooltipEngineLoader } from "../../../../src/app/components/tooltip/tooltip-engine-loader";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
@@ -36,6 +38,16 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
 class LazyTooltipHostComponent {
   public readonly text = signal("Split the group to the right");
   public readonly side = signal(OverlaySide.above);
+}
+
+@Component({
+  imports: [LazyTooltipDirective, PopoverDirective, PopoverTriggerDirective],
+  template: `
+    <button type="button" class="anchor" nolTooltip="Token details" [nolPopoverTrigger]="details">Tokens</button>
+    <ng-template #details><div nolPopover label="Tokens" class="opened"></div></ng-template>
+  `
+})
+class LazyTooltipPopoverHostComponent {
 }
 
 // Holds the engine's import until the spec lets it arrive with the real module.
@@ -223,6 +235,33 @@ describe("LazyTooltipDirective", () => {
     await userEvent.hover(anchor());
 
     expect([dismissed, clock.timerCount]).toEqual([[0, null], 1]);
+  });
+
+  it("shows nothing while its anchor's own popover is open, one opened before the engine arrived included, and shows once it closes", async () => {
+    const clock = stillClock();
+    const held = holdEngine();
+    await renderAsync();
+    const popoverHost = TestBed.createComponent(LazyTooltipPopoverHostComponent);
+    popoverHost.detectChanges();
+    await popoverHost.whenStable();
+    const button = DomFixture.one(DomFixture.host(popoverHost), ".anchor");
+    let state: unknown[] = [];
+    try {
+      button.click();
+      button.dispatchEvent(new PointerEvent("pointerenter"));
+      await held.arriveAsync();
+      clock.advance(500);
+      const whileOpen = [document.querySelector(".opened") !== null, tooltip()];
+      button.click();
+      button.dispatchEvent(new PointerEvent("pointerenter"));
+      clock.advance(500);
+      state = [whileOpen, document.querySelector(".opened"), tooltip()?.textContent?.trim()];
+    }
+    finally {
+      popoverHost.destroy();
+    }
+
+    expect(state).toEqual([[true, null], null, "Token details"]);
   });
 
   it("reports an engine that can't load to the error handler and leaves its anchor without a tooltip", async () => {

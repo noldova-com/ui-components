@@ -14,8 +14,10 @@ import { takeUntil } from "rxjs";
 import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
+import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
 import { Resources } from "../../../resources.js";
@@ -28,7 +30,7 @@ import { Resources } from "../../../resources.js";
     "[attr.aria-controls]": "isOpen() ? childMenu?.id : null"
   },
   providers: [{ provide: CdkMenuTrigger, useExisting: forwardRef(() => MenuTriggerDirective) }, { provide: MENU_STACK, useFactory: () => MenuTriggerDirective.stack() },
-    ElementDirectionality.provide()]
+    { provide: TooltipTokens.popupTriggers, useFactory: () => MenuTriggerDirective.popup(), multi: true }, ElementDirectionality.provide()]
 })
 export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -55,6 +57,12 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   private static stack(): MenuStack {
     const parent = Object.isNull(inject(CDK_MENU, { optional: true })) ? null : inject(MENU_STACK, { optional: true, skipSelf: true });
     return parent ?? new MenuStack();
+  }
+
+  // A row that opens a submenu keeps its tooltip beside it, so only a trigger outside a menu counts.
+  private static popup(): IPopupTrigger | null {
+    const trigger = inject(MenuTriggerDirective, { self: true });
+    return Object.isNull(trigger.parent) ? trigger : null;
   }
 
   public override toggle(): void {

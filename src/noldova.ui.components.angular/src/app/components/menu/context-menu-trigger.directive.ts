@@ -8,7 +8,7 @@
 
 import type { FocusOrigin } from "@angular/cdk/a11y";
 import { CdkMenuTriggerBase, MENU_STACK, MenuStack, MenuTracker } from "@angular/cdk/menu";
-import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, inject } from "@angular/core";
+import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, forwardRef, inject } from "@angular/core";
 import { takeUntil } from "rxjs";
 
 import "@noldova/context.core";
@@ -16,6 +16,7 @@ import "@noldova/context.core";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
+import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
@@ -31,7 +32,8 @@ import { ContextMenuTriggerResources } from "./context-menu-trigger.resources.js
     "(contextmenu)": "openUnlessEditable($event)",
     "(keydown)": "openFromKeyboardUnlessEditable($event)"
   },
-  providers: [{ provide: MENU_STACK, useClass: MenuStack }]
+  providers: [{ provide: MENU_STACK, useClass: MenuStack },
+    { provide: TooltipTokens.popupTriggers, useExisting: forwardRef(() => ContextMenuTriggerDirective), multi: true }]
 })
 export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
