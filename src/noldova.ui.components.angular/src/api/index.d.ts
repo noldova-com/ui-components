@@ -17600,6 +17600,9 @@ export declare class VirtualListJump {
  * {@link VirtualListComponent.latest} at
  * {@link VirtualListEdge.Start}, for a newest-first list, it does the same
  * at its start, never follows its end, and shows the button at its top.
+ * The button stands `--nol-virtual-list-jump-gap`, 0.75rem unless the owner
+ * sets it on the list, inside that edge; a negative gap stands it past the
+ * edge, over what the app draws beside the list.
  * The feed itself is its one Tab stop, and Tab goes on to the controls in
  * its articles; its articles take the focus from a click or from assistive
  * technology, not from Tab. When Jump to latest hides while it has the
