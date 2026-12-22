@@ -37,6 +37,7 @@ import { EndClamp } from "../../../fixtures/end-clamp";
 import { FrameVirtualListSourceFixture } from "../../../fixtures/frame-virtual-list-source.fixture";
 import { HeldImageLoadsFixture } from "../../../fixtures/held-image-loads.fixture";
 import { HoldingResizeObserversFixture } from "../../../fixtures/holding-resize-observers.fixture";
+import { KeyedVirtualListSourceFixture } from "../../../fixtures/keyed-virtual-list-source.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { LayoutTraceFixture } from "../../../fixtures/layout-trace.fixture";
 import { PixelRatioFixture } from "../../../fixtures/pixel-ratio.fixture";
@@ -1304,6 +1305,37 @@ describe("VirtualListComponent", () => {
     await settleAsync();
 
     expect([Math.round(offsetOf("item 100")), viewport().scrollTop]).toEqual([0, 3090]);
+  });
+
+  it("keeps the height of a row out of view whose item is swapped, and the reader's place, and shows the new item once the row is back", async () => {
+    const source = new KeyedVirtualListSourceFixture(300, 30);
+    source.know(0, 300);
+    source.known.set(10, "long 10");
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    await scrollAsync(3000);
+    const place = [viewport().scrollTop, viewport().scrollHeight, VirtualListViewFixture.firstInView(element())];
+    const isDrawn = articles().some(t => t.querySelector(".label")?.textContent === "long 10");
+
+    source.reportSwapped(10, "long 10 short");
+    await settleAsync();
+    const swapped = [viewport().scrollTop, viewport().scrollHeight, VirtualListViewFixture.firstInView(element())];
+    await scrollAsync(0);
+
+    expect([isDrawn, swapped, source.describeReads()]).toEqual([false, place, []]);
+    expect(Math.round(DomFixture.present(article("long 10 short").parentElement).getBoundingClientRect().height)).toBe(VirtualListViewFixture.slot(200));
+  });
+
+  it("draws a swapped item in view at once and keeps the reader's place", async () => {
+    const source = new KeyedVirtualListSourceFixture(300, 30);
+    source.know(0, 300);
+    await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+    await scrollAsync(3000);
+    const before = [viewport().scrollTop, VirtualListViewFixture.firstInView(element())];
+
+    source.reportSwapped(100, "item 100 short");
+    await settleAsync();
+
+    expect([before, [viewport().scrollTop, VirtualListViewFixture.firstInView(element())]]).toEqual([[3000, "item 100 0"], [3000, "item 100 short 0"]]);
   });
 
   it("keeps a row at the height it had while its images load and decode, and lets it take its own height after", async () => {

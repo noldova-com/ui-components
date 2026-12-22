@@ -2075,6 +2075,35 @@ export interface IVirtualListObserver {
    * ```
    */
   onUpdated(at: number, count: number): void;
+
+  /**
+   * Called once the source holds an item in another form, such as with its
+   * long texts left out: its position, its key and the length stay, and
+   * nothing must be read again. An observer that keeps no items can leave it
+   * out.
+   *
+   * @param at The position of the item.
+   * @param item The item in its new form, of the source's item type.
+   * @example
+   * ```ts
+   * import type { IVirtualListObserver } from "@noldova/ui.components.angular";
+   *
+   * export class SwapCounter implements IVirtualListObserver {
+   *   public count: number = 0;
+   *
+   *   public onInserted(): void {}
+   *
+   *   public onRemoved(): void {}
+   *
+   *   public onUpdated(): void {}
+   *
+   *   public onSwapped(): void {
+   *     this.count++;
+   *   }
+   * }
+   * ```
+   */
+  onSwapped?(at: number, item: unknown): void;
 }
 
 /**
@@ -18272,6 +18301,40 @@ export declare abstract class VirtualListSource<T> {
    * ```
    */
   public reportUpdated(at: number, count: number): void;
+
+  /**
+   * Reports that the source now holds an item in another form that shows the
+   * same row, such as one with its long texts left out to free memory: each
+   * observer is told, and a list takes the given item in place of the one it
+   * keeps for that row, in view or not, and lets the old one go. It reads
+   * nothing, and a row out of view keeps its height. A list whose row there
+   * has another key, or that has no item for it, changes nothing, and a read
+   * of that row still running doesn't bring the old item back. Report an
+   * item whose content changed with {@link VirtualListSource.reportUpdated}
+   * instead.
+   *
+   * @param at The position of the item.
+   * @param item The item in its new form, with the key it had.
+   * @throws VirtualListException synchronously when the position is not
+   * inside the list.
+   * @throws Whatever an observer threw, synchronously, once every observer
+   * was told; the error is the first observer's when several throw.
+   * @example
+   * ```ts
+   * import type { VirtualListSource } from "@noldova/ui.components.angular";
+   *
+   * export interface IDocument {
+   *   readonly id: string;
+   *   readonly title: string;
+   *   readonly text: string | null;
+   * }
+   *
+   * export function releaseText(source: VirtualListSource<IDocument>, at: number, item: IDocument): void {
+   *   source.reportSwapped(at, { id: item.id, title: item.title, text: null });
+   * }
+   * ```
+   */
+  public reportSwapped(at: number, item: T): void;
 }
 
 /**

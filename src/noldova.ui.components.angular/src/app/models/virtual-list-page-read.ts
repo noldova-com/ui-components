@@ -6,11 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-export class VirtualListPageRead {
+export class VirtualListPageRead<T> {
   public readonly start: number;
   public readonly end: number;
   public readonly lastUpdate: number;
   public readonly renewed: Set<number> = new Set();
+  public readonly swaps: Map<number, T> = new Map();
   public readonly controller: AbortController = new AbortController();
 
   public constructor(start: number, end: number, lastUpdate: number) {
