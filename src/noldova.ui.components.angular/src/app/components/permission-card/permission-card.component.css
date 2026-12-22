@@ -239,7 +239,7 @@
 .nol-permission-card-outcome {
   display: flex;
   align-items: flex-start;
-  gap: var(--nol-space-1);
+  gap: var(--nol-space-2);
   margin: 0;
 }
 
@@ -254,6 +254,7 @@
   align-items: center;
   row-gap: var(--nol-space-1);
   min-width: 0;
+  overflow-wrap: anywhere;
   overflow-x: clip;
 }
 

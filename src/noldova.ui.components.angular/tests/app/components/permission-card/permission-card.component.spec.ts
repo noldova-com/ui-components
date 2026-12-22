@@ -739,7 +739,7 @@ describe("PermissionCardComponent", () => {
     });
 
   for (const direction of ["ltr", "rtl"])
-    it(`divides an outcome from who decided and when on one line, and starts that text under the outcome's without the divider once it wraps, ${direction}`, async () => {
+    it(`lines an outcome up with the title, divides it from who decided and when on one line, and starts that text under the outcome's without the divider once it wraps, ${direction}`, async () => {
       AppearanceFixture.apply();
       provideTimeSource(new Date(DECIDED_AT.getTime() + 24 * 60 * 60_000));
       await renderAsync(
@@ -759,15 +759,44 @@ describe("PermissionCardComponent", () => {
         return startOf(range.getBoundingClientRect()) - startOf(labelOf(within));
       };
 
+      const expectAligned = (within: HTMLElement): void => {
+        const glyph = box(find(".nol-permission-card-glyph", within));
+        const outcomeGlyph = box(find(".nol-permission-card-outcome-glyph", within));
+        AppearanceFixture.expectPixels(startOf(labelOf(within)), startOf(box(find(".nol-permission-card-heading", within))));
+        AppearanceFixture.expectPixels(outcomeGlyph.left + outcomeGlyph.width / 2, glyph.left + glyph.width / 2);
+      };
+
       find(".frame").style.width = "30rem";
       await fixture.whenStable();
+      cards().forEach(expectAligned);
       expect(cards().map(t => [wraps(t), dividerInset(t) > 0])).toEqual([[false, true], [false, true], [false, true]]);
       find(".frame").style.width = "12rem";
       await fixture.whenStable();
       expect(cards().map(t => [wraps(t), dividerInset(t) <= -1])).toEqual([[true, true], [true, true], [true, true]]);
+      cards().forEach(expectAligned);
       cards().forEach(t => AppearanceFixture.expectPixels(textInset(t), 0));
       expect(cards().map(t => getComputedStyle(find(".nol-permission-card-outcome-text", t)).overflowX)).toEqual(["clip", "clip", "clip"]);
     });
+
+  it("breaks a long word in an outcome's label or in who decided, so none of it is cut", async () => {
+    AppearanceFixture.apply();
+    const word = "Unbroken".repeat(8);
+    await renderAsync(requestOf(PermissionRisk.Low, {
+      status: PermissionStatus.Decided,
+      options: [new PermissionOption("session", word, PermissionEffect.Allow, null)],
+      decision: new PermissionDecision("session", word, DECIDED_AT)
+    }));
+    find(".frame").style.width = "12rem";
+    await fixture.whenStable();
+    const row = box(find(".nol-permission-card-outcome-text"));
+
+    for (const selector of [".nol-permission-card-outcome-label", ".nol-permission-card-decided-by"]) {
+      const range = document.createRange();
+      range.selectNodeContents(find(selector));
+      const written = range.getBoundingClientRect();
+      expect([selector, written.left >= row.left - 0.5, written.right <= row.right + 0.5]).toEqual([selector, true, true]);
+    }
+  });
 
   it("shows the minutes left before it expires, each minute, from the shared clock, which it stops watching once answered", async () => {
     const source = provideTimeSource();
