@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type WritableSignal, signal } from "@angular/core";
+import { Component, PLATFORM_ID, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { DiffCodeDirective } from "../../../../src/app/components/diff-view/diff-code.directive";
@@ -75,5 +75,15 @@ describe("DiffCodeDirective", () => {
     await changeAsync(t => t.isShown.set(false));
 
     expect(names.map(t => CSS.highlights.get(t)?.size ?? 0)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("DiffCodeDirective on the server", () => {
+  it("draws no text of its own, so the page the browser takes over holds no node its template doesn't draw", () => {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
+    const fixture = TestBed.createComponent(DiffCodeHostComponent);
+    fixture.componentRef.changeDetectorRef.detectChanges();
+
+    expect(DomFixture.one(DomFixture.host(fixture), "span").childNodes.length).toBe(0);
   });
 });

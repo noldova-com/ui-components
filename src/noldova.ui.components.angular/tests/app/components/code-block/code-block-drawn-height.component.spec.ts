@@ -77,7 +77,7 @@ class DrawnBlockHostComponent {
   template: `
     <nol-virtual-list label="Turns" [source]="source">
       <ng-template [nolVirtualRow]="source" let-item>
-        @switch (kind) {
+        @switch (kind()) {
           @case ("block") {
             <nol-code-block [code]="item" />
           }
@@ -94,7 +94,7 @@ class DrawnBlockHostComponent {
   styles: "nol-virtual-list { width: 400px; height: 900px; }"
 })
 class CodeRowsHostComponent {
-  public kind: string = "block";
+  public readonly kind: WritableSignal<string> = signal("none");
   public readonly source = new ArrayVirtualListSource(Array.from({ length: 60 }, (_, t) => `row ${t}\n${"line\n".repeat(t % 4)}end`), t => t, 600);
 }
 
@@ -160,7 +160,7 @@ describe("A code block's height as soon as it is drawn", () => {
   for (const { kind, name } of ROWS)
     it(`is what a virtual list takes for the rows of ${name} its own measure draws, so no row it shows moves in a later frame`, async () => {
       const fixture = TestBed.createComponent(CodeRowsHostComponent);
-      fixture.componentInstance.kind = kind;
+      fixture.componentInstance.kind.set(kind);
       const root = DomFixture.host(fixture);
       const places = (): Map<string, string> => new Map([...root.querySelectorAll<HTMLElement>("[data-nol-row]")].map(t => {
         const box = t.getBoundingClientRect();
@@ -185,4 +185,16 @@ describe("A code block's height as soon as it is drawn", () => {
       expect(counts.length).toBeGreaterThan(1);
       expect([...drawn]).toEqual([...drawn.keys()].map(t => [t, settled.get(t)]));
     });
+
+  it("is there at the end of any other render of a list too, before the browser lays the rows out", async () => {
+    const fixture = await createAsync(CodeRowsHostComponent);
+    const host = DomFixture.host(fixture);
+    fixture.componentInstance.kind.set("block");
+
+    fixture.detectChanges();
+
+    const bars = DomFixture.all(host, "nol-code-block").map(t => t.style.getPropertyValue("--nol-code-scrollbar-height"));
+    expect(bars.length).toBeGreaterThan(0);
+    expect(new Set(bars)).toEqual(new Set([`${String(BAR)}px`]));
+  });
 });
