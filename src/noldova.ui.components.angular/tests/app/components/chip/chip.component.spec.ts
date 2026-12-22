@@ -21,6 +21,7 @@ import { AppearanceFixture } from "../../../../src/testing/services/appearance-f
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { PaintedColorFixture } from "../../../fixtures/painted-color.fixture";
 
 @Component({
   imports: [ChipComponent],
@@ -245,7 +246,7 @@ describe("ChipComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`draws a status at the chip's height with 0.5rem inline padding, a border in the border color and muted regular text, a failure in the error color and a warning in the warning color, from the ${theme.id} theme in ${mode} mode`, () => {
+      it(`draws a status at the chip's height with 0.5rem inline padding, a border in the text color at 25% and muted regular text, a failure in the error color and a warning in the warning color, from the ${theme.id} theme in ${mode} mode`, () => {
         AppearanceFixture.apply(theme, mode);
         const status = getComputedStyle(chip(".status"));
         const read = [status.borderTopColor, status.borderTopStyle, status.color, status.fontWeight, status.backgroundColor];
@@ -263,9 +264,9 @@ describe("ChipComponent", () => {
         const warning = getComputedStyle(chip(".status"));
 
         expect([read, failedRead, [warning.borderTopColor, warning.color, warning.fontWeight, warning.backgroundColor]]).toEqual([
-          [AppearanceFixture.readColor(theme, mode, "border"), "solid", AppearanceFixture.readColor(theme, mode, "text-muted"), "400", "rgba(0, 0, 0, 0)"],
-          [AppearanceFixture.readColor(theme, mode, "border"), AppearanceFixture.readColor(theme, mode, "error"), "400"],
-          [AppearanceFixture.readColor(theme, mode, "border"), AppearanceFixture.readColor(theme, mode, "warning"), "400", "rgba(0, 0, 0, 0)"]
+          [PaintedColorFixture.line, "solid", AppearanceFixture.readColor(theme, mode, "text-muted"), "400", "rgba(0, 0, 0, 0)"],
+          [PaintedColorFixture.line, AppearanceFixture.readColor(theme, mode, "error"), "400"],
+          [PaintedColorFixture.line, AppearanceFixture.readColor(theme, mode, "warning"), "400", "rgba(0, 0, 0, 0)"]
         ]);
         AppearanceFixture.expectLook(warning.height, theme, "chip", "height");
         AppearanceFixture.expectLook(warning.paddingLeft, theme, "space-2", "padding-left");
@@ -440,6 +441,18 @@ describe("ChipComponent", () => {
 
     expect([".ringed", ".worded", ".holder", ".key"].map(t => chip(t).classList.contains("nol-chip-filled"))).toEqual([true, false, false, false]);
   });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`shows a status's outline on every surface a chip sits on, in ${mode} mode`, () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const line = getComputedStyle(chip(".status")).borderTopColor;
+      const contrasts = ["window", "panel", "raised", "selected", "menu", "list-active"].map(t => {
+        const ground = AppearanceFixture.readColor(DefaultTheme.theme, mode, t);
+        return AppearanceFixture.contrast(PaintedColorFixture.over(ground, line), ground);
+      });
+
+      expect(contrasts.filter(t => t < 1.45)).toEqual([]);
+    });
 
   it("draws the ring on the chip's border twice as wide in the highlight color under forced colors", async () => {
     await ForcedColorsFixture.activateAsync();

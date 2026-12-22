@@ -285,7 +285,7 @@ export declare enum ChipKind {
   /**
    * A status, such as Cancelled, whose label is the chip's content: muted
    * text at the regular weight, 0.5rem side padding and a border in the
-   * border color; the count is not shown.
+   * text color at 25%; the count is not shown.
    */
   Status = "Status",
 

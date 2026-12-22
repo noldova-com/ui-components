@@ -29,6 +29,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FocusRecordFixture } from "../../../fixtures/focus-record.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
+import { PaintedColorFixture } from "../../../fixtures/painted-color.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 @Component({
@@ -763,7 +764,7 @@ describe("MenuItemComponent", () => {
         expect(parts("tagged")).toEqual(["nol-menu-item-heading", "nol-menu-item-value", "nol-menu-item-shortcut"]);
         expect(parts("tagged-described")).toEqual(["nol-menu-item-heading", "nol-menu-item-description", "nol-menu-item-check"]);
         expect(part("tagged", ".nol-menu-item-tag").textContent).toBe("Recommended");
-        expect([chip.color, chip.borderTopColor]).toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), AppearanceFixture.readColor(theme, mode, "border")]);
+        expect([chip.color, chip.borderTopColor]).toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), PaintedColorFixture.line]);
         AppearanceFixture.expectPixels(tag.height, AppearanceFixture.measureLook("chip"));
         AppearanceFixture.expectPixels(label.left, box("plain", ".nol-menu-item-label").left);
         AppearanceFixture.expectPixels(tag.left - label.right, AppearanceFixture.measureLook("menu-item-padding"));

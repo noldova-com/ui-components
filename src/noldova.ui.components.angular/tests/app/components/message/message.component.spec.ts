@@ -1732,21 +1732,24 @@ describe("MessageComponent", () => {
     });
 
   for (const mode of AppearanceFixture.modes)
-    it(`shows a quote's bar on the page, in a bubble and on the selected fill in ${mode} mode`, async () => {
+    it(`shows a quote's bar, a rule and a table's lines on the page, in a bubble and on the selected fill in ${mode} mode`, async () => {
       AppearanceFixture.apply(DefaultTheme.theme, mode);
-      const contrastOf = (ground: string): number => {
-        const bar = getComputedStyle(find(".nol-markdown-quote")).borderInlineStartColor;
-        return AppearanceFixture.contrast(PaintedColorFixture.over(ground, bar), ground);
-      };
-      await renderAsync(t => t.blocks.set([new MessageText("> Quoted.")]));
-      const contrasts = [contrastOf(AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"))];
+      const contrastsOn = (ground: string): readonly number[] => [
+        getComputedStyle(find(".nol-markdown-quote")).borderInlineStartColor,
+        getComputedStyle(find(".nol-markdown-rule")).borderTopColor,
+        getComputedStyle(find(".nol-markdown-table table")).borderTopColor,
+        getComputedStyle(find(".nol-markdown-table th")).borderBottomColor,
+        getComputedStyle(find(".nol-markdown-table td")).borderBottomColor
+      ].map(t => AppearanceFixture.contrast(PaintedColorFixture.over(ground, t), ground));
+      await renderAsync(t => t.blocks.set([new MessageText("> Quoted.\n\n---\n\n| A | B |\n| - | - |\n| 1 | 2 |")]));
+      const contrasts = [...contrastsOn(AppearanceFixture.readColor(DefaultTheme.theme, mode, "panel"))];
       await changeAsync(() => host.layout.set(MessageLayout.Bubble));
-      contrasts.push(contrastOf(getComputedStyle(find(".nol-message-content")).backgroundColor));
+      contrasts.push(...contrastsOn(getComputedStyle(find(".nol-message-content")).backgroundColor));
       await changeAsync(() => {
         host.layout.set(MessageLayout.Row);
         host.selected.set(true);
       });
-      contrasts.push(contrastOf(getComputedStyle(find("nol-message")).backgroundColor));
+      contrasts.push(...contrastsOn(getComputedStyle(find("nol-message")).backgroundColor));
       AppearanceFixture.reset();
 
       expect(contrasts.filter(t => t < 1.5)).toEqual([]);

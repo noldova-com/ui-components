@@ -9,6 +9,15 @@
 import "@noldova/context.core";
 
 export class PaintedColorFixture {
+  // The line color that shows on every surface: the text color at 25%.
+  public static get line(): string {
+    const probe = document.body.appendChild(document.createElement("span"));
+    probe.style.color = "color-mix(in srgb, var(--nol-text) 25%, transparent)";
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }
+
   // The color a pixel shows once these colors are painted over each other, the first at the bottom, as three whole channels.
   public static over(...colors: readonly string[]): string {
     const context = document.createElement("canvas").getContext("2d");
