@@ -11,6 +11,7 @@ import "@noldova/context.core";
 import { DialogRef } from "@angular/cdk/dialog";
 import { Component, inject, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import type {} from "@vitest/browser-playwright";
 import { type Locator, cdp, page, userEvent } from "vitest/browser";
 
@@ -139,23 +140,52 @@ describe("A closed overlay", () => {
       expect(await isCollectedAsync(await leaveAsync())).toBe(true);
     });
 
-  for (const [first, next] of [["menu", "staying-context"], ["context", "staying-menu"]] as const)
-    it(`closes the menu open before when another one opens, and leaves that one open when the first one's view goes, ${first} before ${next}`, async () => {
-      const open = (name: string): void => {
-        const trigger = one(`.${name}`);
-        if (name.endsWith("context"))
-          trigger.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-        else
-          trigger.click();
-      };
+  it("lets go of the view it opened from when that view goes while its menu is open", async () => {
+    const view = new WeakRef<Element>(one("test-memory-view"));
+    await openAsync("Menu");
+    fixture.componentInstance.isShown.set(false);
+    await fixture.whenStable();
+    await DomChangeFixture.untilAsync(() => expect(surfaces()).toBe(0));
+    await userEvent.click(button("Elsewhere"));
+
+    expect(await isCollectedAsync(view)).toBe(true);
+  });
+
+  // Opened from code, with the focus in it, no click outside closes the menu open before, so only the triggers' shared tracker does.
+  function triggerOf(name: string): ContextMenuTriggerDirective | MenuTriggerDirective {
+    const { injector } = fixture.debugElement.query(By.css(`.${name}`));
+    return name.endsWith("context") ? injector.get(ContextMenuTriggerDirective) : injector.get(MenuTriggerDirective);
+  }
+
+  function open(name: string): void {
+    const trigger = triggerOf(name);
+    if (trigger instanceof ContextMenuTriggerDirective)
+      trigger.open(new DOMRect(200, 200, 0, 0), "program");
+    else
+      trigger.openFocusing("program");
+  }
+
+  for (const first of ["menu", "context"])
+    it(`closes the menu open before when code opens another one, also once the first one's view is gone, ${first} first`, async () => {
+      const [next, last] = [first === "menu" ? "staying-context" : "staying-menu", `staying-${first}`];
+      const firstTrigger = triggerOf(first);
       open(first);
-      await fixture.whenStable();
       open(next);
-      await fixture.whenStable();
-      const afterNext = surfaces();
+      const afterNext = [firstTrigger.isOpen(), triggerOf(next).isOpen()];
       fixture.componentInstance.isShown.set(false);
       await fixture.whenStable();
+      const afterGone = triggerOf(next).isOpen();
+      open(last);
 
-      expect([afterNext, surfaces(), one(`.${next}`).getAttribute("aria-controls")]).toEqual([1, 1, document.querySelector("nol-menu")?.id]);
+      expect([afterNext, afterGone, triggerOf(next).isOpen(), triggerOf(last).isOpen()]).toEqual([[false, true], true, false, true]);
     });
+
+  it("closes a context menu that code opened twice when another menu opens", () => {
+    open("context");
+    open("context");
+    const afterTwice = triggerOf("context").isOpen();
+    open("staying-menu");
+
+    expect([afterTwice, triggerOf("context").isOpen(), triggerOf("staying-menu").isOpen()]).toEqual([true, false, true]);
+  });
 });
