@@ -31,6 +31,7 @@ import { PollBoundCheck } from "./checks/poll-bound-check.ts";
 import { ProductNamesCheck } from "./checks/product-names-check.ts";
 import CommandFailedException from "./command-failed.exception.ts";
 import Config from "./config.ts";
+import { FailureList } from "./failure-list.ts";
 import { IsolatedSpecs } from "../tests/fixtures/isolated-specs.ts";
 import { LayoutTraceSuite } from "../tests/fixtures/layout-trace-suite.ts";
 import { ProcessRunner } from "./processes/process-runner.ts";
@@ -43,6 +44,9 @@ export class Test extends Script {
   private static readonly FILTERED_COVERAGE_SKIPPED: string = "Coverage gates, the nativeElement assertions check, the OnPush strategies check, the poll and test limits check, the Failure screenshots check, the Kit bundles, the Kit copies, the Kit manifest and Angular's newest skipped for a filtered run.";
   private static readonly NO_TEST_MATCHED: string = "No test matched the filters.";
   private static readonly NODE_TESTS_TITLE: string = "The Node.js tests";
+  private static readonly ANGULAR_TESTS_TITLE: string = "The Angular tests";
+  private static readonly COVERAGE_TITLE: string = "The Angular tests' coverage";
+  private static readonly FILTERS_TITLE: string = "The filters";
   private static readonly NODE_TESTS_FOLDER: string = "tests/node";
   private static readonly NODE_TEST_FILE: string = ".test.ts";
   private static readonly NODE_TEST_OPTIONS: readonly string[] = ["--import", "./scripts/source-imports.ts", "--test"];
@@ -96,9 +100,21 @@ export class Test extends Script {
   private readonly report: AngularTestReport = new AngularTestReport(Test.WORKSPACE_FOLDER, Test.ANGULAR_PROJECT);
   private readonly coverage: AngularCoverageReport = new AngularCoverageReport(Test.WORKSPACE_FOLDER, Test.ANGULAR_COVERAGE_FILE, Test.COVERAGE_OWNER);
   private readonly times: TestTimes = new TestTimes(path.join(Test.ROOT, Test.BUILD_FOLDER), Test.ANGULAR_PROJECT);
-  private failed: boolean = false;
+  private readonly failures: FailureList = new FailureList();
 
   public override async runAsync(): Promise<void> {
+    try {
+      await this.runTestsAsync();
+    }
+    finally {
+      for (const line of this.failures.report())
+        await this.writeLogAsync(line);
+      if (!this.failures.isEmpty)
+        process.exitCode = 1;
+    }
+  }
+
+  private async runTestsAsync(): Promise<void> {
     const filters: string[] = [];
     let shard: TestShard | null = null;
     for (const argument of process.argv.slice(2)) {
@@ -145,21 +161,15 @@ export class Test extends Script {
       await this.writeLogAsync(Test.partRun(shard.part, shard.parts, selected));
     if (isFiltered) {
       await this.writeLogAsync(Test.FILTERED_COVERAGE_SKIPPED);
-      if (selected + nodeTests === 0) {
-        await this.writeLogAsync(Test.NO_TEST_MATCHED);
-        this.failed = true;
-      }
+      if (selected + nodeTests === 0)
+        await this.reportAsync(Test.FILTERS_TITLE, Test.NO_TEST_MATCHED);
     }
-
-    if (this.failed)
-      process.exitCode = 1;
   }
 
   private async runCheckAsync(check: ICheck): Promise<void> {
     await this.writeLogAsync(Test.BLANK_LINE);
     await this.writeLogAsync(check.title);
-    if (!await check.runAsync(process.stdout))
-      this.failed = true;
+    await this.failures.runCheckAsync(check, process.stdout);
   }
 
   // The Node.js tests, of code that loads in no browser: every one in a whole run and in a shard's first part, and those the filters
@@ -186,10 +196,8 @@ export class Test extends Script {
       return 0;
 
     const unlisted = Test.ISOLATED_SPECS.filter(t => !specs.includes(t));
-    if (unlisted.length > 0) {
-      await this.writeLogAsync(Test.isolatedSpecsMissing(unlisted));
-      this.failed = true;
-    }
+    if (unlisted.length > 0)
+      await this.reportAsync(Test.ANGULAR_TESTS_TITLE, Test.isolatedSpecsMissing(unlisted));
     const isolated = selected.filter(t => Test.ISOLATED_SPECS.includes(t));
     const shared = selected.filter(t => !isolated.includes(t));
     const traced: string[] = [];
@@ -213,17 +221,13 @@ export class Test extends Script {
       if (isolated.length > 0)
         runs.push(await this.runAngularPartAsync(isolated, isolated, [...options, Test.ANGULAR_ISOLATE_OPTION], Test.UNTRACED_FILTER,
           keepsCoverage ? path.join(parts, Test.ISOLATED_PART) : null));
-      for (const finding of AngularTestReport.checkRanOnce(runs)) {
-        await this.writeLogAsync(finding);
-        this.failed = true;
-      }
+      for (const finding of AngularTestReport.checkRanOnce(runs))
+        await this.reportAsync(Test.ANGULAR_TESTS_TITLE, finding);
       if (keepsCoverage) {
         await new CoverageMerge(Test.ROOT, Test.KIT_FOLDER).mergeAsync(parts, runs.length, this.coverage.path);
         if (Object.isNull(shard))
-          for (const line of await this.coverage.listUnhitAsync()) {
-            await this.writeLogAsync(line);
-            this.failed = true;
-          }
+          for (const line of await this.coverage.listUnhitAsync())
+            await this.reportAsync(Test.COVERAGE_TITLE, line);
       }
     }
     finally {
@@ -246,14 +250,12 @@ export class Test extends Script {
     for (const line of stages.report())
       await this.writeLogAsync(line);
     if (exitCode !== 0)
-      this.failed = true;
+      this.failures.add(Test.ANGULAR_TESTS_TITLE, Test.partFailed(filter, exitCode), ...await this.report.listFailedAsync(report));
     else
       await this.times.keepAsync(report);
 
-    for (const finding of await this.report.checkAsync(report, specs)) {
-      await this.writeLogAsync(finding);
-      this.failed = true;
-    }
+    for (const finding of await this.report.checkAsync(report, specs))
+      await this.reportAsync(Test.ANGULAR_TESTS_TITLE, finding);
     if (!Object.isNull(coverageFolder)) {
       await fs.mkdir(coverageFolder, { recursive: true });
       await fs.copyFile(this.coverage.path, path.join(coverageFolder, Test.COVERAGE_PART_FILE)).catch((error: unknown) => {
@@ -270,8 +272,17 @@ export class Test extends Script {
     catch (error) {
       if (!(error instanceof CommandFailedException))
         throw error;
-      this.failed = true;
+      this.failures.add(Test.NODE_TESTS_TITLE, error.message);
     }
+  }
+
+  private async reportAsync(name: string, finding: string): Promise<void> {
+    await this.writeLogAsync(finding);
+    this.failures.add(name, finding);
+  }
+
+  private static partFailed(filter: string, exitCode: number | null): string {
+    return `The run of the tests named by ${filter} ended with exit code ${exitCode}.`;
   }
 
   private static unknownOption(option: string): string {

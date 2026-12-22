@@ -20,7 +20,8 @@ export class AngularTestReport {
   private static readonly IDENTITY_SEPARATOR: string = " › ";
   private static readonly TEXT_ENCODING: BufferEncoding = "utf8";
   private static readonly MISSING_CODE: string = "ENOENT";
-  private static readonly RAN_STATUSES: ReadonlySet<string> = new Set(["passed", "failed"]);
+  private static readonly FAILED_STATUS: string = "failed";
+  private static readonly RAN_STATUSES: ReadonlySet<string> = new Set(["passed", AngularTestReport.FAILED_STATUS]);
 
   private readonly folder: string;
   private readonly project: string;
@@ -79,6 +80,13 @@ export class AngularTestReport {
       }
     }
     return ran;
+  }
+
+  public async listFailedAsync(report: string): Promise<readonly string[]> {
+    if (!await AngularTestReport.existsAsync(report))
+      return [];
+    return (await AngularTestReport.readResultsAsync(report)).flatMap(t => (t.assertionResults ?? [])
+      .filter(u => u.status === AngularTestReport.FAILED_STATUS).map(u => AngularTestReport.identityOf(this.fileOf(t), u)));
   }
 
   public static checkRanOnce(runs: readonly ReadonlyMap<string, boolean>[]): readonly string[] {
