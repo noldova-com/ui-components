@@ -10,5 +10,7 @@ import type { IAngularTestResult } from "./i-angular-test-result.ts";
 
 export interface IAngularFileResult {
   readonly name: string;
+  readonly status?: string;
+  readonly message?: string;
   readonly assertionResults?: readonly IAngularTestResult[];
 }

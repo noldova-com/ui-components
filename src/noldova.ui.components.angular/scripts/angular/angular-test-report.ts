@@ -20,7 +20,8 @@ export class AngularTestReport {
   private static readonly IDENTITY_SEPARATOR: string = " › ";
   private static readonly TEXT_ENCODING: BufferEncoding = "utf8";
   private static readonly MISSING_CODE: string = "ENOENT";
-  private static readonly RAN_STATUSES: ReadonlySet<string> = new Set(["passed", "failed"]);
+  private static readonly FAILED_STATUS: string = "failed";
+  private static readonly RAN_STATUSES: ReadonlySet<string> = new Set(["passed", AngularTestReport.FAILED_STATUS]);
 
   private readonly folder: string;
   private readonly project: string;
@@ -81,6 +82,16 @@ export class AngularTestReport {
     return ran;
   }
 
+  public async listFailedAsync(report: string): Promise<readonly string[]> {
+    if (!await AngularTestReport.existsAsync(report))
+      return [];
+    return (await AngularTestReport.readResultsAsync(report)).flatMap(t => {
+      const file = this.fileOf(t);
+      const failed = (t.assertionResults ?? []).filter(u => u.status === AngularTestReport.FAILED_STATUS).map(u => AngularTestReport.identityOf(file, u));
+      return failed.length === 0 && t.status === AngularTestReport.FAILED_STATUS ? [AngularTestReport.formatFailedFile(file, t.message)] : failed;
+    });
+  }
+
   public static checkRanOnce(runs: readonly ReadonlyMap<string, boolean>[]): readonly string[] {
     const counts = new Map<string, number>();
     for (const run of runs)
@@ -121,6 +132,10 @@ export class AngularTestReport {
 
   private formatUnreadableWorkspace(): string {
     return `${path.posix.join(this.folder.split(path.sep).join(path.posix.sep), AngularTestReport.WORKSPACE_FILE)} must name the spec files of the ${this.project} project's test target in include, with no exclude, so that every spec file is known to have run.`;
+  }
+
+  private static formatFailedFile(file: string, message: string | undefined): string {
+    return String.isNullOrEmpty(message) ? `${file} failed outside its tests.` : `${file} failed outside its tests: ${message}`;
   }
 
   private static formatRepeated(identities: readonly string[]): string {
