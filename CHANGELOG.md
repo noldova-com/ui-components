@@ -4,6 +4,17 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.106
+
+- `@noldova/ui.components.angular`: a virtual list's Jump to latest button takes its distance from the list's edge from `--nol-virtual-list-jump-gap`, also past that edge, and its circle has a border and a shadow that show over any row (#745, #742).
+- `@noldova/ui.components.angular`: a hover popover or tooltip closes the previous one when it opens, also when the pointer stopped on its trigger on the way to the first card. Pinned cards, cards held by keyboard focus and parents of nested triggers stay open (#743, #739).
+- `@noldova/ui.components.angular`: a permission card shows when a withdrawn request ended, with the new optional input `withdrawnAt`, written as a decision's time is; in a narrow card the time of a withdrawn, allowed or denied request wraps under the outcome's word without the divider (#730, #729).
+- `@noldova/ui.components.angular`: a section header's count shows whole or not at all in a narrow dock, never cut to another number, and any other text shows at least about four letters and its ellipsis, or not at all; while either is hidden, the header's tooltip and its description give it (#732, #652).
+- `@noldova/ui.components.angular`: the lines of a rule and a table in a Markdown text, and the outline of a Status, Failed or Warning chip, show on every surface, in a bubble and in a selected message too (#733, #657).
+- `@noldova/ui.components.angular`: the focus ring of a link in text stands around its letters instead of on them; other controls without padding opt in with the class `nol-text-control` (#737, #604).
+- `@noldova/ui.components.angular`: a scrolling menu or popover keeps the row with the keyboard focus in view when the window gets shorter (#738, #377).
+- `@noldova/ui.components.angular`: a menu or a context menu that closed no longer keeps the view around its trigger in memory once that view is gone (#734, #610).
+
 ## 0.0.105
 
 - `@noldova/ui.components.angular`: a permission card can show an app's own details, such as formatted text, in place of the text ones, with an `ng-template nolPermissionDetails`; they fold behind the same **Show all** (#718, #717).
