@@ -218,6 +218,11 @@ describe("PermissionCardComponent", () => {
       park.remove();
     }
   };
+  const expectBarGap = (area: HTMLElement, text: HTMLElement, foldedWidth: number): void => {
+    AppearanceFixture.expectPixels(area.offsetWidth - area.clientWidth, AppearanceFixture.measureLook("scrollbar-size"));
+    AppearanceFixture.expectPixels(box(area).left + area.clientWidth - box(text).right, AppearanceFixture.measureLook("space-2"));
+    AppearanceFixture.expectPixels(box(text).width, foldedWidth);
+  };
   const channels = (color: string): string[] => (color.match(/[\d.]+/gu) ?? []).slice(0, 3);
   const minutes = (count: number, locale: string = "en-US"): string => new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" }).format(count);
   const time = (date: Date, locale: string = "en-US"): string => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(date);
@@ -873,6 +878,16 @@ describe("PermissionCardComponent", () => {
     expect([frame.scrollHeight > frame.clientHeight, frame.scrollTop]).toEqual([true, 0]);
   });
 
+  it.each([40, 20])("keeps a gap between %s lines and the scroll bar, and their width when they open", async count => {
+    await page.viewport(windowWidth, 1200);
+    AppearanceFixture.apply();
+    await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(count) }));
+    const folded = box(find(".nol-permission-card-text")).width;
+    await clickAsync(find(".nol-permission-card-more"));
+
+    expectBarGap(code(), find(".nol-permission-card-text"), folded);
+  });
+
   it("keeps the scroll bar of opened details in view while the pointer is elsewhere", async () => {
     AppearanceFixture.apply();
     await renderAsync(requestOf(PermissionRisk.Low, { details: linesOf(40) }));
@@ -1140,6 +1155,17 @@ describe("PermissionCardComponent", () => {
       await page.viewport(windowWidth, 100);
 
       expect(Math.abs(box(content(own)).height - 4 * line)).toBeLessThanOrEqual(1);
+    });
+
+    it.each([40, 15])("keeps a gap between %s rows and the scroll bar, and their width when they open", async count => {
+      await page.viewport(windowWidth, 1200);
+      const own = await renderOwnAsync(count);
+      const drawn = DomFixture.one(DomFixture.host(own), ".nol-permission-card-own");
+      const folded = box(drawn).width;
+      button(own)?.click();
+      await own.whenStable();
+
+      expectBarGap(content(own), drawn, folded);
     });
 
     it("counts the margins around them, so Show all shows once a margin moves the last line past the fold", async () => {
