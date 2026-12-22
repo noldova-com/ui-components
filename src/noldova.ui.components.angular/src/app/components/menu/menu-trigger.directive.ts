@@ -7,9 +7,9 @@
  */
 
 import type { FocusOrigin } from "@angular/cdk/a11y";
-import { CDK_MENU, CdkMenuBar, CdkMenuTrigger, MENU_STACK, type Menu, MenuStack } from "@angular/cdk/menu";
+import { CDK_MENU, CdkMenuBar, CdkMenuTrigger, MENU_STACK, type Menu, MenuStack, MenuTracker } from "@angular/cdk/menu";
 import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, forwardRef, inject, input } from "@angular/core";
-import { takeUntil } from "rxjs";
+import { merge, takeUntil } from "rxjs";
 
 import "@noldova/context.core";
 
@@ -21,6 +21,7 @@ import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
+import { OpenMenuTracker } from "../../services/open-menu-tracker.js";
 import { Resources } from "../../../resources.js";
 
 @Directive({
@@ -31,7 +32,8 @@ import { Resources } from "../../../resources.js";
     "[attr.aria-controls]": "isOpen() ? childMenu?.id : null"
   },
   providers: [{ provide: CdkMenuTrigger, useExisting: forwardRef(() => MenuTriggerDirective) }, { provide: MENU_STACK, useFactory: () => MenuTriggerDirective.stack() },
-    { provide: TooltipTokens.popupTriggers, useFactory: () => MenuTriggerDirective.popup(), multi: true }, ElementDirectionality.provide()]
+    { provide: TooltipTokens.popupTriggers, useFactory: () => MenuTriggerDirective.popup(), multi: true },
+    { provide: MenuTracker, useExisting: OpenMenuTracker }, ElementDirectionality.provide()]
 })
 export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -46,6 +48,8 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
 
   public constructor() {
     super();
+    const tracker = inject(OpenMenuTracker);
+    merge(this.closed, this.destroyed).subscribe(() => tracker.release(this));
     this.overlayRef = this.anchored.overlayRef;
     this.anchored.originLost.pipe(takeUntil(this.destroyed)).subscribe(() => this.menuStack.closeAll());
     this.anchored.detachments.pipe(takeUntil(this.destroyed)).subscribe(() => this.forgetMenu());

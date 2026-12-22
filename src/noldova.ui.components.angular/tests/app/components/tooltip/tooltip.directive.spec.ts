@@ -10,6 +10,7 @@ import { AriaDescriber, FocusMonitor } from "@angular/cdk/a11y";
 import { Dialog, DialogRef } from "@angular/cdk/dialog";
 import { Component, inject, signal, viewChild, viewChildren } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { DialogComponent } from "../../../../src/app/components/dialog/dialog.component";
@@ -478,7 +479,12 @@ describe("TooltipDirective", () => {
 
   it("shows on keyboard focus, hides on blur and dismisses with Escape without letting it reach the page", async () => {
     const escapes: KeyboardEvent[] = [];
-    document.addEventListener("keydown", t => escapes.push(t));
+    const listen = (event: KeyboardEvent): void => {
+      escapes.push(event);
+    };
+    document.addEventListener("keydown", listen);
+    // Specs share the page, and each event kept holds the elements it went through.
+    onTestFinished(() => document.removeEventListener("keydown", listen));
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement).toBe(anchor());
     await shownAsync();
