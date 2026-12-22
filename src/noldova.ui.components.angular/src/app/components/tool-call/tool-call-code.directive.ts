@@ -50,19 +50,26 @@ export class ToolCallCodeDirective {
   public readonly numbered = input<boolean>(false, { alias: "nolToolCallCodeNumbered" });
 
   public constructor() {
-    afterRenderEffect(() => {
-      const code = this.code();
-      if (Object.isNull(code))
-        this.lines.clear();
-      else
-        this.lines.show(this.element, code, this.shownTokens(), this.settled());
-    });
+    afterRenderEffect(() => this.show());
     effect(() => {
       const error = this.tokens.error();
       if (!Object.isUndefined(error))
         this.errors.handleError(error);
     });
     inject(DestroyRef).onDestroy(() => this.lines.clear());
+  }
+
+  // Writes the code while it is drawn, since a virtual list measures a row as soon as it has drawn it, before any work after the render.
+  protected ngOnInit(): void {
+    this.show();
+  }
+
+  private show(): void {
+    const code = this.code();
+    if (Object.isNull(code))
+      this.lines.clear();
+    else
+      this.lines.show(this.element, code, this.shownTokens(), this.settled());
   }
 
   private shownTokens(): readonly CodeToken[] | undefined {

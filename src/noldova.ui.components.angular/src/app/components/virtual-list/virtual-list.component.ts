@@ -27,6 +27,7 @@ import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
+import { DrawnMeasures } from "../../models/drawn-measures.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
@@ -170,6 +171,7 @@ export class VirtualListComponent<T> {
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
   private readonly rowEnds: VirtualRowEnds = new VirtualRowEnds();
+  private readonly drawnMeasures: DrawnMeasures = new DrawnMeasures();
   private readonly remeasured: WritableSignal<ReadonlySet<number>> = signal(new Set<number>());
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
@@ -617,7 +619,13 @@ export class VirtualListComponent<T> {
   }
 
   private rowInjectorOf(key: string): Injector {
-    return Injector.create({ providers: [{ provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.rowEnds) }], parent: this.injector });
+    return Injector.create({
+      providers: [
+        { provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.rowEnds) },
+        { provide: VirtualListTokens.drawnMeasures, useValue: this.drawnMeasures }
+      ],
+      parent: this.injector
+    });
   }
 
   private endBefore(index: number): string | null {
@@ -1307,6 +1315,7 @@ export class VirtualListComponent<T> {
         return;
       }
       this.changeDetector.detectChanges();
+      this.drawnMeasures.measure();
       this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
       this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
@@ -1447,6 +1456,7 @@ export class VirtualListComponent<T> {
 
   private settle(): void {
     this.rowEnds.settle();
+    this.drawnMeasures.measure();
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
     this.padRows();
