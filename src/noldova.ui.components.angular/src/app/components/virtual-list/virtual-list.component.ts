@@ -467,7 +467,7 @@ export class VirtualListComponent<T> {
     }
     if (!Object.isNull(this.pendingTop)) {
       if (moved !== 0) {
-        const target = this.pendingTop + moved;
+        const target = this.pendingTop + this.shift() + moved;
         this.follow(target);
         this.scrollTo(target);
         this.tellScrolled();
@@ -1403,6 +1403,7 @@ export class VirtualListComponent<T> {
   // of a row with its item finds the scroll moved since the source was set, by it or by the browser, the list tells its place, since a reader may load
   // more when it opens near an edge; that and a clamp in any pass make one report, after the last pass.
   private measure(entries: readonly ResizeObserverEntry[]): void {
+    this.hearMove();
     const top = this.scrollTop();
     this.isClampToTell = false;
     this.isRowMeasured = false;
@@ -1425,8 +1426,8 @@ export class VirtualListComponent<T> {
         return;
       }
       this.changeDetector.detectChanges();
-      this.settleDrawn();
       this.padRows();
+      this.settleDrawn();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
       this.unobserveRendered(VirtualListComponent.heightOf(this.viewport().nativeElement) !== this.viewHeight());
     }
@@ -1451,6 +1452,13 @@ export class VirtualListComponent<T> {
       return;
     viewport.scrollTop = this.pendingTop;
     this.domTop = viewport.scrollTop;
+  }
+
+  // The browser tells of a scroll only at its next frame. A person's, made after the list worked out the place it is about to write, would be lost
+  // under that write, so the list takes it first, as if told. A move with no one's input can be the browser's clamp, which the write answers.
+  private hearMove(): void {
+    if (this.hasPersonInput && !Object.isNull(this.pendingTop) && this.isMovedOn())
+      this.onScroll();
   }
 
   // Whether the measures moved the rows.
@@ -1541,7 +1549,8 @@ export class VirtualListComponent<T> {
       }
       this.pendingTop = top;
     } else {
-      this.shift.set(Math.round(top - this.domTop));
+      // A place still waiting to be written is where the browser's scroll will be.
+      this.shift.set(Math.round(top - (Object.isNull(this.pendingTop) ? this.domTop : this.pendingTop)));
       if (Object.isNull(this.heldHeight()))
         this.padRowsWithoutBinding(ledger.offsetOf(start) - this.shift());
     }
@@ -1575,10 +1584,15 @@ export class VirtualListComponent<T> {
     for (const end of this.lightRows.takeEnds())
       this.rowEnds.keep(end);
     this.rowEnds.settle();
-    this.drawnMeasures.measure();
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
-    this.padRows();
+    // The rows drawn are padded before anything lays them out: under the padding of the rows before them the browser can cut the scroll short, which
+    // would look like the person's move once they are padded. A move heard changes the shift, while the rows drawn stay those of the range before it.
+    const rowsTop = this.range().top;
+    this.padRows(rowsTop);
+    this.hearMove();
+    this.padRows(rowsTop);
+    this.drawnMeasures.measure();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
       this.viewHeight.set(VirtualListComponent.heightOf(viewport));
       this.correct();
@@ -1644,8 +1658,8 @@ export class VirtualListComponent<T> {
   }
 
   // A held drag places the rows inside the held height: whole pixels of padding, and the part of a pixel left as each rendered row's own offset.
-  private padRows(): void {
-    const top = this.range().top - this.shift();
+  private padRows(rowsTop: number = this.range().top): void {
+    const top = rowsTop - this.shift();
     this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? top : VirtualListComponent.wholePixelsOf(top));
   }
 
@@ -1669,12 +1683,13 @@ export class VirtualListComponent<T> {
 
   // A view taken out of the document and put back, as an app moves a page, comes back scrolled to 0, and within one task no size change or scroll
   // event tells the list. The element it keeps in its view does, as the view goes back in, and the list scrolls back to where it was before the
-  // browser paints.
+  // browser paints. While a place waits to be written, that write brings the view back, and the way to 0 is no move of the person's.
   private keepPlaceOnReturn(): void {
     const viewport = this.viewport().nativeElement;
-    if (this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
+    if (this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.heldHeight()))
       return;
-    viewport.scrollTop = this.domTop;
+    if (Object.isNull(this.pendingTop))
+      viewport.scrollTop = this.domTop;
     this.domTop = viewport.scrollTop;
   }
 
