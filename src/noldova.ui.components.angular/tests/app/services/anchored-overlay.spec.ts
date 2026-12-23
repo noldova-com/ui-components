@@ -162,13 +162,13 @@ describe("AnchoredOverlay", () => {
     content.changeDetectorRef.detectChanges();
     overlay.reposition();
 
-    expect(overlay.placement?.side).toBe(OverlaySide.below);
+    expect([overlay.placement?.side, overlay.placedSide()]).toEqual([OverlaySide.below, OverlaySide.below]);
     expect(overlay.element.getBoundingClientRect().right).toBeLessThanOrEqual(edges.right + 0.5);
     side = OverlaySide.start;
     overlay.reposition();
     expect(overlay.placement?.side).toBe(OverlaySide.end);
     overlay.close();
-    expect(overlay.element.style.maxWidth).toBe("");
+    expect([overlay.element.style.maxWidth, overlay.placedSide()]).toEqual([String.empty, null]);
   });
 
   it("follows its anchor when the window resizes and its content when it grows, and limits its height to the room it has", async () => {

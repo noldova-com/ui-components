@@ -8,7 +8,7 @@
 
 import type { FocusOrigin } from "@angular/cdk/a11y";
 import { CDK_MENU, CdkMenuBar, CdkMenuTrigger, MENU_STACK, type Menu, MenuStack, MenuTracker } from "@angular/cdk/menu";
-import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, type Signal, type WritableSignal, forwardRef, inject, input, signal } from "@angular/core";
+import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, type Signal, computed, forwardRef, inject, input } from "@angular/core";
 import { merge, takeUntil } from "rxjs";
 
 import "@noldova/context.core";
@@ -43,7 +43,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly parent: Menu | null = MenuTriggerDirective.submenuParent(inject(CDK_MENU, { optional: true }));
   private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
   // Where the open submenu stands, and while it is closed, where it opens when it has room.
-  private readonly openSide: WritableSignal<OverlaySide> = signal(OverlaySide.end);
+  private readonly openSide: Signal<OverlaySide> = computed(() => this.anchored.placedSide() ?? OverlaySide.end);
   // The CDK says the menu opened before it attaches it.
   private isOpening: boolean = false;
 
@@ -107,7 +107,6 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
 
   private forgetMenu(): void {
     delete this.childMenu;
-    this.noteSide();
     this.changes.markForCheck();
   }
 
@@ -130,10 +129,5 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
       const edges = panel.getBoundingClientRect();
       return new DOMRect(edges.left, row.top, edges.width, row.height);
     });
-    this.noteSide();
-  }
-
-  private noteSide(): void {
-    this.openSide.set(this.anchored.placement?.side ?? OverlaySide.end);
   }
 }

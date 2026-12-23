@@ -2227,6 +2227,13 @@ export declare class AnchoredOverlay {
   public get placement(): OverlayPlacement | null;
 
   /**
+   * The side the pane was last placed on, as a signal that changes with each
+   * placement that takes another side, such as when the pane's content grows
+   * past the room it had; null while the overlay follows no origin.
+   */
+  public get placedSide(): Signal<OverlaySide | null>;
+
+  /**
    * The origin's box and the pane's, in viewport CSS pixels, as the last
    * placement measured them, so a caller can read them without laying the
    * page out; null while the overlay follows no origin. They are read-only

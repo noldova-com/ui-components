@@ -12,6 +12,11 @@ import { OverlayBounds } from "../../../src/app/models/overlay-bounds";
 import type { OverlayPlacement } from "../../../src/app/models/overlay-placement";
 import { OverlaySide } from "../../../src/app/models/overlay-side";
 
+class ClearSide {
+  public constructor(public readonly name: string, public readonly isRightToLeft: boolean, public readonly side: OverlaySide, public readonly edges: readonly number[]) {
+  }
+}
+
 describe("OverlayBounds", () => {
   const bounds = new OverlayBounds(43, 1432, 856, 8);
 
@@ -28,14 +33,14 @@ describe("OverlayBounds", () => {
     expect([bounds.top, bounds.right, bounds.bottom, bounds.left, bounds.isRightToLeft]).toEqual([43, 1432, 856, 8, false]);
   });
 
-  for (const [name, isRightToLeft, side, edges] of [
-    ["above", false, OverlaySide.above, [300, 1432, 856, 8]],
-    ["below", false, OverlaySide.below, [43, 1432, 400, 8]],
-    ["before", false, OverlaySide.start, [43, 1432, 856, 200]],
-    ["after", false, OverlaySide.end, [43, 500, 856, 8]],
-    ["before, in a right-to-left layout,", true, OverlaySide.start, [43, 500, 856, 8]],
-    ["after, in a right-to-left layout,", true, OverlaySide.end, [43, 1432, 856, 200]]
-  ] as const)
+  for (const { name, isRightToLeft, side, edges } of [
+    new ClearSide("above", false, OverlaySide.above, [300, 1432, 856, 8]),
+    new ClearSide("below", false, OverlaySide.below, [43, 1432, 400, 8]),
+    new ClearSide("before", false, OverlaySide.start, [43, 1432, 856, 200]),
+    new ClearSide("after", false, OverlaySide.end, [43, 500, 856, 8]),
+    new ClearSide("before, in a right-to-left layout,", true, OverlaySide.start, [43, 500, 856, 8]),
+    new ClearSide("after, in a right-to-left layout,", true, OverlaySide.end, [43, 1432, 856, 200])
+  ])
     it(`gives the bounds without what lies ${name} an area, and never wider ones`, () => {
       const whole = new OverlayBounds(43, 1432, 856, 8, isRightToLeft);
 
