@@ -18,6 +18,7 @@ import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 const hint = "Type to search; Enter or a click opens the conversation.";
 const results: readonly QuickInputItem[] = [new QuickInputItem("one", "Release notes", "description", null, null), new QuickInputItem("two", "Trip plan", null, null, null)];
@@ -141,7 +142,7 @@ describe("QuickInputComponent as a search palette", () => {
 
         expect([(empty() as HTMLElement).textContent?.trim(), style.color, getComputedStyle(list()).display]).toEqual([hint, AppearanceFixture.readColor(theme, mode, "text-muted"), "none"]);
         AppearanceFixture.expectPixels(parseFloat(style.fontSize), AppearanceFixture.measureLook("text-panel"));
-        AppearanceFixture.expectPixels((empty() as HTMLElement).getBoundingClientRect().height, AppearanceFixture.measureLook("quick-input-row-height"));
+        AppearanceFixture.expectPixels((empty() as HTMLElement).getBoundingClientRect().height, RowFillFixture.heightOf("quick-input-row-height"));
         expectEmptyGeometry(theme);
       });
 

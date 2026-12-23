@@ -32,7 +32,7 @@
 }
 
 :host(:has(.nol-menu-item-description, .nol-menu-item-detail)) .nol-menu-item-row-actions {
-  inset-block-start: calc(var(--nol-space-1) + var(--nol-tab-inset) + 0.5lh);
+  inset-block-start: calc(var(--nol-space-1) + var(--nol-row-gap) / 2 + 0.5lh);
 }
 
 @media (forced-colors: active) {

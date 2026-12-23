@@ -13,7 +13,6 @@
   --nol-button-fill: var(--nol-button);
   --nol-button-edge: var(--nol-button-border);
   --nol-button-edge-width: var(--nol-border-width);
-  --nol-button-padding-block: 0px;
   --nol-button-padding-inline: var(--nol-button-padding);
   --nol-button-fade: 0.5;
 
@@ -25,7 +24,7 @@
   min-width: 0;
   max-width: 100%;
   min-height: var(--nol-button-height);
-  padding: var(--nol-button-padding-block) var(--nol-button-padding-inline);
+  padding: 0 var(--nol-button-padding-inline);
   border: var(--nol-button-edge-width) solid var(--nol-button-edge);
   border-radius: var(--nol-radius-small);
   background-color: var(--nol-button-fill);
@@ -50,8 +49,8 @@
   gap: inherit;
   box-sizing: border-box;
   min-width: 0;
-  margin: calc(-1 * var(--nol-button-padding-block)) calc(-1 * var(--nol-button-padding-inline));
-  padding: var(--nol-button-padding-block) var(--nol-button-padding-inline);
+  margin: 0 calc(-1 * var(--nol-button-padding-inline));
+  padding: 0 var(--nol-button-padding-inline);
   border-radius: inherit;
 }
 
@@ -132,7 +131,7 @@
 
 @media (forced-colors: none) {
   :host(:is(:disabled, [aria-disabled="true"])) .nol-button-face {
-    margin: calc(-1 * (var(--nol-button-edge-width) + var(--nol-button-padding-block))) calc(-1 * (var(--nol-button-edge-width) + var(--nol-button-padding-inline)));
+    margin: calc(-1 * var(--nol-button-edge-width)) calc(-1 * (var(--nol-button-edge-width) + var(--nol-button-padding-inline)));
     border: var(--nol-button-edge-width) solid var(--nol-button-edge);
     background-color: var(--nol-button-fill);
     opacity: var(--nol-button-fade);
@@ -192,9 +191,7 @@
 :host(.nol-button-outlined) {
   --nol-button-fill: transparent;
   --nol-button-edge: var(--nol-border);
-  --nol-button-padding-block: var(--nol-space-1);
 
-  min-height: 0;
   color: var(--nol-text-muted);
 }
 
@@ -226,10 +223,6 @@
 
 :host(.nol-button-compact.nol-button-overlay) {
   border-radius: calc(var(--nol-button-compact-height) / 2);
-}
-
-:host(.nol-button-compact.nol-button-outlined) {
-  --nol-button-padding-block: 0px;
 }
 
 :host(.nol-button-accent) {

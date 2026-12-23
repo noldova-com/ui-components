@@ -98,6 +98,65 @@
   white-space: nowrap;
 }
 
+/* The height of one line of a row's text, for the icons and buttons beside it: they stand on its first line, however many lines it wraps to.
+ * A length, so an icon with a line height of its own reads the row's. */
+@property --nol-first-line {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* Choice rows stand the rows' gap apart in a radio group and in an app's own group of checkbox rows. */
+:where(.nol-choice-row) + :where(.nol-choice-row) {
+  margin-block-start: var(--nol-row-gap);
+}
+
+/* A long list's rows hold the app's content, which the list's own styles don't reach. */
+:where(.nol-virtual-list-option) > :where(.material-symbols-rounded, nol-spinner, nol-file-badge) {
+  align-self: flex-start;
+  margin-block: calc((var(--nol-first-line) - var(--nol-icon)) / 2);
+}
+
+:where(.nol-virtual-list-option) > :where(.nol-icon-button) {
+  align-self: flex-start;
+  margin-block: calc((var(--nol-first-line) - var(--nol-icon-button-target)) / 2);
+}
+
+/* Buttons an app groups in a span or div of its own make a row no higher either. */
+:where(.nol-virtual-list-option) > :where(span, div) > :where(.nol-icon-button) {
+  margin-block: calc((var(--nol-first-line) - var(--nol-icon-button-target)) / 2);
+  vertical-align: top;
+}
+
+/* An avatar that fits into a row of one line fills it; the normal size, 1.75rem, is higher than the row. */
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-small, nol-avatar.nol-avatar-icon-button, nol-avatar.nol-avatar-byline, nol-avatar.nol-avatar-icon) {
+  --nol-avatar-in-row: var(--nol-avatar-small);
+
+  align-self: flex-start;
+  margin-block: calc((var(--nol-first-line) - var(--nol-avatar-in-row)) / 2);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-icon-button) {
+  --nol-avatar-in-row: var(--nol-icon-button);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-byline) {
+  --nol-avatar-in-row: var(--nol-avatar-byline);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-icon) {
+  --nol-avatar-in-row: var(--nol-icon);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-chip) {
+  align-self: flex-start;
+  margin-block: calc((var(--nol-first-line) - var(--nol-chip)) / 2);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-chip.nol-chip-small) {
+  margin-block: calc((var(--nol-first-line) - var(--nol-chip) + var(--nol-space-half)) / 2);
+}
+
 body {
   margin: 0;
   background-color: var(--nol-window);

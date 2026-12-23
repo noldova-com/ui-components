@@ -12,7 +12,9 @@ export class TreeDragSessionResources {
   public static readonly treeGhostOffset: number = 12;
   public static readonly treeScrollStep: number = 8;
   public static readonly treeScrollInterval: number = 16;
-  public static readonly treeScrollEndSlack: number = 1;
+  // At a zoom the browser rounds an area's height, its content and how far it is scrolled each for itself, so a fully scrolled one reads up to 1.25 pixels
+  // short of its end.
+  public static readonly treeScrollEndSlack: number = 2;
   public static readonly treeDropEdge: number = 0.25;
   public static readonly scrollOverflow: RegExp = /auto|scroll/u;
 }

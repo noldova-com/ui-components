@@ -22,6 +22,7 @@ import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import type { Theme } from "../../../../src/app/models/theme";
 import { DocumentTokens } from "../../../../src/app/models/document-tokens";
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { VirtualListJump } from "../../../../src/app/models/virtual-list-jump";
@@ -71,7 +72,7 @@ class FocusOnRenderDirective {
 @Component({
   imports: [FocusOnRenderDirective, VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Items" [source]="source()" [selected]="selected()" [readAhead]="readAhead()" [isInset]="isInset()" (activated)="activations.push($event.index); chosen.push($event.item)" (failed)="errors.push($event)">
+    <nol-virtual-list label="Items" [class.fixed]="isFixed()" [source]="source()" [selected]="selected()" [readAhead]="readAhead()" [isInset]="isInset()" (activated)="activations.push($event.index); chosen.push($event.item)" (failed)="errors.push($event)">
       <ng-template [nolVirtualRow]="source()" let-item let-height="height"><span class="label" [attr.data-height]="height">{{ item }}</span></ng-template>
     </nol-virtual-list>
     <button type="button" class="outside">Outside</button>
@@ -79,7 +80,7 @@ class FocusOnRenderDirective {
       <input class="search" aria-label="Search" focusOnRender />
     }
   `,
-  styles: "nol-virtual-list { width: 200px; height: 300px; }"
+  styles: "nol-virtual-list { width: 200px; height: 300px; } .fixed { --nol-tree-row-height: 26px; --nol-row-gap: 4px; }"
 })
 class VirtualListHostComponent {
   public readonly list = viewChild.required(VirtualListComponent);
@@ -87,6 +88,8 @@ class VirtualListHostComponent {
   public readonly selected = signal<number | null>(null);
   public readonly readAhead = signal(1600);
   public readonly isInset = signal(false);
+  // Whether each row and the gap below it take the 30 pixels that the sources estimate, and not the theme's sizes.
+  public readonly isFixed = signal(true);
   public readonly isSearching = signal(false);
   public readonly activations: number[] = [];
   public readonly chosen: string[] = [];
@@ -172,7 +175,7 @@ class CollapsingFeedHostComponent {
       </ng-template>
     </nol-virtual-list>
   `,
-  styles: "nol-virtual-list { width: 200px; height: 300px; } .message { box-sizing: border-box; height: 46px; overflow: hidden; } .tail { height: var(--tail-height, 46px); }"
+  styles: "nol-virtual-list { width: 200px; height: 300px; --nol-tree-row-height: 0px; --nol-row-gap: 4px; } .message { box-sizing: border-box; height: 46px; overflow: hidden; } .tail { height: var(--tail-height, 46px); }"
 })
 class ShrinkingHostComponent {
   public readonly kind = signal<VirtualListKind>(VirtualListKind.Feed);
@@ -266,11 +269,12 @@ describe("VirtualListComponent", () => {
     });
   }
 
-  async function renderAsync(source: VirtualListSource<string> = numbered(1000), theme = DefaultTheme.theme, mode = ThemeMode.Light): Promise<void> {
-    AppearanceFixture.apply(theme, mode);
+  async function renderAsync(source: VirtualListSource<string> = numbered(1000), theme: Theme | null = null, mode = ThemeMode.Light): Promise<void> {
+    AppearanceFixture.apply(theme ?? DefaultTheme.theme, mode);
     const created = TestBed.createComponent(VirtualListHostComponent);
     fixture = created;
     host = created.componentInstance;
+    host.isFixed.set(Object.isNull(theme));
     host.source.set(source);
     await settleAsync();
   }
@@ -309,7 +313,7 @@ describe("VirtualListComponent", () => {
     await scrollAsync(viewport().scrollHeight);
     const before = Math.round(viewport().scrollTop);
     const atEnd = Math.round(fromEnd());
-    const shrunk = kind === VirtualListKind.Options ? 80 : 120;
+    const shrunk = 120;
     const hold = (event: Event): void => {
       if (event.isTrusted)
         event.stopImmediatePropagation();
@@ -4063,11 +4067,10 @@ describe("VirtualListComponent", () => {
 
         AppearanceFixture.expectLook(`${option("item 0").getBoundingClientRect().height}px`, theme, "tree-row-height", "height");
         AppearanceFixture.expectLook(row.paddingLeft, theme, "space-2", "padding-left");
-        AppearanceFixture.expectLook(row.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(row.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         AppearanceFixture.expectLook(getComputedStyle(option("item 0").parentElement as Element).paddingBottom, theme, "row-gap", "padding-bottom");
         const gap = option("item 2").getBoundingClientRect().top - option("item 1").getBoundingClientRect().bottom;
         AppearanceFixture.expectLook(`${gap}px`, theme, "row-gap", "height");
-        AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("tab-inset") * 2);
         expect(row.color).toBe(AppearanceFixture.readColor(theme, mode, "text"));
         expect(getComputedStyle(option("item 1")).backgroundColor).toBe(AppearanceFixture.readColor(theme, mode, "selected"));
         expect(getComputedStyle(option("item 2")).backgroundColor).toBe(AppearanceFixture.readColor(theme, mode, "hover"));
@@ -4101,7 +4104,7 @@ describe("VirtualListComponent", () => {
         VirtualListViewFixture.expectSides(listbox(), option("item 2"), tab, content);
         const selected = getComputedStyle(option("item 1"));
         expect([selected.backgroundColor, getComputedStyle(option("item 2")).backgroundColor]).toEqual([AppearanceFixture.readColor(theme, mode, "selected"), AppearanceFixture.readColor(theme, mode, "hover")]);
-        AppearanceFixture.expectLook(selected.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(selected.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         AppearanceFixture.expectLook(`${option("item 0").getBoundingClientRect().height}px`, theme, "tree-row-height", "height");
       });
 

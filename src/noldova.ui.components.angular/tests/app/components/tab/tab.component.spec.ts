@@ -489,7 +489,7 @@ describe("TabComponent", () => {
         const side = (AppearanceFixture.measureLook("tab-pill") - AppearanceFixture.measureLook("icon")) / 2;
         AppearanceFixture.expectPixels(Number.parseFloat(pill.paddingLeft), side);
         AppearanceFixture.expectPixels(Number.parseFloat(pill.paddingRight), side);
-        AppearanceFixture.expectLook(pill.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(pill.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         AppearanceFixture.expectLook(getComputedStyle(part(".nol-tab-action") ?? tab()).width, theme, "tab-action-slot", "width");
         AppearanceFixture.expectLook(getComputedStyle(part(".nol-tab-close") ?? tab(), "::before").width, theme, "tab-close", "width");
       });
@@ -502,9 +502,11 @@ describe("TabComponent", () => {
       const pill = part(".nol-tab-pill") ?? tab();
 
       AppearanceFixture.expectRem(getComputedStyle(tab()).minHeight, 2, panelSize);
-      AppearanceFixture.expectRem(getComputedStyle(pill).minHeight, 1.5, panelSize);
-      AppearanceFixture.expectRem(getComputedStyle(pill).paddingLeft, 0.25, panelSize);
-      AppearanceFixture.expectRem(getComputedStyle(pill).paddingRight, 0.25, panelSize);
+      const height = Math.max(24, AppearanceFixture.toPixels(1.5, panelSize));
+      const side = (height - AppearanceFixture.toPixels(1, panelSize)) / 2;
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(pill).minHeight), height);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(pill).paddingLeft), side);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(pill).paddingRight), side);
       AppearanceFixture.expectRem(getComputedStyle(tab()).fontSize, 0.8125, panelSize);
       AppearanceFixture.expectPixels(tab().getBoundingClientRect().height, AppearanceFixture.toPixels(2, panelSize));
       const close = (part(".nol-tab-close") ?? tab()).getBoundingClientRect();

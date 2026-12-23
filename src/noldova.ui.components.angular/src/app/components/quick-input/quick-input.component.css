@@ -126,7 +126,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: max(var(--nol-quick-input-list-height), calc(var(--nol-quick-input-row-height) * 10));
+  max-height: max(var(--nol-quick-input-list-height), calc((var(--nol-quick-input-row-height) + var(--nol-row-gap)) * 10));
   padding: var(--nol-quick-input-padding);
   padding-top: 0;
   overflow-x: hidden;
@@ -148,7 +148,7 @@
   flex: none;
   align-items: center;
   box-sizing: border-box;
-  min-height: var(--nol-quick-input-row-height);
+  min-height: calc(var(--nol-quick-input-row-height) + var(--nol-row-gap));
   margin: 0;
   padding-inline: calc(var(--nol-border-width) + var(--nol-quick-input-field-padding));
   color: var(--nol-text-muted);
@@ -185,7 +185,7 @@
   align-items: center;
   gap: var(--nol-quick-input-row-padding);
   box-sizing: border-box;
-  min-height: var(--nol-quick-input-row-height);
+  min-height: calc(var(--nol-quick-input-row-height) + var(--nol-row-gap));
   padding-inline: var(--nol-quick-input-row-padding);
   color: var(--nol-menu-text);
   white-space: nowrap;
@@ -195,8 +195,8 @@
 .nol-quick-input-option::before {
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: var(--nol-radius-small);
+  inset: calc(var(--nol-row-gap) / 2) 0;
+  border-radius: var(--nol-row-radius);
   content: "";
 }
 

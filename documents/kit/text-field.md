@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.625rem minimum high; preferred width 12.5rem; 0.375rem side padding; small radius.
+1.5rem, `--nol-row-height`, minimum high; preferred width 12.5rem; 0.375rem side padding; small radius.
 On several lines: the same, with 0.375rem padding on every side, as many lines high as its `rows`, and resized only up and down.
 No margin of its own: its reset to none weighs nothing, so a rule that places it from outside holds whatever order the page loaded the stylesheets in.
 

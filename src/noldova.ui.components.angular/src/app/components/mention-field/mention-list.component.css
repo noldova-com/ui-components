@@ -7,8 +7,6 @@
  */
 
 :host {
-  --nol-mention-row-radius: var(--nol-radius-small);
-
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -27,14 +25,10 @@
 }
 
 :host(.nol-dropdown-radius-medium) {
-  --nol-mention-row-radius: var(--nol-radius-hover);
-
   border-radius: var(--nol-radius-medium);
 }
 
 :host(.nol-dropdown-radius-small) {
-  --nol-mention-row-radius: var(--nol-radius-hover);
-
   border-radius: var(--nol-radius-small);
 }
 
@@ -53,16 +47,16 @@
   gap: var(--nol-space-2);
   box-sizing: border-box;
   min-height: calc(var(--nol-mention-row-height) + var(--nol-row-gap));
-  padding: calc(var(--nol-space-1) + var(--nol-tab-inset)) var(--nol-space-2);
+  padding: calc(var(--nol-space-1) + var(--nol-row-gap) / 2) var(--nol-space-2);
   cursor: pointer;
 }
 
 .nol-mention-option::before {
   position: absolute;
   z-index: -1;
-  inset-block: var(--nol-tab-inset);
+  inset-block: calc(var(--nol-row-gap) / 2);
   inset-inline: 0;
-  border-radius: var(--nol-mention-row-radius);
+  border-radius: var(--nol-row-radius);
   content: "";
 }
 

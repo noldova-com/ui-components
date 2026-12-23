@@ -32,6 +32,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
   private readonly changes: WritableSignal<number> = signal(0);
   private wantedStart: number = 0;
   private wantedEnd: number = 0;
+  private drawnStart: number = 0;
+  private drawnEnd: number = 0;
   private updates: number = 0;
   private kept: readonly number[] = [];
 
@@ -100,13 +102,18 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     this.kept = indexes.filter((t): t is number => !Object.isNull(t));
   }
 
-  public request(start: number, end: number): void {
+  // Asks for the rows from start to end. The ones the list draws, all of them unless it says which, are always read: the read limit cuts only the rows
+  // read ahead of them, the farthest first, and what one side leaves of it goes to the other.
+  public request(start: number, end: number, drawnStart: number = start, drawnEnd: number = end): void {
     const length = this.source.length();
     const from = Math.min(Math.max(0, start), length);
     const to = Math.min(Math.max(from, end), length);
-    const excess = to - from - VirtualListCacheResources.virtualListReadLimit;
-    this.wantedStart = excess > 0 ? from + Math.floor(excess / 2) : from;
-    this.wantedEnd = excess > 0 ? this.wantedStart + VirtualListCacheResources.virtualListReadLimit : to;
+    this.drawnStart = Math.min(Math.max(from, drawnStart), to);
+    this.drawnEnd = Math.min(Math.max(this.drawnStart, drawnEnd), to);
+    const ahead = Math.max(0, VirtualListCacheResources.virtualListReadLimit - (this.drawnEnd - this.drawnStart));
+    const before = Math.min(this.drawnStart - from, Math.max(Math.floor(ahead / 2), ahead - (to - this.drawnEnd)));
+    this.wantedStart = this.drawnStart - before;
+    this.wantedEnd = Math.min(to, this.drawnEnd + ahead - before);
     const first = Math.floor(this.wantedStart / VirtualListCacheResources.virtualListPageSize);
     const last = Math.ceil(this.wantedEnd / VirtualListCacheResources.virtualListPageSize);
     const keptPages = new Set(this.kept.map(t => Math.floor(t / VirtualListCacheResources.virtualListPageSize)));
@@ -129,7 +136,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
   public retry(): void {
     this.failed.clear();
     this.changes.update(t => t + 1);
-    this.request(this.wantedStart, this.wantedEnd);
+    this.request(this.wantedStart, this.wantedEnd, this.drawnStart, this.drawnEnd);
   }
 
   public dispose(): void {
@@ -143,6 +150,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
   public onInserted(at: number, count: number): void {
     this.wantedStart = this.wantedStart >= at ? this.wantedStart + count : this.wantedStart;
     this.wantedEnd = Math.max(this.wantedStart, this.wantedEnd > at ? this.wantedEnd + count : this.wantedEnd);
+    this.drawnStart = this.drawnStart >= at ? this.drawnStart + count : this.drawnStart;
+    this.drawnEnd = Math.max(this.drawnStart, this.drawnEnd > at ? this.drawnEnd + count : this.drawnEnd);
     this.shift(at, t => t >= at ? t + count : t);
   }
 
@@ -150,6 +159,8 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     const move = (t: number): number => t <= at ? t : Math.max(at, t - count);
     this.wantedStart = move(this.wantedStart);
     this.wantedEnd = move(this.wantedEnd);
+    this.drawnStart = move(this.drawnStart);
+    this.drawnEnd = move(this.drawnEnd);
     this.shift(at, t => t < at ? t : t >= at + count ? t - count : null);
   }
 
@@ -158,7 +169,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     for (let index = at; index < at + count; index++)
       if (this.items.has(index) || this.loading.has(Math.floor(index / VirtualListCacheResources.virtualListPageSize)))
         this.stale.set(index, this.updates);
-    this.request(this.wantedStart, this.wantedEnd);
+    this.request(this.wantedStart, this.wantedEnd, this.drawnStart, this.drawnEnd);
   }
 
   // A swapped item shows only in the row of its own key, so one that comes after its row left changes nothing. A page still being read keeps it for its
@@ -242,7 +253,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
         this.stale.set(index, this.updates);
     }
     this.changes.update(t => t + 1);
-    this.request(this.wantedStart, this.wantedEnd);
+    this.request(this.wantedStart, this.wantedEnd, this.drawnStart, this.drawnEnd);
   }
 
   // What a read gives a row: the item swapped in while it ran, when that is the same row's, and otherwise the one it answered.

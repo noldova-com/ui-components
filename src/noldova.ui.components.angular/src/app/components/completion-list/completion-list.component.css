@@ -7,8 +7,6 @@
  */
 
 :host {
-  --nol-completion-row-radius: var(--nol-radius-medium);
-
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-auto-rows: min-content;
@@ -31,14 +29,10 @@
 }
 
 :host(.nol-dropdown-radius-medium) {
-  --nol-completion-row-radius: var(--nol-radius-small);
-
   border-radius: var(--nol-radius-medium);
 }
 
 :host(.nol-dropdown-radius-small) {
-  --nol-completion-row-radius: var(--nol-radius-hover);
-
   border-radius: var(--nol-radius-small);
 }
 
@@ -79,7 +73,7 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: calc(var(--nol-menu-item-height) + var(--nol-row-gap));
-  padding-block: var(--nol-tab-inset);
+  padding-block: calc(var(--nol-row-gap) / 2);
   padding-inline: calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding));
   white-space: nowrap;
   cursor: pointer;
@@ -88,9 +82,9 @@
 .nol-completion-option::before {
   position: absolute;
   z-index: -1;
-  inset-block: var(--nol-tab-inset);
+  inset-block: calc(var(--nol-row-gap) / 2);
   inset-inline: var(--nol-menu-item-inset);
-  border-radius: var(--nol-completion-row-radius);
+  border-radius: var(--nol-row-radius);
   content: "";
 }
 
@@ -129,7 +123,7 @@
 
 .nol-completion-option:has(.nol-completion-description) {
   align-items: first baseline;
-  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
+  padding-block: calc(var(--nol-space-1) + var(--nol-row-gap) / 2);
 }
 
 :host(:has(.nol-completion-description)) .nol-completion-option {

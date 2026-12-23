@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-Fills its container's width; header at least 1.625rem high, growing while the call is open to show its whole title, wrapped, with the twistie, the kind's icon, the target, the state and Cancel kept on its first line, where they sit on a closed call; its toggle 0.25rem from the start and Cancel 0.75rem from the end, as Copy is in a code block; body padded 0.5rem 0.75rem 0.75rem, its parts 0.5rem apart; output padded 0.5rem by 0.75rem, at most 20 lines high once all its lines show; nested calls inside the body, so inset by its padding and border, down to depth 3, and deeper ones lined up with their parent; medium radius; 1px border and body divider.
+Fills its container's width; a closed call 1.5rem high, `--nol-row-height`, with its border; its header growing while the call is open to show its whole title, wrapped, with the twistie, the kind's icon, the target, the state and Cancel kept on its first line, where they sit on a closed call; its toggle 0.25rem from the start and Cancel 0.75rem from the end, as Copy is in a code block; body padded 0.5rem 0.75rem 0.75rem, its parts 0.5rem apart; output padded 0.5rem by 0.75rem, at most 20 lines high once all its lines show; nested calls inside the body, so inset by its padding and border, down to depth 3, and deeper ones lined up with their parent; medium radius; 1px border and body divider.
 
 ## Text role
 

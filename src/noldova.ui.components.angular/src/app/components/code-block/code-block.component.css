@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--nol-space-2);
   box-sizing: border-box;
-  min-height: var(--nol-code-header-height);
+  min-height: calc(var(--nol-code-header-height) + var(--nol-border-width));
   padding-inline: var(--nol-space-3) calc(var(--nol-space-3) - (var(--nol-icon-button-target) - var(--nol-icon)) / 2);
   border-bottom: var(--nol-border-width) solid var(--nol-card-border);
   background-color: var(--nol-code-header);

@@ -219,7 +219,7 @@ describe("TextFieldEndDirective", () => {
     await DomChangeFixture.untilAsync(() => expect(measured("named")).toBe(""));
 
     const target = AppearanceFixture.measureLook("icon-button-target");
-    const inset = Math.max(0, (AppearanceFixture.measureLook("field-height") - AppearanceFixture.measureLook("border-width") * 2 - target) / 2);
+    const inset = (AppearanceFixture.measureLook("field-height") - AppearanceFixture.measureLook("border-width") * 2 - target) / 2;
     AppearanceFixture.expectPixels(parseFloat(getComputedStyle(input("named")).paddingRight), AppearanceFixture.measureLook("field-padding") + target + inset);
     expect(getComputedStyle(box("named")).containerType).toBe("normal");
   });

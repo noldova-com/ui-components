@@ -121,14 +121,14 @@ describe("SectionHeaderComponent", () => {
     expect(header("first").getBoundingClientRect().top).toBe(list.getBoundingClientRect().top);
   });
 
-  it("has as much space above its label as below it, within the header", async () => {
+  it("has as much space above its label as below it within the header, and the gap between rows below that", async () => {
     await renderAsync();
     const style = getComputedStyle(header("first"));
 
     const [above, below] = gaps("first");
 
     expect([lineCount("first"), style.paddingTop]).toEqual([1, style.paddingBottom]);
-    expect(above).toBe(below);
+    expect(below - above).toBe(AppearanceFixture.measureLook("row-gap"));
   });
 
   it("keeps the same space above and below its label when the label wraps, and more than twice the space below its label above a later header", async () => {

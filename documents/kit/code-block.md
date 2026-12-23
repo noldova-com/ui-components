@@ -10,7 +10,7 @@ A website imports `SiteCodeBlockComponent`, `nol-site-code-block`, from `@noldov
 
 ## Default geometry
 
-Fills its container's width; automatic height, with an inner vertical scroll only past the maximum height its owner gives; header at least 1.625rem high, with the language's text 0.75rem from its start and the Copy glyph 0.75rem from its end; Run, when offered, is an icon button of Copy's size just before it, with the same gap as between Word wrap and Run; the code padded 0.875rem on every side, keeping its end padding when a line is scrolled to its end, with the line height's leading trimmed over the first line and under the last, so the space over and under the text is the padding at every text size, and a sideways scrollbar takes its height from the bottom padding, so the space under the last line matches the space over the first; medium radius; 1px border and header divider.
+Fills its container's width; automatic height, with an inner vertical scroll only past the maximum height its owner gives; header at least 1.5rem, `--nol-row-height`, high over its divider, with the language's text 0.75rem from its start and the Copy glyph 0.75rem from its end; Run, when offered, is an icon button of Copy's size just before it, with the same gap as between Word wrap and Run; the code padded 0.875rem on every side, keeping its end padding when a line is scrolled to its end, with the line height's leading trimmed over the first line and under the last, so the space over and under the text is the padding at every text size, and a sideways scrollbar takes its height from the bottom padding, so the space under the last line matches the space over the first; medium radius; 1px border and header divider.
 
 ## Text role
 

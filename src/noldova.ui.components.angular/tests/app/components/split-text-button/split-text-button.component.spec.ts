@@ -110,7 +110,9 @@ describe("SplitTextButtonComponent", () => {
       expect([first.left, first.height, second.left, second.right, second.height]).toEqual([whole.left, whole.height, first.right, whole.right, whole.height]);
       AppearanceFixture.expectPixels(second.width, AppearanceFixture.toPixels(1.875, panelSize));
       AppearanceFixture.expectPixels(glyph.left + glyph.width / 2, second.left + (second.width - AppearanceFixture.toPixels(0.25, panelSize)) / 2);
-      expect([corners(shape()), corners(main()), corners(arrow())]).toEqual([[end, end, end, end], [end, 0, 0, end], [0, end, end, 0]]);
+      const ends = [end, end, end, end, end, 0, 0, end, 0, end, end, 0];
+      for (const [index, corner] of [shape(), main(), arrow()].flatMap(corners).entries())
+        AppearanceFixture.expectPixels(corner, DomFixture.at(ends, index));
     });
 
   for (const mode of AppearanceFixture.modes)
