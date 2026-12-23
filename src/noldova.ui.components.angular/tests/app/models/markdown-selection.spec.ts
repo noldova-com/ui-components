@@ -148,7 +148,7 @@ describe("MarkdownSelection", () => {
 
   it("leaves out what can't be selected or isn't shown, and gives nothing for a selection without text", () => {
     showHtml(`<div><span style="user-select: none">icon</span><p>Kept</p><p style="display: none">gone</p><p style="visibility: hidden">unseen</p>
-      <svg><text>drawn</text></svg><pre></pre><ul><li></li></ul><blockquote></blockquote><h2></h2><b> </b><code></code><table><tr><td></td></tr></table></div>`);
+      <svg><text>drawn</text></svg><pre></pre><ul><li></li></ul><blockquote></blockquote><h2></h2><b> </b><code></code><table><tr><td></td></tr></table><table></table><img alt="No source"></div>`);
     const nothing = document.createRange();
 
     expect([readAll(), readFrom("icon"), MarkdownSelection.textOf(nothing)]).toEqual(["Kept", "", ""]);
@@ -207,6 +207,12 @@ describe("MarkdownSelection", () => {
 
     delete parser.renderer.rules["text_special"];
     expect(wrong.slice(0, 8)).toEqual([]);
+  });
+
+  it("reads the blocks in a heading as one line, and inline code without what can't be selected in it", () => {
+    showHtml("<h2><div>One</div><div>two</div></h2><p><code>a<span style=\"user-select: none\">b</span>c</code></p>");
+
+    expect(readAll()).toBe("## One two\n\n`ac`");
   });
 
   it("joins two texts side by side in the same mark, also where the second one starts with a link", async () => {

@@ -52,12 +52,13 @@ export class MarkdownSelection {
 
   private static rootOf(element: Element): Element {
     let root = element;
-    for (let mark = root.closest(MarkdownSelectionResources.inlineSelector); !Object.isNull(mark); mark = root.closest(MarkdownSelectionResources.inlineSelector)) {
-      if (Object.isNull(mark.parentElement))
-        return mark;
-      root = mark.parentElement;
-    }
-    return root.matches(MarkdownSelectionResources.tablePartSelector) ? root.closest(MarkdownSelectionResources.tableSelector) ?? root : root;
+    for (let parent = MarkdownSelection.aroundMark(root); parent instanceof Element; parent = MarkdownSelection.aroundMark(root))
+      root = parent;
+    return (root.matches(MarkdownSelectionResources.tablePartSelector) ? root.closest(MarkdownSelectionResources.tableSelector) : null) ?? root;
+  }
+
+  private static aroundMark(element: Element): Element | null | undefined {
+    return element.closest(MarkdownSelectionResources.inlineSelector)?.parentElement;
   }
 
   private readNodes(parent: Element, blocks: MarkdownSelectionBlocks): void {
@@ -213,7 +214,7 @@ export class MarkdownSelection {
     // A table's Markdown always starts with a header, so rows selected without theirs get an empty one.
     const hasHeader = selected[0]?.querySelector(MarkdownSelectionResources.headerCellSelector) instanceof Element;
     const header = hasHeader ? lines.slice(0, 1) : [columns.map(() => String.empty)];
-    const alignments = columns.map(t => MarkdownSelectionResources.formatAlignment(t instanceof HTMLElement ? t.style.textAlign : String.empty));
+    const alignments = columns.map(t => MarkdownSelectionResources.formatAlignment(t.style.textAlign));
     return [...header, alignments, ...hasHeader ? lines.slice(1) : lines].map(t => MarkdownSelectionResources.formatRow(t)).join(MarkdownSelectionResources.lineBreak);
   }
 
@@ -331,11 +332,11 @@ export class MarkdownSelection {
     return Object.isNull(item.querySelector(MarkdownSelectionResources.doneTaskSelector)) ? MarkdownSelectionResources.openTaskMarker : MarkdownSelectionResources.doneTaskMarker;
   }
 
-  private static cellsOf(row: Element | undefined): readonly Element[] {
+  private static cellsOf(row: Element | undefined): readonly HTMLElement[] {
     return Object.isUndefined(row) ? [] : MarkdownSelection.partsOf(row, MarkdownSelectionResources.cellSelector, MarkdownSelectionResources.rowSelector);
   }
 
-  private static partsOf(owner: Element, selector: string, ownerSelector: string): readonly Element[] {
-    return [...owner.querySelectorAll(selector)].filter(t => t.parentElement?.closest(ownerSelector) === owner);
+  private static partsOf(owner: Element, selector: string, ownerSelector: string): readonly HTMLElement[] {
+    return [...owner.querySelectorAll<HTMLElement>(selector)].filter(t => t.parentElement?.closest(ownerSelector) === owner);
   }
 }
