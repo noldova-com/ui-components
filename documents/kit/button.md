@@ -8,7 +8,7 @@ An app's start imports the button from its own entry, `@noldova/ui.components.an
 
 ## Default geometry
 
-1.625rem minimum high; 0.5rem side padding; small radius; never wider than its container.
+1.5rem, `--nol-row-height`, minimum high; 0.5rem side padding; small radius; never wider than its container.
 A primary, secondary, danger, outlined or accent button keeps no minimum width: it is as wide as its label, its icon and its padding.
 A primary or secondary button's 1px border sits outside its padding; a text button has none.
 No margin of its own: its reset to none weighs nothing, so a rule that places it from outside, such as an actions column's 0.5rem between buttons, holds whatever order the page loaded the stylesheets in.
@@ -71,7 +71,7 @@ Under forced colors hover is a 1px dashed `Highlight` outline drawn inside the b
 `ButtonVariant.Outlined`, a composer's compact setting beside its field, such as its access mode.
 
 - At rest it has no fill, a 1px `border` border and the small radius, and its label and icon are in `text-muted`.
-- It is compact: 0.25rem above and below its label, inside its border, and 0.5rem at its sides; its icon is 1rem.
+- It is as high as any button, its border inside that height, with 0.5rem at its sides; its icon is 1rem.
 - Under the pointer it keeps no fill.
 - Its keyboard focus is the button's `accent` outline outside its edge.
 - Disabled, or marked aria-disabled, it is dimmed as the button is.
@@ -93,10 +93,12 @@ Under forced colors hover is a 1px dashed `Highlight` outline drawn inside the b
 
 ## Compact size
 
-`ButtonSize.Compact`, for a labeled action in a row of icon buttons, such as a working reply's Stop in its footer, where the normal button would make the row taller.
+`ButtonSize.Compact`, for a labeled action in a row of icon buttons, such as a working reply's Stop in its footer.
+At the default text size it is as high as a normal button, 1.5rem.
+An app keeps it for a row that stays as high as its icon buttons at every text size, and in a theme whose `button-height` is larger.
 
-- It is at least `button-compact-height` high, its border inside that height; the token is the icon button's target, 1.5rem, by default, so the row keeps the icon buttons' height in every theme that leaves it so.
-- It keeps its variant's colors, border, side padding, small radius, label, icon, hover, focus outline and disabled look; an outlined button drops its 0.25rem above and below its label, and an overlay pill takes half this height as its radius.
+- It is at least `button-compact-height` high, its border inside that height; the token is the button's height, 1.5rem, by default, so a compact button is as high as a normal one at every text size.
+- It keeps its variant's colors, border, side padding, small radius, label, icon, hover, focus outline and disabled look, and an overlay pill takes half this height as its radius.
 - Its label fits at every text size, from 12 to 18px: the label's line and the border stay within the height, and a theme with a smaller height grows the button rather than cutting the label.
 - Under forced colors it keeps its size and its variant's forced colors.
 

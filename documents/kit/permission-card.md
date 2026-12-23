@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-Fills its container's width; padded 0.75rem, its parts 0.5rem apart; the head's icon, title, risk and expiry 0.5rem apart on one row, centered on the title, wrapping with 0.25rem between lines; an outcome's icon centered under the head's and its text on the title's edge; options 0.5rem apart at the end, wrapping; details with no border or fill, unpadded but for 0.5rem and the scroll bar's thickness at their end, open or not, so the text keeps 0.5rem from the bar and opening them wraps no line again, except where the system's own scroll bar is wider, as in forced colors, once all their lines show at most as high as 24 lines or two fifths of the window, whichever is less, but never lower than `detailLines` lines; medium radius; 1px border.
+Fills its container's width; padded 0.75rem, its parts 0.5rem apart; the head's icon, title, risk and expiry 0.5rem apart on one row, the icon, the risk and the expiry on the heading's first line, however many lines the title has, wrapping with 0.25rem between lines; an outcome's icon centered under the head's and its text on the title's edge; options 0.5rem apart at the end, wrapping; details with no border or fill, unpadded but for 0.5rem and the scroll bar's thickness at their end, open or not, so the text keeps 0.5rem from the bar and opening them wraps no line again, except where the system's own scroll bar is wider, as in forced colors, once all their lines show at most as high as 24 lines or two fifths of the window, whichever is less, but never lower than `detailLines` lines; medium radius; 1px border.
 
 ## Text role
 

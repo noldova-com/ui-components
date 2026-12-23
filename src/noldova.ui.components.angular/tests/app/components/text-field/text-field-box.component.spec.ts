@@ -99,7 +99,7 @@ describe("TextFieldBoxComponent", () => {
 
   function expectInside(at: Placement): void {
     const target = AppearanceFixture.measureLook("icon-button-target");
-    const inset = Math.max(0, (AppearanceFixture.measureLook("field-height") - AppearanceFixture.measureLook("border-width") * 2 - target) / 2);
+    const inset = (AppearanceFixture.measureLook("field-height") - AppearanceFixture.measureLook("border-width") * 2 - target) / 2;
     AppearanceFixture.expectPixels(at.button.width, target);
     AppearanceFixture.expectPixels(at.field.right - at.border - at.button.right, inset);
     AppearanceFixture.expectPixels(at.button.top - at.field.top, at.field.bottom - at.button.bottom);
@@ -231,7 +231,7 @@ describe("TextFieldBoxComponent", () => {
     const style = getComputedStyle(input("mirrored"));
     const border = parseFloat(style.borderLeftWidth);
 
-    AppearanceFixture.expectPixels(target.left - field.left - border, 0);
+    AppearanceFixture.expectPixels(target.left - field.left - border, (AppearanceFixture.measureLook("field-height") - border * 2 - target.width) / 2);
     AppearanceFixture.expectPixels(field.left + border + parseFloat(style.paddingLeft) - target.right, AppearanceFixture.measureLook("field-padding"));
     AppearanceFixture.expectPixels(parseFloat(style.paddingRight), AppearanceFixture.measureLook("field-padding"));
   });

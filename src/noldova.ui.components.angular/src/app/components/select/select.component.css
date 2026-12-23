@@ -117,7 +117,7 @@
   gap: var(--nol-space-2);
   box-sizing: border-box;
   min-height: calc(var(--nol-dropdown-row-height) + var(--nol-row-gap));
-  padding: var(--nol-tab-inset) var(--nol-dropdown-row-padding);
+  padding: calc(var(--nol-row-gap) / 2) var(--nol-dropdown-row-padding);
   color: var(--nol-input-text);
   cursor: pointer;
 }
@@ -125,9 +125,9 @@
 .nol-select-option::before {
   position: absolute;
   z-index: -1;
-  inset-block: var(--nol-tab-inset);
+  inset-block: calc(var(--nol-row-gap) / 2);
   inset-inline: 0;
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
   content: "";
 }
 

@@ -1038,7 +1038,7 @@ describe("ToolCallComponent", () => {
       AppearanceFixture.expectPixels((afterBreak as DOMRect).left, box(title()).left);
       expect((afterBreak as DOMRect).top).toBeGreaterThanOrEqual((beforeBreak as DOMRect).bottom - 0.5);
       expect(box(header()).bottom).toBeGreaterThanOrEqual(box(title()).bottom);
-      expect(box(body()).top).toBeGreaterThanOrEqual(box(header()).bottom - 0.5);
+      AppearanceFixture.expectPixels(box(body()).top, box(header()).bottom - AppearanceFixture.measureLook("border-width"));
     });
 
   const runningCommand = "Get-ChildItem -Path /c/Projects -Recurse -Filter *.log | Where-Object { $_.Length -gt 1MB } | Sort-Object Length -Descending\n| Select-Object -First 20 FullName";

@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-Fills its container's width; automatic height, 0.5rem between its toolbar and its files; each file a card with a medium radius and a 1px border; file and hunk headers at least 1.625rem high, with 0.5rem side padding and 0.5rem gaps; lines in a grid of a comment gutter 1.5rem and at least 24px wide, old number, new number, sign and text, or a gutter, number, sign and text for each side side by side, numbers end-aligned with 0.5rem before and 0.25rem after, the text with 0.75rem after it.
+Fills its container's width; automatic height, 0.5rem between its toolbar and its files; each file a card with a medium radius and a 1px border; a closed file 1.5rem high, `--nol-row-height`, with its border; hunk headers at least as high; both with 0.5rem side padding and 0.5rem gaps; lines in a grid of a comment gutter 1.5rem and at least 24px wide, old number, new number, sign and text, or a gutter, number, sign and text for each side side by side, numbers end-aligned with 0.5rem before and 0.25rem after, the text with 0.75rem after it.
 
 ## Text role
 

@@ -264,7 +264,7 @@ describe("DocsShellComponent", () => {
       expect(look).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)", tokenColor(header, "window")]);
       expect([glyph.textContent?.trim(), glyph.getAttribute("aria-hidden"), field.getAttribute("aria-label")]).toEqual(["search", "true", "Search the docs"]);
       expect(style.borderTopColor).toBe(tokenColor(header, "accent"));
-      expect(box.height / unit).toBeCloseTo(1.625 * scale, 2);
+      expect(box.height / unit).toBeCloseTo(1.5 * scale, 2);
       expect((mark.left - box.left - border) / unit).toBeCloseTo(0.375 * scale, 2);
       expect((mark.top - box.top - (box.bottom - mark.bottom)) / unit).toBeCloseTo(0, 2);
       expect((textStart - mark.right) / unit).toBeCloseTo(0.5 * scale, 2);

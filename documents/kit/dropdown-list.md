@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.875rem minimum rows, each a 1.625rem fill inset by the tab's side inset, 0.125rem, above and below, so two filled options stand `--nol-row-gap`, 0.25rem, apart as two tabs' pills do, while the options themselves meet and the pointer never crosses space between them; 0.25rem inner padding; 0.5rem row side padding; small radius.
+1.625rem minimum rows, each a fill `--nol-row-height`, 1.5rem, high and inset 0.0625rem, half of `--nol-row-gap`, above and below, so two filled options stand 0.125rem apart, while the options themselves meet and the pointer never crosses space between them; 0.25rem inner padding; 0.5rem row side padding; rows with `--nol-row-radius`, 0.25rem, corners.
 
 ## Text role
 

@@ -6,7 +6,9 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.75rem high for one line: the label's line with equal space above and below it, the same however many lines the label wraps to; text inset 0.5rem (the space-2 step), where a top-level row's icon starts in a tree without branches; `--nol-section-header-space-above` above every header that is not the first element in its container, 0.75rem (the space-3 step) by default; a view sets that token on its own element, such as 0.25rem in a chat list, for the headers inside it.
+1.5rem, `--nol-row-height`, high for one line: the label's line with equal space above and below it, the same however many lines the label wraps to; text inset 0.5rem (the space-2 step), where a top-level row's icon starts in a tree without branches; `--nol-section-header-space-above` above every header that is not the first element in its container, 0.75rem (the space-3 step) by default; a view sets that token on its own element, such as 0.25rem in a chat list, for the headers inside it.
+`--nol-row-gap`, 0.125rem, below it, so its first row stands as far from it as the rows stand from each other; none below a collapsed header or the last element in its container.
+A list that gives its rows a gap of its own leaves it out after a header.
 
 ## Text role
 
@@ -55,6 +57,7 @@ An optional icon before the label, such as a chat icon above a list of chats.
 
 A header the owner makes collapsible lets the person fold its group from the title, where a [group header](group-header.md) puts a twistie before the title and actions after it.
 
+- While it is open, the gap under it belongs to its button: a click there folds the group.
 - The heading holds one button, the whole header, with the icon and the label where they are in a header that isn't collapsible, and the same height.
 - A caret follows the label 0.25rem after it, a Material Symbols glyph at the `section-header-caret` size, 0.875rem, in the header's text color, centered on the label's first line and hidden from screen readers; it always shows.
 - The caret points down while the group is open and turns a quarter to the end while it is closed: right, or left in a right-to-left layout.

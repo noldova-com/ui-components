@@ -169,7 +169,7 @@ describe("ToolCallComponent, quiet", () => {
         expect(AppearanceFixture.contrast(color, read("hover"))).toBeGreaterThanOrEqual(3);
     });
 
-  it("keeps rows 2rem high without a frame, and ends every time and every sign or Cancel at one line", async () => {
+  it("keeps rows a row and its gap high, 1.625rem, without a frame, and ends every time and every sign or Cancel at one line", async () => {
     await renderAsync([callOf("one", ToolCallStatus.Running, { startedAt: start, canCancel: true }), callOf("two", ToolCallStatus.Running, { startedAt: start }),
       callOf("three", ToolCallStatus.Succeeded, { startedAt: start, endedAt: end })]);
 
@@ -179,7 +179,7 @@ describe("ToolCallComponent, quiet", () => {
     const sign = box(find(".nol-tool-call-quiet-sign"));
 
     for (const row of rows) {
-      AppearanceFixture.expectPixels(box(row).height, 32);
+      AppearanceFixture.expectPixels(box(row).height, AppearanceFixture.toPixels(1.625));
       expect(getComputedStyle(row).borderTopWidth).toBe("0px");
     }
     expect(new Set(right(".nol-tool-call-quiet-time")).size).toBe(1);
@@ -277,7 +277,7 @@ describe("ToolCallComponent, quiet", () => {
 
         expect(box(title).height).toBeGreaterThan(line * 1.5);
         for (const middle of [...closed, ...middles()])
-          AppearanceFixture.expectPixels(middle, 16 * size / 13);
+          expect(Math.abs(middle - AppearanceFixture.toPixels(1.625, size) / 2)).toBeLessThan(1 / 16);
         for (const [index, side] of sides().entries())
           AppearanceFixture.expectPixels(side, DomFixture.at(places, index));
       });

@@ -394,7 +394,7 @@ describe("LinkReferenceChipComponent", () => {
       AppearanceFixture.expectPixels(title.top - top.bottom, pixels(0.75));
       AppearanceFixture.expectPixels(foot.top - title.bottom, pixels(0.75));
       AppearanceFixture.expectPixels(badgeBox.left, box.left + 1 + pixels(1.125));
-      AppearanceFixture.expectPixels(badgeBox.height, pixels(1.625));
+      AppearanceFixture.expectPixels(badgeBox.height, pixels(1.5));
       AppearanceFixture.expectPixels(location.left - badgeBox.right, pixels(0.625));
       AppearanceFixture.expectPixels(age.right, box.right - 1 - pixels(1.125));
       for (const line of [location, age, name])
@@ -413,7 +413,7 @@ describe("LinkReferenceChipComponent", () => {
       expect(pills.map(t => [t.textContent, getComputedStyle(t).paddingLeft, getComputedStyle(t).columnGap, getComputedStyle(t).backgroundColor]))
         .toEqual([["+106−1", `${pixels(0.625)}px`, `${pixels(0.375)}px`, AppearanceFixture.readColor(DefaultTheme.theme, mode, "hover")],
           ["7 files", `${pixels(0.625)}px`, `${pixels(0.375)}px`, AppearanceFixture.readColor(DefaultTheme.theme, mode, "hover")]]);
-      expect([lines.height, files.height]).toEqual([pixels(1.75), pixels(1.75)]);
+      expect([lines.height, files.height]).toEqual([pixels(1.5), pixels(1.5)]);
       AppearanceFixture.expectPixels(files.left - lines.right, pixels(0.5));
       AppearanceFixture.expectPixels(files.right, box.right - 1 - pixels(1.125));
     });
@@ -677,17 +677,17 @@ describe("LinkReferenceChipComponent", () => {
 
       expect([duration.textContent, action.textContent, action.getAttribute("href"), glyph.getAttribute("aria-hidden")])
         .toEqual(["9m 12s", `${Resources.linkReferenceActionGlyph}Open in Pipelines`, actionUrl, "true"]);
-      expect([durationBox.height, actionBox.height]).toEqual([pixels(1.75), pixels(1.75)]);
+      expect([durationBox.height, actionBox.height]).toEqual([pixels(1.5), pixels(1.5)]);
       AppearanceFixture.expectPixels(actionBox.left - durationBox.right, pixels(0.5));
       AppearanceFixture.expectPixels(actionBox.right, box.right - 1 - pixels(1.125));
       AppearanceFixture.expectPixels(actionBox.top, durationBox.top);
       expect([duration, action].map(t => [getComputedStyle(t).paddingLeft, getComputedStyle(t).paddingRight, getComputedStyle(t).borderTopLeftRadius, getComputedStyle(t).backgroundColor]))
-        .toEqual([[`${pixels(0.625)}px`, `${pixels(0.625)}px`, `${pixels(0.375)}px`, hover], [`${pixels(0.625)}px`, `${pixels(0.625)}px`, `${pixels(0.375)}px`, hover]]);
+        .toEqual([[`${pixels(0.625)}px`, `${pixels(0.625)}px`, `${pixels(0.25)}px`, hover], [`${pixels(0.625)}px`, `${pixels(0.625)}px`, `${pixels(0.25)}px`, hover]]);
       expect([getComputedStyle(action).color, getComputedStyle(action).textDecorationLine, getComputedStyle(action).columnGap, getComputedStyle(glyph).fontSize, getComputedStyle(glyph).color])
         .toEqual([muted, "none", `${pixels(0.375)}px`, `${pixels(1)}px`, muted]);
     });
 
-  it("wraps a place too long for the top row, keeping the badge and the age centred on it", async () => {
+  it("wraps a place too long for the top row, keeping the badge and the age on its first line", async () => {
     await renderAsync(itemOf({ location: "example/build-notes · Build and test #4217" }));
     await focusAsync();
     const place = cardPart("location").getBoundingClientRect();
@@ -697,8 +697,8 @@ describe("LinkReferenceChipComponent", () => {
 
     expect([lines > 1, getComputedStyle(cardPart("location")).whiteSpace, getComputedStyle(cardPart("location")).textOverflow]).toEqual([true, "normal", "clip"]);
     AppearanceFixture.expectPixels(place.height, pixels(1.125) * lines);
-    AppearanceFixture.expectPixels(badge.top + badge.height / 2, place.top + place.height / 2);
-    AppearanceFixture.expectPixels(age.top + age.height / 2, place.top + place.height / 2);
+    AppearanceFixture.expectPixels(badge.top + badge.height / 2, place.top + pixels(1.125) / 2);
+    AppearanceFixture.expectPixels(age.top + age.height / 2, place.top + pixels(1.125) / 2);
     AppearanceFixture.expectPixels(age.left - place.right, pixels(0.625));
   });
 
@@ -1115,7 +1115,7 @@ describe("LinkReferenceChipComponent", () => {
       const muted = AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted");
 
       expect([withIcon.textContent, textOnly.textContent, textOnly.querySelector(".nol-link-reference-card-status-icon")]).toEqual(["Passed", "1 of 2 approved", null]);
-      expect([iconBox.width, iconBox.height, withIconBox.height, textOnlyBox.height]).toEqual([pixels(1), pixels(1), pixels(1.75), pixels(1.75)]);
+      expect([iconBox.width, iconBox.height, withIconBox.height, textOnlyBox.height]).toEqual([pixels(1), pixels(1), pixels(1.5), pixels(1.5)]);
       AppearanceFixture.expectPixels(iconBox.left - withIconBox.left, pixels(0.625));
       const changes = DomFixture.one(shown, ".nol-link-reference-card-pill:has(.nol-link-reference-card-added)");
       AppearanceFixture.expectPixels(textOnlyBox.left - withIconBox.right, pixels(0.5));

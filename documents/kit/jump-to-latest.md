@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-A circle the button's height across, 1.625rem, with the 1rem glyph centered in it, in a target at least the icon button's; 0.75rem above the list's bottom edge and centered along it; for a feed whose latest end is its start, 0.75rem below the list's top edge instead.
+A circle the button's height across, 1.5rem, with the 1rem glyph centered in it, in a target at least the icon button's; 0.75rem above the list's bottom edge and centered along it; for a feed whose latest end is its start, 0.75rem below the list's top edge instead.
 An owner that sets `--nol-virtual-list-jump-gap` on the list gives that distance instead, a negative one past the edge.
 
 ## Text role
