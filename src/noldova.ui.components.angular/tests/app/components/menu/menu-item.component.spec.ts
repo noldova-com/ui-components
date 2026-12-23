@@ -1241,6 +1241,19 @@ describe("MenuItemComponent's cut texts on a row that opens a submenu", () => {
     expect(placed.level).toBeCloseTo(0, 0);
   });
 
+  it("moves a shown tooltip to the menu's end as its open submenu grows and goes to the start side", async () => {
+    const first = await hoverAsync("label");
+    const label = DomFixture.one(document, ".cdk-overlay-container .cut .nol-menu-item-label");
+
+    popup.componentInstance.submenuWidth.set("30rem");
+    popup.detectChanges();
+    await DomChangeFixture.untilAsync(() => expect(menu("submenu").getBoundingClientRect().right).toBeCloseTo(menu("root").getBoundingClientRect().left, 0));
+    await DomChangeFixture.untilAsync(() => expect(new MenuTooltipPlacement(menu("root"), label).after).toBeCloseTo(gap, 0));
+
+    expect(first.before).toBeCloseTo(gap, 0);
+    expect(new MenuTooltipPlacement(menu("root"), label).level).toBeCloseTo(0, 0);
+  });
+
   it("shows a cut label on the menu's other side for the keys too", async () => {
     DomFixture.one(popup.nativeElement, ".trigger").focus();
     await userEvent.keyboard("{Enter}");

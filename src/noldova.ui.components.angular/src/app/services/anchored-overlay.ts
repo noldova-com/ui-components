@@ -8,7 +8,7 @@
 
 import { type GlobalPositionStrategy, type OverlayRef, createGlobalPositionStrategy, createOverlayRef } from "@angular/cdk/overlay";
 import type { ComponentPortal, TemplatePortal } from "@angular/cdk/portal";
-import { type ComponentRef, type EmbeddedViewRef, type Injector, afterEveryRender, untracked } from "@angular/core";
+import { type ComponentRef, type EmbeddedViewRef, type Injector, type Signal, type WritableSignal, afterEveryRender, signal, untracked } from "@angular/core";
 import { type Observable, Subject } from "rxjs";
 
 import "@noldova/context.core";
@@ -47,6 +47,7 @@ export class AnchoredOverlay {
   private avoided: (() => OverlaySide) | null = null;
   private anchoring: OverlayAnchoring | null = null;
   private placementValue: OverlayPlacement | null = null;
+  private readonly side: WritableSignal<OverlaySide | null> = signal(null);
   private placedWidth: number | null = null;
   private placedHeight: number = 0;
   private placedBoxesValue: PlacedBoxes | null = null;
@@ -87,6 +88,10 @@ export class AnchoredOverlay {
 
   public get placement(): OverlayPlacement | null {
     return this.placementValue;
+  }
+
+  public get placedSide(): Signal<OverlaySide | null> {
+    return this.side;
   }
 
   public get placedBoxes(): PlacedBoxes | null {
@@ -223,6 +228,7 @@ export class AnchoredOverlay {
     if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement)
       this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
     this.placementValue = placement;
+    this.side.set(placement.side);
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
     this.placedWidth = size.width;
     this.placedHeight = height;
@@ -285,6 +291,7 @@ export class AnchoredOverlay {
     this.avoided = null;
     this.anchoring = null;
     this.placementValue = null;
+    this.side.set(null);
     this.placedWidth = null;
     this.placedHeight = 0;
     this.placedBoxesValue = null;
