@@ -40,6 +40,16 @@ describe("GalleryOverlaysComponent", () => {
     AppearanceFixture.expectPixels(wide.getBoundingClientRect().width, AppearanceFixture.toPixels(18));
   });
 
+  it("shows rows with actions, the first with three and a note, the second with a disabled one, and a row without any", async () => {
+    const fixture = await GalleryFixture.showSectionAsync(GalleryOverlaysComponent);
+    const menu = DomFixture.one(DomFixture.host(fixture), ".nol-gallery-menu-row-actions");
+    const rows = [...menu.querySelectorAll("nol-menu-item-row")].map(t => [t.querySelector(".nol-menu-item-label")?.textContent, t.querySelector(".nol-menu-item-note")?.textContent ?? null,
+      [...t.querySelectorAll("[nolMenuItemAction]")].map(u => u.getAttribute("aria-disabled"))]);
+
+    expect(rows).toEqual([["harbour-guide", "Main", [null, null, null]], ["tide-tables", null, ["true", null]]]);
+    expect(menu.querySelectorAll("[role='menuitem']").length).toBe(8);
+  });
+
   it("shows a submenu row with its value and without its chevron beside one with both", async () => {
     const fixture = await GalleryFixture.showSectionAsync(GalleryOverlaysComponent);
     const rows = [...DomFixture.host(fixture).querySelectorAll(".nol-gallery-menu-responders [nol-menu-item][aria-haspopup='menu']")];

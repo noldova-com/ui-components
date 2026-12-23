@@ -33,6 +33,8 @@ import { GalleryTreeComponent } from "../../src/app/components/gallery/gallery-t
 import { GalleryVirtualListComponent } from "../../src/app/components/gallery/gallery-virtual-list.component";
 import { IconButtonComponent } from "../../src/app/components/icon-button/icon-button.component";
 import { MenuComponent } from "../../src/app/components/menu/menu.component";
+import { MenuItemActionDirective } from "../../src/app/components/menu/menu-item-action.directive";
+import { MenuItemRowComponent } from "../../src/app/components/menu/menu-item-row.component";
 import { MenuItemComponent } from "../../src/app/components/menu/menu-item.component";
 import { SpinnerComponent } from "../../src/app/components/spinner/spinner.component";
 import { TreeComponent } from "../../src/app/components/tree/tree.component";
@@ -191,6 +193,30 @@ class MenuLeadsHostComponent {
   protected readonly small: AvatarSize = AvatarSize.Small;
 }
 
+@Component({
+  imports: [IconButtonComponent, MenuComponent, MenuItemActionDirective, MenuItemComponent, MenuItemRowComponent],
+  template: `
+    <nol-menu label="Folders" [minWidth]="20">
+      <button nol-menu-item class="line" label="Plain"></button>
+      <nol-menu-item-row>
+        <button nol-menu-item class="line" icon="folder" label="Harbour" note="Main"></button>
+        <button type="button" nol-icon-button nolMenuItemAction icon="sync_alt" label="Replace the folder"></button>
+        <button type="button" nol-icon-button nolMenuItemAction icon="open_in_new" label="Show the folder"></button>
+      </nol-menu-item-row>
+      <nol-menu-item-row>
+        <button nol-menu-item class="line" icon="folder" label="Tides"></button>
+        <button type="button" nol-icon-button nolMenuItemAction icon="open_in_new" label="Show tides"></button>
+      </nol-menu-item-row>
+      <nol-menu-item-row>
+        <button nol-menu-item icon="folder" label="Reefs" description="~/Projects/reefs"></button>
+        <button type="button" nol-icon-button nolMenuItemAction icon="open_in_new" label="Show reefs"></button>
+      </nol-menu-item-row>
+      <button nol-menu-item class="line" icon="add" label="Add a folder"></button>
+    </nol-menu>`
+})
+class MenuActionsHostComponent {
+}
+
 describe("The size of a row", () => {
   const before = "::before";
   const sizes: readonly TextSize[] = [new TextSize(13, 13), new TextSize(12, 12), new TextSize(18, 18), new TextSize(12, 18), new TextSize(18, 12)];
@@ -244,9 +270,13 @@ describe("The size of a row", () => {
     return DomFixture.all(document, part.selector);
   }
 
-  // The space between the backgrounds of each two rows that follow one another in the same list.
+  // The space between the backgrounds of each two rows that follow one another in the same list. A menu's row with action buttons is held by an
+  // element of its own, before its buttons.
   const gapsOf = (found: readonly HTMLElement[], pseudo: string | null): number[] => found.flatMap(t => {
-    const next = t.nextElementSibling ?? t.parentElement?.nextElementSibling?.firstElementChild ?? null;
+    const holder = "nol-menu-item-row";
+    const item = t.closest(holder) ?? t;
+    const following = item.nextElementSibling ?? item.parentElement?.nextElementSibling?.firstElementChild ?? null;
+    const next = following?.matches(holder) === true ? following.firstElementChild : following;
     return next instanceof HTMLElement && found.includes(next) ? [RowFill.of(next, pseudo).top - RowFill.of(t, pseudo).bottom] : [];
   });
 
@@ -419,6 +449,29 @@ describe("The size of a row", () => {
       expect(found.length).toBe(6);
       expectAll(found.map(t => RowFill.of(t, before).height), size.height, size.toString());
       expectAll(gapsOf(found, before), size.toPixels(0.125), `gap at ${size.toString()}`);
+    }
+  });
+
+  it("keeps menu rows with action buttons 1.5rem high and 0.125rem from the rows around them, each button's background within its row's", async () => {
+    document.body.classList.add("nol-type-scope");
+    fixture = TestBed.createComponent(MenuActionsHostComponent);
+    for (const size of sizes) {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
+      document.body.style.setProperty("--nol-type-scale", String(size.scale));
+      await fixture.whenStable();
+      const found = DomFixture.all(document, "[nol-menu-item]");
+      const gaps = gapsOf(found, before);
+
+      expect(gaps.length, size.toString()).toBe(4);
+      expectAll(gaps, size.toPixels(0.125), `gap at ${size.toString()}`);
+      expectAll(found.filter(t => t.classList.contains("line")).map(t => RowFill.of(t, before).height), size.height, `height at ${size.toString()}`);
+      expectWhole(found, before, size.toString());
+      for (const holder of DomFixture.all(document, "nol-menu-item-row")) {
+        const fill = RowFill.of(DomFixture.one(holder, "[nol-menu-item]"), before);
+        const buttons = DomFixture.all(holder, ".nol-menu-item-action").map(t => RowFill.of(t, before));
+
+        expect(buttons.filter(t => t.top < fill.top - 0.5 || t.bottom > fill.bottom + 0.5), `buttons at ${size.toString()}`).toEqual([]);
+      }
     }
   });
 

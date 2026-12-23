@@ -27,6 +27,11 @@
   outline: none;
 }
 
+:host(.nol-menu-pointer-still) {
+  --nol-menu-item-row-hover: transparent;
+  --nol-menu-item-row-hover-outline: none;
+}
+
 :host(.nol-dropdown-radius-medium) {
   border-radius: var(--nol-radius-medium);
 }
