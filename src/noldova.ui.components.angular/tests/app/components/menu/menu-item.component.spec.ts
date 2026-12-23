@@ -143,9 +143,9 @@ class AloneHostComponent {
   imports: [MenuComponent, MenuItemComponent, TooltipDirective],
   template: `
     <div style="display: flex; justify-content: center; padding-top: 6rem;">
-      <nol-menu style="width: 10rem;">
+      <nol-menu [style.width]="width()">
         <button nol-menu-item class="fits" label="Sign out" nolTooltip="Signed in elsewhere"></button>
-        <button nol-menu-item class="cut" [label]="label" description="Reviews every change, small or large" detail="Anthropic Opus 5.5, Medium, on this computer" nolTooltip="Not here"
+        <button nol-menu-item class="cut" [label]="label()" description="Reviews every change, small or large" detail="Anthropic Opus 5.5, Medium, on this computer" nolTooltip="Not here"
           [nolTooltipDisabled]="isDisabled()" [nolTooltipTruncated]="isTruncatedOnly()"></button>
         <button nol-menu-item class="plain" label="Help"></button>
       </nol-menu>
@@ -155,7 +155,8 @@ class AloneHostComponent {
 class RowTooltipHostComponent {
   public readonly isDisabled = signal(false);
   public readonly isTruncatedOnly = signal(false);
-  public readonly label: string = "Astra, who reviews every change";
+  public readonly width = signal("10rem");
+  public readonly label = signal("Astra, who reviews every change");
 }
 
 describe("MenuItemComponent", () => {
@@ -1028,6 +1029,12 @@ describe("MenuItemComponent with a tooltip of its own", () => {
     return [tip.left + tip.width / 2 - (box.left + box.width / 2), box.top - tip.bottom];
   }
 
+  function besideMenu(anchor: HTMLElement): [number, number] {
+    const tip = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
+    const box = anchor.getBoundingClientRect();
+    return [tip.left - DomFixture.one(rows.nativeElement, "nol-menu").getBoundingClientRect().right, tip.top + tip.height / 2 - (box.top + box.height / 2)];
+  }
+
   it("shows its row's tooltip above the row, centered on it, when the pointer rests on its label that fits, whose own tooltip shows nothing", async () => {
     const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
     const label = DomFixture.one(rows.nativeElement, ".fits .nol-menu-item-label");
@@ -1089,7 +1096,7 @@ describe("MenuItemComponent with a tooltip of its own", () => {
   });
 
   for (const [state, turn] of [["disabled", "isDisabled"], ["for cut texts only", "isTruncatedOnly"]] as const)
-    it(`shows a cut label's full text above the label, centered on it, while its row's tooltip is ${state}`, async () => {
+    it(`shows a cut label's full text beside the menu, level with the label, while its row's tooltip is ${state}`, async () => {
       rows.componentInstance[turn].set(true);
       rows.detectChanges();
       await rows.whenStable();
@@ -1097,10 +1104,42 @@ describe("MenuItemComponent with a tooltip of its own", () => {
       const label = cutPart("label");
 
       await userEvent.hover(label);
-      await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label));
+      await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label()));
 
-      const [across, above] = placement(label);
-      expect(across).toBeCloseTo(0, 0);
-      expect(above).toBeCloseTo(gap, 0);
+      const [aside, level] = besideMenu(label);
+      expect(aside).toBeCloseTo(gap, 0);
+      expect(level).toBeCloseTo(0, 0);
     });
+
+  for (const name of ["description", "detail"])
+    it(`shows a cut ${name}'s full text beside the menu, level with it`, async () => {
+      rows.componentInstance.isDisabled.set(true);
+      rows.detectChanges();
+      await rows.whenStable();
+      const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
+      const part = cutPart(name);
+
+      await userEvent.hover(part);
+      await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(part.textContent?.trim()));
+
+      const [aside, level] = besideMenu(part);
+      expect(aside).toBeCloseTo(gap, 0);
+      expect(level).toBeCloseTo(0, 0);
+    });
+
+  it("shows a cut label's full text below the label when neither side of the menu has room for it", async () => {
+    rows.componentInstance.isDisabled.set(true);
+    rows.componentInstance.width.set("calc(100vw - 2rem)");
+    rows.componentInstance.label.set("Astra, who reviews every change before it merges ".repeat(16).trim());
+    rows.detectChanges();
+    await rows.whenStable();
+    const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
+    const label = cutPart("label");
+
+    await userEvent.hover(label);
+    await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label()));
+
+    const tip = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
+    expect(tip.top - label.getBoundingClientRect().bottom).toBeCloseTo(gap, 0);
+  });
 });

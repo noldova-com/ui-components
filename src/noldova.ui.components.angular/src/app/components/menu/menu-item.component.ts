@@ -47,7 +47,7 @@ export class MenuItemComponent {
   protected readonly partResources: typeof MenuItemResources = MenuItemResources;
   protected readonly tagKind: ChipKind = ChipKind.Status;
   protected readonly hasSubmenu: boolean = !Object.isNull(inject(MenuTriggerDirective, { self: true, optional: true }));
-  protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
+  protected readonly tooltipSide: OverlaySide = OverlaySide.end;
   protected readonly isKeyFocused: WritableSignal<boolean> = signal(false);
   protected readonly isSubmenuOpen: WritableSignal<boolean> = signal(false);
   // The tooltip the app gave the whole row, while it shows whatever the row's texts fit: it stands in place of the ones for the cut texts.
