@@ -16242,6 +16242,14 @@ export declare class ToolCallComponent {
   public readonly outputLines: InputSignal<number>;
 
   /**
+   * How many lines of input a call shows with
+   * {@link ToolCallComponent.plain} or {@link ToolCallComponent.quiet} before
+   * the input scrolls by itself; as many as
+   * {@link ToolCallComponent.outputLines} when null or not bound.
+   */
+  public readonly inputLines: InputSignal<number | null>;
+
+  /**
    * How many nested calls show at first and how many more each Show more
    * adds; 20 when not bound.
    */
@@ -16300,6 +16308,23 @@ export declare class ToolCallComponent {
    * effect then. False when not bound.
    */
   public readonly plain: InputSignal<boolean>;
+
+  /**
+   * Whether the call, and every call nested in it, shows as a quiet row
+   * without a frame, for a list of many calls in a panel: its title first, an
+   * arrow after it under the pointer, on keyboard focus and while open, its
+   * short time, and at the end Cancel or the sign of its state. One surface
+   * stands behind an open call's row, input and output; the input scrolls past
+   * {@link ToolCallComponent.inputLines} lines and the output, which opens at
+   * its end, past {@link ToolCallComponent.outputLines}. Escape closes the
+   * call. The end is named
+   * Worked, Failed, Stopped or Denied, and a command's input Command.
+   * `compact` has no effect then, and `plain` goes before it. The surface takes
+   * a tint over its color from `--nol-tool-call-tint`, which an owner can
+   * animate, and under forced colors a line from `--nol-tool-call-outline`.
+   * False when not bound.
+   */
+  public readonly quiet: InputSignal<boolean>;
 
   /**
    * Whether a plain call that runs shows a green dot, unless it is open and

@@ -45,6 +45,21 @@ The end of a call the card saw running is announced once, politely, as "Title: D
 A call whose `showsState` is false, such as a written note among calls, shows no state: no status, spinner, time taken, Depth or nested count, on a card, in `compact` and in `plain`; with `compact` it keeps its kind's icon.
 Its toggle has no description, a running one shows no dot, and its end isn't announced. Its target, its actions and Cancel stay, and an error it has stands in its body.
 
+## Quiet
+
+With `quiet`, a call and its nested calls are rows without a frame, for a list of many calls in a panel, placed one under the other with no gap.
+A row is 2rem high: the title and its note, cut with an ellipsis, then the time taken as `compact` shows it, then an end column as wide as an icon button's target, so the times of all rows end at one line.
+The arrow stands right after the title only while the pointer is over the row, the toggle has the keyboard focus or the call is open, and the title has its room otherwise.
+The end column holds Cancel while a call that can be cancelled runs, and nothing while another one runs; no spinner shows. Every other state shows its sign there, at Cancel's size: `check_circle` in `status-ok` for Worked, `error` in `status-failed` for Failed, `do_not_disturb_on` for Stopped, `block` for Denied and the card's own symbol for the waiting ones, muted. Its tooltip names the state with the call's error, and the toggle's name is the title, that state and the time. Pressing the sign opens or closes the call as its row does.
+The target and the owner's actions stand between the time and the end column.
+One surface in the hover color stands behind a row under the pointer or with the keyboard focus, and behind an open call's row and body together. It is 0.0625rem shorter than they are at the top and the bottom, so those of two neighbours are 0.125rem apart. A row the person closed with the mouse has none once the pointer has left it.
+An owner tints the surface, such as for a row it points to, with `--nol-tool-call-tint`, which lies over the surface's color, so an open call is marked as one piece. It is a registered color, so an animation of it fades to the background the row has at that moment. Under forced colors `--nol-tool-call-outline`, an `outline` value, surrounds the same shape in place of the lines below. Nested calls take neither.
+An open call's title wraps, its time and its end column staying on the first line. Its body has no divider; the input and the output have no box and start under the title, 0.75rem apart. A command's input is labeled Command and its copy button Copy command. The copy buttons stand under the end column.
+The input shows up to `inputLines` lines and the output up to `outputLines`, with no Show all button. Past that each scrolls by itself, so a long command never pushes the output away, is a region in the Tab order and keeps the arrow and page keys. The labels and the copy buttons stay in view, and a copy takes the whole text. An open output starts at its end, also when the call has ended, and follows it, also as the panel's width changes, until the person scrolls up. A terminal's colors keep 4.5:1 on the surface.
+Escape in an open call closes it and moves the focus to its toggle, which it scrolls into view; in a nested one, only that one.
+Under forced colors a line surrounds an open call as a whole, and a dashed one the row under the pointer.
+`plain` goes before `quiet`, and `quiet` before `compact`.
+
 ## Plain
 
 With `plain`, a call and its nested calls are [step rows](step-row.md) instead of cards: the kind's icon, the title and its note, and the arrow right after them.
@@ -53,7 +68,7 @@ Where the state stands on a line of its own, a long one wraps. Every other state
 A running call shows the row's green dot; an open call that shows a running nested call leaves the dot to it, unless that call's `showsState` is false and it shows no running call that has one, and with `dots` false no call shows one.
 A stopped call is announced as Stopped too. The time taken isn't shown. Depth and the nested count aren't shown either, but the toggle's description names them after the state, which it always names.
 The target, the owner's actions and Cancel stand after the state, Cancel at the far end.
-Input and output are filled surfaces in the code color, medium radius, no border, 0.5rem by 0.75rem inside, whose start lines up with the title's, under their labels. Each is at most `outputLines` lines high, 10 by default, wrapped lines counted, at any code size; past that it scrolls in place, is a named region in the Tab order, and keeps the arrow and page keys. There is no Show all button.
+Input and output are filled surfaces in the code color, medium radius, no border, 0.5rem by 0.75rem inside, whose start lines up with the title's, under their labels. Each is at most `outputLines` lines high, 10 by default, the input `inputLines` where an owner sets it, wrapped lines counted, at any code size; past that it scrolls in place, is a named region in the Tab order, and keeps the arrow and page keys. There is no Show all button.
 With `smallCode`, both are one step smaller, 11/12 of the code size with a line height of 1.45, and as many lines high; without it they have the code size.
 The output opens at its start; a running or failed call's opens at its end and follows it until the person scrolls up. Copy output copies the whole text.
 Nested calls line up with the title of the call they are in, and deeper ones stay in that line.
