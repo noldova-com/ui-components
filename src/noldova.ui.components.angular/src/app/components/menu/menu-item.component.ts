@@ -21,6 +21,7 @@ import { Resources } from "../../../resources.js";
 import { ChipKind } from "../../enums/chip-kind.js";
 import type { IconName } from "../../models/icon-name.js";
 import { OverlaySide } from "../../models/overlay-side.js";
+import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
 import { ChipComponent } from "../chip/chip.component.js";
 import { MenuItemResources } from "./menu-item.resources.js";
@@ -33,6 +34,8 @@ import { MenuTriggerDirective } from "./menu-trigger.directive.js";
   styleUrl: "./menu-item.component.css",
   imports: [ChipComponent, TooltipDirective],
   providers: [ElementDirectionality.provide()],
+  // For the cut texts' tooltips alone, so a tooltip the app gives the row, and the rows of the submenu, are placed as before.
+  viewProviders: [{ provide: TooltipTokens.avoidedSide, useFactory: () => inject(TooltipTokens.submenuSide, { self: true, optional: true }) }],
   hostDirectives: [{ directive: CdkMenuItem, inputs: ["cdkMenuItemDisabled: disabled"], outputs: ["cdkMenuItemTriggered: triggered"] }],
   host: {
     "[attr.role]": "checked() === null ? partResources.menuItemRole : checkbox() ? partResources.menuItemCheckboxRole : partResources.menuItemRadioRole",
@@ -47,7 +50,7 @@ export class MenuItemComponent {
   protected readonly partResources: typeof MenuItemResources = MenuItemResources;
   protected readonly tagKind: ChipKind = ChipKind.Status;
   protected readonly hasSubmenu: boolean = !Object.isNull(inject(MenuTriggerDirective, { self: true, optional: true }));
-  protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
+  protected readonly tooltipSide: OverlaySide = OverlaySide.end;
   protected readonly isKeyFocused: WritableSignal<boolean> = signal(false);
   protected readonly isSubmenuOpen: WritableSignal<boolean> = signal(false);
   // The tooltip the app gave the whole row, while it shows whatever the row's texts fit: it stands in place of the ones for the cut texts.

@@ -154,6 +154,23 @@ describe("AnchoredOverlay", () => {
     expect(overlay.element.querySelector(".panel")).not.toBeNull();
   });
 
+  it("keeps clear of a side it is told to avoid, wrapping in the room left, asks for the side again each time, and is as wide as before once it opens again", () => {
+    const edges = anchor().getBoundingClientRect();
+    let side = OverlaySide.end;
+    const content = overlay.openComponent(new ComponentPortal(WrappingComponent), anchor(), new OverlayAnchoring(OverlaySide.end, OverlayAlignment.Center, 8), null, () => side);
+    content.instance.text.set("Every word of this text needs its place ".repeat(4));
+    content.changeDetectorRef.detectChanges();
+    overlay.reposition();
+
+    expect(overlay.placement?.side).toBe(OverlaySide.below);
+    expect(overlay.element.getBoundingClientRect().right).toBeLessThanOrEqual(edges.right + 0.5);
+    side = OverlaySide.start;
+    overlay.reposition();
+    expect(overlay.placement?.side).toBe(OverlaySide.end);
+    overlay.close();
+    expect(overlay.element.style.maxWidth).toBe("");
+  });
+
   it("follows its anchor when the window resizes and its content when it grows, and limits its height to the room it has", async () => {
     const content = overlay.openComponent(new ComponentPortal(ContentComponent), anchor(), below());
     content.changeDetectorRef.detectChanges();

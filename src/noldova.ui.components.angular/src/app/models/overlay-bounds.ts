@@ -37,6 +37,14 @@ export class OverlayBounds {
     return this.placeOn(side, anchor, width, height, anchoring);
   }
 
+  public clearOf(side: OverlaySide, area: DOMRect): OverlayBounds {
+    if (side.isVertical)
+      return side.isForward ? new OverlayBounds(this.top, this.right, Math.min(this.bottom, area.bottom), this.left, this.isRightToLeft)
+        : new OverlayBounds(Math.max(this.top, area.top), this.right, this.bottom, this.left, this.isRightToLeft);
+    return this.isRightward(side) ? new OverlayBounds(this.top, Math.min(this.right, area.right), this.bottom, this.left, this.isRightToLeft)
+      : new OverlayBounds(this.top, this.right, this.bottom, Math.max(this.left, area.left), this.isRightToLeft);
+  }
+
   private fits(side: OverlaySide, anchor: DOMRect, width: number, height: number, gap: number): boolean {
     const across = side.isVertical ? width <= this.right - this.left : height <= this.bottom - this.top;
     return across && (side.isVertical ? height : width) <= this.roomOn(side, anchor, gap);
