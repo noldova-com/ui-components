@@ -110,7 +110,7 @@ export class MarkdownSelection {
     if (element.matches(MarkdownSelectionResources.strikethroughSelector))
       return MarkdownSelection.mark(text, t => MarkdownSelectionResources.strikethroughMark + t + MarkdownSelectionResources.strikethroughMark);
     const address = element.getAttribute(MarkdownSelectionResources.addressAttribute);
-    if (String.isNullOrWhitespace(address))
+    if (Object.isNull(address) || String.isNullOrWhitespace(address))
       return text;
     return this.plainOf(element).trim() === address ? address : MarkdownSelection.mark(text, t => MarkdownSelectionResources.formatLink(t, address));
   }
