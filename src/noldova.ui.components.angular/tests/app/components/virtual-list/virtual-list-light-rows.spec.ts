@@ -109,6 +109,17 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     await settleAsync();
   }
 
+  // The wait, and the three frames that show the view in one place.
+  function rest(): void {
+    time.advance(100);
+    watch(3);
+  }
+
+  function watch(frames: number): void {
+    for (let frame = 0; frame < frames; frame++)
+      time.runFrames();
+  }
+
   // Four rows a frame, so 30 frames fill more rows than the list draws.
   async function fillAsync(): Promise<void> {
     for (let frame = 0; frame < 30 && light().length > 0; frame++)
@@ -182,7 +193,7 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     expect(light()).toEqual([]);
   });
 
-  it("makes the light rows full once the scroll rested for 100 ms, four a frame from the view outward, and no row in view moves", async () => {
+  it("makes the light rows full once the scroll has rested, four a frame from the view outward, and no row in view moves", async () => {
     await flickAsync();
     const before = places();
     const seen = inView().map(t => Number(t.getAttribute("data-nol-row")));
@@ -193,6 +204,10 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     time.advance(99);
     const waiting = time.frameCount;
     time.advance(1);
+    watch(2);
+    await settleAsync();
+    const watched = light();
+    watch(1);
     await frameAsync();
     const first = started.filter(t => !light().includes(t));
     await frameAsync();
@@ -200,11 +215,25 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     const moved = places();
     await fillAsync();
 
-    expect([waiting, first.length, second.length]).toEqual([0, 4, 8]);
+    expect([waiting, watched, first.length, second.length]).toEqual([0, started, 4, 8]);
     expect(first.every(t => seen.includes(t))).toBe(true);
     expect(seen.filter(t => started.includes(t) && !second.includes(t))).toEqual([]);
     expect([moved, places()]).toEqual([before, before]);
     expect([isSettledLight, created.componentInstance.list().isSettled(), time.frameCount]).toEqual([false, true, 0]);
+  });
+
+  it("goes on drawing light rows in a fast scroll whose every frame takes longer than the wait for a rest", async () => {
+    await flickAsync();
+    const full: (readonly number[])[] = [];
+    for (let step = 0; step < 3; step++) {
+      time.advance(250);
+      await frameAsync();
+      drawn.step(3500);
+      await settleAsync();
+      full.push(inView().filter(t => Object.isNull(t.querySelector(".light"))).map(t => Number(t.getAttribute("data-nol-row"))).filter(t => t % 10 !== 9));
+    }
+
+    expect(full).toEqual([[], [], []]);
   });
 
   it("makes the light rows full while the scroll goes on slowly, and draws light again when it is fast before that frame", async () => {
@@ -234,7 +263,7 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
       await settleAsync();
     }
     const dragged = inView().filter(t => !Object.isNull(t.querySelector(".light"))).length;
-    time.advance(100);
+    rest();
     await fillAsync();
     const rested = light();
     document.dispatchEvent(new PointerEvent("pointerup"));
@@ -260,7 +289,7 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     await flickAsync();
     const started = [texts(), expected()];
     const { built } = created.componentInstance;
-    time.advance(100);
+    rest();
     await frameAsync();
     const between = [texts(), expected()];
     await fillAsync();
@@ -360,7 +389,7 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     source.reportSwapped(swapped, `item ${swapped} short`);
     await settleAsync();
     const now = [light().includes(updated), light().includes(swapped), DomFixture.one(slot(updated), ".text").textContent?.startsWith(`item ${updated} new `)];
-    time.advance(100);
+    rest();
     await fillAsync();
 
     expect(now).toEqual([false, true, true]);
@@ -371,7 +400,7 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     await flickAsync();
     const index = DomFixture.at(light(), 0);
     const before = DomFixture.one(slot(index), "button").tabIndex;
-    time.advance(100);
+    rest();
     await fillAsync();
 
     expect([before, DomFixture.one(slot(index), "button").tabIndex]).toEqual([-1, 0]);
