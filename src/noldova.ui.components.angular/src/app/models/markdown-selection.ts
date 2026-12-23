@@ -10,6 +10,7 @@ import "@noldova/context.core";
 
 import { MarkdownSelectionBlock } from "./markdown-selection-block.js";
 import { MarkdownSelectionBlocks } from "./markdown-selection-blocks.js";
+import { MarkdownSelectionLabel } from "./markdown-selection-label.js";
 import { MarkdownSelectionResources } from "./markdown-selection.resources.js";
 
 // Reads the Markdown of selected text from the elements that show it, so it holds what is on the page and nothing else: text the browser
@@ -19,6 +20,7 @@ import { MarkdownSelectionResources } from "./markdown-selection.resources.js";
 export class MarkdownSelection {
   private readonly range: Range;
   private readonly hasBackslash: boolean;
+  private isInLabel: boolean = false;
 
   private constructor(range: Range) {
     this.range = range;
@@ -79,7 +81,7 @@ export class MarkdownSelection {
   private readText(text: string, parent: Element, blocks: MarkdownSelectionBlocks): void {
     if (text.length === 0 || !MarkdownSelection.isSelectable(parent))
       return;
-    const format = MarkdownSelection.isMarkdown(parent) ? (words: string): string => this.escape(words) : String;
+    const format = MarkdownSelection.isMarkdown(parent) ? (words: string): string => this.isInLabel ? MarkdownSelection.labelOf(words) : this.escape(words) : String;
     if (getComputedStyle(parent).whiteSpaceCollapse === MarkdownSelectionResources.collapsedSpace)
       blocks.addText(format(text.replace(MarkdownSelectionResources.spacePattern, MarkdownSelectionResources.space)));
     else
@@ -94,7 +96,7 @@ export class MarkdownSelection {
     if (element instanceof HTMLBRElement)
       blocks.addPreformatted(MarkdownSelectionResources.lineBreak);
     else if (element instanceof HTMLImageElement)
-      blocks.addText(isMarkdown ? this.imageOf(element) : String.empty);
+      blocks.addText(isMarkdown ? MarkdownSelection.imageOf(element) : String.empty);
     else if (isMarkdown && element.matches(MarkdownSelectionResources.inlineSelector))
       this.readInline(element, blocks);
     else if (display === MarkdownSelectionResources.contentsDisplay || display.startsWith(MarkdownSelectionResources.inlineDisplay))
@@ -121,12 +123,14 @@ export class MarkdownSelection {
   }
 
   private readLink(link: Element, blocks: MarkdownSelectionBlocks): void {
-    const text = this.lineOf(link);
     const address = link.getAttribute(MarkdownSelectionResources.addressAttribute);
     if (Object.isNull(address) || String.isNullOrWhitespace(address)) {
-      blocks.addText(text);
+      blocks.addText(this.lineOf(link));
       return;
     }
+    this.isInLabel = true;
+    const text = MarkdownSelectionLabel.close(this.lineOf(link));
+    this.isInLabel = false;
     const formatted = MarkdownSelection.link(text, address);
     // A mark's own signs, such as the tildes of struck text, would join a bare address.
     const isInMark = link.parentElement?.closest(MarkdownSelectionResources.inlineSelector) instanceof Element;
@@ -292,14 +296,19 @@ export class MarkdownSelection {
       ? MarkdownSelectionResources.bracketEntity : MarkdownSelectionResources.escapeMark + t);
   }
 
+  private static labelOf(text: string): string {
+    return MarkdownSelectionLabel.mark(text.replace(MarkdownSelectionResources.signPattern, t => t === MarkdownSelectionResources.linkStart ? t : MarkdownSelectionResources.escapeMark + t));
+  }
+
   private static link(text: string, address: string): string {
     return text.replace(MarkdownSelectionResources.edgePattern, (_, before: string, words: string, after: string) =>
       before + (words.length === 0 ? words : MarkdownSelectionResources.formatLink(words, address)) + after);
   }
 
-  private imageOf(image: HTMLImageElement): string {
+  private static imageOf(image: HTMLImageElement): string {
     const address = image.getAttribute(MarkdownSelectionResources.sourceAttribute) ?? String.empty;
-    return MarkdownSelectionResources.webAddressPattern.test(address) ? MarkdownSelectionResources.formatImage(this.escape(image.alt), address) : String.empty;
+    return MarkdownSelectionResources.webAddressPattern.test(address)
+      ? MarkdownSelectionResources.formatImage(MarkdownSelectionLabel.close(MarkdownSelection.labelOf(image.alt)), address) : String.empty;
   }
 
   private static inlineCode(code: string): string {

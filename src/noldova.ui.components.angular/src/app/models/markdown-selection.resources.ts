@@ -94,9 +94,15 @@ export class MarkdownSelectionResources {
   public static readonly signPattern: RegExp = /\\(?=[!-/:-@[-`{-~]|[ \t]*(?:\n|$))|`|\$|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|~(?=~|$)|(?<=~|^)~|\[(?![^[\]]*\](?![([:]|$))|\[(?=[ xX]\]\s)|<(?=[A-Za-z/!?]|$)|&(?=#?\w+;)/gu;
   public static readonly escapeMark: string = "\\";
   public static readonly bracketEntity: string = "&#91;";
+  public static readonly closingBracketEntity: string = "&#93;";
   public static readonly exclamationMark: string = "!";
   public static readonly escapedExclamationMark: string = "\\!";
   public static readonly linkStart: string = "[";
+  public static readonly linkEnd: string = "]";
+  public static readonly addressStart: string = "(";
+  // Two codes Unicode keeps for use inside a program, so no text holds them.
+  public static readonly markedLinkStart: string = "\uFDD0";
+  public static readonly markedLinkEnd: string = "\uFDD1";
   // The start of a line Markdown would read as a heading, a quote, a list item, a rule, a heading's underline or a table's second line.
   public static readonly lineStartPattern: RegExp = /^([ \t]*)(#{1,6}(?=\s|$)|>|[-+*](?=\s|$)|[-:|](?=[-:| \t]*$)|=(?==*[ \t]*$))/gmu;
   public static readonly escapedLineStart: string = "$1\\$2";

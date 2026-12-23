@@ -85,6 +85,11 @@ describe("MarkdownSelection", () => {
     new RoundTrip("inline code that holds a backtick", "Type ``a`b`` or `` ` ``."),
     new RoundTrip("links and bare addresses", "See [the page](https://example.com/a) and https://example.com/b."),
     new RoundTrip("a link whose address has a bracket", "See [the page](<https://example.com/a(b>)."),
+    new RoundTrip("links whose text has brackets that pair up", "[[1]](https://example.com/a) [a [b [c]] **d [e** f]](https://example.com/b)."),
+    new RoundTrip("a link whose text has brackets without a partner", "[a&#93; b](https://example.com/a) [c &#91;d](https://example.com/b) [&#93; `]` &#91;](https://example.com/c)"),
+    new RoundTrip("a link whose text would hold another link", "[a &#91;b&#93;(c) [d]](https://example.com/a)"),
+    new RoundTrip("a link whose text has a backslash before its brackets", "[a\\\\[b\\\\]](https://example.com/a)"),
+    new RoundTrip("a link to a file at a place in a list", "[users[0]](src/a.ts)", true),
     new RoundTrip("line breaks inside a paragraph", "One\ntwo\nthree"),
     new RoundTrip("a list with a list inside", "- one\n  - inner\n  - other\n- two"),
     new RoundTrip("a list with empty lines, a list and code inside", "- one\n\n  - inner\n  - other\n\n- two\n\n  ```ts\n  let a;\n  ```"),
@@ -162,6 +167,12 @@ describe("MarkdownSelection", () => {
     expect(readAll()).toBe("One\ntwo and *three*\n\nfour\n  five\n\n![A chart](https://example.com/c.png) no address\n\n## Head\n\n## Level\n\nsix **seven**");
   });
 
+  it("keeps a picture's description whole, whatever brackets it has, also in a link", () => {
+    showHtml(`<p><img alt="[1] a] [b](c) *" src="https://example.com/c.png"> <a href="https://example.com/a">d] <img alt="e]" src="https://example.com/f.png"></a></p>`);
+
+    expect(readAll()).toBe("![[1] a&#93; &#91;b&#93;(c) \\*](https://example.com/c.png) [d&#93; ![e&#93;](https://example.com/f.png)](https://example.com/a)");
+  });
+
   it("gives other text than Markdown as it is shown: its signs, its lines, their indents and the empty lines between them, with no marks", () => {
     page.innerHTML = `<div>*a* <b>bold</b> <code>c</code></div><div># two</div><pre>  1. _x_\n\n    \`y\`\n</pre><p>- one</p><p style="white-space: pre-wrap">\n  $z\n\n $w </p>
       <img alt="A chart" src="https://example.com/c.png"><ul><li>[d](e)</li></ul>`;
@@ -197,7 +208,7 @@ describe("MarkdownSelection", () => {
     const wrong: Misread[] = [];
 
     for (let round = 0; round < 1500; round++) {
-      showHtml(`<p>${wordsOf(6)}<b>a${wordsOf(2)}a</b><b>a${wordsOf(1)}a</b> <i>a${wordsOf(1)}a</i><i>a${wordsOf(1)}a</i> ${wordsOf(4)}<br>${wordsOf(5)}</p>`);
+      showHtml(`<p>${wordsOf(6)}<b>a${wordsOf(2)}a</b><b>a${wordsOf(1)}a</b> <i>a${wordsOf(1)}a</i><i>a${wordsOf(1)}a</i> ${wordsOf(4)}<br>${wordsOf(5)} <a href="https://example.com/a">a${wordsOf(6)}a</a></p>`);
       const read = readAll();
       const shown = document.createElement("div");
       shown.innerHTML = parser.render(read);
