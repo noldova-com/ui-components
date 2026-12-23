@@ -1017,6 +1017,7 @@ export class GalleryResources {
     toolCallNoDiff: String.empty,
     toolCallFailedCaption: "Failed",
     toolCallCompactCaption: "Compact state",
+    toolCallStateAfterTitleCaption: "State after the title",
     toolCallQuietCaption: "Quiet",
     toolCallPlainCaption: "Plain",
     toolCallPlainNarrowCaption: "Plain, narrow",

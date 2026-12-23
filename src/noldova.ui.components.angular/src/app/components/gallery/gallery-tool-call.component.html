@@ -42,6 +42,14 @@ LICENSE file in the root directory of this source tree.
       <nol-tool-call [call]="calls.cancelled" [compact]="true" />
     </div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.toolCallStateAfterTitleCaption">
+    <div class="nol-gallery-content-calls">
+      <nol-tool-call [call]="calls.running" [stateAfterTitle]="true" />
+      <nol-tool-call [call]="calls.nested" [views]="calls.nestedViews" [stateAfterTitle]="true" />
+      <nol-tool-call [call]="calls.failed" [stateAfterTitle]="true" />
+      <nol-tool-call [call]="calls.denied" [stateAfterTitle]="true" />
+    </div>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.toolCallQuietCaption">
     <div class="nol-gallery-content-list">
       <nol-tool-call [call]="calls.running" [quiet]="true" />

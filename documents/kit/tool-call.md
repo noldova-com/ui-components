@@ -27,6 +27,10 @@ The owner can ask for the compact state with `compact`, for a list of calls in a
 Its state glyph, or the kit's spinner while running, takes the kind's icon's place at the title's start, in the added color for Done, the error color for Failed and `text-muted` otherwise, in the system text color under forced colors, and never folds; its tooltip names the state with the call's error, such as "Failed, exit 1", which also describes the toggle.
 The status text goes, and the time taken is short plain text with tabular digits and no divider, such as "4.9s", "19s", "2m 05s" or "1h 02m".
 While running, the time taken counts up each second from one clock the kit shares among every running card, in plain text that is never announced; once the call ends it shows the time it took, in the app's locale.
+With `stateAfterTitle`, which nested cards take too, a card says how its call stands after its title, after a ` · ` separator and in the title's color, as in "Check the links · Failed (exit code 1)", and nothing once it is done.
+An error of one line and at most 40 characters stands in brackets there and alone gives the card nothing to open; any other error stands in the body.
+The kind's icon and the twistie take the title's color, and the header's end shows no status, time, Depth or nested count; the toggle's description still names the state, Depth and the count. A title too long for its row is cut before the state is, and an open one wraps with the state after it.
+`plain` and `quiet` go before `stateAfterTitle`, and it goes before `compact`.
 A failed call opens by default, with its error first.
 A card asks its owner for output it doesn't hold when it first shows open and when the person opens it.
 The body shows the input, as fields or as its code alone, in the output's box and colored in its language as a code block colors code, with no code block's header, so Copy input copies it; then the output, then the nested calls.

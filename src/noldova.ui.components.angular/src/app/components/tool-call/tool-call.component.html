@@ -93,9 +93,12 @@ LICENSE file in the root directory of this source tree.
       } @else {
         <span class="nol-tool-call-kind material-symbols-rounded" aria-hidden="true">{{ partResources.toolCallKindGlyphs[call().kind] }}</span>
       }
-      <span #title class="nol-tool-call-title" data-truncates>{{ shownTitle() }}@if (call().note; as note) {<span class="nol-tool-call-note">{{ partResources.toolCallNoteSeparator }}{{ note }}</span>}</span>
-      @if (isExpanded() && !isStatic()) {
-        <span class="nol-tool-call-title-sizer" aria-hidden="true">{{ shownTitle() }}@if (call().note; as note) {<ng-container>{{ partResources.toolCallNoteSeparator }}{{ note }}</ng-container>}</span>
+      @let opened = isExpanded() && !isStatic();
+      <span #title class="nol-tool-call-title" data-truncates>{{ shownTitle() }}@if (call().note; as note) {<span class="nol-tool-call-note">{{ partResources.toolCallNoteSeparator }}{{ note }}</span>}@if (opened && ending() !== null) {<span aria-hidden="true">{{ ending() }}</span>}</span>
+      @if (opened) {
+        <span class="nol-tool-call-title-sizer" aria-hidden="true">{{ shownTitle() }}@if (call().note; as note) {<ng-container>{{ partResources.toolCallNoteSeparator }}{{ note }}</ng-container>}{{ ending() }}</span>
+      } @else if (ending(); as ending) {
+        <span class="nol-tool-call-ending" aria-hidden="true">{{ ending }}</span>
       }
     </ng-template>
     @if (target(); as target) {
@@ -103,7 +106,11 @@ LICENSE file in the root directory of this source tree.
     }
     <span class="nol-tool-call-actions"><ng-container [ngTemplateOutlet]="actions" /></span>
     <span class="nol-tool-call-state" [class]="partResources.toolCallStatusClasses[call().status]" [attr.id]="stateId()">
-      @if (call().showsState) {
+      @if (namesState()) {
+        @if (call().showsState) {
+          <span class="nol-tool-call-hidden-text">{{ stateDescription() }}</span>
+        }
+      } @else if (call().showsState) {
         @if (!compact()) {
           @if (isRunning()) {
             <nol-spinner class="nol-tool-call-spinner" />
@@ -195,7 +202,7 @@ LICENSE file in the root directory of this source tree.
     @if (call().children.length > 0) {
       <div #children class="nol-tool-call-children" [class.nol-tool-call-children-flat]="isFlat()" role="group" [attr.aria-label]="partResources.formatToolCallChildren(call().title)">
         @for (child of shownChildren(); track child.id) {
-          <nol-tool-call [call]="child" [(views)]="views" [outputLines]="outputLines()" [inputLines]="inputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [titleTooltip]="titleTooltip()" [cancelLabel]="cancelLabel()" [compact]="compact()" [plain]="plain()" [quiet]="quiet()" [dots]="dots()" [smallCode]="smallCode()" (cancel)="cancel.emit($event)"
+          <nol-tool-call [call]="child" [(views)]="views" [outputLines]="outputLines()" [inputLines]="inputLines()" [childrenStep]="childrenStep()" [shownTitles]="shownTitles()" [titleTooltip]="titleTooltip()" [cancelLabel]="cancelLabel()" [compact]="compact()" [plain]="plain()" [quiet]="quiet()" [stateAfterTitle]="stateAfterTitle()" [dots]="dots()" [smallCode]="smallCode()" (cancel)="cancel.emit($event)"
             (openTarget)="openTarget.emit($event)" (outputRequest)="outputRequest.emit($event)" />
         }
         @if (moreChildren() > 0) {
