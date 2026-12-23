@@ -28,8 +28,24 @@ export class DrawnRowsFixture {
     this.watch.observe(root, { childList: true, subtree: true });
   }
 
+  public settleAsync(passAsync: () => Promise<void>): Promise<void> {
+    return LayoutSettleFixture.settledAsync("the rows' places", () => JSON.stringify([...this.places()]), passAsync);
+  }
+
+  // Compares where the rows stand now, at the end of a render, with where they stand once the layout has settled. Rows that grew can push the last
+  // ones out of the range, so only the rows still drawn count.
+  public async expectStandingAsync(passAsync: () => Promise<void>): Promise<void> {
+    const drawn = this.places();
+    await this.settleAsync(passAsync);
+    const settled = this.places();
+    const kept = [...drawn].filter(([key]) => settled.has(key));
+
+    expect(kept.length).toBeGreaterThan(3);
+    expect(kept).toEqual(kept.map(([key]) => [key, settled.get(key)]));
+  }
+
   public async expectSettledAsync(passAsync: () => Promise<void>): Promise<void> {
-    await LayoutSettleFixture.settledAsync("the rows' places", () => JSON.stringify([...this.places()]), passAsync);
+    await this.settleAsync(passAsync);
     this.watch.disconnect();
     const settled = this.places();
 

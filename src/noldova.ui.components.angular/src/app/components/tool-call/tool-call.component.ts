@@ -440,7 +440,9 @@ export class ToolCallComponent {
   }
 
   private fitHeader(header: HTMLElement): void {
-    this.showFit(this.readFit(header));
+    const fit = this.readFit(header);
+    if (!Object.isNull(fit))
+      this.showFit(fit);
   }
 
   private queueFit(): void {
@@ -458,9 +460,8 @@ export class ToolCallComponent {
   // The parts a header still shows can hold it wider than its row, and the calls around it and in it with it, so once one folds they are all measured
   // again.
   private showDrawnFit(fit: ToolCallFit): boolean {
-    const isFolded = fit.folds !== this.fit();
     const isRedrawDue = this.showFit(fit);
-    if (isFolded)
+    if (isRedrawDue)
       this.queueTree();
     return isRedrawDue;
   }
@@ -478,7 +479,10 @@ export class ToolCallComponent {
       card.queueFits();
   }
 
-  private readFit(header: HTMLElement): ToolCallFit {
+  // A hidden header has no width to fit, so it keeps its last fit until it is shown and its observer reports it.
+  private readFit(header: HTMLElement): ToolCallFit | null {
+    if (header.getClientRects().length === 0)
+      return null;
     const title = header.querySelector(ToolCallComponentResources.toolCallTitleSelector) as HTMLElement;
     const width = (element: Element | null): number => Object.isNull(element) ? 0 : element.getBoundingClientRect().width;
     const insets = (element: Element | null): number => {

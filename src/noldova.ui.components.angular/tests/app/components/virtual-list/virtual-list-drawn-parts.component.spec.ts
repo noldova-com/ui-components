@@ -80,7 +80,7 @@ const PARTS: readonly DrawnPart[] = [
           @if (kind() === "card") {
             <nol-permission-card [request]="item.request" />
           } @else {
-            <nol-tool-call [call]="kind() === 'deep' ? item.deep : item.call" [plain]="kind() === 'plain'" />
+            <nol-tool-call [call]="kind() === 'deep' ? item.deep : item.call" [plain]="kind() === 'plain'" [quiet]="kind() === 'quiet'" />
           }
         </div>
       </ng-template>
@@ -116,4 +116,33 @@ describe("The height a virtual list takes for the parts its own measure draws", 
 
       await rows.expectSettledAsync(() => passAsync(fixture));
     });
+
+  for (const [from, to] of [["quiet", "call"], ["plain", "call"], ["call", "quiet"]] as const)
+    it(`is the settled one at the end of the render that switches narrow tool calls from the ${from} to the ${to} look`, async () => {
+      const fixture = TestBed.createComponent(DrawnPartsHostComponent);
+      fixture.componentInstance.kind.set(from);
+      fixture.componentInstance.width.set("180px");
+      const rows = new DrawnRowsFixture(DomFixture.host(fixture));
+      await fixture.whenStable();
+      await rows.settleAsync(() => passAsync(fixture));
+
+      fixture.componentInstance.kind.set(to);
+      fixture.detectChanges();
+
+      await rows.expectStandingAsync(() => passAsync(fixture));
+    });
+
+  it("folds nothing in the header of a tool call it draws in a hidden row", async () => {
+    const fixture = TestBed.createComponent(DrawnPartsHostComponent);
+    fixture.componentInstance.kind.set("call");
+    fixture.componentInstance.width.set("900px");
+    const root = DomFixture.host(fixture);
+
+    await fixture.whenStable();
+    await new DrawnRowsFixture(root).settleAsync(() => passAsync(fixture));
+
+    const calls = [...root.querySelectorAll("[hidden] nol-tool-call")];
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.filter(t => /nol-tool-call-fold-/.test(t.className))).toEqual([]);
+  });
 });
