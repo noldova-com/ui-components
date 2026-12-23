@@ -824,19 +824,18 @@ describe("MenuItemComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`keeps clear space above and below a lead such as an avatar, so neighbouring rows' avatars never touch, while rows without one keep their height, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`keeps a row with a lead such as an avatar as high as a row without one, so neighbouring rows' avatars stand the rows' gap apart, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await fixture.whenStable();
         const first = DomFixture.one(row("lead-plain"), "nol-avatar").getBoundingClientRect();
         const next = DomFixture.one(row("lead-next"), "nol-avatar").getBoundingClientRect();
-        const space = AppearanceFixture.measureLook("space-1");
-        const room = Math.max(space, (AppearanceFixture.measureLook("menu-item-height") - first.height) / 2);
+        const room = Math.max(0, (AppearanceFixture.measureLook("menu-item-height") - first.height) / 2);
 
         AppearanceFixture.expectPixels(first.top - RowFillFixture.edgesOf(row("lead-plain"))[0], room);
         AppearanceFixture.expectPixels(RowFillFixture.edgesOf(row("lead-plain"))[1] - first.bottom, room);
         AppearanceFixture.expectPixels(next.top - first.bottom, room * 2 + AppearanceFixture.measureLook("row-gap"));
-        expect(next.top - first.bottom).toBeGreaterThanOrEqual(space * 2 - 0.5);
-        AppearanceFixture.expectPixels(row("plain").getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
+        for (const name of ["plain", "lead-plain", "lead-next"])
+          AppearanceFixture.expectPixels(row(name).getBoundingClientRect().height, RowFillFixture.heightOf("menu-item-height"));
       });
 });
 

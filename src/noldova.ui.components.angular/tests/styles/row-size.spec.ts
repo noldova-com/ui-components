@@ -181,7 +181,9 @@ class OptionPartsHostComponent {
       <button nol-menu-item icon="description" label="Notes"></button>
       <button nol-menu-item label="Plans"><span nolMenuItemLead style="width: var(--nol-icon); height: var(--nol-icon)"></span></button>
       <button nol-menu-item label="Reports"><nol-spinner nolMenuItemLead [isDelayed]="false" /></button>
-      <button nol-menu-item class="avatar" label="Astra"><nol-avatar nolMenuItemLead name="Astra" [size]="small" [decorative]="true" /></button>
+      <button nol-menu-item label="Astra"><nol-avatar nolMenuItemLead name="Astra" [size]="small" [decorative]="true" /></button>
+      <button nol-menu-item label="Nova" tag="Beta" shortcut="Ctrl+N" [checked]="true"><nol-avatar nolMenuItemLead name="Nova" [size]="small" [decorative]="true" /></button>
+      <button nol-menu-item label="Orbit" value="High" [checked]="false"><nol-avatar nolMenuItemLead name="Orbit" [size]="small" [decorative]="true" /></button>
     </nol-menu>`
 })
 class MenuLeadsHostComponent {
@@ -192,7 +194,7 @@ describe("The size of a row", () => {
   const before = "::before";
   const sizes: readonly TextSize[] = [new TextSize(13, 13), new TextSize(12, 12), new TextSize(18, 18), new TextSize(12, 18), new TextSize(18, 12)];
   const rows: readonly RowPart[] = [
-    new RowPart("menu row", GalleryMenuComponent, "[nol-menu-item]:not(:has(.nol-menu-item-description, .nol-menu-item-detail, .nol-avatar))", before),
+    new RowPart("menu row", GalleryMenuComponent, "[nol-menu-item]:not(:has(.nol-menu-item-description, .nol-menu-item-detail))", before),
     new RowPart("select option", GallerySelectComponent, ".nol-select-option", before, ".nol-select-button"),
     new RowPart("completion option", GalleryCompletionListComponent, ".nol-completion-option:not(:has(.nol-completion-description))", before),
     new RowPart("quick input option", GalleryQuickInputComponent, ".nol-quick-input-option", before),
@@ -392,17 +394,18 @@ describe("The size of a row", () => {
     }
   });
 
-  it("keeps a menu row whose lead is as large as an icon 1.5rem high, and one with an avatar 0.25rem higher than it on each side", async () => {
+  it("keeps a menu row of one line 1.5rem high whatever stands in it: an icon, a spinner, a small avatar, a badge, a key, a value or a check mark", async () => {
     document.body.classList.add("nol-type-scope");
     fixture = TestBed.createComponent(MenuLeadsHostComponent);
     for (const size of sizes) {
       AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
       document.body.style.setProperty("--nol-type-scale", String(size.scale));
       await fixture.whenStable();
-      const avatar = DomFixture.one(document, ".avatar");
+      const found = DomFixture.all(document, "[nol-menu-item]");
 
-      expectAll(DomFixture.all(document, "[nol-menu-item]:not(.avatar)").map(t => RowFill.of(t, before).height), size.height, size.toString());
-      expectAll([RowFill.of(avatar, before).height - DomFixture.one(avatar, "nol-avatar").getBoundingClientRect().height], size.toPixels(0.5), `avatar at ${size.toString()}`);
+      expect(found.length).toBe(6);
+      expectAll(found.map(t => RowFill.of(t, before).height), size.height, size.toString());
+      expectAll(gapsOf(found, before), size.toPixels(0.125), `gap at ${size.toString()}`);
     }
   });
 

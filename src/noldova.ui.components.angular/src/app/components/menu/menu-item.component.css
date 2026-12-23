@@ -154,14 +154,8 @@
   margin-inline-end: var(--nol-menu-item-padding);
 }
 
-/* The space is the lead's own, so an avatar makes its row higher and a lead as large as an icon doesn't. */
 .nol-menu-item-lead {
   display: inline-flex;
-  padding-block: var(--nol-space-1);
-}
-
-:host(:has(> .nol-menu-item-body > :is(.nol-menu-item-description, .nol-menu-item-detail))) .nol-menu-item-lead {
-  padding-block: 0;
 }
 
 .nol-menu-item-lead:empty {

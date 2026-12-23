@@ -11,7 +11,7 @@ A row with a description shows it as a second line under the label, at the label
 A row with a detail, such as a folder's full path, shows it as a line under the label and any description, at the label's start, in the monospace font at the small text size, `--nol-text-small`, and grows to fit it as it does for a description.
 On a row with a description or a detail, the value, key, check mark and chevron sit on the label's line, centered on it, not across the row; the detail runs under them to the row's end, while the description stays clear of them, as before.
 A row's tag, such as Recommended, is a status chip 0.5rem after its label, centered on the label's line, and keeps the row's height.
-A lead projected as `[nolMenuItemLead]`, such as a small avatar, takes the icon's place at its start edge, 0.5rem before the label, centered on the row, with at least 0.25rem above and below it inside its fill, the row growing to fit, so neighboring rows' avatars never touch; every label in the menu still lines up.
+A lead projected as `[nolMenuItemLead]`, such as a small avatar, takes the icon's place at its start edge, 0.5rem before the label, centered on the row; a small avatar, 1.5rem, fills the height of a row of one line, so neighboring rows' avatars stand the gap between two rows, 0.125rem, apart; every label in the menu still lines up.
 No margin of its own: its reset to none weighs nothing, so a rule that places it from outside holds whatever order the page loaded the stylesheets in.
 
 ## Text role
