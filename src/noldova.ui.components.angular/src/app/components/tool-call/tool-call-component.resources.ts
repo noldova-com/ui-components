@@ -23,7 +23,8 @@ export class ToolCallComponentResources {
   public static readonly toolCallFollowDistance: number = 16;
   public static readonly toolCallTitleFloor: number = 3;
   public static readonly toolCallTitleNoWrap: string = "nowrap";
-  public static readonly toolCallFitParts: string = ".nol-tool-call-twistie, .nol-tool-call-kind, .nol-tool-call-state-glyph, .nol-tool-call-title, .nol-tool-call-state > *, .nol-tool-call-cancel";
+  public static readonly toolCallFitParts: string = ".nol-tool-call-twistie, .nol-tool-call-kind, .nol-tool-call-state-glyph, .nol-tool-call-title, .nol-tool-call-ending, .nol-tool-call-state > *, .nol-tool-call-cancel";
+  public static readonly toolCallEndingSelector: string = ".nol-tool-call-ending";
   public static readonly toolCallStateSelector: string = ".nol-tool-call-state";
   public static readonly toolCallTitleSelector: string = ".nol-tool-call-title";
   public static readonly toolCallTargetSelector: string = ".nol-tool-call-target";
@@ -140,6 +141,9 @@ export class ToolCallComponentResources {
   }
   public static formatToolCallCompactState(status: string, error: string | null): string {
     return Object.isNull(error) ? status : `${status}, ${error}`;
+  }
+  public static formatToolCallEnding(status: string, error: string | null): string {
+    return Object.isNull(error) ? status : `${status} (${error})`;
   }
   public static formatToolCallEnded(title: string, status: string): string {
     return `${title}: ${status}`;

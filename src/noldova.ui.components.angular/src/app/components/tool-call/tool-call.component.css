@@ -110,6 +110,24 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   min-width: 0;
 }
 
+.nol-tool-call-ending {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: calc(var(--nol-space-1) * -1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+/* A title too long for its row gives way before the state after it does. */
+.nol-tool-call-title:has(+ .nol-tool-call-ending) {
+  flex: 0 1000000 auto;
+}
+
+.nol-tool-call-names-state > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-twistie, .nol-tool-call-kind) {
+  color: inherit;
+}
+
 .nol-tool-call-note {
   color: var(--nol-text-muted);
 

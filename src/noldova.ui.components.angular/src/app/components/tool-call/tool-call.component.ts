@@ -65,7 +65,8 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
     "[class.nol-tool-call-fold-status]": "fit() >= 2",
     "[class.nol-tool-call-fold-kind]": "fit() >= 3",
     "[class.nol-tool-call-unindented]": "isCapped()",
-    "[class.nol-tool-call-compact]": "compact() && !plain() && !quiet()",
+    "[class.nol-tool-call-compact]": "compact() && !plain() && !quiet() && !stateAfterTitle()",
+    "[class.nol-tool-call-names-state]": "namesState()",
     "[class.nol-tool-call-plain]": "plain()",
     "[class.nol-tool-call-quiet]": "isQuiet()",
     "(keydown.escape)": "leave($event)"
@@ -132,6 +133,7 @@ export class ToolCallComponent {
   protected readonly isExpanded: Signal<boolean> = computed(() => this.views().isExpanded(this.call()));
   protected readonly toggleResizesRow: Signal<string> = computed(() => !this.isExpanded() && this.lacksOutput(this.call()) ? Resources.resizesRowLater : String.empty);
   protected readonly isQuiet: Signal<boolean> = computed(() => this.quiet() && !this.plain());
+  protected readonly namesState: Signal<boolean> = computed(() => this.stateAfterTitle() && !this.plain() && !this.quiet());
   protected readonly isRunning: Signal<boolean> = computed(() => this.call().status === ToolCallStatus.Running);
   protected readonly target: Signal<TextCut | null> = computed(() => {
     const target = this.call().target;
@@ -185,17 +187,19 @@ export class ToolCallComponent {
   protected readonly shownTitle: Signal<string> = computed(() => this.shownTitles().get(this.call().id) ?? this.call().title);
   protected readonly stateText: Signal<string> = computed(() =>
     ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.call().error));
-  protected readonly showsStateGlyph: Signal<boolean> = computed(() => this.compact() && this.call().showsState);
+  protected readonly showsStateGlyph: Signal<boolean> = computed(() => this.compact() && this.call().showsState && !this.namesState());
   protected readonly stateId: Signal<string | null> = computed(() => this.call().showsState ? `${this.id}${ToolCallComponentResources.toolCallStateIdSuffix}` : null);
   protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.call().showsState && this.isRunning() && !this.leavesDot(this.call()));
   protected readonly plainError: Signal<string | null> = computed(() => {
     const error = this.call().error;
-    return !this.plain() || !this.call().showsState || !ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status) || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
+    return !(this.plain() || this.namesState()) || !this.call().showsState || !ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status) || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
   });
   protected readonly bodyError: Signal<string | null> = computed(() => Object.isNull(this.plainError()) ? this.call().error : null);
   protected readonly plainLabel: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.shownTitle(), this.call().note));
   protected readonly plainState: Signal<string | null> = computed(() => this.call().showsState && ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status)
     ? ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.plainError()) : null);
+  protected readonly ending: Signal<string | null> = computed(() => this.namesState() && this.call().showsState && this.call().status !== ToolCallStatus.Succeeded
+    ? `${ToolCallComponentResources.toolCallNoteSeparator}${ToolCallComponentResources.formatToolCallEnding(this.shownStatusLabel(), this.plainError())}` : null);
   protected readonly stateDescription: Signal<string> = computed(() => [this.isQuiet() ? this.stateText() : this.plainState() ?? this.shownStatusLabel(),
     ...(this.showsDepth() ? [ToolCallComponentResources.formatToolCallDepth(this.depth)] : []),
     ...(this.call().children.length > 0 ? [ToolCallComponentResources.formatToolCallNested(this.call().children.length)] : [])].join(ToolCallComponentResources.toolCallStateSeparator));
@@ -218,6 +222,7 @@ export class ToolCallComponent {
   public readonly compact = input<boolean>(false);
   public readonly plain = input<boolean>(false);
   public readonly quiet = input<boolean>(false);
+  public readonly stateAfterTitle = input<boolean>(false);
   public readonly dots = input<boolean>(true);
   public readonly smallCode = input<boolean>(false);
   public readonly cancel = output<ToolCall>();
@@ -437,6 +442,7 @@ export class ToolCallComponent {
     this.hasDuration();
     this.showsDepth();
     this.compact();
+    this.namesState();
   }
 
   private fitHeader(header: HTMLElement): void {
@@ -498,6 +504,7 @@ export class ToolCallComponent {
     const cancel = header.querySelector(ToolCallComponentResources.toolCallCancelSelector);
     const projected = header.querySelector(ToolCallComponentResources.toolCallActionsSelector);
     const actions = Object.isNull(projected) || projected.childElementCount === 0 ? null : projected;
+    const ending = toggle.querySelector(ToolCallComponentResources.toolCallEndingSelector);
     const compact = this.showsStateGlyph();
     const glyph = state.querySelector(ToolCallComponentResources.toolCallStatusGlyphPartSelector);
     const statusText = state.querySelector(ToolCallComponentResources.toolCallStatusPartSelector);
@@ -511,7 +518,7 @@ export class ToolCallComponent {
     const parts = 2 + (Object.isNull(target) ? 0 : 1) + (Object.isNull(actions) ? 0 : 1) + (Object.isNull(cancel) ? 0 : 1);
     const actionsNeed = Object.isNull(actions) ? 0 : width(actions) + Number.parseFloat(getComputedStyle(state).marginInlineStart);
     const fixed = insets(header) + (parts - 1) * gap(header) + insets(toggle) + width(header.querySelector(ToolCallComponentResources.toolCallTwistieSelector)) + gap(toggle) + titleNeed
-      + insets(target) + width(glyph) + width(cancel) + actionsNeed + (compact ? lead : 0);
+      + insets(target) + width(glyph) + width(cancel) + actionsNeed + (compact ? lead : 0) + width(ending);
     const needs = [fixed + kind + words([status, ...extras]), fixed + kind + words([status]), fixed + kind];
     const room = header.getBoundingClientRect().width;
     const style = getComputedStyle(this.host);
