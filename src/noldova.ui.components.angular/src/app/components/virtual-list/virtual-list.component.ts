@@ -1333,13 +1333,20 @@ export class VirtualListComponent<T> {
         return;
       }
       this.changeDetector.detectChanges();
-      this.drawnMeasures.measure();
+      this.settleDrawn();
       this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
       this.unobserveRendered(VirtualListComponent.heightOf(this.viewport().nativeElement) !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  // What a part's measure shows can change what the part has to measure, as a tool call's header does that takes less room once it folded its parts, so
+  // the parts are drawn and measured until none has to be drawn again.
+  private settleDrawn(): void {
+    for (let pass = 0; pass < VirtualListResources.virtualListDrawnPasses && this.drawnMeasures.measure(); pass++)
+      this.changeDetector.detectChanges();
   }
 
   // A place a measure wrote before the render drew the rows above it, which the browser cut short, is reached once those rows are laid out, before

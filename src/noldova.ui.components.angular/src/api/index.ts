@@ -51,6 +51,8 @@ export { MenuBarItemComponent } from "../app/components/menu-bar/menu-bar-item.c
 export { MenuBarComponent } from "../app/components/menu-bar/menu-bar.component.js";
 export { MenuGroupActionDirective } from "../app/components/menu/menu-group-action.directive.js";
 export { MenuGroupComponent } from "../app/components/menu/menu-group.component.js";
+export { MenuItemActionDirective } from "../app/components/menu/menu-item-action.directive.js";
+export { MenuItemRowComponent } from "../app/components/menu/menu-item-row.component.js";
 export { MenuItemComponent } from "../app/components/menu/menu-item.component.js";
 export { MenuOpensOnDirective } from "../app/components/menu/menu-opens-on.directive.js";
 export { MenuSeparatorComponent } from "../app/components/menu/menu-separator.component.js";
