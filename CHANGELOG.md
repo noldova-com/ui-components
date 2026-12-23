@@ -11,6 +11,7 @@ Each version's section is written by the pull request that changes the version, 
 - `@noldova/ui.components.angular`: a virtual list keeps a person's scroll that the browser hasn't told it of yet, where it wrote its own older position over it (#807, #800).
 - `@noldova/ui.components.angular`: a row in view of a virtual list stays at its exact place as rows above it change their height, where each change could move it by part of a pixel (#815, #811).
 - `@noldova/ui.components.angular`: a menu row's cut text keeps its tooltip clear of an open submenu that changes sides (#810, #805).
+- `@noldova/ui.components.angular`: a message inside another message's slot shows its actions and time only for the pointer, the focus or an open menu on that message itself, and the message around it no longer shows its own for them (#815, #817).
 
 ## 0.0.110
 
