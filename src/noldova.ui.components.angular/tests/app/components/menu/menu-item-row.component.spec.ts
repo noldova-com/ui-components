@@ -49,7 +49,9 @@ import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
         <button nol-menu-item class="plain" label="Plain"></button>
         <nol-menu-item-row>
           <button nol-menu-item class="last" label="Last"></button>
-          <button type="button" nol-icon-button nolMenuItemAction class="drop" icon="close" label="Drop"></button>
+          @if (!bare()) {
+            <button type="button" nol-icon-button nolMenuItemAction class="drop" icon="close" label="Drop"></button>
+          }
           @if (extended()) {
             <button type="button" nol-icon-button nolMenuItemAction class="first" icon="edit" label="First"></button>
             <button type="button" nol-icon-button nolMenuItemAction class="second" icon="add" label="Second"></button>
@@ -72,6 +74,7 @@ class MenuItemRowHostComponent {
   public readonly name = signal("Harbour");
   public readonly off = signal(false);
   public readonly extended = signal(false);
+  public readonly bare = signal(false);
   public readonly ran: string[] = [];
 }
 
@@ -179,7 +182,7 @@ describe("MenuItemRowComponent", () => {
     await userEvent.keyboard("{ArrowRight}");
     await DomChangeFixture.untilAsync(() => expect(focused()).toBe("inner"));
     const inside = await pressAsync("ArrowRight", "ArrowLeft");
-    const stillOpen = document.querySelector("nol-menu.submenu") !== null;
+    const stillOpen = !Object.isNull(document.querySelector("nol-menu.submenu"));
     await userEvent.keyboard("{ArrowLeft}");
     await DomChangeFixture.untilAsync(() => expect(focused()).toBe("more"));
 
@@ -207,9 +210,9 @@ describe("MenuItemRowComponent", () => {
   });
 
   for (const key of [null, "{Enter}", " "])
-    it(`runs only the action and closes the menu, with the focus back on its trigger, on ${key === null ? "a click" : key === " " ? "Space" : "Enter"}`, async () => {
+    it(`runs only the action and closes the menu, with the focus back on its trigger, on ${Object.isNull(key) ? "a click" : key === " " ? "Space" : "Enter"}`, async () => {
       await openAsync();
-      if (key === null)
+      if (Object.isNull(key))
         find(".replace").click();
       else {
         find(".replace").focus();
@@ -232,7 +235,7 @@ describe("MenuItemRowComponent", () => {
     await userEvent.hover(find(".replace"));
     await settledAsync();
 
-    expect([reached, find(".open").getAttribute("aria-disabled"), fixture.componentInstance.ran, menu() === null]).toEqual([["replace", "open"], "true", [], false]);
+    expect([reached, find(".open").getAttribute("aria-disabled"), fixture.componentInstance.ran, Object.isNull(menu())]).toEqual([["replace", "open"], "true", [], false]);
     AppearanceFixture.expectPixels(box(".open").left, before);
     expect(fill(".main")).toBe(transparent);
   });
@@ -265,6 +268,61 @@ describe("MenuItemRowComponent", () => {
     await settledAsync();
 
     expect([".extra", ".more", ".plain"].map(t => getComputedStyle(find(t), "::before").outlineStyle)).toEqual(["dashed", "none", "none"]);
+  });
+
+  it("gives a row whose only action is gone the trailing edge of a plain row", async () => {
+    await openAsync();
+    fixture.componentInstance.bare.set(true);
+    await settledAsync();
+
+    AppearanceFixture.expectPixels(box(".last .nol-menu-item-body").right, box(".plain .nol-menu-item-body").right);
+  });
+
+  it("runs the row on a click between two of its actions", async () => {
+    await openAsync();
+    const [before, after] = [box(".replace"), box(".open")];
+    const hit = document.elementFromPoint((before.right + after.left) / 2, middle(".open"));
+
+    expect(find(".main").contains(hit)).toBe(true);
+  });
+
+  for (const isForced of [false, true])
+    it(`${isForced ? "outlines" : "fills"} neither the row nor the action a menu opens under a resting pointer, and both once the pointer moves${isForced ? ", under forced colors" : ""}`, async () => {
+      await openAsync();
+      if (isForced)
+        await ForcedColorsFixture.activateAsync();
+      const spot = { x: (box(".show").left + box(".show").right) / 2, y: middle(".show") };
+      const marks = (): string[] => [".extra", ".show"].map(t => isForced ? getComputedStyle(find(t), "::before").outlineStyle : fill(t));
+      const none = isForced ? "none" : transparent;
+      await pressAsync("Escape");
+      await DomChangeFixture.untilAsync(() => expect(menu()).toBeNull());
+      await userEvent.hover(document.documentElement, { position: spot, force: true });
+      await userEvent.keyboard("{Enter}");
+      await DomChangeFixture.untilAsync(() => expect(menu()?.querySelector(".show")?.matches(":hover")).toBe(true));
+      const resting = marks();
+      await userEvent.hover(document.documentElement, { position: { x: spot.x + 2, y: spot.y + 2 }, force: true });
+      await DomChangeFixture.untilAsync(() => expect(marks()).not.toContain(none));
+
+      expect(resting).toEqual([none, none]);
+    });
+
+  it("draws a current row's actions in HighlightText under forced colors, their focus outline too, a disabled one in GrayText, and leaves a disabled current row's alone", async () => {
+    await openAsync();
+    find(".extra").setAttribute("aria-current", "true");
+    find(".main").setAttribute("aria-current", "true");
+    fixture.componentInstance.off.set(true);
+    await settledAsync();
+    await ForcedColorsFixture.activateAsync();
+    const [text, gray] = [ForcedColorsFixture.resolve("HighlightText"), ForcedColorsFixture.resolve("GrayText")];
+    find(".extra").focus();
+    await pressAsync("ArrowRight");
+    const enabled = getComputedStyle(find(".show")).color;
+    const outline = getComputedStyle(find(".show"), "::before");
+    const focus = [outline.outlineStyle, outline.outlineColor];
+    find(".show").setAttribute("aria-disabled", "true");
+
+    expect([enabled, focus, getComputedStyle(find(".show")).color]).toEqual([text, ["solid", text], gray]);
+    expect(getComputedStyle(find(".replace")).color).not.toBe(text);
   });
 
   it("cuts a long label before its note, and both before the actions", async () => {

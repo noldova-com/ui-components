@@ -14,6 +14,7 @@ import "@noldova/context.core";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { MenuGroupResources } from "./menu-group.resources.js";
+import { MenuItemRowComponent } from "./menu-item-row.component.js";
 
 @Component({
   selector: "nol-menu-group",
@@ -31,6 +32,7 @@ export class MenuGroupComponent {
 
   private readonly rows = viewChild.required<ElementRef<HTMLElement>>("rows");
   private readonly items = contentChildren<CdkMenuItem, ElementRef<HTMLElement>>(CdkMenuItem, { read: ElementRef });
+  private readonly itemRows = contentChildren<MenuItemRowComponent, ElementRef<HTMLElement>>(MenuItemRowComponent, { read: ElementRef });
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
   private settled: number = 0;
 
@@ -44,7 +46,8 @@ export class MenuGroupComponent {
     afterRenderEffect(onCleanup => {
       const rows = this.rows().nativeElement;
       const maxRows = this.maxRows();
-      const items = this.items().map(t => t.nativeElement).filter(t => rows.contains(t));
+      const items = [...this.items(), ...this.itemRows()].map(t => t.nativeElement).filter(t => rows.contains(t))
+        .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
       if (Object.isNull(maxRows) || items.length <= maxRows)
         return;
       const shown = items.slice(0, Math.max(maxRows, 1));
@@ -73,7 +76,8 @@ export class MenuGroupComponent {
   }
 
   private showCurrent(rows: HTMLElement, items: readonly HTMLElement[]): void {
-    const current = items.find(t => t === rows.ownerDocument.activeElement) ?? items.find(t => t.matches(MenuGroupResources.menuCheckedItemSelector));
+    const current = items.find(t => t.contains(rows.ownerDocument.activeElement))
+      ?? items.find(t => t.matches(MenuGroupResources.menuCheckedItemSelector) || !Object.isNull(t.querySelector(MenuGroupResources.menuCheckedItemSelector)));
     if (Object.isUndefined(current))
       return;
     const item = current.getBoundingClientRect();
@@ -90,7 +94,8 @@ export class MenuGroupComponent {
     const rows = this.rows().nativeElement;
     if (rows.scrollHeight <= rows.clientHeight)
       return;
-    const item = (event.target as Element).getBoundingClientRect();
+    const target = event.target as Element;
+    const item = (target.closest(MenuGroupResources.menuItemRowSelector) ?? target).getBoundingClientRect();
     const top = item.top - rows.getBoundingClientRect().top + rows.scrollTop;
     rows.scrollTop = Math.min(Math.max(this.settled, top + item.height - rows.clientHeight), top);
     this.settled = rows.scrollTop;

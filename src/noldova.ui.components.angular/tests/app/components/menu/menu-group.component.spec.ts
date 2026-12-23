@@ -15,6 +15,8 @@ import { AvatarComponent } from "../../../../src/app/components/avatar/avatar.co
 import { IconButtonComponent } from "../../../../src/app/components/icon-button/icon-button.component";
 import { MenuGroupActionDirective } from "../../../../src/app/components/menu/menu-group-action.directive";
 import { MenuGroupComponent } from "../../../../src/app/components/menu/menu-group.component";
+import { MenuItemActionDirective } from "../../../../src/app/components/menu/menu-item-action.directive";
+import { MenuItemRowComponent } from "../../../../src/app/components/menu/menu-item-row.component";
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
 import { MenuOpensOnDirective } from "../../../../src/app/components/menu/menu-opens-on.directive";
 import { MenuTriggerDirective } from "../../../../src/app/components/menu/menu-trigger.directive";
@@ -69,6 +71,30 @@ class MenuGroupHostComponent {}
 class ScrollingGroupHostComponent {
   public readonly names: readonly string[] = ["Astra", "Bram", "Cleo", "Dara", "Eli", "Faye", "Gus", "Hana", "Ivo", "Juno", "Kai", "Default"];
   public readonly maxRows = signal<number | null>(8);
+  public readonly checked = signal<number | null>(null);
+}
+
+@Component({
+  imports: [IconButtonComponent, MenuComponent, MenuGroupComponent, MenuItemActionDirective, MenuItemComponent, MenuItemRowComponent],
+  template: `
+    <nol-menu>
+      <nol-menu-group label="Folders" [maxRows]="3">
+        @for (name of names; track name; let index = $index) {
+          @if (index % 2 === 0) {
+            <nol-menu-item-row>
+              <button nol-menu-item [class]="'row-' + index" [label]="name" description="~/Projects" [checked]="checked() === null ? null : index === checked()"></button>
+              <button type="button" nol-icon-button nolMenuItemAction [class]="'act-' + index" icon="close" [label]="'Remove ' + name"></button>
+            </nol-menu-item-row>
+          } @else {
+            <button nol-menu-item [class]="'row-' + index" [label]="name"></button>
+          }
+        }
+      </nol-menu-group>
+    </nol-menu>
+  `
+})
+class ActionRowsHostComponent {
+  public readonly names: readonly string[] = ["Astra", "Bram", "Cleo", "Dara", "Eli"];
   public readonly checked = signal<number | null>(null);
 }
 
@@ -224,6 +250,45 @@ describe("MenuGroupComponent", () => {
         expect(part("ada", ".nol-menu-item-icon").right).toBeLessThanOrEqual(part("plain", ".nol-menu-item-label").left);
         expect(box.bottom).toBeLessThanOrEqual(find(".ada").getBoundingClientRect().top + 0.5);
       });
+});
+
+describe("MenuGroupComponent with maxRows over rows with actions", () => {
+  let fixture: ComponentFixture<ActionRowsHostComponent>;
+
+  const get = (selector: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), selector);
+  const edges = (selector: string): DOMRect => get(selector).getBoundingClientRect();
+  const area = (): DOMRect => edges(".nol-menu-group-rows");
+
+  async function showAsync(checked: number | null): Promise<void> {
+    AppearanceFixture.apply();
+    fixture = TestBed.createComponent(ActionRowsHostComponent);
+    fixture.componentInstance.checked.set(checked);
+    await fixture.whenStable();
+    await DomChangeFixture.untilAsync(() => expect(get(".nol-menu-group-rows").style.maxHeight).not.toBe(""));
+  }
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  it("counts a row with actions as one row, among rows without, and scrolls the rest", async () => {
+    await showAsync(null);
+
+    AppearanceFixture.expectPixels(area().height, edges(".row-2").bottom - edges(".row-0").top);
+    expect(get(".nol-menu-group-rows").scrollHeight).toBeGreaterThan(get(".nol-menu-group-rows").clientHeight);
+  });
+
+  it("opens with its checked row with actions in view, and brings the whole row of a focused action into view", async () => {
+    await showAsync(4);
+    const opened = [edges(".row-4").top >= area().top - 0.5, edges(".row-4").bottom <= area().bottom + 0.5];
+    get(".act-0").focus();
+    const first = [edges(".row-0").top >= area().top - 0.5, edges(".row-0").bottom <= area().bottom + 0.5];
+    get(".act-4").focus();
+
+    expect([opened, first]).toEqual([[true, true], [true, true]]);
+    AppearanceFixture.expectPixels(edges(".row-4").bottom, area().bottom);
+  });
 });
 
 describe("MenuGroupComponent with maxRows", () => {
