@@ -51,6 +51,10 @@ export class DomResources {
 
   public static readonly nearestEdge: ScrollLogicalPosition = "nearest";
 
+  public static readonly codeScrollbarHeightProperty: string = "--nol-code-scrollbar-height";
+
+  public static readonly shellLanguages: ReadonlySet<string> = new Set(["bash", "sh", "shell", "zsh", "powershell", "pwsh", "cmd"]);
+
   public static formatLookVariable(name: string): string {
     return `--nol-${name}`;
   }

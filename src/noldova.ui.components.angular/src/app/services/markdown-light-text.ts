@@ -22,6 +22,7 @@ import { MarkdownMentions } from "../models/markdown-mentions.js";
 import { MarkdownRuns } from "../models/markdown-runs.js";
 import { MarkdownViewTokens } from "../models/markdown-view-tokens.js";
 import type { MentionCandidate } from "../models/mention-candidate.js";
+import { DomResources } from "../../dom-resources.js";
 import { Resources } from "../../resources.js";
 import { CodeAdvance } from "./code-advance.js";
 import { MarkdownLightTextResources } from "./markdown-light-text.resources.js";
@@ -169,11 +170,11 @@ export class MarkdownLightText {
   private addCode(parent: Element, node: MarkdownNode, options: MarkdownLightTextOptions): boolean {
     const index = this.codeBlocks++;
     if (Object.isNull(this.advance.ratio) || options.shellRunOutputs.has(index)
-      || options.shellRuns && Resources.shellLanguages.has(node.language?.trim().toLowerCase() ?? String.empty))
+      || options.shellRuns && DomResources.shellLanguages.has(node.language?.trim().toLowerCase() ?? String.empty))
       return false;
     const block = this.copy(MarkdownLightTextResources.markdownLightCodeBlockSelector);
     block.style.setProperty(MarkdownLightTextResources.markdownLightAdvanceProperty, this.advance.ratio);
-    block.style.setProperty(Resources.codeScrollbarHeightProperty, MarkdownLightTextResources.markdownLightNoHeight);
+    block.style.setProperty(DomResources.codeScrollbarHeightProperty, MarkdownLightTextResources.markdownLightNoHeight);
     const language = MarkdownLightText.one(block, MarkdownLightTextResources.markdownLightCodeLanguageSelector);
     if (String.isNullOrEmpty(node.language))
       language.remove();
