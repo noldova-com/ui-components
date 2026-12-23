@@ -39,6 +39,7 @@ import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
 import { VirtualListPosition } from "../../models/virtual-list-position.js";
+import { VirtualListReadAhead } from "../../models/virtual-list-read-ahead.js";
 import { VirtualListRest } from "../../models/virtual-list-rest.js";
 import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
@@ -187,6 +188,8 @@ export class VirtualListComponent<T> {
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly pace: VirtualListPace = new VirtualListPace();
+  private readonly ahead: VirtualListReadAhead = new VirtualListReadAhead();
+  private readonly readDistance: Signal<number> = computed(() => this.ahead.distance(this.readAhead(), this.readAheadMost()));
   private readonly rest: VirtualListRest = new VirtualListRest(this.timeSource, VirtualListResources.virtualListAheadRestMilliseconds,
     () => this.isMovedOn(), () => this.restAhead());
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
@@ -264,6 +267,7 @@ export class VirtualListComponent<T> {
   public readonly position = input<VirtualListPosition | null>(null);
   public readonly busy = input<boolean>(false);
   public readonly readAhead = input<number>(VirtualListResources.virtualListReadAhead);
+  public readonly readAheadMost = input<number>(0);
   public readonly latest = input<VirtualListEdge>(VirtualListEdge.End);
   public readonly isInset = input<boolean>(false);
   public readonly activated = output<VirtualListChoice<T>>();
@@ -309,7 +313,7 @@ export class VirtualListComponent<T> {
       });
     });
     effect(() => {
-      const wanted = this.renderRange(Math.max(0, this.readAhead()));
+      const wanted = this.renderRange(this.readDistance());
       const drawn = this.range();
       const focus = this.focusIndex();
       const part = this.partIndex();
@@ -859,6 +863,7 @@ export class VirtualListComponent<T> {
   private reset(): void {
     const { source, ledger } = this.state();
     this.lightRows.end();
+    this.ahead.restart();
     const position = this.isFeed() ? this.position() : null;
     const anchor = Object.isNull(position)
       ? new VirtualListAnchor(0, 0)
@@ -967,6 +972,7 @@ export class VirtualListComponent<T> {
   private drawAhead(moved: number): void {
     const step = Math.abs(moved);
     const reach = this.pace.take(moved, this.timeSource.elapsed());
+    this.ahead.take(this.pace.speed);
     this.rest.wait();
     this.overscanBefore.update(t => moved < 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);

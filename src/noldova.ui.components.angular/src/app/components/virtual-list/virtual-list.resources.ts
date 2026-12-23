@@ -13,6 +13,8 @@ export class VirtualListResources {
   public static readonly virtualListInputEvents: readonly string[] = ["wheel", "keydown", "pointerdown", "touchstart"];
   public static readonly virtualListOverscan: number = 600;
   public static readonly virtualListReadAhead: number = 1600;
+  // Where its owner allows it, a list reads as far ahead as its reader's scroll passes in this time.
+  public static readonly virtualListReadAheadMilliseconds: number = 800;
   // While the reader scrolls, the list draws this many times the next scroll step beyond the view on the side the scroll goes to, when that is further
   // than the overscan, and never further than the farthest, since more rows make each frame later. A step past the longest one with none before it is
   // a jump, whose direction tells nothing of the next. The pace counts the latest steps, few enough to follow a scroll that slows.

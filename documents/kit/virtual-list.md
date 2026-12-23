@@ -48,6 +48,7 @@ While a person scrolls, other than by dragging the scrollbar's thumb, and the ne
 The next step is taken as the last one, or as what the scroll's pace over its last eight steps the same way covers in the slowest of them, whichever is longer, so one late frame shows less empty space, in a slower scroll too.
 A step longer than 3,000px that no step the same way came before since the scroll last rested is a jump and renders 600px as at rest.
 While rows rendered that far ahead wait for their items, the list already keeps the rows in view in place, so one that grows moves none above it.
+It reads further ahead than it renders, by `readAhead` pixels, 1,600 unless the owner sets another distance, and an owner that sets `readAheadMost` lets it read as far as the scroll passes in 0.8 seconds, up to that distance: within one scroll that distance only grows, so a scroll that slows cancels no read, and a jump, a drag of the thumb and the list's own corrections count as no speed.
 As the scroll slows, the rows already rendered ahead stay until the view nears them, and those left go once it has ended and rested.
 A scroll rests once three frames in a row showed the view in one place, 200ms after its last step for the rows rendered ahead and 100ms after it for the light rows, so a slow frame in the middle of a scroll is no rest.
 A row whose image is still decoding keeps the height it had, which its template receives.
