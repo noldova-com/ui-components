@@ -946,7 +946,12 @@ export class VirtualListComponent<T> {
 
   private renderRange(margin: number): VirtualRange {
     this.layout();
-    return this.state().ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), this.overscanBefore() + margin, this.overscanAfter() + margin);
+    const { cache, ledger } = this.state();
+    const hides = this.hides();
+    return ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), this.overscanBefore() + margin, this.overscanAfter() + margin, index => {
+      const item = cache.itemAt(index);
+      return !Object.isUndefined(item) && hides(item);
+    });
   }
 
   // A step faster than the overscan would show rows not drawn yet for a frame, so the list draws as far as the next step can reach. As the scroll slows,

@@ -52,6 +52,20 @@ describe("HeightLedger", () => {
     expect(new HeightLedger(0, 100).renderRangeFor(0, 500, 600)).toBe(VirtualRange.empty);
   });
 
+  it("renders past every row known to be hidden at once, on both sides and right at the end of its reach, and no hidden row past one that takes space", () => {
+    const ledger = new HeightLedger(1000, 100);
+    const isHidden = (index: number): boolean => index % 100 !== 99;
+    for (let index = 450; index < 550; index++)
+      ledger.measure(index, isHidden(index) ? 0 : 60);
+    const top = ledger.offsetOf(499);
+    const atEdge = ledger.renderRangeFor(top, 60, 0, 0, isHidden);
+    const before = ledger.renderRangeFor(top, 60, 1, 0, isHidden);
+    const within = ledger.renderRangeFor(top, 50, 0, 0, isHidden);
+
+    expect([atEdge.start, atEdge.end, before.start, before.end, within.start, within.end]).toEqual([499, 599, 399, 599, 499, 500]);
+    expect(ledger.renderRangeFor(top, 60, 0).end).toBe(551);
+  });
+
   it("takes a margin of its own for each side of the view, over measured rows and over rows not yet measured", () => {
     const ledger = new HeightLedger(100, 100);
     const unmeasured = [ledger.rangeFor(1500, 100, 100, 450), ledger.renderRangeFor(1500, 100, 450, 100)];

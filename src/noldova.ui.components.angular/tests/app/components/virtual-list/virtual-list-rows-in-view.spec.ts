@@ -6,8 +6,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { Component, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import type { MockInstance } from "vitest";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
@@ -18,10 +19,7 @@ import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
-// How many rows stand together, the last of them shown and the others hidden, as a chat's group of messages.
-const groupSize = 25;
-
-// A chat's feed of 60 px rows, one in each group, and one row that can be opened to 12,000 px.
+// A chat's feed of 60 px rows, the last of each group of messages, whose others are hidden, and one row that can be opened to 12,000 px.
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
@@ -34,15 +32,24 @@ const groupSize = 25;
   styles: "nol-virtual-list { width: 400px; height: 600px; } .message { box-sizing: border-box; overflow: hidden; }"
 })
 class GroupedFeedHostComponent {
+  public readonly list = viewChild.required<VirtualListComponent<number>>(VirtualListComponent);
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
   public readonly latest = signal<VirtualListEdge>(VirtualListEdge.End);
   public readonly opened = signal<number | null>(null);
   public readonly source = signal<ArrayVirtualListSource<number>>(new ArrayVirtualListSource<number>([], t => String(t), 160));
-  public readonly isHidden = (item: number): boolean => item % groupSize !== groupSize - 1;
+  public groupSize: number = 25;
+  public readonly isHidden = (item: number): boolean => item % this.groupSize !== this.groupSize - 1;
 }
 
 describe("VirtualListComponent's rows in view, among thousands of hidden rows", () => {
   let fixture: ComponentFixture<GroupedFeedHostComponent>;
+  let warn: MockInstance<typeof console.warn>;
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, "warn");
+  });
+
+  afterEach(() => vi.restoreAllMocks());
 
   function root(): HTMLElement {
     const element: unknown = fixture.nativeElement;
@@ -70,19 +77,13 @@ describe("VirtualListComponent's rows in view, among thousands of hidden rows", 
     });
   }
 
-  async function openAsync(count: number, latest: VirtualListEdge = VirtualListEdge.End, opened: number | null = null): Promise<void> {
+  async function openAsync(count: number, latest: VirtualListEdge = VirtualListEdge.End, opened: number | null = null, groupSize: number = 25): Promise<void> {
     fixture = TestBed.createComponent(GroupedFeedHostComponent);
+    fixture.componentInstance.groupSize = groupSize;
     fixture.componentInstance.latest.set(latest);
     fixture.componentInstance.opened.set(opened);
     fixture.componentInstance.source.set(new ArrayVirtualListSource<number>(Array.from({ length: count }, (_, t) => t), t => String(t), 160));
     await settleAsync();
-  }
-
-  function list(): VirtualListComponent<number> {
-    const found: unknown = fixture.debugElement.children[0]?.componentInstance;
-    if (!(found instanceof VirtualListComponent))
-      throw new Error("The host draws no list.");
-    return found as VirtualListComponent<number>;
   }
 
   for (const count of [1325, 2150, 5000]) {
@@ -95,14 +96,23 @@ describe("VirtualListComponent's rows in view, among thousands of hidden rows", 
     it(`draws every row in view when a feed of ${count} rows opens at its start`, async () => {
       await openAsync(count, VirtualListEdge.Start);
 
-      expect([shown().filter(t => t.startsWith("empty")), shown().length >= 9, shown()[0]]).toEqual([[], true, String(groupSize - 1)]);
+      expect([shown().filter(t => t.startsWith("empty")), shown().length >= 9, shown()[0]]).toEqual([[], true, "24"]);
+      expect(warn).not.toHaveBeenCalled();
     });
   }
+
+  for (const latest of [VirtualListEdge.End, VirtualListEdge.Start])
+    it(`measures a feed whose rows stand in groups of 150 within one frame's passes when it opens at its ${latest}`, async () => {
+      await openAsync(3000, latest, null, 150);
+
+      expect([shown().filter(t => t.startsWith("empty")), shown().length >= 9]).toEqual([[], true]);
+      expect(warn).not.toHaveBeenCalled();
+    });
 
   it("draws every row in view when a row away from the middle of the feed is revealed", async () => {
     await openAsync(2150);
 
-    list().reveal(524, VirtualListAlign.Start);
+    fixture.componentInstance.list().reveal(524, VirtualListAlign.Start);
     await settleAsync();
 
     expect([shown().filter(t => t.startsWith("empty")), shown().length >= 9, shown()[0]]).toEqual([[], true, "524"]);

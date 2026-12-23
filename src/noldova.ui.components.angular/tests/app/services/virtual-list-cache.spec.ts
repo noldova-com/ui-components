@@ -189,20 +189,28 @@ describe("VirtualListCache", () => {
     expect([cache.size, cache.itemAt(499), cache.itemAt(500), cache.itemAt(1999), cache.itemAt(2000)]).toEqual([1500, undefined, "item 500", "item 1999", undefined]);
   });
 
-  it("keeps the drawn items of a longer request as items come and go before and among them", async () => {
+  it("reads the drawn items at their new places when items added among those ahead of them make the request longer than 1,000", async () => {
     const source = new VirtualListSourceFixture(3000);
     const cache = createCache(source);
     cache.request(0, 3000, 2900, 3000);
-    await answerAllAsync(source);
 
-    cache.onInserted(0, 100);
-    cache.onRemoved(0, 100);
-    cache.onInserted(2950, 50);
-    cache.onRemoved(2950, 50);
+    source.reportInserted(2100, 500);
     cache.retry();
     await answerAllAsync(source);
 
-    expect(Array.from({ length: 100 }, (_, t) => cache.itemAt(2900 + t))).toEqual(Array.from({ length: 100 }, (_, t) => `item ${2900 + t}`));
+    expect(Array.from({ length: 100 }, (_, t) => cache.itemAt(3400 + t))).toEqual(Array.from({ length: 100 }, (_, t) => `item ${3400 + t}`));
+  });
+
+  it("reads the drawn items at their new places when items before them are removed and they alone are more than 1,000", async () => {
+    const source = new VirtualListSourceFixture(3000);
+    const cache = createCache(source);
+    cache.request(0, 3000, 500, 2000);
+
+    source.reportRemoved(0, 100);
+    cache.retry();
+    await answerAllAsync(source);
+
+    expect(Array.from({ length: 100 }, (_, t) => cache.itemAt(400 + t))).toEqual(Array.from({ length: 100 }, (_, t) => `item ${400 + t}`));
   });
 
   it("marks a page slow once its read has taken 250 ms, until the read answers, fails or stops, and never a page read sooner", async () => {
