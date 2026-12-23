@@ -950,7 +950,7 @@ export class VirtualListComponent<T> {
     const hides = this.hides();
     return ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), this.overscanBefore() + margin, this.overscanAfter() + margin, index => {
       const item = cache.itemAt(index);
-      return !Object.isUndefined(item) && hides(item);
+      return Object.isUndefined(item) ? null : hides(item);
     });
   }
 
