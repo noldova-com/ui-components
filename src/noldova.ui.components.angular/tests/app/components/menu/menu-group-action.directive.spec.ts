@@ -188,6 +188,30 @@ describe("MenuGroupActionDirective", () => {
     expect(fixture.componentInstance.refreshes).toEqual(["refresh", "refresh", "refresh", "default"]);
   });
 
+  for (const isForced of [false, true])
+    it(`is not ${isForced ? "outlined under forced colors" : "filled"} in a menu that opens under a resting pointer, until the pointer moves`, async () => {
+      await openAsync();
+      if (isForced)
+        await ForcedColorsFixture.activateAsync();
+      const box = find(".refresh").getBoundingClientRect();
+      const spot = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      const mark = (): string => {
+        const style = getComputedStyle(find(".refresh"), "::before");
+        return isForced ? style.outlineStyle : style.backgroundColor;
+      };
+      const none = isForced ? "none" : "rgba(0, 0, 0, 0)";
+      await userEvent.keyboard("{Escape}");
+      await DomChangeFixture.untilAsync(() => expect(menu()).toBeNull());
+      await userEvent.hover(document.documentElement, { position: spot, force: true });
+      await userEvent.keyboard("{Enter}");
+      await DomChangeFixture.untilAsync(() => expect(menu()?.querySelector(".refresh")?.matches(":hover")).toBe(true));
+      const resting = mark();
+      await userEvent.hover(document.documentElement, { position: { x: spot.x + 2, y: spot.y + 2 }, force: true });
+      await DomChangeFixture.untilAsync(() => expect(mark()).not.toBe(none));
+
+      expect(resting).toBe(none);
+    });
+
   it("is reached by the arrow keys before its group's rows and by type-ahead by its label", async () => {
     await openAsync();
     find(".default").focus();

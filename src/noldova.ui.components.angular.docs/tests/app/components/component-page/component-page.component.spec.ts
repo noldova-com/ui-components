@@ -201,7 +201,15 @@ describe("ComponentPageComponent", () => {
         "button[nol-menu-item][aria-describedby]",
         "button[nol-button][aria-haspopup=\"menu\"][aria-expanded=\"false\"]"],
       keys: ["Enter", "Space", "Arrow Right", "Arrow Left", "Escape"],
-      inputs: ["label", "icon", "checked", "checkbox", "shortcut", "description", "detail", "value", "tag", "danger", "isShowingChevron"],
+      inputs: ["label", "icon", "checked", "checkbox", "shortcut", "description", "detail", "value", "tag", "note", "danger", "isShowingChevron"],
+      outputs: []
+    },
+    MenuItemRowComponent: {
+      specimen: "Menu",
+      controls: "nol-menu-item-row",
+      roles: ["nol-menu-item-row[role=\"none\"] > button[nol-menu-item][role=\"menuitem\"]", "nol-menu-item-row button.nol-icon-button[role=\"menuitem\"][aria-label=\"Show tide-tables\"]"],
+      keys: ["Arrow Down", "Arrow Up", "Arrow Right", "Arrow Left", "Enter", "Space"],
+      inputs: [],
       outputs: []
     },
     MenuGroupComponent: {
