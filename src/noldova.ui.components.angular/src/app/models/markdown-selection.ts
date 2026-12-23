@@ -59,18 +59,23 @@ export class MarkdownSelection {
   }
 
   private readNodes(parent: Element, blocks: MarkdownSelectionBlocks): void {
+    // A view splits a line's text wherever its Markdown had a backslash, and whether a sign needs one depends on the text after it.
+    let text = String.empty;
     for (const node of parent.childNodes)
       if (this.range.intersectsNode(node))
         if (node instanceof Text)
-          this.readText(node, parent, blocks);
-        else if (node instanceof Element)
+          text += this.selectedIn(node);
+        else if (node instanceof Element) {
+          this.readText(text, parent, blocks);
+          text = String.empty;
           this.readElement(node, blocks);
+        }
+    this.readText(text, parent, blocks);
   }
 
-  private readText(node: Text, parent: Element, blocks: MarkdownSelectionBlocks): void {
-    if (!MarkdownSelection.isSelectable(parent))
+  private readText(text: string, parent: Element, blocks: MarkdownSelectionBlocks): void {
+    if (text.length === 0 || !MarkdownSelection.isSelectable(parent))
       return;
-    const text = this.selectedIn(node);
     const format = MarkdownSelection.isMarkdown(parent) ? MarkdownSelection.escape : String;
     if (getComputedStyle(parent).whiteSpaceCollapse === MarkdownSelectionResources.collapsedSpace)
       blocks.addText(format(text.replace(MarkdownSelectionResources.spacePattern, MarkdownSelectionResources.space)));

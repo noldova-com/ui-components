@@ -57,11 +57,12 @@ describe("MarkdownSelection", () => {
   it.each([
     ["headings and paragraphs", "# Title\n\nSome text.\n\n### Part\n\nMore text."],
     ["text in bold, italic and struck, and inline code", "Some **bold**, *italic*, ~~struck~~ and `code` text, ***both***."],
-    ["inline code that holds a backtick", "Type `` a`b `` or `` ` ``."],
+    ["inline code that holds a backtick", "Type ``a`b`` or `` ` ``."],
     ["links and bare addresses", "See [the page](https://example.com/a) and https://example.com/b."],
     ["a link whose address has a bracket", "See [the page](<https://example.com/a(b>)."],
     ["line breaks inside a paragraph", "One\ntwo\nthree"],
-    ["a list with a list and code inside", "- one\n  - inner\n  - other\n- two\n\n  ```ts\n  let a;\n  ```"],
+    ["a list with a list inside", "- one\n  - inner\n  - other\n- two"],
+    ["a list with empty lines, a list and code inside", "- one\n\n  - inner\n  - other\n\n- two\n\n  ```ts\n  let a;\n  ```"],
     ["an ordered list that starts at three", "3. three\n4. four"],
     ["an ordered list from two inside an item", "- one\n\n  2. inner"],
     ["tasks", "- [ ] open\n- [x] done"],
@@ -141,6 +142,8 @@ describe("MarkdownSelection", () => {
 
   it("gives Markdown that shows the same text for any mix of signs, also across marks and lines", async () => {
     const parser = await LoadedMarkdownParser.ofAsync();
+    // The kit's parser keeps a sign after a backslash as a token of its own, which markdown-it's HTML has no rule for.
+    parser.renderer.rules["text_special"] = (tokens, index) => parser.utils.escapeHtml(tokens[index]?.content ?? "");
     const signs = ["*", "_", "`", "~", "$", "[", "]", "(", ")", "<", ">", "&amp;", "&lt;", "#", "-", "+", "=", "|", "!", ":", "\\", ".", "1", "x", "a", " ", " "];
     let seed = 7;
     const next = (count: number): number => {
@@ -160,7 +163,8 @@ describe("MarkdownSelection", () => {
         wrong.push([page.innerHTML, read, shown.innerHTML]);
     }
 
-    expect(wrong.slice(0, 5)).toEqual([]);
+    delete parser.renderer.rules["text_special"];
+    expect(wrong.slice(0, 8)).toEqual([]);
   });
 
   it("reads math that isn't drawn as its text, and leaves the page and the range as they were", () => {
