@@ -55,6 +55,18 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
     return `${empty} ${drawn.rows()}`;
   }
 
+  function runFrames(count: number): void {
+    for (let frame = 0; frame < count; frame++)
+      time.runFrames();
+  }
+
+  // One frame that takes longer than the wait for a rest, and shows the view where it was.
+  async function slowFrameAsync(): Promise<void> {
+    time.advance(250);
+    runFrames(1);
+    await settleAsync();
+  }
+
   beforeEach(async () => {
     time = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
@@ -76,7 +88,8 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
   it("draws no more than the rows within 600px of the view while a scroll is no faster than 500px a step, and after a jump further than 3,000px", async () => {
     const steady = [await stepAsync(500), await stepAsync(500), await stepAsync(-500)];
     await stepAsync(1200);
-    time.advance(201);
+    time.advance(200);
+    runFrames(3);
     const jumped = await stepAsync(4000);
 
     expect([steady, jumped]).toEqual([["0 398-428", "0 408-438", "0 398-428"], "300 502-532"]);
@@ -92,16 +105,41 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
     expect([first, second, third]).toEqual(["300 458-488", "300 528-618", "0 598-688"]);
   });
 
-  it("keeps the rows drawn ahead as a scroll slows until the view nears them, and lets them go 200 ms after the scroll ends", async () => {
+  it("keeps the rows drawn ahead as a scroll slows until the view nears them, and lets them go once the scroll has rested", async () => {
     await stepAsync(1200);
     const slowed = [await stepAsync(100), await stepAsync(100)];
     time.advance(199);
     await settleAsync();
-    const waiting = drawn.rows();
+    const waiting = [drawn.rows(), time.frameCount];
     time.advance(1);
+    runFrames(2);
+    await settleAsync();
+    const watched = [drawn.rows(), time.frameCount];
+    runFrames(1);
     await settleAsync();
 
-    expect([slowed, waiting, drawn.rows()]).toEqual([["0 414-458", "0 416-458"], "416-458", "416-446"]);
+    expect([slowed, waiting, watched]).toEqual([["0 414-458", "0 416-458"], ["416-458", 0], ["416-458", 1]]);
+    expect([drawn.rows(), time.timerCount, time.frameCount]).toEqual(["416-446", 0, 0]);
+  });
+
+  it("keeps drawing ahead in a scroll whose every frame takes longer than 200 ms, so only its first step shows empty space", async () => {
+    const steps = [await stepAsync(1200)];
+    for (let step = 0; step < 3; step++) {
+      await slowFrameAsync();
+      steps.push(await stepAsync(1200));
+    }
+
+    expect(steps).toEqual(["300 412-458", "0 436-482", "0 460-506", "0 484-530"]);
+  });
+
+  it("takes steps longer than 3,000px in frames slower than 200 ms as one scroll, not as jumps", async () => {
+    const steps = [await stepAsync(3500)];
+    for (let step = 0; step < 2; step++) {
+      await slowFrameAsync();
+      steps.push(await stepAsync(3500));
+    }
+
+    expect(steps).toEqual(["300 458-488", "300 528-618", "0 598-688"]);
   });
 
   it("goes on drawing ahead when a longer scroll starts before the rows drawn ahead were let go", async () => {
@@ -111,7 +149,8 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
     document.addEventListener("scrollend", hold, { capture: true });
     try {
       const next = await stepAsync(1200);
-      time.advance(150);
+      time.advance(200);
+      runFrames(3);
       await settleAsync();
 
       expect([next, drawn.rows()]).toEqual(["0 436-482", "436-482"]);
@@ -132,21 +171,37 @@ describe("VirtualListComponent drawing ahead of a fast scroll", () => {
     expect([empty, drawn.rows()]).toEqual([0, "436-482"]);
   });
 
+  it("waits again when the view moved in a frame it watches, before the list hears of it", async () => {
+    await stepAsync(1200);
+    time.advance(200);
+    runFrames(2);
+    const empty = drawn.step(1200, () => {
+      runFrames(1);
+      TestBed.tick();
+    });
+    await settleAsync();
+
+    expect([empty, drawn.rows(), time.timerCount, time.frameCount]).toEqual([0, "436-482", 1, 0]);
+  });
+
   it("leaves nothing waiting when it is taken out of the document before the rows drawn ahead were let go", async () => {
     await stepAsync(1200);
     const waiting = time.timerCount;
     DomFixture.host(created).remove();
     await settleAsync();
     time.advance(200);
+    runFrames(3);
     await settleAsync();
 
-    expect([waiting, time.timerCount]).toEqual([1, 0]);
+    expect([waiting, time.timerCount, time.frameCount]).toEqual([1, 0, 0]);
   });
 
   it("leaves nothing waiting when it is destroyed while rows are drawn ahead", async () => {
     await stepAsync(1200);
+    time.advance(200);
+    const watching = time.frameCount;
     created.destroy();
 
-    expect(time.timerCount).toBe(0);
+    expect([watching, time.timerCount, time.frameCount]).toEqual([1, 0, 0]);
   });
 });

@@ -39,6 +39,7 @@ import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
 import { VirtualListPosition } from "../../models/virtual-list-position.js";
+import { VirtualListRest } from "../../models/virtual-list-rest.js";
 import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
 import type { VirtualListSource } from "../../models/virtual-list-source.js";
@@ -186,7 +187,8 @@ export class VirtualListComponent<T> {
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly pace: VirtualListPace = new VirtualListPace();
-  private endAhead: (() => void) | null = null;
+  private readonly rest: VirtualListRest = new VirtualListRest(this.timeSource, VirtualListResources.virtualListAheadRestMilliseconds,
+    () => this.isMovedOn(), () => this.restAhead());
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
   // A held drag's rows' offset below the whole pixels of their padding.
   protected readonly heldTop: Signal<number | null> = computed(() => {
@@ -278,7 +280,7 @@ export class VirtualListComponent<T> {
       this.pressing.abort();
       this.inputs.abort();
       this.endClickHold?.();
-      this.endAhead?.();
+      this.rest.end();
       this.lightRows.end();
     });
     afterNextRender(() => {
@@ -489,7 +491,7 @@ export class VirtualListComponent<T> {
       return;
     this.isGestureMoving = false;
     this.hasPersonInput = false;
-    this.waitToRestAhead();
+    this.rest.wait();
     this.releaseRowsHeight();
     if (Object.isNull(this.heldHeight()) && this.shift() !== 0)
       this.scrollTo(this.scrollTop());
@@ -718,6 +720,7 @@ export class VirtualListComponent<T> {
       this.fillNow(this.lightRows.keys);
   }
 
+  // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
   private isMovedOn(): boolean {
     const viewport = this.viewport().nativeElement;
     return viewport.getClientRects().length > 0 && Math.abs(viewport.scrollTop - this.domTop) >= 1;
@@ -950,23 +953,16 @@ export class VirtualListComponent<T> {
   private drawAhead(moved: number): void {
     const step = Math.abs(moved);
     const reach = this.pace.take(moved, this.timeSource.elapsed());
-    this.endAhead?.();
+    this.rest.wait();
     this.overscanBefore.update(t => moved < 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
   }
 
-  private waitToRestAhead(): void {
-    this.endAhead?.();
-    this.endAhead = this.timeSource.after(() => this.restAhead(), VirtualListResources.virtualListAheadRestMilliseconds);
-  }
-
-  // After a slow frame the wait can end once the view has moved again and before the list hears so; the rows ahead are what that move shows.
-  // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
+  // A gesture that pauses keeps the rows ahead for its next step; they go once it has ended and rested.
   private restAhead(): void {
-    if (this.isMovedOn()) {
-      this.waitToRestAhead();
+    this.pace.rest();
+    if (this.isGestureMoving)
       return;
-    }
     this.overscanBefore.set(VirtualListResources.virtualListOverscan);
     this.overscanAfter.set(VirtualListResources.virtualListOverscan);
   }

@@ -44,6 +44,17 @@ describe("VirtualLightRows", () => {
     expect([second, !Object.isNull(third), old, !Object.isNull(between), rows.draw("d", 3, null, true, light), time.frameCount]).toEqual([null, true, null, true, null, 1]);
   });
 
+  it("starts a new scroll after a rest, so one long step then draws nothing light", () => {
+    scroll(2_000, 3);
+    const before = rows.draw("a", 0, null, true, light);
+    time.advance(100);
+    for (let frame = 0; frame < 3; frame++)
+      time.runFrames();
+    scroll(2_000, 1);
+
+    expect([!Object.isNull(before), rows.draw("b", 1, null, true, light)]).toEqual([true, null]);
+  });
+
   it("asks for a frame only while a row is light, and fills four a frame in the order it is given", () => {
     rows.slow();
     const none = time.frameCount;

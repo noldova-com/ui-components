@@ -14,6 +14,7 @@ import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { VirtualLightRow } from "./virtual-light-row.js";
 import { VirtualLightRowEnd } from "./virtual-light-row-end.js";
 import { VirtualListPace } from "./virtual-list-pace.js";
+import { VirtualListRest } from "./virtual-list-rest.js";
 import type { VirtualRowLight } from "./virtual-row-light.js";
 
 // The rows a list draws light while the reader scrolls fast, and when they become full: once the scroll slows or rests, a few a frame, the ones nearest
@@ -21,19 +22,18 @@ import type { VirtualRowLight } from "./virtual-row-light.js";
 export class VirtualLightRows {
   private readonly timeSource: ITimeSource;
   private readonly nearestFirst: (keys: readonly string[]) => readonly string[];
-  private readonly isMovedOn: () => boolean;
+  private readonly rest: VirtualListRest;
   private readonly pace: VirtualListPace = new VirtualListPace();
   private readonly rows: Map<string, VirtualLightRow> = new Map<string, VirtualLightRow>();
   private readonly version: WritableSignal<number> = signal(0);
   private readonly left: Map<string, VirtualLightRowEnd> = new Map<string, VirtualLightRowEnd>();
   private isFast: boolean = false;
-  private endRest: (() => void) | null = null;
   private endFill: (() => void) | null = null;
 
   public constructor(timeSource: ITimeSource, nearestFirst: (keys: readonly string[]) => readonly string[], isMovedOn: () => boolean) {
     this.timeSource = timeSource;
     this.nearestFirst = nearestFirst;
-    this.isMovedOn = isMovedOn;
+    this.rest = new VirtualListRest(timeSource, VirtualListResources.virtualListLightRestMilliseconds, isMovedOn, () => this.settle());
   }
 
   public get revision(): Signal<number> {
@@ -48,7 +48,7 @@ export class VirtualLightRows {
   public scroll(moved: number): void {
     this.pace.take(moved, this.timeSource.elapsed());
     const speed = this.pace.speed;
-    this.waitToRest();
+    this.rest.wait();
     if (Object.isNull(speed))
       return;
     if (speed > VirtualListResources.virtualListLightFrom)
@@ -115,8 +115,7 @@ export class VirtualLightRows {
 
   public end(): void {
     this.isFast = false;
-    this.endRest?.();
-    this.endRest = null;
+    this.rest.end();
     this.endFill?.();
     this.endFill = null;
     this.rows.clear();
@@ -131,15 +130,8 @@ export class VirtualLightRows {
     this.slow();
   }
 
-  // After a slow frame the wait can end once the view has moved again and before the list hears so, which is no rest.
-  private waitToRest(): void {
-    this.endRest?.();
-    this.endRest = this.timeSource.after(() => {
-      this.endRest = null;
-      if (this.isMovedOn())
-        this.waitToRest();
-      else
-        this.slow();
-    }, VirtualListResources.virtualListLightRestMilliseconds);
+  private settle(): void {
+    this.pace.rest();
+    this.slow();
   }
 }

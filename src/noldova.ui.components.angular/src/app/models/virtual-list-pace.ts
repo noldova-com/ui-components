@@ -23,15 +23,21 @@ export class VirtualListPace {
   }
 
   // Takes a scroll step and the time it came, and gives how far ahead to draw. A long step alone is a jump, whose direction tells nothing of the next;
-  // after another step the same way it is a fast scroll, whose next step can take as long as its slowest one did.
+  // after another step the same way it is a fast scroll, whose next step can take as long as its slowest one did, however long that was.
   public take(moved: number, at: number): number {
     const milliseconds = at - this.lastAt;
-    const isGoingOn = Math.sign(moved) === Math.sign(this.lastMoved) && milliseconds <= VirtualListResources.virtualListAheadRestMilliseconds;
+    const isGoingOn = Math.sign(moved) === Math.sign(this.lastMoved);
     this.lastMoved = moved;
     this.lastAt = at;
     this.steps = isGoingOn ? [...this.steps, new VirtualListStep(Math.abs(moved), milliseconds)].slice(-VirtualListResources.virtualListPaceSteps) : [];
     const next = Math.abs(moved) > VirtualListResources.virtualListLongestStep ? 0 : Math.abs(moved);
     return Math.min(VirtualListResources.virtualListFarthestAhead, Math.max(next, this.nextByPace()) * VirtualListResources.virtualListStepsAhead);
+  }
+
+  // Forgets the steps once the scroll rested, so the next one starts a new scroll.
+  public rest(): void {
+    this.steps = [];
+    this.lastMoved = 0;
   }
 
   private nextByPace(): number {
