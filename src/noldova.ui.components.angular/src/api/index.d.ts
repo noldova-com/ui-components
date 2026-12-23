@@ -17934,8 +17934,9 @@ export declare class VirtualListComponent<T> {
    * scroll meets rows already read and a slow one reads no more than it
    * needs. The distance grows while a scroll goes on and stays until the
    * next one's speed is known, so a scroll that slows cancels no read. A
-   * jump, a drag of the scrollbar's thumb and the list's own corrections of
-   * its scroll position tell no speed.
+   * drag of the scrollbar's thumb, or a jump further than the list reads,
+   * puts it back to {@link VirtualListComponent.readAhead} at once. A jump, a
+   * drag and the list's own corrections of its scroll position tell no speed.
    */
   public readonly readAheadMost: InputSignal<number>;
 
