@@ -35,12 +35,14 @@ import { VirtualListDrawnFixture } from "../../../fixtures/virtual-list-drawn.fi
       (activated)="activated.push($event)">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowLight]="light()" let-item let-index="index" let-labelId="labelId" let-previousEnd="previousEnd">
         <div class="message" [id]="labelId" [nolVirtualRowEnd]="endOf(index)"
-          ><button type="button" (click)="click($event, item)" (auxclick)="click($event, item)">Open</button> <span class="text" style="margin-left: 20px">{{ item }} after {{ previousEnd ?? "none" }}</span></div>
+          ><button type="button" (click)="click($event, item)" (auxclick)="click($event, item)">Open</button> <span class="text" style="margin-left: 20px">{{ item }} after {{ previousEnd ?? "none" }}</span
+          >@if (hasOwnDrags()) {<a href="#books">Books</a><img alt="" [src]="picture"><b draggable="true">Card</b>}</div>
       </ng-template>
     </nol-virtual-list>
   `,
   styles: `nol-virtual-list { width: 400px; height: 300px; --nol-virtual-list-slot-gap: 0px; }
-    .message { box-sizing: border-box; height: 50px; overflow: hidden; }`
+    .message { box-sizing: border-box; height: 50px; overflow: hidden; }
+    img { width: 30px; height: 15px; }`
 })
 class LightRowsHostComponent {
   public readonly kind: WritableSignal<VirtualListKind> = signal(VirtualListKind.Feed);
@@ -48,6 +50,8 @@ class LightRowsHostComponent {
   public readonly source: WritableSignal<KeyedVirtualListSourceFixture> = signal(LightRowsHostComponent.numbered());
   public readonly light: WritableSignal<((context: IVirtualRowContext<string>) => VirtualRowLight | null) | null> = signal(t => this.drawLight(t));
   public readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
+  public readonly hasOwnDrags: WritableSignal<boolean> = signal(false);
+  public readonly picture: string = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='15'/%3E";
   public readonly clicked: string[] = [];
   public readonly keys: string[] = [];
   public readonly activated: VirtualListChoice<string>[] = [];
@@ -76,7 +80,8 @@ class LightRowsHostComponent {
     element.className = "light";
     element.id = labelId;
     element.style.height = "50px";
-    element.innerHTML = "<button type=\"button\">Open</button> <span class=\"text\" style=\"margin-left: 20px\"></span>";
+    element.innerHTML = "<button type=\"button\">Open</button> <span class=\"text\" style=\"margin-left: 20px\"></span>"
+      + (this.hasOwnDrags() ? `<a href="#books">Books</a><img alt="" src="${this.picture}"><b draggable="true">Card</b>` : String.empty);
     DomFixture.one(element, ".text").textContent = `${$implicit} after ${previousEnd ?? "none"}`;
     return new VirtualRowLight(element, this.endOf(index));
   }
@@ -348,18 +353,66 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     expect(created.componentInstance.clicked).toEqual([first, second].map(t => `item ${t.getAttribute("data-nol-row")}`));
   });
 
-  it("selects the text a press on a light row is dragged over", async () => {
+  // From the third row in view, as the browser scrolls a view whose text is selected near its edge. The browser takes selected text for something to
+  // drag once the pointer moves again, on macOS only when the press was held before, so the page holds the mouse's press for as long as a person may.
+  it.each([
+    ["over at once", 2, 2, 1, 0], ["over after a hold", 2, 2, 12, 200], ["down to another row", 2, 4, 12, 200], ["up to another row", 4, 2, 12, 200]
+  ])("selects the text a press on a light row is dragged %s", async (_, from, to, steps, held) => {
     await flickAsync();
-    const row = DomFixture.present(inView().find(t => t.getBoundingClientRect().top >= viewport().getBoundingClientRect().top && !Object.isNull(t.querySelector(".light"))));
-    const text = DomFixture.one(row, ".text");
+    document.addEventListener("mousedown", () => {
+      for (const end = performance.now() + held; performance.now() < end;);
+    }, { once: true });
+    const rows = inView().filter(t => t.getBoundingClientRect().top >= viewport().getBoundingClientRect().top);
+    const pressed = rows.map(t => !Object.isNull(t.querySelector(".light")));
     const list = DomFixture.one(DomFixture.host(created), "nol-virtual-list");
-    const [box, area] = [text.getBoundingClientRect(), list.getBoundingClientRect()];
-    const y = box.top - area.top + box.height / 2;
-    await userEvent.dragAndDrop(list, list, { force: true, sourcePosition: { x: box.left - area.left - 10, y }, targetPosition: { x: box.right - area.left - 1, y } });
+    const area = list.getBoundingClientRect();
+    const [first, last] = [from, to].toSorted((a, b) => a - b).map(t => DomFixture.one(DomFixture.at(rows, t), ".text").getBoundingClientRect());
+    const start = { x: DomFixture.present(first).left - area.left - 10, y: DomFixture.present(first).top - area.top + DomFixture.present(first).height / 2 };
+    const end = { x: DomFixture.present(last).right - area.left - 1, y: DomFixture.present(last).top - area.top + DomFixture.present(last).height / 2 };
+    await userEvent.dragAndDrop(list, list, { force: true, steps, sourcePosition: from > to ? end : start, targetPosition: from > to ? start : end });
+    await settleAsync();
+    const texts = rows.slice(Math.min(from, to), Math.max(from, to) + 1).map(t => DomFixture.one(t, ".text").textContent);
+
+    expect(pressed[from]).toBe(true);
+    expect(DomFixture.selection().toString().replace(/\s+/g, "")).toBe(texts.join("Open").replace(/\s+/g, ""));
+    expect([light(), created.componentInstance.clicked]).toEqual([[], []]);
+  });
+
+  it.each(["a", "img", "b"])("leaves the drag of a light row's own <%s> to the browser", async tag => {
+    created.componentInstance.hasOwnDrags.set(true);
+    await flickAsync();
+    const row = DomFixture.at(inView().filter(t => t.getBoundingClientRect().top >= viewport().getBoundingClientRect().top), 2);
+    const isLight = !Object.isNull(row.querySelector(".light"));
+    const list = DomFixture.one(DomFixture.host(created), "nol-virtual-list");
+    const area = list.getBoundingClientRect();
+    const { left, top, height } = DomFixture.one(row, tag).getBoundingClientRect();
+    const start = { x: left - area.left + 8, y: top - area.top + height / 2 };
+    const drags: unknown[] = [];
+    const listening = new AbortController();
+    document.addEventListener("dragstart", t => drags.push([t.target, t.defaultPrevented]), { signal: listening.signal });
+    await userEvent.dragAndDrop(list, list, { force: true, steps: 12, sourcePosition: start, targetPosition: { x: start.x, y: start.y + 60 } });
+    listening.abort();
     await settleAsync();
 
-    expect(DomFixture.selection().toString().trim()).toBe(DomFixture.one(row, ".text").textContent);
-    expect([light(), created.componentInstance.clicked]).toEqual([[], []]);
+    expect([isLight, drags]).toEqual([true, [[DomFixture.one(row, tag), false]]]);
+    expect([DomFixture.selection().toString(), created.componentInstance.clicked]).toEqual(["", []]);
+  });
+
+  it.each([
+    ["released", (): boolean => document.dispatchEvent(new PointerEvent("pointerup", { clientX: 200, clientY: 100 }))],
+    ["released outside the window", (): boolean => document.dispatchEvent(new PointerEvent("pointerup", { clientX: -50, clientY: -50 }))],
+    ["cancelled", (): boolean => document.dispatchEvent(new PointerEvent("pointercancel"))],
+    ["left with the window", (): boolean => window.dispatchEvent(new Event("blur"))]
+  ])("lets selected text be dragged again once a press on a light row is %s", async (_, end) => {
+    await flickAsync();
+    const row = DomFixture.present(inView().find(t => !Object.isNull(t.querySelector(".light"))));
+    const { left, top } = DomFixture.one(row, ".text").getBoundingClientRect();
+    DomFixture.one(row, ".text").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", clientX: left, clientY: top + 5 }));
+    const isStopped = (): boolean => !DomFixture.one(row, ".message").dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true }));
+    const during = isStopped();
+    end();
+
+    expect([during, isStopped()]).toEqual([true, false]);
   });
 
   it("makes every light row full when a selection reaches into the list, and draws none while it lasts", async () => {
