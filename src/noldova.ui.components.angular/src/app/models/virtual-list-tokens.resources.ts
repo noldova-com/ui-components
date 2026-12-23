@@ -7,5 +7,6 @@
  */
 
 export class VirtualListTokensResources {
+  public static readonly drawnMeasuresToken: string = "nol-virtual-row-drawn-measures";
   public static readonly rowEndToken: string = "nol-virtual-row-end";
 }

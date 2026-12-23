@@ -6,8 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { TestBed } from "@angular/core/testing";
+
 import { CodeTokenKind } from "../../../../src/app/enums/code-token-kind";
+import { CodeLines } from "../../../../src/app/models/code-lines";
 import { CodeToken } from "../../../../src/app/models/code-token";
+import { CodeHighlights } from "../../../../src/app/services/code-highlights";
 import { CodeBlockHarness } from "../../../fixtures/code-block-harness.fixture";
 
 describe("CodeBlockComponent's reads of the selection", () => {
@@ -34,5 +38,14 @@ describe("CodeBlockComponent's reads of the selection", () => {
     const settled = [reads.mock.calls.length, tokenSpans()];
 
     expect(settled).toEqual([1, 4]);
+  });
+
+  it("reads no selection as it writes its first lines, since none stands in lines that aren't there yet", () => {
+    const text = document.createElement("code");
+    const reads = vi.spyOn(document, "getSelection");
+
+    new CodeLines(document, TestBed.inject(CodeHighlights)).show(text, "const a = 1;\nconst b = 2;", [new CodeToken(0, "const", CodeTokenKind.Keyword)], true);
+
+    expect([reads.mock.calls.length, text.textContent]).toEqual([0, "const a = 1;\nconst b = 2;"]);
   });
 });

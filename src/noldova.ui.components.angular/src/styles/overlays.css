@@ -25,6 +25,24 @@ nol-menu-group > .nol-menu-group-action {
   margin-inline-end: calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding) - (var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
 }
 
+nol-menu-item-row .nol-menu-item-action {
+  pointer-events: auto;
+}
+
+.nol-menu-pointer-still :is(.nol-menu-item-action, .nol-menu-group-action):hover:not([aria-pressed="true"])::before {
+  background-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .nol-menu-pointer-still :is(.nol-menu-item-action, .nol-menu-group-action):hover:not(:focus-visible, [data-nol-state="Focus"])::before {
+    outline: none;
+  }
+
+  nol-menu-item-row:has(> [nol-menu-item][aria-current="true"]:not([aria-disabled="true"])) .nol-menu-item-action:is(:hover, :focus-visible, [data-nol-state])::before {
+    outline-color: HighlightText;
+  }
+}
+
 .nol-dialog-backdrop {
   background-color: var(--nol-backdrop);
 }

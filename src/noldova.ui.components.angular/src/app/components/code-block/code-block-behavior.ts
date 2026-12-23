@@ -28,11 +28,13 @@ import { CodeShown } from "../../models/code-shown.js";
 import { CodeShownSource } from "../../models/code-shown-source.js";
 import type { CodeToken } from "../../models/code-token.js";
 import { CodeTokensRequest } from "../../models/code-tokens-request.js";
+import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { IconName } from "../../models/icon-name.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { ScrollEndFollower } from "../../models/scroll-end-follower.js";
 import { ShellRun } from "../../models/shell-run.js";
 import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import { CodeHighlights } from "../../services/code-highlights.js";
@@ -50,6 +52,7 @@ export class CodeBlockBehavior {
   private readonly errors: ErrorHandler = inject(ErrorHandler);
   private readonly highlighter: ICodeHighlighter | null = inject(CodeHighlighterTokens.highlighter);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
   private readonly blocks: ShellRunBlocks | null = inject(ShellRunBlocks, { optional: true });
   private readonly lines: CodeLines = new CodeLines(inject(DOCUMENT), inject(CodeHighlights));
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
@@ -118,15 +121,13 @@ export class CodeBlockBehavior {
         this.errors.handleError(error);
     });
     afterRenderEffect(() => {
-      const { tokens } = this.shown();
-      const isStreaming = this.source.streaming();
-      this.lines.show(this.elements.text().nativeElement, this.source.code(), tokens, !isStreaming);
-      this.grewStreaming ||= isStreaming;
+      this.showLines();
+      this.grewStreaming ||= this.source.streaming();
     });
     afterNextRender(() => {
       const measureAfterLayout = this.observers.create(() => {
         this.measureAdvance();
-        this.measureScrollbar();
+        this.scrollbarHeight.set(this.readScrollbar());
         this.followEnd();
       });
       this.destroyRef.onDestroy(() => measureAfterLayout.disconnect());
@@ -135,6 +136,22 @@ export class CodeBlockBehavior {
       // A sideways scrollbar that takes room grows the body's border box as the line starts to scroll, and shrinks it as
       // the line stops, so the block measures the bar again each time.
       measureAfterLayout.observe(this.elements.body().nativeElement, { box: "border-box" });
+    });
+  }
+
+  // Writes the block's text while it is drawn, which its component asks for once its view is there: a virtual list measures a row as soon as it has
+  // drawn it, before any work after the render, and would take a block without its text for the row's height. The list measures the scrollbar first
+  // too, with every other block it drew, so that all of them take one layout. A block that isn't laid out yet measures its scrollbar after the layout.
+  public draw(): void {
+    if (!this.isInBrowser)
+      return;
+    this.showLines();
+    this.drawnMeasures?.add(() => {
+      const height = this.elements.body().nativeElement.offsetHeight > 0 ? this.readScrollbar() : null;
+      return () => {
+        this.showScrollbar(height);
+        return false;
+      };
     });
   }
 
@@ -170,6 +187,10 @@ export class CodeBlockBehavior {
       });
   }
 
+  private showLines(): void {
+    this.lines.show(this.elements.text().nativeElement, this.source.code(), this.shown().tokens, !this.source.streaming());
+  }
+
   private measureAdvance(): void {
     const run = this.elements.advanceRun().nativeElement.getBoundingClientRect().width;
     if (run > 0)
@@ -178,9 +199,17 @@ export class CodeBlockBehavior {
 
   // The room the body's sideways scrollbar takes: none while the line fits, or where the scrollbar lies over the code, as
   // a phone's does. The code's bottom padding gives up as much, so a block is as tall whether its line fits or scrolls.
-  private measureScrollbar(): void {
+  private readScrollbar(): string {
     const body = this.elements.body().nativeElement;
-    this.scrollbarHeight.set(`${String(body.offsetHeight - body.clientHeight)}px`);
+    return `${String(body.offsetHeight - body.clientHeight)}px`;
+  }
+
+  // Writes the height at once too, since the list measures the row before the binding is drawn.
+  private showScrollbar(height: string | null): void {
+    if (Object.isNull(height))
+      return;
+    this.scrollbarHeight.set(height);
+    this.host.style.setProperty(CodeBlockResources.codeScrollbarHeightProperty, height);
   }
 
   private followEnd(): void {

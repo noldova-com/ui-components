@@ -10,4 +10,5 @@ export class MenuGroupResources {
   public static readonly menuGroupLabelIdPrefix: string = "nol-menu-group-label-";
   public static readonly menuGroupScrollsClass: string = "nol-menu-group-scrolls";
   public static readonly menuCheckedItemSelector: string = "[aria-checked=\"true\"]";
+  public static readonly menuItemRowSelector: string = "nol-menu-item-row";
 }

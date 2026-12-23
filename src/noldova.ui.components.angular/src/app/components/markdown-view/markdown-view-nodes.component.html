@@ -16,7 +16,7 @@ LICENSE file in the root directory of this source tree.
 @else {
   @for (node of nodes(); track $index) {
     @if (node.kind === kinds.Image && image(); as template) {
-      <span class="nol-markdown-image"><ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ src: node.href, alt: node.text, title: node.title }" /></span>
+      <span class="nol-markdown-image"><ng-container [nolTemplateView]="template" [nolTemplateViewContext]="{ src: node.href, alt: node.text, title: node.title }" /></span>
     }
     @else if (textKinds.has(node.kind) && mentions().marksNames) {
       @for (part of mentions().partsOf(node); track $index) {

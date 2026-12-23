@@ -34,8 +34,8 @@ export class ToolCallComponentResources {
   public static readonly toolCallStatusGlyphPartSelector: string = ":scope > .nol-tool-call-status-glyph, :scope > .nol-tool-call-spinner";
   public static readonly toolCallStatusPartSelector: string = ":scope > .nol-tool-call-status";
   public static readonly toolCallTwistieSelector: string = ".nol-tool-call-twistie";
-  public static readonly toolCallToggleSelector: string = ".nol-tool-call-toggle, .nol-step-row-toggle";
-  public static readonly toolCallHeaderSelector: string = ".nol-tool-call-header";
+  public static readonly toolCallToggleSelector: string = ".nol-tool-call-toggle, .nol-tool-call-quiet-toggle, .nol-step-row-toggle";
+  public static readonly toolCallHeaderSelector: string = ".nol-tool-call-header, .nol-tool-call-quiet-header";
   public static readonly toolCallOutputKeys: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown"]);
   public static readonly toolCallKindGlyphs: Readonly<Record<ToolCallKind, IconName>> = {
     [ToolCallKind.Read]: "description",
@@ -66,6 +66,16 @@ export class ToolCallComponentResources {
     [ToolCallStatus.Cancelled]: "Cancelled",
     [ToolCallStatus.Denied]: "Denied"
   };
+  public static readonly toolCallQuietStatusGlyphs: Readonly<Record<ToolCallStatus, IconName>> = {
+    ...ToolCallComponentResources.toolCallStatusGlyphs,
+    [ToolCallStatus.Cancelled]: "do_not_disturb_on",
+    [ToolCallStatus.Denied]: "block"
+  };
+  public static readonly toolCallQuietStatusLabels: Readonly<Record<ToolCallStatus, string>> = {
+    ...ToolCallComponentResources.toolCallStatusLabels,
+    [ToolCallStatus.Succeeded]: "Worked",
+    [ToolCallStatus.Cancelled]: "Stopped"
+  };
   public static readonly toolCallStatusClasses: Readonly<Record<ToolCallStatus, string>> = {
     [ToolCallStatus.Pending]: "nol-tool-call-pending",
     [ToolCallStatus.AwaitingPermission]: "nol-tool-call-awaiting",
@@ -90,7 +100,12 @@ export class ToolCallComponentResources {
     [CopyState.Copied]: "Copied",
     [CopyState.Failed]: "Couldn't copy"
   };
+  public static readonly toolCallCopyCommandLabels: Readonly<Record<CopyState, string>> = {
+    ...ToolCallComponentResources.toolCallCopyInputLabels,
+    [CopyState.Ready]: "Copy command"
+  };
   public static readonly toolCallInputLabel: string = "Input";
+  public static readonly toolCallCommandLabel: string = "Command";
   public static readonly toolCallOutputLabel: string = "Output";
   public static readonly toolCallOutputLoading: string = "Loading output";
   public static readonly toolCallOutputFailed: string = "The output couldn't load.";

@@ -6,7 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectorRef, Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterEveryRender, afterNextRender, computed, contentChild, effect, inject, input, output,
   signal, untracked, viewChild, viewChildren
@@ -27,6 +26,7 @@ import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
+import { DrawnMeasures } from "../../models/drawn-measures.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
@@ -47,13 +47,14 @@ import { Announcer } from "../../services/announcer.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { FieldMessageComponent } from "../field-message/field-message.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
+import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { VirtualListResources } from "./virtual-list.resources.js";
 import { VirtualRowDirective } from "./virtual-row.directive.js";
 
 @Component({
   selector: "nol-virtual-list",
-  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, NgTemplateOutlet, TooltipDirective],
+  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, TemplateViewDirective, TooltipDirective],
   templateUrl: "./virtual-list.component.html",
   styleUrl: "./virtual-list.component.css"
 })
@@ -170,6 +171,7 @@ export class VirtualListComponent<T> {
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
   private readonly rowEnds: VirtualRowEnds = new VirtualRowEnds();
+  private readonly drawnMeasures: DrawnMeasures = new DrawnMeasures();
   private readonly remeasured: WritableSignal<ReadonlySet<number>> = signal(new Set<number>());
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
@@ -617,7 +619,13 @@ export class VirtualListComponent<T> {
   }
 
   private rowInjectorOf(key: string): Injector {
-    return Injector.create({ providers: [{ provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.rowEnds) }], parent: this.injector });
+    return Injector.create({
+      providers: [
+        { provide: VirtualListTokens.rowEnd, useValue: new VirtualRowEnd(key, this.rowEnds) },
+        { provide: VirtualListTokens.drawnMeasures, useValue: this.drawnMeasures }
+      ],
+      parent: this.injector
+    });
   }
 
   private endBefore(index: number): string | null {
@@ -1307,12 +1315,20 @@ export class VirtualListComponent<T> {
         return;
       }
       this.changeDetector.detectChanges();
+      this.settleDrawn();
       this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
       this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  // What a part's measure shows can change what the part has to measure, as a tool call's header does that takes less room once it folded its parts, so
+  // the parts are drawn and measured until none has to be drawn again.
+  private settleDrawn(): void {
+    for (let pass = 0; pass < VirtualListResources.virtualListDrawnPasses && this.drawnMeasures.measure(); pass++)
+      this.changeDetector.detectChanges();
   }
 
   // A place a measure wrote before the render drew the rows above it, which the browser cut short, is reached once those rows are laid out, before
@@ -1447,6 +1463,7 @@ export class VirtualListComponent<T> {
 
   private settle(): void {
     this.rowEnds.settle();
+    this.drawnMeasures.measure();
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
     this.padRows();
