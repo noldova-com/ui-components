@@ -706,7 +706,7 @@ export class VirtualListComponent<T> {
     const top = this.scrollTop();
     const isFilled = this.fillNow(this.lightKeys(t => ledger.offsetOf(t.index) + t.height > top && ledger.offsetOf(t.index) < top + this.viewHeight()));
     this.lightRows.slow();
-    if (isFilled && isOnLight && event.button === 0 && event.pointerType === VirtualListResources.virtualListMouse)
+    if (isFilled && isOnLight && (event.button === Resources.primaryButton || event.button === Resources.middleButton) && event.pointerType === VirtualListResources.virtualListMouse)
       new VirtualLightPress(this.document, event, signal);
   }
 

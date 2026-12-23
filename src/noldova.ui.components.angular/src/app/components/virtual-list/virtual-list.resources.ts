@@ -30,8 +30,7 @@ export class VirtualListResources {
   public static readonly virtualListFilledPerFrame: number = 4;
   public static readonly virtualListMouse: string = "mouse";
   public static readonly virtualListClickReach: number = 4;
-  public static readonly virtualListClickedSelector: string = "a, button";
-  public static readonly virtualListControlSelector: string = "a, button, input, select, textarea, [tabindex]";
+  public static readonly virtualListMenuEvent: "contextmenu" = "contextmenu";
   public static readonly virtualListImageTag: "img" = "img";
   public static readonly virtualListLoading: string = "Loading…";
   public static readonly virtualListFailed: string = "These items couldn't load.";

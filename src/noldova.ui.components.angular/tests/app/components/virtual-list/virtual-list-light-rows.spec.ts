@@ -17,6 +17,7 @@ import { VirtualListAlign } from "../../../../src/app/enums/virtual-list-align";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import type { IVirtualRowContext } from "../../../../src/app/interfaces/i-virtual-row-context";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
+import type { VirtualListChoice } from "../../../../src/app/models/virtual-list-choice";
 import { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import { VirtualRowLight } from "../../../../src/app/models/virtual-row-light";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -30,10 +31,11 @@ import { VirtualListDrawnFixture } from "../../../fixtures/virtual-list-drawn.fi
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective, VirtualRowEndDirective],
   template: `
-    <nol-virtual-list data-testid="list" label="Messages" [kind]="kind" [source]="source()" [position]="position">
+    <nol-virtual-list data-testid="list" label="Messages" [kind]="kind()" [source]="source()" [position]="position"
+      (activated)="activated.push($event)">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowLight]="light()" let-item let-index="index" let-labelId="labelId" let-previousEnd="previousEnd">
         <div class="message" [id]="labelId" [nolVirtualRowEnd]="endOf(index)"
-          ><button type="button" (click)="clicked.push(item)">Open</button> <span class="text" style="margin-left: 20px">{{ item }} after {{ previousEnd ?? "none" }}</span></div>
+          ><button type="button" (click)="click($event, item)" (auxclick)="click($event, item)">Open</button> <span class="text" style="margin-left: 20px">{{ item }} after {{ previousEnd ?? "none" }}</span></div>
       </ng-template>
     </nol-virtual-list>
   `,
@@ -41,18 +43,25 @@ import { VirtualListDrawnFixture } from "../../../fixtures/virtual-list-drawn.fi
     .message { box-sizing: border-box; height: 50px; overflow: hidden; }`
 })
 class LightRowsHostComponent {
-  public readonly kind: VirtualListKind = VirtualListKind.Feed;
+  public readonly kind: WritableSignal<VirtualListKind> = signal(VirtualListKind.Feed);
   public readonly position: VirtualListPosition = new VirtualListPosition(400, null, 0);
   public readonly source: WritableSignal<KeyedVirtualListSourceFixture> = signal(LightRowsHostComponent.numbered());
   public readonly light: WritableSignal<((context: IVirtualRowContext<string>) => VirtualRowLight | null) | null> = signal(t => this.drawLight(t));
   public readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
   public readonly clicked: string[] = [];
+  public readonly keys: string[] = [];
+  public readonly activated: VirtualListChoice<string>[] = [];
   public readonly built: string[] = [];
 
   public static numbered(): KeyedVirtualListSourceFixture {
     const source = new KeyedVirtualListSourceFixture(2_000, 50);
     source.know(0, 2_000);
     return source;
+  }
+
+  public click(event: MouseEvent, item: string): void {
+    this.clicked.push(item);
+    this.keys.push(`${event.type}${event.shiftKey ? " shift" : ""}`);
   }
 
   public endOf(index: number): string | null {
@@ -283,6 +292,31 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     await settleAsync();
 
     expect([none, created.componentInstance.clicked]).toEqual([[], [`item ${button.getAttribute("data-nol-row")}`]]);
+  });
+
+  it("chooses a light row of an options list with a real click on its text, once", async () => {
+    created.componentInstance.kind.set(VirtualListKind.Options);
+    await settleAsync();
+    await flickAsync();
+    const row = DomFixture.present(inView().find(t => t.getBoundingClientRect().top >= viewport().getBoundingClientRect().top && !Object.isNull(t.querySelector(".light"))));
+    await userEvent.click(DomFixture.one(row, ".text"), { force: true });
+    await settleAsync();
+
+    expect(created.componentInstance.activated.map(t => t.index)).toEqual([Number(row.getAttribute("data-nol-row"))]);
+  });
+
+  it("gives a light row's button a real click with Shift and one with the middle button once each, as a full row gets them", async () => {
+    await flickAsync();
+    const first = DomFixture.present(inView().find(t => t.getBoundingClientRect().top >= viewport().getBoundingClientRect().top && !Object.isNull(t.querySelector(".light"))));
+    await userEvent.click(DomFixture.one(first, "button"), { force: true, modifiers: ["Shift"] });
+    await settleAsync();
+    await flickAsync();
+    const second = DomFixture.present(inView().find(t => t.getBoundingClientRect().top >= viewport().getBoundingClientRect().top && !Object.isNull(t.querySelector(".light"))));
+    await userEvent.click(DomFixture.one(second, "button"), { force: true, button: "middle" });
+    await settleAsync();
+
+    expect(created.componentInstance.keys).toEqual(["click shift", "auxclick"]);
+    expect(created.componentInstance.clicked).toEqual([first, second].map(t => `item ${t.getAttribute("data-nol-row")}`));
   });
 
   it("selects the text a press on a light row is dragged over", async () => {

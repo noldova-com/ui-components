@@ -10,7 +10,7 @@ import { Directive, ElementRef, type OnChanges, type OnDestroy, inject, input } 
 import "@noldova/context.core";
 
 import type { VirtualRowLight } from "../../models/virtual-row-light.js";
-import { VirtualListResources } from "./virtual-list.resources.js";
+import { Resources } from "../../../resources.js";
 
 // Puts a light row's element in the row. Tab passes over its controls, since the focus would leave the page with them as the row becomes full.
 @Directive({ selector: "[nolVirtualRowLightView]" })
@@ -22,7 +22,7 @@ export class VirtualRowLightViewDirective implements OnChanges, OnDestroy {
   public ngOnChanges(): void {
     this.shown?.remove();
     this.shown = this.light().element;
-    for (const control of this.shown.querySelectorAll<HTMLElement>(VirtualListResources.virtualListControlSelector))
+    for (const control of this.shown.querySelectorAll<HTMLElement>(Resources.focusableSelector))
       control.tabIndex = -1;
     this.place.parentNode?.insertBefore(this.shown, this.place);
   }

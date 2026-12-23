@@ -28,7 +28,7 @@ The list keeps a row's last mark by its item's key while the row is scrolled out
 An app whose rows take long to draw can bind `nolVirtualRowLight`, a function of what the row's template gets, which gives the row in a light form of plain elements (`VirtualRowLight`), or null for a row that is always full.
 A row that first comes up while the person scrolls faster than 10px a millisecond is drawn light, so the rows of a fast scroll are there in time; rows drawn before stay full.
 Once the scroll is slower than 4px a millisecond, or has rested for 100 ms, the light rows become full, four a frame and the ones nearest the view first.
-A press fills the light rows in view at once, and still clicks the link or button under it and selects the text it is dragged over; a text selection that reaches into the list fills all of them, and while it lasts every row is full.
+A press fills the light rows in view at once, and still clicks what is under it, with the same button and keys, as on a full row, and selects the text it is dragged over; a text selection that reaches into the list fills all of them, and while it lasts every row is full.
 The row with the focus or the Tab stop, the selected row, a revealed part's row and a row the source reports as updated are always full; a light row whose item is swapped stays light and shows the new item once it is full.
 The light form must look like the full row and have its exact height, or the rows after it move when it becomes full, and its element carries the row's `labelId` and `descriptionId` as the template does; a row that ends with a mark gives it as `VirtualRowLight`'s `end`.
 Tab passes over the controls of a light row, which has them back once it is full.

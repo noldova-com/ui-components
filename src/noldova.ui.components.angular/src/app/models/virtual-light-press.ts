@@ -9,35 +9,45 @@
 import "@noldova/context.core";
 
 import { Resources } from "../../resources.js";
+import { ContextMenuTriggerResources } from "../components/menu/context-menu-trigger.resources.js";
 import { VirtualListResources } from "../components/virtual-list/virtual-list.resources.js";
 import { PointerDragResources } from "../services/pointer-drag.resources.js";
 
 // A press of the mouse on a light row, whose element the full one replaced under it. The browser forgets what was pressed with the element, so this one
-// selects the text the pointer is dragged over and gives a click to what the full row shows there.
+// selects the text the pointer is dragged over and sends the click a full row gets, with its button and keys, to what the full row shows there.
 export class VirtualLightPress {
   private readonly document: Document;
   private readonly x: number;
   private readonly y: number;
+  private readonly button: number;
   private readonly start: CaretPosition | null;
+  private opensMenu: boolean = false;
 
   public constructor(document: Document, event: PointerEvent, signal: AbortSignal) {
     this.document = document;
     this.x = event.clientX;
     this.y = event.clientY;
+    this.button = event.button;
     this.start = document.caretPositionFromPoint(this.x, this.y);
     document.addEventListener(Resources.pointerMoveEvent, t => this.select(t), { capture: true, signal });
+    document.addEventListener(VirtualListResources.virtualListMenuEvent, () => (this.opensMenu = true), { capture: true, signal });
     document.addEventListener(PointerDragResources.pointerupEvent, t => this.click(t), { capture: true, once: true, signal });
   }
 
   private select(event: PointerEvent): void {
     const end = this.document.caretPositionFromPoint(event.clientX, event.clientY);
-    if (!this.isClick(event) && !Object.isNull(this.start) && !Object.isNull(end))
+    if (this.button === Resources.primaryButton && !this.isClick(event) && !Object.isNull(this.start) && !Object.isNull(end))
       this.document.getSelection()?.setBaseAndExtent(this.start.offsetNode, this.start.offset, end.offsetNode, end.offset);
   }
 
+  // A press that opened a menu gives no click, as Ctrl and a click does on macOS.
   private click(event: PointerEvent): void {
-    if (this.isClick(event))
-      this.document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(VirtualListResources.virtualListClickedSelector)?.click();
+    if (this.opensMenu || !this.isClick(event))
+      return;
+    const { clientX, clientY, screenX, screenY, ctrlKey, shiftKey, altKey, metaKey, pointerId, pointerType, view } = event;
+    const type = this.button === Resources.middleButton ? ContextMenuTriggerResources.auxclickEvent : Resources.clickEvent;
+    this.document.elementFromPoint(clientX, clientY)?.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, detail: 1,
+      button: this.button, clientX, clientY, screenX, screenY, ctrlKey, shiftKey, altKey, metaKey, pointerId, pointerType, view }));
   }
 
   private isClick(event: PointerEvent): boolean {
