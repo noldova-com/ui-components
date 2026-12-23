@@ -346,6 +346,24 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
         expect([between, viewport.scrollTop, fromEnd(), placeOf(19)]).toEqual([[300, 0], 601, 0, 539.625]);
       });
 
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    it(`leaves a reader who scrolls to the end of the rows drawn there in a list of kind ${kind}, as rows added below them wait to be drawn`, async () => {
+      await renderAsync(kind, Array.from({ length: 20 }, (_, t) => t === 10 ? 60.25 : 60), 60);
+      scroll(-viewport.scrollHeight, true);
+      await settledAsync("The list at its start");
+      scroll(300, true);
+      await settledAsync("The list between its ends");
+      created.componentInstance.source().replace(2, [new SizedRow(2, 60.375)]);
+      await settledAsync("The list between two pixels");
+      await RenderedFrameFixture.animationFramesAsync(4);
+
+      created.componentInstance.source().insert(20, Array.from({ length: 15 }, (_, t) => new SizedRow(100 + t, 60)));
+      scroll(viewport.scrollHeight, true);
+      await settledAsync("The list with rows below");
+
+      expect(Math.abs(placeOf(19) - 540.25)).toBeLessThan(1);
+    });
+
   // Text lines at a scaled font leave a chat's rows at 64ths of a pixel.
   for (const who of ["a reader", "a script"])
     it(`ends a chat at its last row and follows the next one where ${who} scrolls to its end from between two pixels, for rows as tall as a chat's`, async () => {
