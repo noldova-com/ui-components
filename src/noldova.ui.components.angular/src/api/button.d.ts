@@ -14,19 +14,18 @@ import type { InputSignal } from "@angular/core";
  */
 export declare enum ButtonSize {
   /**
-   * The theme's `button-height`, 1.625rem by default, at least; the
+   * The theme's `button-height`, 1.5rem by default, at least; the
    * default.
    */
   Normal = "Normal",
 
   /**
-   * The theme's `button-compact-height`, by default the icon button's
-   * target, 1.5rem, at least, for a labeled action in a row of icon
-   * buttons, such as a working reply's Stop in its footer, so the row keeps
-   * the icon buttons' height. The label, icon, side padding, radius, focus
-   * and colors are the variant's own; an outlined button drops the space
-   * above and below its label, and an overlay pill takes half this height
-   * as its radius.
+   * The theme's `button-compact-height`, by default the button's height,
+   * 1.5rem, at least, for a labeled action in a row of icon buttons, such as
+   * a working reply's Stop in its footer. It is as high as a normal button at
+   * every text size, unless the theme gives it a height of its own. The label,
+   * icon, side padding, radius, focus and colors are the variant's own, and
+   * an overlay pill takes half this height as its radius.
    */
   Compact = "Compact"
 }
@@ -56,9 +55,8 @@ export declare enum ButtonVariant {
   /**
    * A compact setting beside a field, such as a composer's access mode: no
    * fill, a one-pixel border in the theme's border color, its label and icon
-   * in the muted text color, and the space-1 step above and below its label;
-   * it keeps no fill under the pointer. Under forced colors its border and
-   * text are `ButtonText`, or `GrayText` while disabled.
+   * in the muted text color; it keeps no fill under the pointer. Under
+   * forced colors its border and text are `ButtonText`, or `GrayText` while disabled.
    */
   Outlined = "Outlined",
   /**

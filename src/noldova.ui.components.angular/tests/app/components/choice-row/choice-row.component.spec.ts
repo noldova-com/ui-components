@@ -216,7 +216,7 @@ describe("ChoiceRowComponent", () => {
 
   for (const theme of AppearanceFixture.themes)
     for (const panelSize of AppearanceFixture.panelSizes)
-      it(`fills its width, pads its row, touches the next row in its group and centres the mark on the label's first line in the ${theme.id} theme at panel size ${panelSize}`, () => {
+      it(`fills its width, pads its row, stands the rows' gap from the next one in its group and centres the mark on the label's first line in the ${theme.id} theme at panel size ${panelSize}`, () => {
         render(theme, ThemeMode.Light, panelSize);
 
         for (const name of ["main", "check", "wrapped"]) {
@@ -242,7 +242,7 @@ describe("ChoiceRowComponent", () => {
           expect(row(name).scrollWidth).toBeLessThanOrEqual(row(name).clientWidth);
         }
         expect(part("wrapped", ".nol-choice-row-label").getBoundingClientRect().height).toBeGreaterThan(1.5 * Number.parseFloat(getComputedStyle(part("wrapped", ".nol-choice-row-label")).lineHeight));
-        AppearanceFixture.expectPixels(row("hotfix").getBoundingClientRect().top, row("main").getBoundingClientRect().bottom);
+        AppearanceFixture.expectPixels(row("hotfix").getBoundingClientRect().top, row("main").getBoundingClientRect().bottom + AppearanceFixture.measureLook("row-gap"));
       });
 
   for (const mode of AppearanceFixture.modes)
@@ -254,7 +254,7 @@ describe("ChoiceRowComponent", () => {
         fixture.detectChanges();
 
         expect(fill("main")).toBe(AppearanceFixture.readColor(theme, mode, "hover"));
-        AppearanceFixture.expectLook(getComputedStyle(row("main")).borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(getComputedStyle(row("main")).borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         expect(getComputedStyle(part("main", ".nol-choice-row-description")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
         AppearanceFixture.expectLook(style.paddingTop, theme, "space-2", "padding-top");
         AppearanceFixture.expectLook(style.paddingInlineStart, theme, "space-3", "padding-inline-start");

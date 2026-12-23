@@ -312,7 +312,24 @@ Where a specification says the owner does something, the control leaves it to th
 A control that can offer a choice of none, whose value is null, takes it from an `allowNone` input, as the [color chooser](kit/color-chooser.md) and the [icon chooser](kit/icon-chooser.md) do, each with its own default: false for the color chooser and true for the icon chooser.
 A control's own variables, which the code that uses it sets on the control's element, such as the [meter's](kit/meter.md#variables) `--nol-meter-track`, `--nol-meter-text-size` and `--nol-meter-grow` and the [popover's](kit/popover.md#variables) `--nol-popover-preferred-width` and `--nol-popover-surface`, are listed in its specification, each with the default that keeps its look.
 An overlay anchored to a control, such as a menu, a select list, a popover, a tooltip or a mention list, is placed for the size it has in the frame it first paints, and placed again before the next paint whenever a render changes its size.
-A list that fills a row while it is hovered, active, chosen or current keeps two neighboring fills `--nol-row-gap` apart, twice the tab's side inset `--nol-tab-inset`, so 0.25rem, as two tabs' pills stand: the tree's rows and a virtual list's options have the gap between rows, and menu items and select, quick input, mention and completion options are each that much taller, with their fill inset by the tab's side inset above and below, so the rows meet.
+Three sizes are shared by every list, so rows that do the same job look the same side by side:
+
+| Size | Variable | Theme key | Default |
+|---|---|---|---|
+| Height of a one-line row's fill | `--nol-row-height` | `row-height` | 1.5rem, and 24px, the pointer target, at least |
+| Gap between two rows' fills | `--nol-row-gap` | `row-gap` | 0.125rem |
+| Corners of a row's fill | `--nol-row-radius` | `row-radius` | the small radius, 0.25rem |
+
+Lists use them: a tab's pill, menu items, select, completion, mention and quick input options, tree rows, a virtual list's options, choice rows, section and group headers, choice pills and the quiet tool call.
+Buttons, text fields, selects, a reference card's state and pills and the headers of tool calls, code blocks and diffs take the height too, so a button beside a field, a tab or a row matches it.
+A badge stays lower, 1.25rem, because it stands inside a row or beside a control's text.
+A list that an app draws itself uses the three variables as well.
+A row with two lines, larger text or an avatar that doesn't fit into it is as high as it needs.
+A row whose text wraps keeps everything beside the text, such as its icon, its twistie and its buttons, on the text's first line, where they are in a row of one line.
+An open section or group header keeps the gap to its first row.
+An icon button beside buttons or fields takes `buttonHeight`, so the whole row of controls has one height.
+The heights of single controls, such as `--nol-tree-row-height`, `--nol-menu-item-height`, `--nol-field-height` and `--nol-button-height`, take their value from `--nol-row-height`, so an app or a theme that sets one changes that control alone.
+The tree's rows, a virtual list's options and choice rows have the gap between rows, where a click picks none; menu items and select, mention, completion and quick input options are each that much taller, with their fill inset by half the gap above and below, so the rows meet and a click between two fills still reaches one.
 A link, a button or a row that a window draws itself takes the kit's focus ring, one border wide in the accent color, just inside its edge.
 A control without padding has the ring outside its letters instead, one border width clear of them: a plain `<a>`, a Markdown link and a link reference chip by themselves, and any other such control, such as a button in a line of text, with the class `nol-text-control`.
 

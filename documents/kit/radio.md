@@ -7,7 +7,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 ## Default geometry
 
 1.125rem visual circle, the checkbox's size and border, centered on the label's first line however many lines the label wraps to; 0.5rem label gap; a filled dot half the circle's size, centered in it.
-A group stacks its radios with 0.5rem between them, and its choice rows, which pad themselves, with none.
+A group stacks its radios with 0.5rem between them, and its choice rows, with the gap between rows, 0.125rem.
 
 ## Text role
 

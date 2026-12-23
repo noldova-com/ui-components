@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.375rem minimum visual height; the pill padding on each side; 0.25rem gaps, wrapping onto further lines when they do not fit; small radius.
+1.5rem, `--nol-row-height`, minimum visual height; the pill padding on each side; 0.25rem gaps, wrapping onto further lines when they do not fit; small radius.
 
 ## Text role
 

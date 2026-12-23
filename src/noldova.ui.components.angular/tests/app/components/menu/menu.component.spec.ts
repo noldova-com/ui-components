@@ -116,11 +116,11 @@ describe("MenuComponent", () => {
         const unset = DomFixture.one(DomFixture.host(fixture), "nol-menu.unset");
 
         RadiusLook.expectRadius(unset, null, theme, "radius-large");
-        RadiusLook.expectRadius(DomFixture.one(unset, "[nol-menu-item]"), "::before", theme, "radius-medium");
-        for (const look of RadiusLook.stepBelow) {
+        RadiusLook.expectRadius(DomFixture.one(unset, "[nol-menu-item]"), "::before", theme, "row-radius");
+        for (const look of RadiusLook.all) {
           const menu = DomFixture.one(DomFixture.host(fixture), `nol-menu.${look.radius}`);
           RadiusLook.expectRadius(menu, null, theme, look.frame);
-          RadiusLook.expectRadius(DomFixture.one(menu, "[nol-menu-item]"), "::before", theme, look.row);
+          RadiusLook.expectRadius(DomFixture.one(menu, "[nol-menu-item]"), "::before", theme, "row-radius");
         }
       });
 });

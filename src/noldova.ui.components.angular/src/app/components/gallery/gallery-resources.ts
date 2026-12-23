@@ -184,6 +184,7 @@ export class GalleryResources {
     sendLabel: "Send",
     overlay: "Overlay, over an image",
     overlayHover: "Overlay, hover",
+    besideButton: "Beside a button, as high as it",
     tabAction: "Tab action",
     tabActionHover: "Tab action, hover",
     compactTabAction: "Compact tab action, hover",

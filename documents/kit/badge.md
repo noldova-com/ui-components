@@ -7,6 +7,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 ## Default geometry
 
 1.25rem visual height and at least as wide; 0.375rem side padding, 0.5rem on a status chip; small radius; 1px border. With `small` on, 1.125rem visual height and at least as wide, the rest the same.
+A badge is lower than a [row](../KIT.md#controls), 1.5rem, on purpose: it stands inside a row or beside a control's text, and as high as the row it would fill it from edge to edge.
 
 ## Text role
 

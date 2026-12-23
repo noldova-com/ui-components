@@ -20,6 +20,7 @@ import { CanvasFitAlignment } from "../../../../src/app/enums/canvas-fit-alignme
 import { OverlayAlignment } from "../../../../src/app/enums/overlay-alignment";
 import { CanvasPoint } from "../../../../src/app/models/canvas-point";
 import { ContentMovedEvent } from "../../../../src/app/models/content-moved-event";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { DragGesture } from "../../../../src/app/models/drag-gesture";
 import { OverlayAnchoring } from "../../../../src/app/models/overlay-anchoring";
 import { OverlaySide } from "../../../../src/app/models/overlay-side";
@@ -334,7 +335,7 @@ describe("CanvasComponent", () => {
   for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
     for (const mode of AppearanceFixture.modes)
       for (const theme of AppearanceFixture.themes)
-        it(`wraps its ${placement} toolbar, with its map shown, to keep every control reachable above the map at its 12rem minimum height, and inside the canvas at 13.75rem wide there and down to its widest control on a taller one, from the ${theme.id} theme in ${mode} mode`, async () => {
+        it(`wraps its ${placement} toolbar, with its map shown, to keep every control reachable above the map at its 12rem minimum height, or 15rem with a theme's higher buttons on rows of their own, and inside the canvas at 13.75rem wide there and down to its widest control on a taller one, from the ${theme.id} theme in ${mode} mode`, async () => {
           AppearanceFixture.apply(theme, mode);
           host.placement.set(placement);
           host.cards.set([1, 2, 3]);
@@ -348,7 +349,7 @@ describe("CanvasComponent", () => {
           const lowest = AppearanceFixture.toPixels(12);
           const sizes: readonly (readonly [number, number, boolean])[] = [
             [AppearanceFixture.toPixels(13.75), lowest, true],
-            [narrowest, lowest, false],
+            [narrowest, theme === DefaultTheme.theme ? lowest : AppearanceFixture.toPixels(15), false],
             [narrowest, AppearanceFixture.toPixels(18), true]
           ];
 
@@ -375,7 +376,7 @@ describe("CanvasComponent", () => {
   for (const placement of [CanvasControlsPlacement.Floating, CanvasControlsPlacement.Edges])
     for (const mode of AppearanceFixture.modes)
       for (const theme of AppearanceFixture.themes)
-        it(`narrows its ${placement} map in the content's proportions to keep it inside the canvas at 13.75rem wide and down to its widest control, at its 12rem minimum height, where it hides for want of room, and on a 40rem one, from the ${theme.id} theme in ${mode} mode`, async () => {
+        it(`narrows its ${placement} map in the content's proportions to keep it inside the canvas at 13.75rem wide and down to its widest control, at its 12rem minimum height, where it hides unless a floating toolbar low enough leaves it room, and on a 40rem one, from the ${theme.id} theme in ${mode} mode`, async () => {
           AppearanceFixture.apply(theme, mode);
           host.placement.set(placement);
           host.cards.set([1, 2, 3]);
@@ -387,8 +388,10 @@ describe("CanvasComponent", () => {
           const narrowest = widest + 2 * (AppearanceFixture.measureLook("space-1") + border) + 2 * inset;
           const full = map().getBoundingClientRect();
           const drawing = DomFixture.oneOf(map(), "svg", SVGSVGElement).viewBox.baseVal;
+          // The fixture theme's higher buttons leave the map none.
+          const hasLowToolbar = placement === CanvasControlsPlacement.Floating && theme === DefaultTheme.theme;
           const sizes: readonly CanvasSize[] = [
-            new CanvasSize(AppearanceFixture.toPixels(13.75), AppearanceFixture.toPixels(12), false, true),
+            new CanvasSize(AppearanceFixture.toPixels(13.75), AppearanceFixture.toPixels(12), hasLowToolbar, true),
             new CanvasSize(narrowest, AppearanceFixture.toPixels(12), false, placement === CanvasControlsPlacement.Edges),
             new CanvasSize(narrowest, AppearanceFixture.toPixels(40), true, true)
           ];

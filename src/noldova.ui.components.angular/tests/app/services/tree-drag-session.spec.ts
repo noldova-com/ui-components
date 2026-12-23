@@ -456,7 +456,7 @@ describe("TreeDragSession", () => {
         expect([ghostStyle.backgroundColor, ghostStyle.borderTopColor, ghostStyle.borderTopStyle, ghostStyle.position, ghostStyle.pointerEvents]).toEqual([AppearanceFixture.readColor(theme, mode, "window"),
           AppearanceFixture.readColor(theme, mode, "card-border"), "solid", "fixed", "none"]);
         AppearanceFixture.expectLook(ghostStyle.boxShadow, theme, "shadow-large", "box-shadow");
-        AppearanceFixture.expectLook(ghostStyle.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(ghostStyle.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         AppearanceFixture.expectLook(`${dragged.getBoundingClientRect().height}px`, theme, "tree-row-height", "height");
         expect(lineLook).toEqual([AppearanceFixture.readColor(theme, mode, "accent"), 2 * borderWidth]);
         expect([outline.outlineColor, outline.outlineStyle, Number.parseFloat(outline.outlineWidth)]).toEqual([AppearanceFixture.readColor(theme, mode, "accent"), "solid", borderWidth]);

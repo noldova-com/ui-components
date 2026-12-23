@@ -7,7 +7,7 @@
  */
 
 .nol-text-field-box {
-  --nol-text-field-box-inset: max(0px, (var(--nol-field-height) - var(--nol-border-width) * 2 - var(--nol-icon-button-target)) / 2);
+  --nol-text-field-box-inset: calc((var(--nol-field-height) - var(--nol-border-width) * 2 - var(--nol-icon-button-target)) / 2);
 
   display: inline-grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -61,6 +61,11 @@
   grid-area: 1 / 2;
   align-self: center;
   margin-inline-end: calc(var(--nol-border-width) + var(--nol-text-field-box-inset));
+}
+
+/* The button's fill leaves an edge inside the field's border. */
+.nol-text-field-box:not(:has(> input.nol-text-field-large)) {
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
 }
 
 .nol-text-field-box:has(> .nol-text-field-end) {
@@ -124,8 +129,8 @@
   }
 
   .nol-text-field-box > input.nol-text-field[aria-invalid="true"] ~ .nol-icon-button::before {
-    width: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
-    height: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+    width: calc(var(--nol-icon-button-inset-face, var(--nol-icon-button)) - var(--nol-border-width) * 2);
+    height: calc(var(--nol-icon-button-inset-face, var(--nol-icon-button)) - var(--nol-border-width) * 2);
   }
 
   .nol-text-field-box:has(> .nol-icon-button:is(:focus-visible, [data-nol-state="Focus"])) > input.nol-text-field {

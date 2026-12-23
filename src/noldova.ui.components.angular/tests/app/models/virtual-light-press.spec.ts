@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { userEvent } from "vitest/browser";
+
 import { VirtualLightPress } from "../../../src/app/models/virtual-light-press";
 import { DomFixture } from "../../fixtures/dom.fixture";
 
@@ -99,6 +101,30 @@ describe("VirtualLightPress", () => {
     send("pointermove", right - 1, top + height / 2);
 
     expect([still, without, DomFixture.selection().toString()]).toEqual(["", "", "Count the books"]);
+  });
+
+  it("keeps the browser from dragging the text it selected, until the press is over", () => {
+    const paragraph = DomFixture.one(area, "p");
+    const isStopped = (target: Node): boolean => !target.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true }));
+    pressAt(10, 30);
+    const during = [paragraph, DomFixture.firstTextOf(paragraph)].map(t => isStopped(t));
+    press.abort();
+
+    expect([...during, isStopped(paragraph)]).toEqual([true, true, false]);
+  });
+
+  it.each(["a", "img", "div"])("leaves the drag of a row's own <%s> to the browser", async tag => {
+    area.innerHTML = "<a href=\"#books\">Count the books</a>"
+      + "<img alt=\"\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='15'/%3E\" "
+      + "style=\"display: block; width: 100px; height: 20px\"><div draggable=\"true\">Move the books</div><p>Drop them here</p>";
+    const drags: unknown[] = [];
+    area.addEventListener("pointerdown", t => void new VirtualLightPress(document, t, press.signal), { once: true });
+    document.addEventListener("dragstart", t => drags.push([t.target, t.defaultPrevented]), { signal: press.signal });
+    const dragged = DomFixture.one(area, tag);
+    await userEvent.dragAndDrop(dragged, DomFixture.one(area, "p"),
+      { force: true, steps: 6, sourcePosition: { x: 10, y: 8 }, targetPosition: { x: 60, y: 8 } });
+
+    expect(drags).toEqual([[dragged, false]]);
   });
 
   it("selects nothing when the press or the pointer is over no text", () => {

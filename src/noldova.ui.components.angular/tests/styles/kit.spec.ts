@@ -299,7 +299,7 @@ describe("kit styles", () => {
         AppearanceFixture.expectLook(fill.height, theme, "menu-item-height", "height");
         AppearanceFixture.expectLook(fill.left, theme, "menu-item-inset", "margin-left");
         AppearanceFixture.expectLook(`${Number.parseFloat(getComputedStyle(item).paddingLeft) - Number.parseFloat(fill.left)}px`, theme, "menu-item-padding", "padding-left");
-        AppearanceFixture.expectLook(fill.borderTopLeftRadius, theme, "radius-medium", "border-top-left-radius");
+        AppearanceFixture.expectLook(fill.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         AppearanceFixture.expectLook(separator.marginTop, theme, "menu-separator-spacing", "margin-top");
         AppearanceFixture.expectLook(separator.height, theme, "border-width", "border-top-width");
         const probe = document.body.appendChild(document.createElement("div"));
@@ -394,8 +394,8 @@ describe("kit styles", () => {
       const panel = await openMenuAsync();
       const item = panel.querySelector<HTMLElement>("[nol-menu-item]") ?? panel;
 
-      AppearanceFixture.expectRem(getComputedStyle(item).minHeight, 1.875, panelSize);
-      AppearanceFixture.expectRem(getComputedStyle(item, "::before").height, 1.625, panelSize);
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(item).minHeight), RowFillFixture.heightOf("menu-item-height"));
+      AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(item, "::before").height), Math.max(24, AppearanceFixture.toPixels(1.5, panelSize)));
       AppearanceFixture.expectRem(getComputedStyle(item).fontSize, 0.8125, panelSize);
     });
 });

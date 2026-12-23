@@ -87,7 +87,8 @@
 }
 
 .nol-gallery-picture-row,
-.nol-gallery-compact-row {
+.nol-gallery-compact-row,
+.nol-gallery-control-row {
   display: flex;
   align-items: center;
   gap: var(--nol-space-1);

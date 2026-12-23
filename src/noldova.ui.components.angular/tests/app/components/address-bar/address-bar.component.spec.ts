@@ -473,24 +473,24 @@ describe("AddressBarComponent", () => {
         await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
         await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
         RadiusLook.expectRadius(DomFixture.one(document, ".nol-address-bar-list"), null, theme, "radius-large");
-        RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, "radius-medium");
+        RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, "row-radius");
         await userEvent.keyboard("{Escape}");
         const radiusFixture = await radiusHostAsync();
         await userEvent.click(DomFixture.one(DomFixture.host(radiusFixture), ".nol-address-bar-history"));
         await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
 
-        for (const look of RadiusLook.stepBelow) {
+        for (const look of RadiusLook.all) {
           radiusFixture.componentInstance.dropdownRadius.set(look.radius);
           await whenSettledAsync(radiusFixture);
           RadiusLook.expectRadius(DomFixture.one(document, ".nol-address-bar-list"), null, theme, look.frame);
-          RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, look.row);
+          RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, "row-radius");
         }
         await userEvent.keyboard("{Escape}");
         radiusFixture.componentInstance.history.set([]);
         await whenSettledAsync(radiusFixture);
         await userEvent.click(DomFixture.one(DomFixture.host(radiusFixture), ".nol-address-bar-history"));
         await DomChangeFixture.untilAsync(() => expect(document.querySelector(".nol-address-bar-empty")).not.toBeNull());
-        for (const look of RadiusLook.stepBelow) {
+        for (const look of RadiusLook.all) {
           radiusFixture.componentInstance.dropdownRadius.set(look.radius);
           await whenSettledAsync(radiusFixture);
           RadiusLook.expectRadius(DomFixture.one(document, ".nol-address-bar-empty"), null, theme, look.frame);
@@ -507,7 +507,7 @@ describe("AddressBarComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(1));
 
     RadiusLook.expectRadius(DomFixture.one(document, "nol-menu"), null, DefaultTheme.theme, "radius-large");
-    RadiusLook.expectRadius(DomFixture.at(menuRows(), 0), "::before", DefaultTheme.theme, "radius-medium");
+    RadiusLook.expectRadius(DomFixture.at(menuRows(), 0), "::before", DefaultTheme.theme, "row-radius");
     await userEvent.keyboard("{Escape}");
     radiusFixture.destroy();
   });

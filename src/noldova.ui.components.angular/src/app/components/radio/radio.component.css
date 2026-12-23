@@ -39,8 +39,17 @@
 }
 
 :host(.nol-choice-row-control) .nol-radio-label {
+  position: relative;
   flex: 1;
-  padding: var(--nol-space-2) var(--nol-space-3);
+  padding: var(--nol-choice-row-padding) var(--nol-space-3);
+}
+
+:host(.nol-choice-row-control) .nol-radio-label::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  height: var(--nol-choice-row-reach);
 }
 
 .nol-radio-control {

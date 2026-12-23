@@ -359,7 +359,7 @@ describe("ButtonComponent", () => {
       render(DefaultTheme.theme, ThemeMode.Light, panelSize);
       const style = getComputedStyle(button("primary"));
 
-      AppearanceFixture.expectRem(style.minHeight, 1.625, panelSize);
+      AppearanceFixture.expectPixels(parseFloat(style.minHeight), Math.max(24, AppearanceFixture.toPixels(1.5, panelSize)));
       AppearanceFixture.expectRem(style.paddingLeft, 0.5, panelSize);
       expect(style.borderTopWidth).toBe("1px");
     });

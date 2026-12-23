@@ -802,6 +802,23 @@ describe("PermissionCardComponent", () => {
       expect(getComputedStyle(find(".nol-permission-card-decided-by")).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, "text-muted"));
     });
 
+  it("keeps the head's icon, risk and minutes left on the first line of a heading that wraps", async () => {
+    AppearanceFixture.apply();
+    provideTimeSource();
+    const options: IPermissionRequestOptions = { kind: "commandExecution", expiresAt: new Date(DECIDED_AT.getTime() + 300_000) };
+    await renderAsync(new PermissionRequest("request-1", REQUESTER, "Remove the old build output and every report", PermissionRisk.High, options));
+    find(".frame").style.width = "22rem";
+    await fixture.whenStable();
+    const range = document.createRange();
+    range.selectNodeContents(find(".nol-permission-card-heading"));
+    const lines = [...range.getClientRects()];
+    const first = DomFixture.at(lines, 0);
+
+    expect(lines.length).toBeGreaterThan(1);
+    for (const part of [".nol-permission-card-glyph", ".nol-permission-card-risk-glyph", ".nol-permission-card-risk", ".nol-permission-card-expiry"].map(t => box(find(t))))
+      AppearanceFixture.expectPixels(part.top + part.height / 2, first.top + first.height / 2);
+  });
+
   for (const direction of ["ltr", "rtl"])
     it(`lines an outcome up with the title, divides it from who decided and when on one line, and starts that text under the outcome's without the divider once it wraps, ${direction}`, async () => {
       AppearanceFixture.apply();
@@ -1406,7 +1423,8 @@ describe("PermissionCardComponent", () => {
 
         AppearanceFixture.expectPixels(glyph.left - box(card()).left, inset);
         AppearanceFixture.expectPixels(glyph.width, AppearanceFixture.measureLook("icon"));
-        AppearanceFixture.expectPixels(glyph.top + glyph.height / 2, title.top + title.height / 2);
+        for (const part of [glyph, risk, expiry])
+          AppearanceFixture.expectPixels(part.top + part.height / 2, heading.top + heading.height / 2);
         AppearanceFixture.expectPixels(title.left - glyph.right, gap);
         AppearanceFixture.expectPixels(heading.left, title.left);
         AppearanceFixture.expectPixels(kind.left, title.left);
@@ -1414,7 +1432,6 @@ describe("PermissionCardComponent", () => {
         AppearanceFixture.expectPixels(risk.left - title.right, gap);
         AppearanceFixture.expectPixels(expiry.left - risk.right, gap);
         AppearanceFixture.expectPixels(box(card()).right - expiry.right, inset);
-        AppearanceFixture.expectPixels(risk.top + risk.height / 2, title.top + title.height / 2);
         expect([color(".nol-permission-card-glyph"), color(".nol-permission-card-heading"), color(".nol-permission-card-kind"), color(".nol-permission-card-risk"),
           color(".nol-permission-card-description")]).toEqual([AppearanceFixture.readColor(theme, mode, "accent"), AppearanceFixture.readColor(theme, mode, "text-strong"),
           AppearanceFixture.readColor(theme, mode, "text-muted"), AppearanceFixture.readColor(theme, mode, "text-strong"), AppearanceFixture.readColor(theme, mode, "text-muted")]);

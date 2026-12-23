@@ -368,7 +368,7 @@ describe("GroupHeaderComponent", () => {
     AppearanceFixture.expectPixels(along(end(action), end(row)), AppearanceFixture.measureLook("space-1"));
     AppearanceFixture.expectPixels(end(box(toggle())), start(action));
     AppearanceFixture.expectPixels(end(box(toggle("bare"))), end(bare));
-    AppearanceFixture.expectPixels(bare.top - box(fixture.nativeElement.querySelector("#recent-rows")).bottom, AppearanceFixture.measureLook("space-3"));
+    AppearanceFixture.expectPixels(bare.top - row.bottom, AppearanceFixture.measureLook("space-3"));
     AppearanceFixture.expectPixels(row.top, box(fixture.nativeElement.querySelector(".frame")).top);
   }
 
@@ -444,6 +444,6 @@ describe("GroupHeaderComponent", () => {
         AppearanceFixture.expectPixels(Number.parseFloat(title.lineHeight), AppearanceFixture.measureLook("line-label"));
         AppearanceFixture.expectPixels(Number.parseFloat(count.fontSize), AppearanceFixture.measureLook("text-label"));
         expect(fill("recent")).toBe(AppearanceFixture.readColor(theme, mode, "hover"));
-        AppearanceFixture.expectLook(getComputedStyle(header("recent")).borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(getComputedStyle(header("recent")).borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
       });
 });
