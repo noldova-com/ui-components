@@ -10,7 +10,7 @@ import { AriaDescriber, FocusMonitor } from "@angular/cdk/a11y";
 import { Dialog } from "@angular/cdk/dialog";
 import { DOCUMENT } from "@angular/common";
 import { ComponentPortal } from "@angular/cdk/portal";
-import { type ComponentRef, DestroyRef, Injector, type Signal, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject, signal } from "@angular/core";
+import { type ComponentRef, DestroyRef, Injector, type Signal, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject, signal, untracked } from "@angular/core";
 
 import "@noldova/context.core";
 
@@ -44,6 +44,7 @@ export class TooltipEngine {
   private readonly bounds: OverlayBoundsService = inject(OverlayBoundsService);
   private readonly document: Document = inject(DOCUMENT);
   private readonly popups: readonly IPopupTrigger[] = (inject(TooltipTokens.popupTriggers, { self: true, optional: true }) ?? []).filter(t => !Object.isNull(t));
+  private readonly avoided: Signal<OverlaySide> | null = inject(TooltipTokens.avoidedSide, { optional: true });
   private overlay: AnchoredOverlay | null = null;
   private tooltip: ComponentRef<TooltipComponent> | null = null;
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
@@ -89,6 +90,12 @@ export class TooltipEngine {
       const description = this.source.description();
       this.tooltip?.setInput(TooltipDirectiveResources.tooltipDescriptionInput, description);
     });
+    const avoided = this.avoided;
+    if (!Object.isNull(avoided))
+      effect(() => {
+        avoided();
+        untracked(() => this.overlay?.reposition());
+      });
     let names: MutationObserver | null = null;
     afterNextRender(() => {
       const observer = new MutationObserver(() => this.watchName(observer));
@@ -182,7 +189,7 @@ export class TooltipEngine {
     const side = this.source.side();
     const anchoring = new OverlayAnchoring(side, OverlayAlignment.Center, this.bounds.gap);
     const anchor = this.anchor();
-    this.tooltip = overlay.openComponent(new ComponentPortal(TooltipComponent), anchor, anchoring, this.areaBeside(side, anchor));
+    this.tooltip = overlay.openComponent(new ComponentPortal(TooltipComponent), anchor, anchoring, this.areaBeside(side, anchor), this.avoided);
     this.tooltip.setInput(TooltipDirectiveResources.tooltipTextInput, this.source.text());
     this.tooltip.setInput(TooltipDirectiveResources.tooltipDescriptionInput, this.source.description());
     this.tooltip.changeDetectorRef.detectChanges();

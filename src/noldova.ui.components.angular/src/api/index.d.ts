@@ -2275,6 +2275,11 @@ export declare class AnchoredOverlay {
    * @param area Returns the rectangle, in viewport CSS pixels, to place the
    * pane against instead of the origin's own, read again each time the pane
    * is placed; the origin's when left out or null.
+   * @param avoided Returns a side of that rectangle the pane never reaches
+   * past, such as the side another overlay stands on, read again each time
+   * the pane is placed. The pane then also gets a maximum width, so wide
+   * content wraps in the room that is left. No side is avoided when left out
+   * or null.
    * @returns The opened component, which the caller sets inputs on; it is
    * destroyed when the overlay closes.
    * @example
@@ -2293,7 +2298,7 @@ export declare class AnchoredOverlay {
    * }
    * ```
    */
-  public openComponent<T>(portal: ComponentPortal<T>, origin: Element, anchoring: OverlayAnchoring, area?: (() => DOMRect) | null): ComponentRef<T>;
+  public openComponent<T>(portal: ComponentPortal<T>, origin: Element, anchoring: OverlayAnchoring, area?: (() => DOMRect) | null, avoided?: (() => OverlaySide) | null): ComponentRef<T>;
 
   /**
    * Opens a template in the pane and follows the origin, as
@@ -2336,6 +2341,11 @@ export declare class AnchoredOverlay {
    * @param area Returns the rectangle, in viewport CSS pixels, to place the
    * pane against instead of the origin's own, read again each time the pane
    * is placed; the origin's when left out or null.
+   * @param avoided Returns a side of that rectangle the pane never reaches
+   * past, such as the side another overlay stands on, read again each time
+   * the pane is placed. The pane then also gets a maximum width, so wide
+   * content wraps in the room that is left. No side is avoided when left out
+   * or null.
    * @example
    * ```ts
    * import { type AnchoredOverlay, OverlayAlignment, OverlayAnchoring, OverlaySide } from "@noldova/ui.components.angular";
@@ -2346,7 +2356,7 @@ export declare class AnchoredOverlay {
    * }
    * ```
    */
-  public follow(origin: Element, anchoring: OverlayAnchoring, area?: (() => DOMRect) | null): void;
+  public follow(origin: Element, anchoring: OverlayAnchoring, area?: (() => DOMRect) | null, avoided?: (() => OverlaySide) | null): void;
 
   /**
    * Places the pane again against the origin it follows, such as after its
@@ -10893,6 +10903,27 @@ export declare class OverlayBounds {
    * ```
    */
   public place(anchor: DOMRect, width: number, height: number, anchoring: OverlayAnchoring): OverlayPlacement;
+
+  /**
+   * Gives the part of the bounds that doesn't reach past an area on one side,
+   * so an overlay placed in it stays clear of what stands on that side, such
+   * as a submenu beside its menu. The other three edges stay as they are, and
+   * an area that reaches past the bounds doesn't widen them.
+   *
+   * @param side The side to keep clear; the start and end sides follow the
+   * bounds' {@link OverlayBounds.isRightToLeft}.
+   * @param area The area's rectangle in the viewport.
+   * @returns The new bounds; these stay as they are.
+   * @example
+   * ```ts
+   * import { type OverlayBounds, OverlaySide } from "@noldova/ui.components.angular";
+   *
+   * export function besideSubmenu(bounds: OverlayBounds, menu: Element): OverlayBounds {
+   *   return bounds.clearOf(OverlaySide.end, menu.getBoundingClientRect());
+   * }
+   * ```
+   */
+  public clearOf(side: OverlaySide, area: DOMRect): OverlayBounds;
 }
 
 /**

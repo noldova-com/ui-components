@@ -15,7 +15,7 @@ LICENSE file in the root directory of this source tree.
 @if (note() || tag()) {
   <span class="nol-menu-item-heading">
     <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.menuSelector"
-    [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ label() }}</span>
+      [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ label() }}</span>
     @if (note(); as text) {
       <span class="nol-menu-item-note">{{ text }}</span>
     }

@@ -159,6 +159,47 @@ class RowTooltipHostComponent {
   public readonly label = signal("Astra, who reviews every change");
 }
 
+@Component({
+  imports: [MenuComponent, MenuItemComponent, MenuTriggerDirective],
+  template: `
+    <button type="button" class="trigger" [style.margin-left]="left()" [nolMenuTriggerFor]="root">Open</button>
+    <ng-template #root>
+      <nol-menu class="root" style="width: 16rem;">
+        <button nol-menu-item class="keyed" label="Move to another group of this organization" [nolMenuTriggerFor]="submenu"></button>
+        <button nol-menu-item class="cut" label="Copy to another group of this organization" description="Engineering, Design, Support and four more groups"
+          detail="Every chat of this teammate moves along with it too" [nolMenuTriggerFor]="submenu"></button>
+      </nol-menu>
+    </ng-template>
+    <ng-template #submenu>
+      <nol-menu class="submenu" [style.width]="submenuWidth()">
+        <button nol-menu-item label="Left"></button>
+      </nol-menu>
+    </ng-template>
+  `
+})
+class SubmenuRowHostComponent {
+  public readonly left = signal("40rem");
+  public readonly submenuWidth = signal("10rem");
+}
+
+class MenuTooltipPlacement {
+  public readonly box: DOMRect;
+  public readonly before: number;
+  public readonly after: number;
+  public readonly below: number;
+  public readonly level: number;
+
+  public constructor(menu: HTMLElement, text: HTMLElement) {
+    this.box = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
+    const edges = menu.getBoundingClientRect();
+    const beside = text.getBoundingClientRect();
+    this.before = edges.left - this.box.right;
+    this.after = this.box.left - edges.right;
+    this.below = this.box.top - beside.bottom;
+    this.level = this.box.top + this.box.height / 2 - (beside.top + beside.height / 2);
+  }
+}
+
 describe("MenuItemComponent", () => {
   let fixture: ComponentFixture<ItemHostComponent>;
 
@@ -1029,12 +1070,6 @@ describe("MenuItemComponent with a tooltip of its own", () => {
     return [tip.left + tip.width / 2 - (box.left + box.width / 2), box.top - tip.bottom];
   }
 
-  function besideMenu(anchor: HTMLElement): [number, number] {
-    const tip = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
-    const box = anchor.getBoundingClientRect();
-    return [tip.left - DomFixture.one(rows.nativeElement, "nol-menu").getBoundingClientRect().right, tip.top + tip.height / 2 - (box.top + box.height / 2)];
-  }
-
   it("shows its row's tooltip above the row, centered on it, when the pointer rests on its label that fits, whose own tooltip shows nothing", async () => {
     const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
     const label = DomFixture.one(rows.nativeElement, ".fits .nol-menu-item-label");
@@ -1106,9 +1141,9 @@ describe("MenuItemComponent with a tooltip of its own", () => {
       await userEvent.hover(label);
       await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label()));
 
-      const [aside, level] = besideMenu(label);
-      expect(aside).toBeCloseTo(gap, 0);
-      expect(level).toBeCloseTo(0, 0);
+      const placed = new MenuTooltipPlacement(DomFixture.one(rows.nativeElement, "nol-menu"), label);
+      expect(placed.after).toBeCloseTo(gap, 0);
+      expect(placed.level).toBeCloseTo(0, 0);
     });
 
   for (const name of ["description", "detail"])
@@ -1122,9 +1157,9 @@ describe("MenuItemComponent with a tooltip of its own", () => {
       await userEvent.hover(part);
       await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(part.textContent?.trim()));
 
-      const [aside, level] = besideMenu(part);
-      expect(aside).toBeCloseTo(gap, 0);
-      expect(level).toBeCloseTo(0, 0);
+      const placed = new MenuTooltipPlacement(DomFixture.one(rows.nativeElement, "nol-menu"), part);
+      expect(placed.after).toBeCloseTo(gap, 0);
+      expect(placed.level).toBeCloseTo(0, 0);
     });
 
   it("shows a cut label's full text below the label when neither side of the menu has room for it", async () => {
@@ -1139,7 +1174,81 @@ describe("MenuItemComponent with a tooltip of its own", () => {
     await userEvent.hover(label);
     await DomChangeFixture.untilAsync(() => expect(shownTooltip()).toBe(rows.componentInstance.label()));
 
-    const tip = DomFixture.one(document, ".cdk-overlay-container nol-tooltip").getBoundingClientRect();
-    expect(tip.top - label.getBoundingClientRect().bottom).toBeCloseTo(gap, 0);
+    expect(new MenuTooltipPlacement(DomFixture.one(rows.nativeElement, "nol-menu"), label).below).toBeCloseTo(gap, 0);
+  });
+});
+
+describe("MenuItemComponent's cut texts on a row that opens a submenu", () => {
+  let popup: ComponentFixture<SubmenuRowHostComponent>;
+  let gap: number;
+
+  beforeEach(() => TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce] }));
+
+  beforeEach(async () => {
+    AppearanceFixture.apply();
+    gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
+    popup = TestBed.createComponent(SubmenuRowHostComponent);
+    popup.detectChanges();
+    await popup.whenStable();
+  });
+
+  afterEach(() => {
+    popup.destroy();
+    AppearanceFixture.reset();
+  });
+
+  function menu(name: string): HTMLElement {
+    return DomFixture.one(document, `.cdk-overlay-container nol-menu.${name}`);
+  }
+
+  async function hoverAsync(name: string): Promise<MenuTooltipPlacement> {
+    popup.detectChanges();
+    await userEvent.click(DomFixture.one(popup.nativeElement, ".trigger"));
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container .cut")).not.toBeNull());
+    const part = DomFixture.one(document, `.cdk-overlay-container .cut .nol-menu-item-${name}`);
+    expect(part.scrollWidth).toBeGreaterThan(part.clientWidth);
+    await userEvent.hover(part);
+    await DomChangeFixture.untilAsync(() => expect([document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim(),
+      document.querySelector(".cdk-overlay-container nol-menu.submenu") !== null]).toEqual([part.textContent?.trim(), true]));
+    popup.detectChanges();
+    await popup.whenStable();
+    return new MenuTooltipPlacement(menu("root"), part);
+  }
+
+  for (const name of ["label", "description", "detail"])
+    it(`shows a cut ${name} on the menu's other side, level with it, while the submenu the same hover opens stands beside the menu`, async () => {
+      const placed = await hoverAsync(name);
+
+      expect(menu("submenu").getBoundingClientRect().left).toBeCloseTo(menu("root").getBoundingClientRect().right, 0);
+      expect(placed.before).toBeCloseTo(gap, 0);
+      expect(placed.level).toBeCloseTo(0, 0);
+    });
+
+  it("shows a cut label below it, within the menu's edge, clear of the submenu, when the menu's other side has no room", async () => {
+    popup.componentInstance.left.set("0");
+    const placed = await hoverAsync("label");
+
+    expect(placed.below).toBeCloseTo(gap, 0);
+    expect(placed.box.right).toBeLessThanOrEqual(menu("submenu").getBoundingClientRect().left + 0.5);
+  });
+
+  it("shows a cut label at the menu's end when the submenu has room only on the start side", async () => {
+    popup.componentInstance.submenuWidth.set("30rem");
+    const placed = await hoverAsync("label");
+
+    expect(menu("submenu").getBoundingClientRect().right).toBeCloseTo(menu("root").getBoundingClientRect().left, 0);
+    expect(placed.after).toBeCloseTo(gap, 0);
+    expect(placed.level).toBeCloseTo(0, 0);
+  });
+
+  it("shows a cut label on the menu's other side for the keys too", async () => {
+    DomFixture.one(popup.nativeElement, ".trigger").focus();
+    await userEvent.keyboard("{Enter}");
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".cdk-overlay-container nol-tooltip")?.textContent?.trim()).toBe("Move to another group of this organization"));
+    const placed = new MenuTooltipPlacement(menu("root"), DomFixture.one(document, ".cdk-overlay-container .keyed .nol-menu-item-body"));
+
+    expect(document.querySelector(".cdk-overlay-container nol-menu.submenu")).toBeNull();
+    expect(placed.before).toBeCloseTo(gap, 0);
+    expect(placed.level).toBeCloseTo(0, 0);
   });
 });

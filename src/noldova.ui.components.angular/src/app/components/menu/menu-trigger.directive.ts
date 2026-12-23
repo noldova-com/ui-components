@@ -8,7 +8,7 @@
 
 import type { FocusOrigin } from "@angular/cdk/a11y";
 import { CDK_MENU, CdkMenuBar, CdkMenuTrigger, MENU_STACK, type Menu, MenuStack, MenuTracker } from "@angular/cdk/menu";
-import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, forwardRef, inject, input } from "@angular/core";
+import { ChangeDetectorRef, DOCUMENT, Directive, ElementRef, Injector, type Signal, type WritableSignal, forwardRef, inject, input, signal } from "@angular/core";
 import { merge, takeUntil } from "rxjs";
 
 import "@noldova/context.core";
@@ -33,6 +33,7 @@ import { Resources } from "../../../resources.js";
   },
   providers: [{ provide: CdkMenuTrigger, useExisting: forwardRef(() => MenuTriggerDirective) }, { provide: MENU_STACK, useFactory: () => MenuTriggerDirective.stack() },
     { provide: TooltipTokens.popupTriggers, useFactory: () => MenuTriggerDirective.popup(), multi: true },
+    { provide: TooltipTokens.submenuSide, useFactory: () => MenuTriggerDirective.submenuSide() },
     { provide: MenuTracker, useExisting: OpenMenuTracker }, ElementDirectionality.provide()]
 })
 export class MenuTriggerDirective extends CdkMenuTrigger {
@@ -41,6 +42,8 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly changes: ChangeDetectorRef = inject(ChangeDetectorRef);
   private readonly parent: Menu | null = MenuTriggerDirective.submenuParent(inject(CDK_MENU, { optional: true }));
   private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
+  // Where the open submenu stands, and while it is closed, where it opens when it has room.
+  private readonly openSide: WritableSignal<OverlaySide> = signal(OverlaySide.end);
   // The CDK says the menu opened before it attaches it.
   private isOpening: boolean = false;
 
@@ -72,6 +75,11 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
     return Object.isNull(trigger.parent) ? new MenuPopupTrigger(trigger.opened, () => trigger.isOpening || trigger.isOpen()) : null;
   }
 
+  private static submenuSide(): Signal<OverlaySide> | null {
+    const trigger = inject(MenuTriggerDirective, { self: true });
+    return Object.isNull(trigger.parent) ? null : trigger.openSide;
+  }
+
   public override toggle(): void {
     if (Object.isNull(this.parent))
       super.toggle();
@@ -99,6 +107,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
 
   private forgetMenu(): void {
     delete this.childMenu;
+    this.noteSide();
     this.changes.markForCheck();
   }
 
@@ -121,5 +130,10 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
       const edges = panel.getBoundingClientRect();
       return new DOMRect(edges.left, row.top, edges.width, row.height);
     });
+    this.noteSide();
+  }
+
+  private noteSide(): void {
+    this.openSide.set(this.anchored.placement?.side ?? OverlaySide.end);
   }
 }
