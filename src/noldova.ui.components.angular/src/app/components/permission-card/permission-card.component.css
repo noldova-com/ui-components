@@ -37,7 +37,7 @@
 .nol-permission-card-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nol-space-1) var(--nol-space-2);
   min-width: 0;
   color: var(--nol-text-muted);
@@ -58,9 +58,15 @@
 
 .nol-permission-card-risk {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nol-space-1);
   min-width: 0;
+}
+
+/* The head's parts stand on the heading's first line, however many lines it wraps to. */
+.nol-permission-card-risk,
+.nol-permission-card-expiry {
+  margin-block: calc((var(--nol-line-panel) - var(--nol-line-label)) / 2);
 }
 
 .nol-permission-card-requester {
@@ -80,10 +86,12 @@
 }
 
 .nol-permission-card-glyph {
+  margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
   color: var(--nol-accent);
 }
 
 .nol-permission-card-risk-glyph {
+  margin-block: calc((var(--nol-line-label) - var(--nol-icon)) / 2);
   color: var(--nol-icon-color);
 }
 

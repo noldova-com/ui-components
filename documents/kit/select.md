@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.625rem minimum high; preferred width 20rem; small radius.
+1.5rem, `--nol-row-height`, minimum high; preferred width 20rem; small radius.
 An option's tag, such as Recommended, is a status chip 0.5rem after its title, centered on the title's line, and keeps the option's height.
 A group's label has the menu's section-label padding, 0.5rem above and 0.25rem below, with its text starting where its options' titles start, 0.5rem inside the row.
 

@@ -16,7 +16,7 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: calc(var(--nol-menu-item-height) + var(--nol-row-gap));
-  padding-block: var(--nol-tab-inset);
+  padding-block: calc(var(--nol-row-gap) / 2);
   padding-inline: calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding))
     calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding) + var(--nol-menu-item-actions, 0px));
   border: 0;
@@ -39,9 +39,9 @@
 :host::before {
   position: absolute;
   z-index: -1;
-  inset-block: var(--nol-tab-inset);
+  inset-block: calc(var(--nol-row-gap) / 2);
   inset-inline: var(--nol-menu-item-inset);
-  border-radius: var(--nol-menu-row-radius, var(--nol-radius-medium));
+  border-radius: var(--nol-row-radius);
   background-color: var(--nol-menu-item-row-fill, transparent);
   content: "";
 }
@@ -171,10 +171,6 @@
   display: none;
 }
 
-:host(:has(> .nol-menu-item-lead:not(:empty))) {
-  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
-}
-
 .nol-menu-item-body {
   display: grid;
   grid-column: 2;
@@ -226,7 +222,7 @@
 }
 
 :host(:has(> .nol-menu-item-body > :is(.nol-menu-item-description, .nol-menu-item-detail))) {
-  padding-block: calc(var(--nol-space-1) + var(--nol-tab-inset));
+  padding-block: calc(var(--nol-space-1) + var(--nol-row-gap) / 2);
 }
 
 :host(:has(> .nol-menu-item-body > :is(.nol-menu-item-description, .nol-menu-item-detail))) > .nol-menu-item-icon {

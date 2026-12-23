@@ -12,7 +12,7 @@ As wide as its widest row: every row shares one lead column, for icons and avata
 
 The `radius` input of `MenuComponent` names the corner radius of the menu's frame, a `DropdownRadius` look from the theme's radius tokens; more looks can come without changing these.
 `DropdownRadius.Large`, the default, is `--nol-radius-large`, as above; `Medium` is `--nol-radius-medium` and `Small` is `--nol-radius-small`, such as for a list right under a field with the small radius.
-The rows' fills keep their radius in step with the frame's: a step below it, so `--nol-radius-small` with `Medium` and `--nol-radius-hover` with `Small`, never below `--nol-radius-hover`.
+The rows' fills keep the corners all rows have, `--nol-row-radius`, with each of them.
 
 ## Text role
 

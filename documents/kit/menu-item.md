@@ -6,13 +6,13 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.875rem minimum high: a 1.625rem fill inset 0.25rem from the menu's sides and by the tab's side inset, 0.125rem, above and below, so two filled rows stand `--nol-row-gap`, 0.25rem, apart as two tabs' pills do, while the rows themselves meet and the pointer never crosses space between them; 0.5rem text padding; 1rem icon; 0.5rem icon gap; a row without an icon keeps the icon's space, so every label lines up; medium radius; a submenu row ends with a 1rem chevron at the row's end, pointing toward the end side, where its submenu opens; 1px separator with 0.3125rem spacing.
+1.625rem minimum high: a fill `--nol-row-height`, 1.5rem, high, 0.25rem from the menu's sides and inset 0.0625rem, half of `--nol-row-gap`, above and below, so two filled rows stand 0.125rem apart, while the rows themselves meet and the pointer never crosses space between them; 0.5rem text padding; 1rem icon; 0.5rem icon gap; a row without an icon keeps the icon's space, so every label lines up; `--nol-row-radius`, 0.25rem, corners; a submenu row ends with a 1rem chevron at the row's end, pointing toward the end side, where its submenu opens; 1px separator with 0.3125rem spacing.
 A row with a description shows it as a second line under the label, at the label's start, muted and in the label size, `--nol-text-label`, and grows to fit both lines with 0.25rem above and below them inside its fill; rows without one keep their height.
 A row with a detail, such as a folder's full path, shows it as a line under the label and any description, at the label's start, in the monospace font at the small text size, `--nol-text-small`, and grows to fit it as it does for a description.
 On a row with a description or a detail, the icon, value, key, check mark and chevron sit on the label's line, centered on it, not across the row; the detail runs under them to the row's end, while the description stays clear of them, as before.
 A row's note, such as Main, is a plain word 0.5rem after its label and before any tag, in the label size, `--nol-text-label`, on the label's line, and keeps the row's height.
 A row's tag, such as Recommended, is a status chip 0.5rem after its label, centered on the label's line, and keeps the row's height.
-A lead projected as `[nolMenuItemLead]`, such as a small avatar, takes the icon's place at its start edge, 0.5rem before the label, centered on the row, with at least 0.25rem above and below it inside its fill, the row growing to fit, so neighboring rows' avatars never touch; every label in the menu still lines up.
+A lead projected as `[nolMenuItemLead]`, such as a small avatar, takes the icon's place at its start edge, 0.5rem before the label, centered on the row; a small avatar, 1.5rem, fills the height of a row of one line, so neighboring rows' avatars stand the gap between two rows, 0.125rem, apart; every label in the menu still lines up.
 No margin of its own: its reset to none weighs nothing, so a rule that places it from outside holds whatever order the page loaded the stylesheets in.
 
 ## Text role

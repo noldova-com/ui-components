@@ -669,7 +669,7 @@ describe("SelectComponent", () => {
         expect([surface.color, other.color]).toEqual([AppearanceFixture.readColor(theme, mode, "text"), AppearanceFixture.readColor(theme, mode, "input-text")]);
         AppearanceFixture.expectPixels(Number.parseFloat(other.minHeight), RowFillFixture.heightOf("dropdown-row-height"));
         AppearanceFixture.expectLook(other.paddingLeft, theme, "dropdown-row-padding", "padding-left");
-        AppearanceFixture.expectLook(getComputedStyle(options()[0] as Element, "::before").borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(getComputedStyle(options()[0] as Element, "::before").borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         (options()[1] as HTMLElement).setAttribute("data-nol-state", "Hover");
         expect(fills().slice(1)).toEqual([AppearanceFixture.readColor(theme, mode, "hover"), AppearanceFixture.readColor(theme, mode, "list-active")]);
         RowFillFixture.expectApart(options()[1] as HTMLElement, options()[2] as HTMLElement, "dropdown-row-height");

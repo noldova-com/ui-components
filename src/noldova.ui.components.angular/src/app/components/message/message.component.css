@@ -56,6 +56,11 @@
   grid-area: 3 / 1;
 }
 
+/* As high as a compact button among the actions, such as Stop, so the reply keeps its height once the button goes. */
+.nol-message-column:not(.nol-message-bubble) .nol-message-footer > .nol-message-actions {
+  min-height: var(--nol-button-compact-height);
+}
+
 .nol-message-column .nol-message-header {
   flex-wrap: wrap;
   align-items: center;

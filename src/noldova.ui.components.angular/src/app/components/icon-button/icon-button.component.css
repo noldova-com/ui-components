@@ -6,10 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-/* The ::before draws the fill and the focus ring. A disabled button draws its fill on the face instead, which holds the glyph and fades
+/* A part whose icon buttons stand inside its border, such as a field, gives them a smaller face, --nol-icon-button-inset-face, which a
+ * button an app puts there takes too.
+ * The ::before draws the fill and the focus ring. A disabled button draws its fill on the face instead, which holds the glyph and fades
  * as one with it, and keeps its ring above the face at full strength. */
 :host {
-  --nol-icon-button-face: var(--nol-icon-button);
+  --nol-icon-button-face: var(--nol-icon-button-inset-face, var(--nol-icon-button));
   --nol-icon-button-face-radius: var(--nol-radius-small);
 
   display: inline-grid;

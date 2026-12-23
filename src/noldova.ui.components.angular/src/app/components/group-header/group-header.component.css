@@ -12,11 +12,26 @@
   align-items: center;
   box-sizing: border-box;
   min-height: var(--nol-section-header-height);
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
 }
 
 :host(:not(:first-child)) {
   margin-block-start: var(--nol-space-3);
+}
+
+/* The gap under the header belongs to its button, so no click between the header and the first row is lost. */
+:host(.nol-group-header-expanded:not(:last-child)) {
+  position: relative;
+  margin-block-end: var(--nol-row-gap);
+}
+
+:host(.nol-group-header-expanded:not(:last-child)) .nol-group-header-toggle::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  height: var(--nol-row-gap);
 }
 
 :host(:is(:hover, [data-nol-state="Hover"])) {
@@ -46,7 +61,7 @@
   padding-block: 0;
   padding-inline: var(--nol-space-2);
   border: 0;
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
   background: none;
   color: var(--nol-text-strong);
   font: inherit;

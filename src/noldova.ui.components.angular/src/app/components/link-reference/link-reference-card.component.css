@@ -42,7 +42,13 @@
 }
 
 .nol-link-reference-card-top {
+  align-items: flex-start;
   gap: var(--nol-reference-card-top-gap);
+}
+
+.nol-link-reference-card-location,
+.nol-link-reference-card-age {
+  margin-block: calc((var(--nol-reference-badge-height) - 1lh) / 2);
 }
 
 .nol-link-reference-card-foot {
@@ -168,7 +174,7 @@
 .nol-link-reference-card-pill {
   height: var(--nol-reference-pill-height);
   padding-inline: var(--nol-reference-pill-padding);
-  border-radius: var(--nol-radius-medium);
+  border-radius: var(--nol-row-radius);
   background-color: var(--nol-hover);
   font-variant-numeric: tabular-nums;
 }

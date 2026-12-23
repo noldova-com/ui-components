@@ -101,7 +101,7 @@ describe("ButtonComponent geometry while disabled", () => {
       return AppearanceFixture.measureLook("button-compact-height");
     if (item.variant === ButtonVariant.Accent)
       return AppearanceFixture.measureLook("chip");
-    return item.variant === ButtonVariant.Outlined ? 0 : AppearanceFixture.measureLook("button-height");
+    return AppearanceFixture.measureLook("button-height");
   }
 
   // The geometry the button's look gives it: its border and padding around its icon and label, at least its least size, the contents
@@ -109,14 +109,13 @@ describe("ButtonComponent geometry while disabled", () => {
   function expected(item: ButtonLook): Geometry {
     const border = item.variant === ButtonVariant.Text && !item.overlay ? 0 : AppearanceFixture.measureLook("border-width");
     const padding = AppearanceFixture.measureLook(item.variant === ButtonVariant.Accent ? "chip-padding" : "button-padding");
-    const outlinedBlock = item.variant === ButtonVariant.Outlined && item.size === ButtonSize.Normal ? AppearanceFixture.measureLook("space-1") : 0;
     const leastHeight = leastHeightOf(item);
     const leastWidth = item.variant === ButtonVariant.Text ? AppearanceFixture.toPixels(4) : 0;
     const label = DomFixture.one(button(item.name), ".nol-button-label").getBoundingClientRect();
     const icon = DomFixture.one(button(item.name), ".nol-button-icon").getBoundingClientRect();
     const lead = item.icon ? icon.width + AppearanceFixture.measureLook("space-1") : 0;
     const width = Math.max(leastWidth, lead + label.width + (border + padding) * 2);
-    const height = Math.max(leastHeight, Math.max(label.height, item.icon ? icon.height : 0) + (border + outlinedBlock) * 2);
+    const height = Math.max(leastHeight, Math.max(label.height, item.icon ? icon.height : 0) + border * 2);
     const start = (width - lead - label.width) / 2;
     return new Geometry(width, height, start + lead, (height - label.height) / 2, item.icon ? start : icon.left - button(item.name).getBoundingClientRect().left);
   }

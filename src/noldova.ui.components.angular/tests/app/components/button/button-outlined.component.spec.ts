@@ -52,21 +52,20 @@ describe("ButtonComponent's outlined variant", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`shows a compact button, a quarter step above and below its label, with no fill, a one-pixel border in the border color and its label muted, in the ${theme.id} theme in ${mode} mode`, () => {
+      it(`is as high as the other buttons, its label in the middle, with no fill, a one-pixel border in the border color and its label muted, in the ${theme.id} theme in ${mode} mode`, () => {
         render(theme, mode);
         const style = getComputedStyle(button("outlined"));
         const box = button("outlined").getBoundingClientRect();
         const text = label("outlined");
         const border = AppearanceFixture.measureLook("border-width");
-        const space = AppearanceFixture.measureLook("space-1");
         const padding = AppearanceFixture.measureLook("button-padding");
 
         expect([style.backgroundColor, style.borderTopStyle, style.borderTopColor, style.color])
           .toEqual(["rgba(0, 0, 0, 0)", "solid", AppearanceFixture.readColor(theme, mode, "border"), AppearanceFixture.readColor(theme, mode, "text-muted")]);
         AppearanceFixture.expectLook(style.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
         AppearanceFixture.expectPixels(parseFloat(style.borderTopWidth), border);
-        AppearanceFixture.expectPixels(text.top - box.top, border + space);
-        AppearanceFixture.expectPixels(box.bottom - text.bottom, border + space);
+        AppearanceFixture.expectPixels(box.height, AppearanceFixture.measureLook("button-height"));
+        AppearanceFixture.expectPixels(text.top - box.top, box.bottom - text.bottom);
         AppearanceFixture.expectPixels(text.left - box.left, border + padding);
         AppearanceFixture.expectPixels(box.right - text.right, border + padding);
         AppearanceFixture.expectPixels(text.height, parseFloat(getComputedStyle(button("primary")).lineHeight));

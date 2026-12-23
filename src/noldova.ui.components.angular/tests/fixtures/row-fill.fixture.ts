@@ -24,7 +24,6 @@ export class RowFillFixture {
     const gap = RowFillFixture.edgesOf(lower)[0] - bottom;
     AppearanceFixture.expectPixels(lower.getBoundingClientRect().top, upper.getBoundingClientRect().bottom);
     AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("row-gap"));
-    AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("tab-inset") * 2);
     AppearanceFixture.expectPixels(bottom - top, AppearanceFixture.measureLook(height));
   }
 
