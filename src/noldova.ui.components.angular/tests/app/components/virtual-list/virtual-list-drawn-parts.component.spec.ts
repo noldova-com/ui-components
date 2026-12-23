@@ -39,6 +39,16 @@ class DrawnPart {
   }
 }
 
+class LookSwitch {
+  public readonly from: string;
+  public readonly to: string;
+
+  public constructor(from: string, to: string) {
+    this.from = from;
+    this.to = to;
+  }
+}
+
 class DrawnPartRow {
   public readonly key: string;
   public readonly request: PermissionRequest;
@@ -69,6 +79,8 @@ const PARTS: readonly DrawnPart[] = [
   new DrawnPart("deep", "tool calls deep in tool calls in a narrow place", "180px", "8000px"),
   new DrawnPart("plain", "plain tool calls", "400px")
 ];
+
+const SWITCHES: readonly LookSwitch[] = [new LookSwitch("quiet", "call"), new LookSwitch("plain", "call"), new LookSwitch("call", "quiet")];
 
 @Component({
   imports: [PermissionCardComponent, ToolCallComponent, VirtualListComponent, VirtualRowDirective],
@@ -117,7 +129,7 @@ describe("The height a virtual list takes for the parts its own measure draws", 
       await rows.expectSettledAsync(() => passAsync(fixture));
     });
 
-  for (const [from, to] of [["quiet", "call"], ["plain", "call"], ["call", "quiet"]] as const)
+  for (const { from, to } of SWITCHES)
     it(`is the settled one at the end of the render that switches narrow tool calls from the ${from} to the ${to} look`, async () => {
       const fixture = TestBed.createComponent(DrawnPartsHostComponent);
       fixture.componentInstance.kind.set(from);
