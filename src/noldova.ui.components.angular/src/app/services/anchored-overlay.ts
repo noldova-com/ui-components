@@ -20,6 +20,7 @@ import { ContentMovedEvent } from "../models/content-moved-event.js";
 import { ElementVisibility } from "../models/element-visibility.js";
 import type { OverlayAnchoring } from "../models/overlay-anchoring.js";
 import type { OverlayPlacement } from "../models/overlay-placement.js";
+import type { OverlaySide } from "../models/overlay-side.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
 import { ResizeTokens } from "../models/resize-tokens.js";
 import { DomResources } from "../../dom-resources.js";
@@ -43,6 +44,7 @@ export class AnchoredOverlay {
   private origin: Element | null = null;
   private originAt: DOMRect | null = null;
   private area: (() => DOMRect) | null = null;
+  private avoided: (() => OverlaySide) | null = null;
   private anchoring: OverlayAnchoring | null = null;
   private placementValue: OverlayPlacement | null = null;
   private placedWidth: number | null = null;
@@ -107,9 +109,10 @@ export class AnchoredOverlay {
     return this.originLostValue;
   }
 
-  public openComponent<T>(portal: ComponentPortal<T>, origin: Element, anchoring: OverlayAnchoring, area: (() => DOMRect) | null = null): ComponentRef<T> {
+  public openComponent<T>(portal: ComponentPortal<T>, origin: Element, anchoring: OverlayAnchoring, area: (() => DOMRect) | null = null,
+    avoided: (() => OverlaySide) | null = null): ComponentRef<T> {
     const attached = this.overlay.attach(portal);
-    this.follow(origin, anchoring, area);
+    this.follow(origin, anchoring, area, avoided);
     return attached;
   }
 
@@ -119,12 +122,13 @@ export class AnchoredOverlay {
     return attached;
   }
 
-  public follow(origin: Element, anchoring: OverlayAnchoring, area: (() => DOMRect) | null = null): void {
+  public follow(origin: Element, anchoring: OverlayAnchoring, area: (() => DOMRect) | null = null, avoided: (() => OverlaySide) | null = null): void {
     this.release();
     this.origin = origin;
     this.origins.remember(this.overlay.overlayElement, origin);
     this.anchoring = anchoring;
     this.area = area;
+    this.avoided = avoided;
     const reposition = (): void => this.reposition();
     const pane = this.element;
     const focused = (): void => {
@@ -203,11 +207,15 @@ export class AnchoredOverlay {
     }
     if (!this.isReset)
       this.reset();
-    const bounds = this.bounds.boundsFor(this.origin);
-    const size = element.getBoundingClientRect();
     const originAt = this.origin.getBoundingClientRect();
     this.originAt = originAt;
     const anchor = Object.isNull(this.area) ? originAt : this.area();
+    let bounds = this.bounds.boundsFor(this.origin);
+    if (!Object.isNull(this.avoided)) {
+      bounds = bounds.clearOf(this.avoided(), anchor);
+      element.style.maxWidth = `${bounds.right - bounds.left}px`;
+    }
+    const size = element.getBoundingClientRect();
     const placement = bounds.place(anchor, size.width, size.height, this.anchoring);
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
@@ -260,6 +268,7 @@ export class AnchoredOverlay {
     if (Object.isNull(element))
       return;
     element.style.maxHeight = String.empty;
+    element.style.maxWidth = String.empty;
     this.strategy.left(AnchoredOverlayResources.zeroPixels).top(AnchoredOverlayResources.zeroPixels);
     this.overlay.updatePosition();
   }
@@ -273,6 +282,7 @@ export class AnchoredOverlay {
     this.originAt = null;
     this.shownFocus = null;
     this.area = null;
+    this.avoided = null;
     this.anchoring = null;
     this.placementValue = null;
     this.placedWidth = null;

@@ -28,6 +28,24 @@ describe("OverlayBounds", () => {
     expect([bounds.top, bounds.right, bounds.bottom, bounds.left, bounds.isRightToLeft]).toEqual([43, 1432, 856, 8, false]);
   });
 
+  for (const [name, isRightToLeft, side, edges] of [
+    ["above", false, OverlaySide.above, [300, 1432, 856, 8]],
+    ["below", false, OverlaySide.below, [43, 1432, 400, 8]],
+    ["before", false, OverlaySide.start, [43, 1432, 856, 200]],
+    ["after", false, OverlaySide.end, [43, 500, 856, 8]],
+    ["before, in a right-to-left layout,", true, OverlaySide.start, [43, 500, 856, 8]],
+    ["after, in a right-to-left layout,", true, OverlaySide.end, [43, 1432, 856, 200]]
+  ] as const)
+    it(`gives the bounds without what lies ${name} an area, and never wider ones`, () => {
+      const whole = new OverlayBounds(43, 1432, 856, 8, isRightToLeft);
+
+      const clear = whole.clearOf(side, new DOMRect(200, 300, 300, 100));
+      const same = whole.clearOf(side, new DOMRect(0, 0, 2000, 2000));
+
+      expect([clear.top, clear.right, clear.bottom, clear.left, clear.isRightToLeft]).toEqual([...edges, isRightToLeft]);
+      expect([same.top, same.right, same.bottom, same.left]).toEqual([43, 1432, 856, 8]);
+    });
+
   it("puts the start and end sides and edges on the right and left in a right-to-left layout", () => {
     const mirrored = new OverlayBounds(43, 1432, 856, 8, true);
     const target = anchor(400, 400, 100, 24);
