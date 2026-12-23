@@ -75,11 +75,13 @@ export class MarkdownSelectionResources {
   public static readonly languagePattern: RegExp = /^[\w+#.-]+$/u;
   public static readonly webAddressPattern: RegExp = /^https?:/iu;
   public static readonly bracketedAddressPattern: RegExp = /[\s()]/u;
-  // Signs Markdown would read as marks: a backslash before a sign or a line's end, a backtick, a dollar, a star or an underscore that can
-  // open or close emphasis, tildes side by side, a bracket that can start a link, a definition or a task, and the start of a tag or an entity.
+  // Signs Markdown would read as marks: a backslash before a sign or before a line's end and its spaces, a backtick, a dollar, a star or an
+  // underscore that can open or close emphasis, tildes side by side, a bracket that can start a link, a definition or a task, and the start of
+  // a tag or an entity.
   // A sign at the text's edge can pair with one in the text beside it, so it counts too.
-  public static readonly signPattern: RegExp = /\\(?=[!-/:-@[-`{-~\n]|$)|`|\$|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|~(?=~|$)|(?<=~|^)~|\[(?=[^\]]*(?:\][([:]|\]?$))|\[(?=[ xX]\]\s)|<(?=[A-Za-z/!?]|$)|&(?=#?\w+;)/gu;
-  public static readonly escapedSign: string = "\\$&";
+  public static readonly signPattern: RegExp = /\\(?=[!-/:-@[-`{-~]|[ \t]*(?:\n|$))|`|\$|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|~(?=~|$)|(?<=~|^)~|\[(?=[^\]]*(?:\][([:]|\]?$))|\[(?=[ xX]\]\s)|<(?=[A-Za-z/!?]|$)|&(?=#?\w+;)/gu;
+  public static readonly escapeMark: string = "\\";
+  public static readonly bracketEntity: string = "&#91;";
   public static readonly exclamationMark: string = "!";
   public static readonly escapedExclamationMark: string = "\\!";
   public static readonly linkStart: string = "[";

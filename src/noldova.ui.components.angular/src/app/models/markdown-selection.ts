@@ -18,9 +18,11 @@ import { MarkdownSelectionResources } from "./markdown-selection.resources.js";
 // of a heading is a word; a selection inside bold text or a link keeps that mark.
 export class MarkdownSelection {
   private readonly range: Range;
+  private readonly hasBackslash: boolean;
 
   private constructor(range: Range) {
     this.range = range;
+    this.hasBackslash = range.toString().includes(MarkdownSelectionResources.escapeMark);
   }
 
   public static textOf(range: Range): string {
@@ -76,7 +78,7 @@ export class MarkdownSelection {
   private readText(text: string, parent: Element, blocks: MarkdownSelectionBlocks): void {
     if (text.length === 0 || !MarkdownSelection.isSelectable(parent))
       return;
-    const format = MarkdownSelection.isMarkdown(parent) ? MarkdownSelection.escape : String;
+    const format = MarkdownSelection.isMarkdown(parent) ? (words: string): string => this.escape(words) : String;
     if (getComputedStyle(parent).whiteSpaceCollapse === MarkdownSelectionResources.collapsedSpace)
       blocks.addText(format(text.replace(MarkdownSelectionResources.spacePattern, MarkdownSelectionResources.space)));
     else
@@ -91,7 +93,7 @@ export class MarkdownSelection {
     if (element instanceof HTMLBRElement)
       blocks.addPreformatted(MarkdownSelectionResources.lineBreak);
     else if (element instanceof HTMLImageElement)
-      blocks.addText(isMarkdown ? MarkdownSelection.imageOf(element) : String.empty);
+      blocks.addText(isMarkdown ? this.imageOf(element) : String.empty);
     else if (isMarkdown && element.matches(MarkdownSelectionResources.inlineSelector))
       blocks.addText(this.inlineOf(element));
     else if (display === MarkdownSelectionResources.contentsDisplay || display.startsWith(MarkdownSelectionResources.inlineDisplay))
@@ -256,8 +258,11 @@ export class MarkdownSelection {
     return style.userSelect !== MarkdownSelectionResources.notSelectable && style.visibility === MarkdownSelectionResources.visible;
   }
 
-  private static escape(text: string): string {
-    return text.replace(MarkdownSelectionResources.signPattern, MarkdownSelectionResources.escapedSign);
+  // A backslash before an opening bracket starts math up to a later backslash before a closing one, so a selection that holds a backslash
+  // gets the opening bracket's entity instead.
+  private escape(text: string): string {
+    return text.replace(MarkdownSelectionResources.signPattern, t => this.hasBackslash && t === MarkdownSelectionResources.linkStart
+      ? MarkdownSelectionResources.bracketEntity : MarkdownSelectionResources.escapeMark + t);
   }
 
   private static mark(text: string, format: (words: string) => string): string {
@@ -265,9 +270,9 @@ export class MarkdownSelection {
       before + (words.length === 0 ? words : format(words)) + after);
   }
 
-  private static imageOf(image: HTMLImageElement): string {
+  private imageOf(image: HTMLImageElement): string {
     const address = image.getAttribute(MarkdownSelectionResources.sourceAttribute) ?? String.empty;
-    return MarkdownSelectionResources.webAddressPattern.test(address) ? MarkdownSelectionResources.formatImage(MarkdownSelection.escape(image.alt), address) : String.empty;
+    return MarkdownSelectionResources.webAddressPattern.test(address) ? MarkdownSelectionResources.formatImage(this.escape(image.alt), address) : String.empty;
   }
 
   private static inlineCode(code: string): string {

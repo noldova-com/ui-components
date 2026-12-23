@@ -72,7 +72,8 @@ describe("MarkdownSelection", () => {
     ["a code block that holds a fence", "````\n```\na\n```\n````"],
     ["a rule", "One\n\n---\n\ntwo"],
     ["math in a line and on its own", "So $a^2$ is\n\n$$b^2$$"],
-    ["signs that would read as marks", "\\*a\\* \\_b\\_ snake_case 2 * 3 \\`c\\` \\[d](e) \\<f> \\$g\\$ \\~\\~h\\~\\~ \\&amp; \\\\."],
+    ["signs that would read as marks", "\\*a\\* \\_b\\_ snake_case 2 * 3 \\`c\\` \\[d](e) \\<f> \\$g\\$ \\~\\~h\\~\\~ \\&amp;."],
+    ["a backslash before a sign, and a bracket beside it", "C:\\\\.a &#91;d](e) [f\\\\](https://example.com/g)"],
     ["lines that would start a block", "\\# a\n\n\\> b\n\n\\- c\n\n1\\. d\n\n\\---\n\n# e \\#"]
   ])("reads %s back as they were written", async (_, source) => {
     await showAsync(source);
@@ -138,6 +139,12 @@ describe("MarkdownSelection", () => {
       <div class="nol-message-run-content"><div class="nol-markdown-blocks"><p>two *</p></div><nol-shell-run-output style="display: block"><pre>*b*</pre></nol-shell-run-output></div>`;
 
     expect(readAll()).toBe("One **a**\n\ntwo \\*\n\n*b*");
+  });
+
+  it("keeps a bracket from opening math that text after it would close, and a backslash before a line's last spaces from breaking the line", () => {
+    showHtml("<p>[d](e) and <code>\\]</code></p><p>a\\ <br>b</p>");
+
+    expect(readAll()).toBe("&#91;d](e) and `\\]`\n\na\\\\\nb");
   });
 
   it("gives Markdown that shows the same text for any mix of signs, also across marks and lines", async () => {
