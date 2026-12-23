@@ -43,6 +43,14 @@ export class VirtualRowMarks {
       this.isLeaving = false;
   }
 
+  // Keeps the end of a row drawn light, which no element of it marks, for the row after it.
+  public keep(end: string | null): void {
+    if (this.isOwned)
+      return;
+    this.kept = end;
+    this.isLeaving = false;
+  }
+
   public forget(): void {
     this.kept = null;
   }

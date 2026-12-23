@@ -21,6 +21,16 @@ export class VirtualListResources {
   public static readonly virtualListFarthestAhead: number = 3600;
   public static readonly virtualListPaceSteps: number = 8;
   public static readonly virtualListAheadRestMilliseconds: number = 200;
+  // A row first drawn while the reader scrolls faster than the first, in pixels a millisecond, is drawn light, and light rows become full once the scroll
+  // is slower than the second or has rested, a few in a frame, so that no frame is late.
+  public static readonly virtualListLightFrom: number = 10;
+  public static readonly virtualListLightUntil: number = 4;
+  public static readonly virtualListSpeedSteps: number = 2;
+  public static readonly virtualListLightRestMilliseconds: number = 100;
+  public static readonly virtualListFilledPerFrame: number = 4;
+  public static readonly virtualListMouse: string = "mouse";
+  public static readonly virtualListClickReach: number = 4;
+  public static readonly virtualListMenuEvent: "contextmenu" = "contextmenu";
   public static readonly virtualListImageTag: "img" = "img";
   public static readonly virtualListLoading: string = "Loading…";
   public static readonly virtualListFailed: string = "These items couldn't load.";

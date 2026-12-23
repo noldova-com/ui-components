@@ -288,6 +288,7 @@ export { VirtualListChoice } from "../app/models/virtual-list-choice.js";
 export { VirtualListJump } from "../app/models/virtual-list-jump.js";
 export { VirtualListPosition } from "../app/models/virtual-list-position.js";
 export { VirtualListSource } from "../app/models/virtual-list-source.js";
+export { VirtualRowLight } from "../app/models/virtual-row-light.js";
 export { AnchoredOverlay } from "../app/services/anchored-overlay.js";
 export { Announcer } from "../app/services/announcer.js";
 export { AppearanceService } from "../app/services/appearance.service.js";
