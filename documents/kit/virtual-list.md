@@ -17,7 +17,9 @@ Panel.
 The kit's list for long collections, as a named options list (`listbox`) or feed (`feed`), busy while rows load.
 Options rows take the hover surface and the selected fill on the selected row; the owner's template draws a feed's articles.
 An option wraps its text; a Material Symbols icon, a file badge, a spinner, a [badge](badge.md) or an icon button that stands directly in its template stays on the text's first line, and anything else is centered on the row unless the owner places it.
-None of them makes an option of one line higher, nor do icon buttons side by side in a `span` or `div` of the template; an avatar larger than the row does.
+None of them makes an option of one line higher, nor do icon buttons side by side in a `span` or `div` of the template.
+Icon buttons stacked above each other in such an element overlap unless the app sets their `margin-block`.
+An avatar higher than the text's line, such as the small one, makes its option higher.
 Content taller than a line keeps the space a one-line text has above and below it.
 While the focus is outside an options list, its selected row takes the dimmer `selected-inactive` fill instead, hovered or not, and the `selected` fill again once the focus comes into the list, so of two lists side by side, such as two file panels, the focused one shows; under forced colors the selected row stays `Highlight` either way.
 An options list bound with `isInset` true draws each option `--nol-tab-inset` inside both of its sides, so its hover and selected fills, with their `--nol-row-radius` corners, sit inside the list as a tab's pill sits in its strip; the option's content stays where it is without the inset, `--nol-space-2` from the list's start, so it keeps lining up with column headers padded by `--nol-space-2`; a list without it draws its options edge to edge, as before.
