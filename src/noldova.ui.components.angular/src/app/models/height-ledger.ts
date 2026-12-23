@@ -19,6 +19,7 @@ export class HeightLedger {
   private sum: number;
   private measuredSum: number = 0;
   private measuredCount: number = 0;
+  private shownCount: number = 0;
 
   public constructor(count: number, estimate: number) {
     this.estimate = estimate;
@@ -70,21 +71,26 @@ export class HeightLedger {
   // The rows to render: rangeFor's, reaching further where rows aren't measured yet, as far as rows of the measured rows' mean height would fill,
   // so rows far below the estimate fill the view and its margins in one render rather than a few rows at a time. Rows not yet measured within the
   // margin of the start are all rendered: a scroll toward the start that brought them in later would find no padding above them to take their
-  // change, and the list would set the scroll position at once, which stops a smooth scroll.
-  public renderRangeFor(scrollTop: number, viewport: number, before: number, after: number = before): VirtualRange {
+  // change, and the list would set the scroll position at once, which stops a smooth scroll. Rows known to be hidden take no space, so the reach goes
+  // past all of them at once, also where they start within a pixel past its end: each would else be rendered and measured on its own. Rows known to be
+  // shown count as the mean of the measured rows that take space. isHidden answers null for a row whose item isn't here.
+  public renderRangeFor(scrollTop: number, viewport: number, before: number, after: number = before, isHidden: (index: number) => boolean | null = () => null): VirtualRange {
     const range = this.rangeFor(scrollTop, viewport, before, after);
     if (this.measuredCount === 0)
       return range;
     const typical = Math.max(1, this.measuredSum / this.measuredCount);
+    const shown = this.shownCount === 0 ? this.estimate : this.measuredSum / this.shownCount;
+    const expect = (hides: boolean | null): number => Object.isNull(hides) ? typical : hides ? 0 : shown;
+    const heightAt = (index: number): number => this.measured[index] ?? expect(isHidden(index));
     const first = this.indexAt(scrollTop);
     let start = first;
     for (let need = before - (scrollTop - this.offsetOf(first)); need > 0 && start > 0;) {
       start--;
-      need -= this.measured[start] ?? typical;
+      need -= heightAt(start);
     }
     let end = first;
-    for (let need = scrollTop + viewport + after - this.offsetOf(first); need > 0 && end < this.count; end++)
-      need -= this.measured[end] ?? typical;
+    for (let need = scrollTop + viewport + after - this.offsetOf(first); end < this.count && (need > 0 || need > -1 && heightAt(end) === 0); end++)
+      need -= heightAt(end);
     start = Math.min(start, range.start);
     if (this.offsetOf(start) <= before && !this.isMeasured(0, start))
       start = 0;
@@ -121,6 +127,7 @@ export class HeightLedger {
     this.sum += height - this.heightOf(index);
     this.measuredSum += height - (was ?? 0);
     this.measuredCount += Object.isUndefined(was) ? 1 : 0;
+    this.shownCount += Number(height > 0) - Number((was ?? 0) > 0);
     this.measured[index] = height;
     this.unsettle(index);
     return true;
@@ -141,6 +148,7 @@ export class HeightLedger {
       if (!Object.isUndefined(height)) {
         this.measuredSum -= height;
         this.measuredCount--;
+        this.shownCount -= Number(height > 0);
       }
     }
     this.unsettle(at);
