@@ -153,7 +153,7 @@ describe("MarkdownSelection", () => {
 
   it("leaves out what can't be selected or isn't shown, and gives nothing for a selection without text", () => {
     showHtml(`<div><span style="user-select: none">icon</span><p>Kept</p><p style="display: none">gone</p><p style="visibility: hidden">unseen</p>
-      <svg><text>drawn</text></svg><pre></pre><ul><li></li></ul><blockquote></blockquote><h2></h2><b> </b><code></code><table><tr><td></td></tr></table><table></table><img alt="No source"></div>`);
+      <svg><text>drawn</text></svg><pre></pre><ul><li></li></ul><blockquote></blockquote><h2></h2><b> </b><a href="https://example.com/a"> </a><code></code><table><tr><td></td></tr></table><table></table><img alt="No source"></div>`);
     const nothing = document.createRange();
 
     expect([readAll(), readFrom("icon"), MarkdownSelection.textOf(nothing)]).toEqual(["Kept", "", ""]);
