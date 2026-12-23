@@ -505,7 +505,7 @@ export class VirtualListComponent<T> {
     window.addEventListener(Resources.blurEvent, release, { signal: pressing.signal });
     this.pressing = pressing;
     const viewport = this.viewport().nativeElement;
-    const x = event.clientX - viewport.getBoundingClientRect().left - viewport.clientLeft;
+    const x = (event.clientX - viewport.getBoundingClientRect().left) / viewport.currentCSSZoom - viewport.clientLeft;
     if (event.target !== viewport || x >= 0 && x < viewport.clientWidth)
       return;
     this.pendingTop = null;
@@ -803,7 +803,7 @@ export class VirtualListComponent<T> {
   }
 
   // Every way a feed starts to follow its end comes through here, so none starts from an estimated height: one refused here is asked again by the
-  // measure of those rows.
+  // measure of those rows. Rows that all fit the view leave nowhere to jump to, so a feed follows then, also when it holds a row it was asked to show.
   private follow(top: number, isOwn: boolean = false): void {
     if (!this.isFeed())
       return;
@@ -812,7 +812,7 @@ export class VirtualListComponent<T> {
     const isNear = this.isClickStopped ? distance < 1 : distance <= VirtualListResources.virtualListFollowDistance;
     if (this.isFollowing() && !isNear)
       this.isFollowing.set(false);
-    else if (!this.isFollowing() && isNear && (!this.isPlaced || this.isPlacing) && this.isDistanceKnown(top)
+    else if (!this.isFollowing() && isNear && (!this.isPlaced || this.isPlacing || this.isWholeInView()) && this.isDistanceKnown(top)
       && !Object.isUndefined(cache.itemAt(this.isLatestAtStart() ? 0 : source.length() - 1))) {
       this.isFollowing.set(true);
       this.isClickStopped = false;
@@ -942,6 +942,12 @@ export class VirtualListComponent<T> {
     return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, held)) : ledger.isMeasured(Math.min(index, held), ledger.count);
   }
 
+  // Whether every row is measured and the view has room for them all.
+  private isWholeInView(): boolean {
+    const { ledger } = this.state();
+    return this.endTop() === 0 && ledger.isMeasured(0, ledger.count);
+  }
+
   private isEndNear(top: number): boolean {
     return this.distanceOf(top) <= VirtualListResources.virtualListFollowDistance;
   }
@@ -1039,7 +1045,7 @@ export class VirtualListComponent<T> {
 
   private measureSlot(index: number): void {
     const slot = this.slotOf(index);
-    if (!Object.isUndefined(slot) && this.state().ledger.measure(index, slot.getBoundingClientRect().height))
+    if (!Object.isUndefined(slot) && this.state().ledger.measure(index, VirtualListComponent.heightOf(slot)))
       this.relayout();
   }
 
@@ -1054,8 +1060,15 @@ export class VirtualListComponent<T> {
     if (Object.isUndefined(slot) || !slot.contains(part))
       return null;
     const box = part.getBoundingClientRect();
-    const top = box.top - slot.getBoundingClientRect().top;
-    return [top, top + box.height];
+    const zoom = slot.currentCSSZoom;
+    const top = (box.top - slot.getBoundingClientRect().top) / zoom;
+    return [top, top + box.height / zoom];
+  }
+
+  // The browser gives an element's box in the page's pixels, and the scroll position, the view's size and every length the list sets in the
+  // element's own, which a CSS zoom on it or around it makes larger or smaller.
+  private static heightOf(element: Element): number {
+    return element.getBoundingClientRect().height / element.currentCSSZoom;
   }
 
   private keepPart(): readonly [number, number] | null {
@@ -1318,7 +1331,7 @@ export class VirtualListComponent<T> {
       this.drawnMeasures.measure();
       this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
-      this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
+      this.unobserveRendered(VirtualListComponent.heightOf(this.viewport().nativeElement) !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
@@ -1372,7 +1385,7 @@ export class VirtualListComponent<T> {
       hasLanded ||= isItem && !cache.isPlaced(index);
       if (isItem && this.remeasured().has(index))
         this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
-      if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
+      if (isItem && ledger.measure(index, VirtualListComponent.heightOf(target))) {
         isChanged = true;
         if (clicked?.index === index)
           kept = clicked;
@@ -1461,7 +1474,7 @@ export class VirtualListComponent<T> {
     this.isJumped &&= this.isJumpHeld();
     this.padRows();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
-      this.viewHeight.set(viewport.getBoundingClientRect().height);
+      this.viewHeight.set(VirtualListComponent.heightOf(viewport));
       this.correct();
     }
     const isAdded = this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
