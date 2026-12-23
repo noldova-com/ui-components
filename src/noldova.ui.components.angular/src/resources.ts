@@ -365,6 +365,8 @@ export class Resources {
   public static readonly contextMenuKey: string = "ContextMenu";
   public static readonly menuKey: string = "F10";
   public static readonly clickEvent: string = "click";
+  public static readonly codeScrollbarHeightProperty: string = "--nol-code-scrollbar-height";
+  public static readonly shellLanguages: ReadonlySet<string> = new Set(["bash", "sh", "shell", "zsh", "powershell", "pwsh", "cmd"]);
   public static readonly mousedownEvent: "mousedown" = "mousedown";
   public static readonly secondaryButton: number = 2;
   public static readonly middleButton: number = 1;

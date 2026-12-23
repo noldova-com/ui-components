@@ -10,24 +10,25 @@ import { type ComponentRef, DOCUMENT, DestroyRef, EnvironmentInjector, Injectabl
 
 import "@noldova/context.core";
 
-import { CodeBlockResources } from "../components/code-block/code-block.resources.js";
 import { MarkdownViewComponent } from "../components/markdown-view/markdown-view.component.js";
 import { MarkdownNodeKind } from "../enums/markdown-node-kind.js";
 import type { IMarkdownParser } from "../interfaces/i-markdown.parser.js";
 import type { MarkdownNode } from "../models/markdown.node.js";
 import { MarkdownReader } from "../models/markdown.reader.js";
+import type { MarkdownLightElement } from "../models/markdown-light-element.js";
 import type { MarkdownLightTextOptions } from "../models/markdown-light-text-options.js";
 import { MarkdownLink } from "../models/markdown-link.js";
 import { MarkdownMentions } from "../models/markdown-mentions.js";
 import { MarkdownRuns } from "../models/markdown-runs.js";
 import { MarkdownViewTokens } from "../models/markdown-view-tokens.js";
 import type { MentionCandidate } from "../models/mention-candidate.js";
+import { Resources } from "../../resources.js";
 import { CodeAdvance } from "./code-advance.js";
 import { MarkdownLightTextResources } from "./markdown-light-text.resources.js";
 
 // Draws a text as MarkdownViewComponent does, as plain elements without components, listeners of their own or colors in code, for rows that pass by too
-// fast to be used. What it can't draw at the same size and place, it refuses. The parts that have a component of their own are copied from one real
-// view, which stays, since the page holds a component's styles only while one of it is there.
+// fast to be used. What it can't draw at the same size and place, it refuses. It keeps one real view from its first text on, since the page holds a
+// component's styles only while one of it is there, and copies from it the parts that have a component of their own.
 @Injectable({ providedIn: "root" })
 export class MarkdownLightText {
   private readonly document: Document = inject(DOCUMENT);
@@ -38,6 +39,7 @@ export class MarkdownLightText {
   private readonly reader: MarkdownReader = new MarkdownReader();
   private sample: ComponentRef<MarkdownViewComponent> | null = null;
   private checks: number = 0;
+  private codeBlocks: number = 0;
   private mentions: MarkdownMentions = MarkdownMentions.none;
   private mentionsNames: boolean = true;
 
@@ -50,10 +52,12 @@ export class MarkdownLightText {
       this.mentionsNames = options.mentionNames;
     }
     const nodes = this.reader.read(parser, text, false, options.linkSchemes, options.math, options.fileLinks, options.references);
-    const blocks = this.element("div", "nol-markdown-blocks");
+    this.keepSample();
+    this.codeBlocks = 0;
+    const blocks = this.element(MarkdownLightTextResources.markdownLightBlocks);
     if (!this.fill(blocks, nodes, options, true))
       return null;
-    for (const type of ["click", "auxclick"])
+    for (const type of MarkdownLightTextResources.markdownLightLinkEvents)
       blocks.addEventListener(type, event => event.preventDefault());
     return blocks;
   }
@@ -63,7 +67,7 @@ export class MarkdownLightText {
     if (Object.isNull(runs))
       return nodes.every(t => this.add(parent, t, options));
     return runs.every(run => {
-      const element = isTop ? this.element("div", "nol-markdown-block-run") : this.element("span", "nol-markdown-run");
+      const element = this.element(isTop ? MarkdownLightTextResources.markdownLightBlockRun : MarkdownLightTextResources.markdownLightRun);
       parent.append(element);
       return run.every(t => this.add(element, t, options));
     });
@@ -89,15 +93,15 @@ export class MarkdownLightText {
     const drawn = MarkdownLightTextResources.markdownLightElements.get(node.kind);
     if (Object.isUndefined(drawn))
       return false;
-    const element = this.element(drawn.name, drawn.style);
+    const element = this.element(drawn);
     switch (node.kind) {
       case MarkdownNodeKind.Heading:
-        element.role = "heading";
+        element.role = MarkdownLightTextResources.markdownLightHeadingRole;
         element.ariaLevel = String(node.value);
-        element.dataset["level"] = String(node.value);
+        element.dataset[MarkdownLightTextResources.markdownLightHeadingLevel] = String(node.value);
         break;
       case MarkdownNodeKind.OrderedList:
-        element.setAttribute("start", String(node.value));
+        element.setAttribute(MarkdownLightTextResources.markdownLightListStart, String(node.value));
         break;
       case MarkdownNodeKind.TaskItem:
         element.append(this.taskMark(node.value === 1));
@@ -111,7 +115,7 @@ export class MarkdownLightText {
         break;
     }
     if (node.kind === MarkdownNodeKind.Table) {
-      const table = this.element("div", "nol-markdown-table");
+      const table = this.element(MarkdownLightTextResources.markdownLightTable);
       table.append(element);
       parent.append(table);
     }
@@ -133,7 +137,7 @@ export class MarkdownLightText {
   }
 
   private addInlineCode(parent: Element, node: MarkdownNode): boolean {
-    const code = this.copy("code[nol-inline-code]");
+    const code = this.copy(MarkdownLightTextResources.markdownLightInlineCodeSelector);
     code.textContent = node.text;
     parent.append(code);
     return true;
@@ -150,12 +154,12 @@ export class MarkdownLightText {
     if (!Object.isNull(options.references?.find(node.href, text)?.() ?? null) || options.fileLinks && !Object.isNull(MarkdownLink.fileOf(node.href)))
       return false;
     if (MarkdownLink.isPath(node.href)) {
-      const plain = this.document.createElement("span");
+      const plain = this.element(MarkdownLightTextResources.markdownLightPlainLink);
       parent.append(plain);
       return this.fill(plain, node.children, options);
     }
-    const link = this.document.createElement("a");
-    link.className = "nol-markdown-link";
+    const link = this.document.createElement(MarkdownLightTextResources.markdownLightLinkTag);
+    link.className = MarkdownLightTextResources.markdownLightLinkClass;
     link.href = node.href;
     link.draggable = false;
     parent.append(link);
@@ -163,43 +167,46 @@ export class MarkdownLightText {
   }
 
   private addCode(parent: Element, node: MarkdownNode, options: MarkdownLightTextOptions): boolean {
-    if (Object.isNull(this.advance.ratio) || options.shellRuns && CodeBlockResources.shellLanguages.has(node.language?.trim().toLowerCase() ?? String.empty))
+    const index = this.codeBlocks++;
+    if (Object.isNull(this.advance.ratio) || options.shellRunOutputs.has(index)
+      || options.shellRuns && Resources.shellLanguages.has(node.language?.trim().toLowerCase() ?? String.empty))
       return false;
-    const block = this.copy("nol-code-block");
-    block.style.setProperty("--nol-code-advance-ratio", this.advance.ratio);
-    block.style.setProperty("--nol-code-scrollbar-height", "0px");
-    const language = MarkdownLightText.one(block, ".nol-code-block-language");
+    const block = this.copy(MarkdownLightTextResources.markdownLightCodeBlockSelector);
+    block.style.setProperty(MarkdownLightTextResources.markdownLightAdvanceProperty, this.advance.ratio);
+    block.style.setProperty(Resources.codeScrollbarHeightProperty, MarkdownLightTextResources.markdownLightNoHeight);
+    const language = MarkdownLightText.one(block, MarkdownLightTextResources.markdownLightCodeLanguageSelector);
     if (String.isNullOrEmpty(node.language))
       language.remove();
     else
       language.textContent = node.language;
-    const body = MarkdownLightText.one(block, ".nol-code-block-body");
-    body.style.overflow = "hidden";
+    const body = MarkdownLightText.one(block, MarkdownLightTextResources.markdownLightCodeBodySelector);
+    body.style.overflow = MarkdownLightTextResources.markdownLightCodeOverflow;
     if (!Object.isNull(options.codeHeight))
-      body.style.maxHeight = `${String(options.codeHeight)}rem`;
-    MarkdownLightText.one(body, "code").textContent = Object.isNull(options.codeHeight) ? node.text
-      : node.text.split("\n", Math.ceil(options.codeHeight / MarkdownLightTextResources.markdownLightLowestCodeLine)).join("\n");
-    parent.append(block, this.copy("nol-shell-run-output"));
+      body.style.maxHeight = MarkdownLightTextResources.formatMarkdownLightHeight(options.codeHeight);
+    MarkdownLightText.one(body, MarkdownLightTextResources.markdownLightCodeSelector).textContent = Object.isNull(options.codeHeight) ? node.text
+      : MarkdownLightText.linesOf(node.text, Math.ceil(options.codeHeight / MarkdownLightTextResources.markdownLightLowestCodeLine));
+    parent.append(block, this.copy(MarkdownLightTextResources.markdownLightRunOutputSelector));
     return true;
   }
 
   private taskMark(isDone: boolean): HTMLElement {
-    const mark = this.copy(isDone ? ".nol-markdown-task-done" : ".nol-markdown-task-mark:not(.nol-markdown-task-done)");
+    const mark = this.copy(isDone ? MarkdownLightTextResources.markdownLightDoneSelector : MarkdownLightTextResources.markdownLightOpenSelector);
     if (isDone) {
-      const id = `${MarkdownLightTextResources.markdownLightCheckIdPrefix}${String(this.checks++)}`;
-      MarkdownLightText.one(mark, "mask").id = id;
-      MarkdownLightText.one(mark, "[mask]").setAttribute("mask", `url(#${id})`);
+      const id = MarkdownLightTextResources.formatMarkdownLightCheckId(this.checks++);
+      MarkdownLightText.one(mark, MarkdownLightTextResources.markdownLightMaskSelector).id = id;
+      MarkdownLightText.one(mark, MarkdownLightTextResources.markdownLightMaskedSelector)
+        .setAttribute(MarkdownLightTextResources.markdownLightMaskAttribute, MarkdownLightTextResources.formatMarkdownLightMask(id));
     }
     return mark;
   }
 
   private mention(text: string, mention: MentionCandidate): HTMLElement {
-    const element = this.element("span", mention.unavailable ? "nol-markdown-mention nol-markdown-mention-unavailable" : "nol-markdown-mention");
+    const element = this.element(mention.unavailable ? MarkdownLightTextResources.markdownLightUnavailableMention : MarkdownLightTextResources.markdownLightMention);
     element.textContent = text;
     return element;
   }
 
-  private element(name: string, style: string): HTMLElement {
+  private element({ name, style }: MarkdownLightElement): HTMLElement {
     const element = this.document.createElement(name);
     if (style.length > 0)
       element.className = style;
@@ -207,18 +214,26 @@ export class MarkdownLightText {
   }
 
   private copy(selector: string): HTMLElement {
-    if (Object.isNull(this.sample)) {
-      const sample = createComponent(MarkdownViewComponent, { environmentInjector: this.injector });
-      this.sample = sample;
-      this.destroyRef.onDestroy(() => sample.destroy());
-      this.sample.setInput("text", MarkdownLightTextResources.markdownLightSample);
-      this.sample.changeDetectorRef.detectChanges();
-    }
-    return MarkdownLightText.one(this.sample.location.nativeElement as HTMLElement, selector).cloneNode(true) as HTMLElement;
+    return MarkdownLightText.one(this.keepSample().location.nativeElement as HTMLElement, selector).cloneNode(true) as HTMLElement;
+  }
+
+  private keepSample(): ComponentRef<MarkdownViewComponent> {
+    if (!Object.isNull(this.sample))
+      return this.sample;
+    const sample = createComponent(MarkdownViewComponent, { environmentInjector: this.injector });
+    this.destroyRef.onDestroy(() => sample.destroy());
+    sample.setInput(MarkdownLightTextResources.markdownLightTextInput, MarkdownLightTextResources.markdownLightSample);
+    sample.changeDetectorRef.detectChanges();
+    this.sample = sample;
+    return sample;
   }
 
   private static one(root: Element, selector: string): HTMLElement {
     return root.querySelector(selector) as HTMLElement;
+  }
+
+  private static linesOf(text: string, count: number): string {
+    return text.split(Resources.markdownLineBreak, count).join(Resources.markdownLineBreak);
   }
 
   private static textOf(node: MarkdownNode): string {

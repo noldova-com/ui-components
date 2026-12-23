@@ -18,11 +18,12 @@ export class MarkdownLightTextOptions {
   public readonly fileLinks: boolean;
   public readonly references: ILinkReferenceSource | null;
   public readonly shellRuns: boolean;
+  public readonly shellRunOutputs: ReadonlySet<number>;
   public readonly codeHeight: number | null;
 
   public constructor(mentions: readonly MentionCandidate[] = [], mentionNames: boolean = true, linkSchemes: MarkdownLinkSchemes = MarkdownLinkSchemes.none,
     math: boolean = true, fileLinks: boolean = false, references: ILinkReferenceSource | null = null, shellRuns: boolean = false,
-    codeHeight: number | null = null) {
+    shellRunOutputs: ReadonlySet<number> = new Set(), codeHeight: number | null = null) {
     this.mentions = mentions;
     this.mentionNames = mentionNames;
     this.linkSchemes = linkSchemes;
@@ -30,6 +31,7 @@ export class MarkdownLightTextOptions {
     this.fileLinks = fileLinks;
     this.references = references;
     this.shellRuns = shellRuns;
+    this.shellRunOutputs = shellRunOutputs;
     this.codeHeight = codeHeight;
   }
 }

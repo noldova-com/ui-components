@@ -763,6 +763,12 @@ export declare class MarkdownLightTextOptions {
   public readonly shellRuns: boolean;
 
   /**
+   * The numbers of the text's code blocks, from 0, that show a run's output
+   * below them, whether or not {@link shellRuns} is on.
+   */
+  public readonly shellRunOutputs: ReadonlySet<number>;
+
+  /**
    * The height, in rem, past which a code block scrolls, or null for none.
    */
   public readonly codeHeight: number | null;
@@ -775,10 +781,12 @@ export declare class MarkdownLightTextOptions {
    * @param fileLinks Whether a link to a file's path is a link.
    * @param references The source of the references links show as.
    * @param shellRuns Whether shell code can be run from its block.
+   * @param shellRunOutputs The numbers of the code blocks that show a run's
+   * output.
    * @param codeHeight The height, in rem, past which a code block scrolls.
    */
   public constructor(mentions?: readonly MentionCandidate[], mentionNames?: boolean, linkSchemes?: MarkdownLinkSchemes, math?: boolean, fileLinks?: boolean,
-    references?: ILinkReferenceSource | null, shellRuns?: boolean, codeHeight?: number | null);
+    references?: ILinkReferenceSource | null, shellRuns?: boolean, shellRunOutputs?: ReadonlySet<number>, codeHeight?: number | null);
 }
 
 /**
@@ -798,7 +806,7 @@ export declare class MarkdownLightText {
    * @returns The element, or null for a text that needs the real view: the
    * parser hasn't loaded, no code block has been shown yet to take the code's
    * letter spacing from, or the text holds an image, math, a file link, a
-   * reference or shell code that can be run.
+   * reference, shell code that can be run or code that shows a run's output.
    */
   public draw(text: string, options: MarkdownLightTextOptions): HTMLElement | null;
 }

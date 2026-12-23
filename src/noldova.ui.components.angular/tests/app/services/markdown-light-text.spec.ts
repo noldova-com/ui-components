@@ -6,15 +6,22 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type WritableSignal, signal } from "@angular/core";
+import { Component, type Signal, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MarkdownViewComponent } from "../../../src/app/components/markdown-view/markdown-view.component";
+import { MessageComponent } from "../../../src/app/components/message/message.component";
+import { MessageAuthorKind } from "../../../src/app/enums/message-author-kind";
+import { MessageLayout } from "../../../src/app/enums/message-layout";
+import type { ILinkReferenceSource } from "../../../src/app/interfaces/i-link-reference-source";
 import { LinkReference } from "../../../src/app/models/link-reference";
 import { LinkReferenceImage } from "../../../src/app/models/link-reference-image";
 import { MarkdownLightTextOptions } from "../../../src/app/models/markdown-light-text-options";
 import { MarkdownLinkSchemes } from "../../../src/app/models/markdown-link-schemes";
 import { MentionCandidate } from "../../../src/app/models/mention-candidate";
+import { MessageAuthor } from "../../../src/app/models/message-author";
+import type { MessageBlock } from "../../../src/app/models/message-block";
+import { MessageText } from "../../../src/app/models/message-text";
 import { CodeAdvance } from "../../../src/app/services/code-advance";
 import { MarkdownLightText } from "../../../src/app/services/markdown-light-text";
 import { provideMarkdown } from "../../../src/app/services/provide-markdown";
@@ -63,6 +70,25 @@ const SHELL = "```sh\nls\n```";
 class LightTextHostComponent {
   public readonly text: WritableSignal<string> = signal("```ts\nfirst\n```");
   public readonly mentions: readonly MentionCandidate[] = MENTIONS;
+}
+
+@Component({
+  imports: [MessageComponent],
+  template: `<div style="width: 40rem; margin-inline: 6rem"><nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="blocks" labelId="label" /></div>`
+})
+class GutterMessageHostComponent {
+  public readonly layout: MessageLayout = MessageLayout.Gutter;
+  public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent);
+  public readonly time: Date = new Date(2026, 9, 13, 10, 0, 0);
+  public readonly blocks: readonly MessageBlock[] = [new MessageText(`${WORDS}\n\n${WORDS}`)];
+}
+
+class KnownReference implements ILinkReferenceSource {
+  public readonly known: WritableSignal<LinkReference | null> = signal(new LinkReference("example/app#42", "Issue", new LinkReferenceImage("")));
+
+  public find(url: string): Signal<LinkReference | null> | null {
+    return url.endsWith("/42") ? this.known : null;
+  }
 }
 
 describe("MarkdownLightText", () => {
@@ -178,16 +204,60 @@ describe("MarkdownLightText", () => {
     expect(shown.map(t => t.childElementCount)).toEqual([1, 1, 1, 1]);
   });
 
+  it("refuses a text whose code shows a run's output, also where its code can't be run, and draws one whose output is another block's", async () => {
+    await createAsync();
+    const text = "- item\n\n  ```ts\n  a\n  ```\n\n> ```sh\n> ls\n> ```";
+    const withOutput = (index: number): MarkdownLightTextOptions => new MarkdownLightTextOptions([], true, MarkdownLinkSchemes.none, true, false, null, false, new Set([index]));
+
+    expect([draw(text, withOutput(0)), draw(text, withOutput(1))]).toEqual([null, null]);
+    expect(draw(text, withOutput(2))).not.toBeNull();
+    expect(draw(SHELL, withOutput(0))).toBeNull();
+  });
+
+  it("keeps its places once the page's last full view is gone, also in a text with nothing copied from one", async () => {
+    const fixture = await createAsync();
+    const area = document.body.appendChild(document.createElement("div"));
+    area.style.width = "420px";
+    const view = area.appendChild(document.createElement("div"));
+    view.className = "nol-markdown-view";
+    try {
+      view.append(drawn(`${WORDS}\n\n## Two\n\n- one\n- two\n\n> ${WORDS}\n\n| Run |\n| --- |\n| 1 |`));
+      const before = placesIn(area);
+      fixture.destroy();
+      await RenderedFrameFixture.nextAsync();
+
+      expect(document.querySelector("nol-markdown-view")).toBeNull();
+      expect(placesIn(area)).toEqual(before);
+    }
+    finally {
+      area.remove();
+    }
+  });
+
+  it("takes the place of the full view in a message with a gutter, whose first and last lines are trimmed", async () => {
+    await LoadedMarkdownParser.ofAsync();
+    const fixture = TestBed.createComponent(GutterMessageHostComponent);
+    await settleAsync(fixture, DomFixture.host(fixture));
+    const content = DomFixture.one(DomFixture.host(fixture), ".nol-message-run-content");
+    const full = placesIn(content);
+    const light = document.createElement("div");
+    light.className = "nol-markdown-view";
+    light.append(drawn(`${WORDS}\n\n${WORDS}`));
+
+    DomFixture.one(content, "nol-markdown-view").replaceWith(light);
+
+    expect(placesIn(content)).toEqual(full);
+  });
+
   it("refuses a link that shows as a reference, and draws one the source doesn't know", async () => {
     await createAsync();
-    const reference = new LinkReference("example/app#42", "Issue", new LinkReferenceImage(""));
-    const known: WritableSignal<LinkReference | null> = signal(reference);
-    const options = new MarkdownLightTextOptions([], true, MarkdownLinkSchemes.none, true, false, { find: t => t.endsWith("/42") ? known : null });
+    const references = new KnownReference();
+    const options = new MarkdownLightTextOptions([], true, MarkdownLinkSchemes.none, true, false, references);
 
     expect(draw("[a](https://example.com/42)", options)).toBeNull();
     expect(draw("[a](https://example.com/41)", options)).not.toBeNull();
 
-    known.set(null);
+    references.known.set(null);
 
     expect(draw("[a](https://example.com/42)", options)).not.toBeNull();
   });
@@ -258,7 +328,7 @@ describe("MarkdownLightText", () => {
   it("holds only the code its greatest height can show, at that height", async () => {
     const fixture = await createAsync();
     const lines = Array.from({ length: 200 }, (_, t) => `line ${t}`);
-    const options = new MarkdownLightTextOptions([], true, MarkdownLinkSchemes.none, true, false, null, false, 10);
+    const options = new MarkdownLightTextOptions([], true, MarkdownLinkSchemes.none, true, false, null, false, new Set(), 10);
     const text = drawn(`\`\`\`text\n${lines.join("\n")}\n\`\`\``, options);
     DomFixture.one(DomFixture.host(fixture), ".light .nol-markdown-view").append(text);
     const body = DomFixture.one(text, ".nol-code-block-body");

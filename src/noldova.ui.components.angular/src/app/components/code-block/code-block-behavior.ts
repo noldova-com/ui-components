@@ -40,6 +40,7 @@ import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import { CodeAdvance } from "../../services/code-advance.js";
 import { CodeHighlights } from "../../services/code-highlights.js";
 import { CopyResources } from "../../../copy-resources.js";
+import { Resources } from "../../../resources.js";
 import { WordWrapResources } from "../../../word-wrap-resources.js";
 import { CodeBlockResources } from "./code-block.resources.js";
 
@@ -91,7 +92,7 @@ export class CodeBlockBehavior {
   public readonly copyLabel: Signal<string> = computed(() => CopyResources.copyLabels[this.copyState()]);
   public readonly runLanguage: Signal<string | null> = computed(() => {
     const language = this.source.language()?.trim() ?? null;
-    return this.source.runnable() && !Object.isNull(language) && CodeBlockResources.shellLanguages.has(language.toLowerCase()) ? language : null;
+    return this.source.runnable() && !Object.isNull(language) && Resources.shellLanguages.has(language.toLowerCase()) ? language : null;
   });
   public readonly serverLines: Signal<readonly string[]> = computed(() => CodeLines.split(this.source.code()));
   public readonly shownRunState: Signal<ShellRunState> = computed(() => Object.isNull(this.blocks) ? this.source.runState() : this.blocks.stateOf(this.block()));
@@ -214,7 +215,7 @@ export class CodeBlockBehavior {
     if (Object.isNull(height))
       return;
     this.scrollbarHeight.set(height);
-    this.host.style.setProperty(CodeBlockResources.codeScrollbarHeightProperty, height);
+    this.host.style.setProperty(Resources.codeScrollbarHeightProperty, height);
   }
 
   private followEnd(): void {
