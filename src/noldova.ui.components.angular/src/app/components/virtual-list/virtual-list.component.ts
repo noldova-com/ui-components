@@ -466,7 +466,7 @@ export class VirtualListComponent<T> {
     }
     if (!Object.isNull(this.pendingTop)) {
       if (moved !== 0) {
-        const target = this.pendingTop + moved;
+        const target = this.pendingTop + this.shift() + moved;
         this.follow(target);
         this.scrollTo(target);
         this.tellScrolled();
@@ -1420,8 +1420,8 @@ export class VirtualListComponent<T> {
         return;
       }
       this.changeDetector.detectChanges();
-      this.settleDrawn();
       this.padRows();
+      this.settleDrawn();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
       this.unobserveRendered(VirtualListComponent.heightOf(this.viewport().nativeElement) !== this.viewHeight());
     }
@@ -1578,17 +1578,21 @@ export class VirtualListComponent<T> {
     for (const end of this.lightRows.takeEnds())
       this.rowEnds.keep(end);
     this.rowEnds.settle();
-    this.drawnMeasures.measure();
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
-    this.padRows();
+    // The rows drawn are padded before anything lays them out: under the padding of the rows before them the browser can cut the scroll short, which
+    // would look like the person's move once they are padded. A move heard changes the shift, while the rows drawn stay those of the range before it.
+    const rowsTop = this.range().top;
+    this.padRows(rowsTop);
+    this.hearMove();
+    this.padRows(rowsTop);
+    this.drawnMeasures.measure();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
       this.viewHeight.set(VirtualListComponent.heightOf(viewport));
       this.correct();
     }
     const isAdded = this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
     this.reserve();
-    this.hearMove();
     const isPending = !Object.isNull(this.pendingTop);
     this.isRenderDue = false;
     if (isPending || isAdded)
@@ -1648,8 +1652,8 @@ export class VirtualListComponent<T> {
   }
 
   // A held drag places the rows inside the held height: whole pixels of padding, and the part of a pixel left as each rendered row's own offset.
-  private padRows(): void {
-    const top = this.range().top - this.shift();
+  private padRows(rowsTop: number = this.range().top): void {
+    const top = rowsTop - this.shift();
     this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? top : VirtualListComponent.wholePixelsOf(top));
   }
 
@@ -1673,12 +1677,13 @@ export class VirtualListComponent<T> {
 
   // A view taken out of the document and put back, as an app moves a page, comes back scrolled to 0, and within one task no size change or scroll
   // event tells the list. The element it keeps in its view does, as the view goes back in, and the list scrolls back to where it was before the
-  // browser paints.
+  // browser paints. While a place waits to be written, that write brings the view back, and the way to 0 is no move of the person's.
   private keepPlaceOnReturn(): void {
     const viewport = this.viewport().nativeElement;
-    if (this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
+    if (this.domTop < 1 || Math.abs(viewport.scrollTop - this.domTop) < 1 || !Object.isNull(this.heldHeight()))
       return;
-    viewport.scrollTop = this.domTop;
+    if (Object.isNull(this.pendingTop))
+      viewport.scrollTop = this.domTop;
     this.domTop = viewport.scrollTop;
   }
 

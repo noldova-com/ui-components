@@ -1578,27 +1578,79 @@ describe("VirtualListComponent", () => {
     expect(tops).toEqual([3190, 3190, -100, 3080, 3080, 100]);
   });
 
-  it.each([
-    ["before", false], ["after", true]
-  ])("keeps a person's scroll made while a correction waits when a row above the view is measured %s the browser tells of the scroll", async (_, isTold) => {
-    const source = numbered(1000);
-    await renderFeedAsync(source, new VirtualListPosition(300, null, 0));
+  for (const isTold of [false, true])
+    it(`keeps a person's scrolls around the measure of a row above while a correction waits, ${isTold ? "told" : "not told"} of by the browser`, async () => {
+      const source = numbered(1000);
+      await renderFeedAsync(source, new VirtualListPosition(300, null, 0));
+      const place = (): number => Math.round(offsetOfArticle("item 300"));
+      const start = place();
+      const above = DomFixture.one(element(), "[data-nol-row='295'] .message");
+      const scroll = (by: number): void => {
+        viewport().dispatchEvent(new WheelEvent("wheel", { deltaY: by }));
+        viewport().scrollTop += by;
+        if (isTold)
+          viewport().dispatchEvent(new Event("scroll"));
+      };
+
+      // The second scroll comes once the list measured the row, whose observer was there first, and before it renders what it measured.
+      const rendered = await new Promise<number>(resolve => requestAnimationFrame(() => {
+        source.insert(0, ["new 0", "new 1", "new 2"]);
+        above.style.height = "400px";
+        scroll(-60);
+        const measured = new ResizeObserver(() => {
+          measured.disconnect();
+          scroll(-40);
+          TestBed.tick();
+          resolve(place() - start);
+        });
+        measured.observe(above);
+      }));
+      await settleAsync();
+
+      expect([rendered, place() - start]).toEqual([100, 100]);
+    });
+
+  it("keeps a person's scroll made in the frame their last one ended in, once a row above grew during that one", async () => {
+    await renderFeedAsync(numbered(1000), new VirtualListPosition(300, null, 0));
     const place = (): number => Math.round(offsetOfArticle("item 300"));
     const start = place();
-    const above = DomFixture.one(element(), "[data-nol-row='295'] .message");
-
-    await new Promise<void>(resolve => requestAnimationFrame(() => {
-      source.insert(0, ["new 0", "new 1", "new 2"]);
-      above.style.height = "400px";
+    const scroll = (): void => {
       viewport().dispatchEvent(new WheelEvent("wheel", { deltaY: -60 }));
       viewport().scrollTop -= 60;
-      if (isTold)
-        viewport().dispatchEvent(new Event("scroll"));
+    };
+
+    // The list sets the scroll position for the grown row only as the scroll ends, by a render that comes after the next scroll.
+    const ended = new Promise<void>(resolve => viewport().addEventListener("scrollend", () => {
+      scroll();
+      TestBed.tick();
       resolve();
-    }));
+    }, { once: true }));
+    requestAnimationFrame(() => {
+      scroll();
+      DomFixture.one(element(), "[data-nol-row='295'] .message").style.height = "400px";
+    });
+    await ended;
+    const next = place() - start;
     await settleAsync();
 
-    expect(place() - start).toBe(60);
+    expect([next, place() - start]).toEqual([120, 120]);
+  });
+
+  it("keeps its place when its page is put back into the document while a correction waits, after a click in the list", async () => {
+    const source = numbered(1000);
+    await renderAsync(source);
+    await scrollAsync(3000);
+    const before = Math.round(offsetOf("item 105"));
+    const page = element();
+    const parent = DomFixture.present(page.parentElement);
+
+    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    source.insert(0, ["new 0", "new 1", "new 2"]);
+    page.remove();
+    parent.append(page);
+    await settleAsync();
+
+    expect([Math.round(offsetOf("item 105")), viewport().scrollTop]).toEqual([before, 3090]);
   });
 
   it("passes the focus to the row after a focused row that is removed, or before it at the end, and has no Tab stop once empty", async () => {
