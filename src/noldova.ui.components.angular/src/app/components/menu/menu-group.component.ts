@@ -92,9 +92,9 @@ export class MenuGroupComponent {
 
   protected reveal(event: FocusEvent): void {
     const rows = this.rows().nativeElement;
-    if (rows.scrollHeight <= rows.clientHeight)
+    const target = event.target;
+    if (rows.scrollHeight <= rows.clientHeight || !(target instanceof Element))
       return;
-    const target = event.target as Element;
     const item = (target.closest(MenuGroupResources.menuItemRowSelector) ?? target).getBoundingClientRect();
     const top = item.top - rows.getBoundingClientRect().top + rows.scrollTop;
     rows.scrollTop = Math.min(Math.max(this.settled, top + item.height - rows.clientHeight), top);
