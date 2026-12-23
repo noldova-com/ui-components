@@ -67,7 +67,7 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
 
   function placeOf(row: number): number {
     const shown = viewport.querySelector<HTMLElement>(`[data-nol-row="${row}"]`);
-    return Object.isNull(shown) ? Number.NaN : Math.round(shown.getBoundingClientRect().top - viewport.getBoundingClientRect().top);
+    return Object.isNull(shown) ? Number.NaN : shown.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
   }
 
   // Asks for the row and changes the last row from a size change's callback, as a host that sizes its rows does, so the browser measures the last row
@@ -116,7 +116,7 @@ describe("VirtualListComponent measuring a drawn row before it renders the rows 
   }
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
-    for (const [row, part] of [[30, null], [30, 120], [20, 170], [55, 120]] as const)
+    for (const [row, part] of [[30, null], [30, 120], [30, 120.375], [20, 170], [55, 120]] as const)
       for (const height of [100, 600])
         it(`shows row ${row}${Object.isNull(part) ? String.empty : ` ${part} pixels in`} at the view's top in every frame of a list of kind ${kind} when the last row's new height of ${height} is measured before the list renders it`, async () => {
           await openAtEndAsync(kind, row);
