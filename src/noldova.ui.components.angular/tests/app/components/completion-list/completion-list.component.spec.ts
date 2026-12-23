@@ -119,6 +119,14 @@ describe("CompletionListComponent", () => {
     expect(DomFixture.all(list(), ".nol-completion-label").map(t => t.textContent)).toEqual(["/review", "/plan", "/clear"]);
   });
 
+  it("names an option by the note only a screen reader says, which it doesn't show, in place of the one it shows", async () => {
+    fixture.componentInstance.choices.set([new CompletionChoice("rust book", null, null, null, false, null, null, "Search"),
+      new CompletionChoice("rust", "Engine", null, null, false, null, null, "Search with Engine")]);
+    await settleAsync();
+
+    expect(options().map(t => [t.getAttribute("aria-label"), t.textContent?.trim()])).toEqual([["rust book, Search", "rust book"], ["rust, Search with Engine", "rustEngine"]]);
+  });
+
   it("marks no option and scrolls nowhere while its active index matches none", async () => {
     fixture.componentInstance.choices.set(many(20));
     fixture.componentInstance.active.set(-1);

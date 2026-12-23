@@ -21,9 +21,10 @@ export class CompletionChoice {
   public readonly isRemovable: boolean;
   public readonly match: CompletionMatch | null;
   public readonly description: string | null;
+  public readonly spokenNote: string | null;
 
   public constructor(label: string, note: string | null = null, icon: IconName | null = null, group: string | null = null, isRemovable: boolean = false,
-    match: CompletionMatch | null = null, description: string | null = null) {
+    match: CompletionMatch | null = null, description: string | null = null, spokenNote: string | null = null) {
     ArgumentException.throwIfNullOrWhitespace(label, CompletionChoiceResources.completionLabelParameter);
     if (!Object.isNull(note))
       ArgumentException.throwIfNullOrWhitespace(note, CompletionChoiceResources.completionNoteParameter);
@@ -31,6 +32,8 @@ export class CompletionChoice {
       ArgumentException.throwIfNullOrWhitespace(group, CompletionChoiceResources.completionGroupParameter);
     if (!Object.isNull(description))
       ArgumentException.throwIfNullOrWhitespace(description, CompletionChoiceResources.completionDescriptionParameter);
+    if (!Object.isNull(spokenNote))
+      ArgumentException.throwIfNullOrWhitespace(spokenNote, CompletionChoiceResources.completionSpokenNoteParameter);
     if (!Object.isNull(match) && match.end > label.length)
       throw new ArgumentOutOfRangeException(CompletionChoiceResources.completionMatchParameter, match.end, CompletionChoiceResources.formatCompletionMatchOutOfRange(match.end, label));
 
@@ -41,5 +44,6 @@ export class CompletionChoice {
     this.isRemovable = isRemovable;
     this.match = match;
     this.description = description;
+    this.spokenNote = spokenNote;
   }
 }
