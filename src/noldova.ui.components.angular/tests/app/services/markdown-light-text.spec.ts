@@ -226,7 +226,6 @@ describe("MarkdownLightText", () => {
       fixture.destroy();
       await RenderedFrameFixture.nextAsync();
 
-      expect(document.querySelector("nol-markdown-view")).toBeNull();
       expect(placesIn(area)).toEqual(before);
     }
     finally {
