@@ -121,7 +121,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 
 /* A title too long for its row gives way before the state after it does. */
 .nol-tool-call-title:has(+ .nol-tool-call-ending) {
-  flex: 0 1000 auto;
+  flex: 0 1000000 auto;
 }
 
 .nol-tool-call-names-state > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-twistie, .nol-tool-call-kind) {

@@ -24,7 +24,7 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
   imports: [ToolCallComponent],
   template: `
     <div [style.width]="width()">
-      <nol-tool-call [call]="call()" [stateAfterTitle]="stateAfterTitle()" [compact]="compact()" [(views)]="views" />
+      <nol-tool-call [call]="call()" [stateAfterTitle]="stateAfterTitle()" [compact]="compact()" [plain]="plain()" [quiet]="quiet()" [(views)]="views" />
     </div>
   `
 })
@@ -33,7 +33,23 @@ class StateAfterTitleHostComponent {
   public readonly views: WritableSignal<ToolCallViews> = signal(ToolCallViews.empty);
   public readonly stateAfterTitle: WritableSignal<boolean> = signal(true);
   public readonly compact: WritableSignal<boolean> = signal(false);
+  public readonly plain: WritableSignal<boolean> = signal(false);
+  public readonly quiet: WritableSignal<boolean> = signal(false);
   public readonly width: WritableSignal<string> = signal("30rem");
+}
+
+class EndingCase {
+  public readonly status: ToolCallStatus;
+  public readonly endings: readonly string[];
+  public readonly described: string;
+  public readonly options: IToolCallOptions;
+
+  public constructor(status: ToolCallStatus, endings: readonly string[], described: string, options: IToolCallOptions = { output: "ok" }) {
+    this.status = status;
+    this.endings = endings;
+    this.described = described;
+    this.options = options;
+  }
 }
 
 describe("ToolCallComponent, the state after the title", () => {
@@ -81,11 +97,12 @@ describe("ToolCallComponent, the state after the title", () => {
   }
 
   it.each([
-    { status: ToolCallStatus.Succeeded, options: { output: "ok" }, endings: [], described: "Done" },
-    { status: ToolCallStatus.Failed, options: { output: "ok", error: "exit code 1" }, endings: [" · Failed (exit code 1)"], described: "Failed, exit code 1" },
-    { status: ToolCallStatus.Denied, options: { output: "ok" }, endings: [" · Denied"], described: "Denied" },
-    { status: ToolCallStatus.Running, options: { output: "ok" }, endings: [" · Running"], described: "Running" }
+    new EndingCase(ToolCallStatus.Succeeded, [], "Done"),
+    new EndingCase(ToolCallStatus.Failed, [" · Failed (exit code 1)"], "Failed, exit code 1", { output: "ok", error: "exit code 1" }),
+    new EndingCase(ToolCallStatus.Denied, [" · Denied"], "Denied"),
+    new EndingCase(ToolCallStatus.Running, [" · Running"], "Running")
   ])("says after a nested call's title that it is $status, short or cut", async ({ status, options, endings, described }) => {
+    const widths: number[] = [];
     for (const title of [short, long]) {
       await renderAsync(title, status, options);
       const [shown, name, toggle] = [all(".nol-tool-call-ending"), find(".nol-tool-call-title"), find(".nol-tool-call-toggle").getBoundingClientRect()];
@@ -93,14 +110,28 @@ describe("ToolCallComponent, the state after the title", () => {
       expect(shown.map(t => t.textContent)).toEqual(endings);
       expect(name.scrollWidth > name.clientWidth).toBe(title === long);
       for (const part of shown) {
-        expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+        widths.push(part.getBoundingClientRect().width);
         expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(toggle.right);
         expect(Math.abs(part.getBoundingClientRect().left - name.getBoundingClientRect().right)).toBeLessThan(1);
       }
       expect(description()).toBe(described);
       fixture.destroy();
     }
+    expect(widths).toEqual(endings.flatMap(() => [widths[0], widths[0]]));
   });
+
+  for (const look of ["plain", "quiet"] as const)
+    it(`gives way to the ${look} look, which says the state and the error in its own places`, async () => {
+      const error = "exit code 1";
+      await renderAsync(short, ToolCallStatus.Failed, { error, output: "ok" }, true);
+      host[look].set(true);
+      await settleAsync();
+      const errors = all(".nol-tool-call-error > :last-child").map(t => t.textContent);
+      const states = all(".nol-tool-call-plain-state > :last-child").map(t => t.textContent.includes(error));
+
+      expect([all(".nol-tool-call-ending").length, find(".nol-tool-call-title, .nol-step-row-title").textContent.includes("Failed")]).toEqual([0, false]);
+      expect([errors, states]).toEqual(look === "quiet" ? [[error], []] : [[], [true]]);
+    });
 
   it("gives the icon, the twistie and the state the title's color, and shows nothing else at the row's end", async () => {
     await renderAsync(short, ToolCallStatus.Failed, { error: "exit code 1", output: "ok", startedAt: new Date(0), endedAt: new Date(1200) });
