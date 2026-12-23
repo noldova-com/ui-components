@@ -436,7 +436,7 @@ describe("MenuItemComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`stands a current row's fill and the hovered row's fill under it apart by the row gap, as two tabs' pills, each fill at the row height, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`stands a current row's fill and the hovered row's fill under it apart by the row gap, each fill at the row height, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         row("on").setAttribute("aria-current", "true");
         row("off").setAttribute("data-nol-state", "Hover");
