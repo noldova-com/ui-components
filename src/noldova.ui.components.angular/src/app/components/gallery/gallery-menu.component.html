@@ -48,6 +48,22 @@ LICENSE file in the root directory of this source tree.
       </nol-menu-group>
     </nol-menu>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.menuRowActionsCaption">
+    <nol-menu [attr.aria-label]="text.menuLabel" class="nol-gallery-menu nol-gallery-menu-row-actions">
+      <nol-menu-item-row>
+        <button type="button" nol-menu-item [icon]="text.glyphFolder" [label]="text.menuRowMain" [note]="text.menuRowMainNote" [description]="text.menuRowMainPath"></button>
+        <button type="button" nol-icon-button nolMenuItemAction [icon]="text.glyphReplace" [label]="text.menuRowReplaceLabel" [nolTooltip]="text.menuRowReplaceLabel"></button>
+        <button type="button" nol-icon-button nolMenuItemAction [icon]="text.glyphClose" [label]="text.menuRowRemoveLabel" [nolTooltip]="text.menuRowRemoveLabel"></button>
+        <button type="button" nol-icon-button nolMenuItemAction [icon]="text.glyphOpenOutside" [label]="text.menuRowOpenLabel" [nolTooltip]="text.menuRowOpenLabel"></button>
+      </nol-menu-item-row>
+      <nol-menu-item-row>
+        <button type="button" nol-menu-item [icon]="text.glyphFolder" [label]="text.menuRowExtra" [description]="text.menuRowExtraPath"></button>
+        <button type="button" nol-icon-button nolMenuItemAction [icon]="text.glyphClose" [label]="text.menuRowRemoveLabel" [disabled]="true"></button>
+        <button type="button" nol-icon-button nolMenuItemAction [icon]="text.glyphOpenOutside" [label]="text.menuRowOpenLabel" [nolTooltip]="text.menuRowOpenLabel"></button>
+      </nol-menu-item-row>
+      <button type="button" nol-menu-item [icon]="text.glyphAdd" [label]="text.menuRowPlain"></button>
+    </nol-menu>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.menuRespondersCaption">
     <nol-menu [attr.aria-label]="text.menuLabel" class="nol-gallery-menu nol-gallery-menu-responders">
       <nol-menu-group [label]="text.menuGroupResponder" [maxRows]="text.menuResponderRows">

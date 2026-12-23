@@ -21,11 +21,13 @@ import { PermissionStatus } from "../../enums/permission-status.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { PermissionOption } from "../../models/permission-option.js";
 import type { PermissionRequest } from "../../models/permission-request.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { TimeFormatTokens } from "../../models/time-format-tokens.js";
 import type { TimeFormats } from "../../models/time-formats.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import type { ClockTicker } from "../../services/clock-ticker.js";
 import { MidnightTicker } from "../../services/midnight-ticker.js";
@@ -68,6 +70,7 @@ export class PermissionCardComponent {
   private readonly dates: Intl.DateTimeFormat = new Intl.DateTimeFormat(inject(LOCALE_ID), { dateStyle: "medium", timeStyle: "short" });
   private readonly formats: Signal<TimeFormats> = inject(TimeFormatTokens.formats);
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
   private readonly ownDetails: Signal<PermissionDetailsDirective | undefined> = contentChild(PermissionDetailsDirective);
   private readonly detailsText: Signal<ElementRef<HTMLElement> | undefined> = viewChild("details", { read: ElementRef });
   private readonly code: Signal<ElementRef<HTMLElement> | undefined> = viewChild("code", { read: ElementRef });
@@ -197,6 +200,16 @@ export class PermissionCardComponent {
           (this.code()?.nativeElement ?? this.host).focus({ preventScroll: true });
       }, { injector: this.injector });
     });
+    // A virtual list measures a row as soon as it has drawn it, so it learns first whether the details take the button's line.
+    effect(() => {
+      this.shownLines();
+      this.template();
+      this.detailLines();
+      this.drawnMeasures?.add(() => {
+        const isWrapped = this.readWrapped(this.detailsText()?.nativeElement);
+        return () => this.showWrapped(isWrapped);
+      });
+    });
     afterRenderEffect(onCleanup => {
       const text = this.detailsText()?.nativeElement;
       this.shownLines();
@@ -279,11 +292,21 @@ export class PermissionCardComponent {
 
   // The text keeps its whole height inside the block that cuts it, so the cut and its button never change what is measured.
   private measureDetails(text: HTMLElement): void {
-    if (text.getClientRects().length === 0)
-      return;
+    this.showWrapped(this.readWrapped(text));
+  }
+
+  private readWrapped(text: HTMLElement | undefined): boolean {
+    if (Object.isUndefined(text) || text.getClientRects().length === 0)
+      return untracked(this.isWrapped);
     // An app's own details needn't end at a whole line, so any part past the fold counts, but not the half pixel offsetHeight may round up by.
     const line = Number.parseFloat(getComputedStyle(text).lineHeight);
-    this.isWrapped.set(Object.isNull(this.template()) ? Math.round(text.offsetHeight / line) > this.detailLines() : text.offsetHeight - this.detailLines() * line > 0.5);
+    return Object.isNull(this.template()) ? Math.round(text.offsetHeight / line) > this.detailLines() : text.offsetHeight - this.detailLines() * line > 0.5;
+  }
+
+  private showWrapped(isWrapped: boolean): boolean {
+    const isChanged = isWrapped !== untracked(this.isWrapped);
+    this.isWrapped.set(isWrapped);
+    return isChanged;
   }
 
   private answer(option: PermissionOption): void {

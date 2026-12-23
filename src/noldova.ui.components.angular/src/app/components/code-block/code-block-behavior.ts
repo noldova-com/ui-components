@@ -150,7 +150,10 @@ export class CodeBlockBehavior {
     this.showLines();
     this.drawnMeasures?.add(() => {
       const height = this.elements.body().nativeElement.offsetHeight > 0 ? this.readScrollbar() : null;
-      return () => this.showScrollbar(height);
+      return () => {
+        this.showScrollbar(height);
+        return false;
+      };
     });
   }
 

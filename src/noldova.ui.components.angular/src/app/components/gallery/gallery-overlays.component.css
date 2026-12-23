@@ -15,6 +15,11 @@
   width: 16rem;
 }
 
+.nol-gallery-menu-row-actions {
+  width: 26rem;
+  max-width: 100%;
+}
+
 .nol-gallery-fit {
   max-width: 100%;
 }
