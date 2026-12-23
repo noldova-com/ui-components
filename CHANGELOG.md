@@ -4,6 +4,10 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.108
+
+- `@noldova/ui.components.angular`: a virtual list's row no longer keeps the item it showed before the current one in memory, and neither do a tool call's own output, a shell block's output, a diff's lines and actions, or a Markdown text's own images (#755, #754).
+
 ## 0.0.107
 
 - `@noldova/ui.components.angular`: a code block, a tool call's code and a diff's lines have their full height as soon as they are drawn, so rows of a virtual list no longer move by a few pixels when one comes into view in a fast scroll (#746, #740).
