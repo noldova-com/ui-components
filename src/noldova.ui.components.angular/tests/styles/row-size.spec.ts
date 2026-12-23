@@ -142,7 +142,7 @@ class LongRowsHostComponent {
 }
 
 @Component({
-  imports: [ChipComponent, IconButtonComponent, VirtualListComponent, VirtualRowDirective],
+  imports: [AvatarComponent, ChipComponent, IconButtonComponent, VirtualListComponent, VirtualRowDirective],
   template: `
     <div style="width: calc(12rem * var(--nol-type-scale))">
       <nol-virtual-list label="Files" style="height: 40rem" [source]="items">
@@ -151,6 +151,10 @@ class LongRowsHostComponent {
           @switch (part()) {
             @case ("badge") { <nol-chip class="beside" [kind]="kind" [count]="2" /> }
             @case ("small badge") { <nol-chip class="beside" [small]="true" [kind]="kind" [count]="2" /> }
+            @case ("small avatar") { <nol-avatar class="beside" name="Astra" [size]="avatarSizes.Small" [decorative]="true" /> }
+            @case ("icon button avatar") { <nol-avatar class="beside" name="Astra" [size]="avatarSizes.IconButton" [decorative]="true" /> }
+            @case ("byline avatar") { <nol-avatar class="beside" name="Astra" [size]="avatarSizes.Byline" [decorative]="true" /> }
+            @case ("icon avatar") { <nol-avatar class="beside" name="Astra" [size]="avatarSizes.Icon" [decorative]="true" /> }
             @case ("icon button in an element") {
               <span><button type="button" nol-icon-button icon="close" label="Remove"></button></span>
             }
@@ -165,6 +169,7 @@ class LongRowsHostComponent {
 class OptionPartsHostComponent {
   public readonly part: WritableSignal<string> = signal("badge");
 
+  protected readonly avatarSizes: typeof AvatarSize = AvatarSize;
   protected readonly kind: ChipKind = ChipKind.Added;
   protected readonly items: ArrayVirtualListSource<string> = new ArrayVirtualListSource<string>(["Notes", "Quarterly planning notes and their attachments"], t => t, 60);
 }
@@ -401,7 +406,7 @@ describe("The size of a row", () => {
     }
   });
 
-  it.each(["badge", "small badge", "icon button in an element", "icon button in a flex element"])("keeps a virtual list option of one line 1.5rem high with a %s", async name => {
+  it.each(["badge", "small badge", "small avatar", "icon button avatar", "byline avatar", "icon avatar", "icon button in an element", "icon button in a flex element"])("keeps a virtual list option of one line 1.5rem high with a %s", async name => {
     document.body.classList.add("nol-type-scope");
     const created = TestBed.createComponent(OptionPartsHostComponent);
     fixture = created;
@@ -417,8 +422,8 @@ describe("The size of a row", () => {
         expect(options.length).toBe(2);
         expectAll([DomFixture.at(options, 0).getBoundingClientRect().height], size.height, `height at ${size.toString()}`);
         expect(wordsOf(DomFixture.one(DomFixture.at(options, 1), ".long-text")).length, size.toString()).toBeGreaterThan(1);
-        expect(middles.filter(t => Math.abs(t - size.height / 2) > 1 / 16), `badges at ${size.toString()}`).toEqual([]);
-        expect(middles.length).toBe(name.endsWith("badge") ? 2 : 0);
+        expect(middles.filter(t => Math.abs(t - size.height / 2) > 1 / 16), `middles at ${size.toString()}`).toEqual([]);
+        expect(middles.length).toBe(name.includes("element") ? 0 : 2);
       });
     }
   });

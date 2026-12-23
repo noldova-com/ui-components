@@ -324,7 +324,7 @@ Lists use them: a tab's pill, menu items, select, completion, mention and quick 
 Buttons, text fields, selects, a reference card's state and pills and the headers of tool calls, code blocks and diffs take the height too, so a button beside a field, a tab or a row matches it.
 A badge stays lower, 1.25rem, because it stands inside a row or beside a control's text.
 A list that an app draws itself uses the three variables as well.
-A row with two lines, larger text or an avatar is as high as it needs.
+A row with two lines, larger text or an avatar that doesn't fit into it is as high as it needs.
 A row whose text wraps keeps everything beside the text, such as its icon, its twistie and its buttons, on the text's first line, where they are in a row of one line.
 An open section or group header keeps the gap to its first row.
 An icon button beside buttons or fields takes `buttonHeight`, so the whole row of controls has one height.

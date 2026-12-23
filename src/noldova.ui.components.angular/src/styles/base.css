@@ -123,6 +123,26 @@
   vertical-align: top;
 }
 
+/* An avatar that fits into a row of one line fills it; the normal size, 1.75rem, is higher than the row. */
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-small, nol-avatar.nol-avatar-icon-button, nol-avatar.nol-avatar-byline, nol-avatar.nol-avatar-icon) {
+  --nol-avatar-in-row: var(--nol-avatar-small);
+
+  align-self: flex-start;
+  margin-block: calc((var(--nol-first-line) - var(--nol-avatar-in-row)) / 2);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-icon-button) {
+  --nol-avatar-in-row: var(--nol-icon-button);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-byline) {
+  --nol-avatar-in-row: var(--nol-avatar-byline);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-avatar.nol-avatar-icon) {
+  --nol-avatar-in-row: var(--nol-icon);
+}
+
 :where(.nol-virtual-list-option) > :where(nol-chip) {
   align-self: flex-start;
   margin-block: calc((var(--nol-first-line) - var(--nol-chip)) / 2);
