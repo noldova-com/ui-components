@@ -116,6 +116,7 @@ export class VirtualLightRows {
   public end(): void {
     this.isFast = false;
     this.rest.end();
+    this.pace.rest();
     this.endFill?.();
     this.endFill = null;
     this.rows.clear();
