@@ -1,0 +1,22 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-menu aria-label="Folders">
+  <nol-menu-item-row>
+    <button type="button" nol-menu-item label="harbour-guide" icon="folder" note="Main" description="~/Projects/harbour-guide" (triggered)="chosen.set('harbour-guide')"></button>
+    <button type="button" nol-icon-button nolMenuItemAction icon="sync_alt" label="Replace harbour-guide…" nolTooltip="Replace harbour-guide…" (triggered)="chosen.set('Replace harbour-guide')"></button>
+    <button type="button" nol-icon-button nolMenuItemAction icon="open_in_new" label="Show harbour-guide" nolTooltip="Show harbour-guide" (triggered)="chosen.set('Show harbour-guide')"></button>
+  </nol-menu-item-row>
+  <nol-menu-item-row>
+    <button type="button" nol-menu-item label="tide-tables" icon="folder" description="~/Projects/tide-tables" (triggered)="chosen.set('tide-tables')"></button>
+    <button type="button" nol-icon-button nolMenuItemAction icon="close" label="Remove tide-tables…" nolTooltip="Remove tide-tables…" (triggered)="chosen.set('Remove tide-tables')"></button>
+    <button type="button" nol-icon-button nolMenuItemAction icon="open_in_new" label="Show tide-tables" nolTooltip="Show tide-tables" (triggered)="chosen.set('Show tide-tables')"></button>
+  </nol-menu-item-row>
+  <button type="button" nol-menu-item label="Add a folder…" icon="add" (triggered)="chosen.set('Add a folder')"></button>
+</nol-menu>
+<span>Chosen: {{ chosen() }}</span>

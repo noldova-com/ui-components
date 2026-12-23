@@ -9069,8 +9069,71 @@ export declare class MenuGroupActionDirective {
 }
 
 /**
+ * An action at the end of a {@link MenuItemRowComponent},
+ * `button[nol-icon-button][nolMenuItemAction]`, such as Show in Finder: an
+ * icon button on the line of the row's label. It is one of the menu's
+ * `menuitem`s, named by the icon button's label, which the arrow keys reach
+ * after its row and type-ahead finds by that label; a menu never opens on it
+ * unless {@link MenuOpensOnDirective} names it. Like a {@link MenuItemComponent},
+ * it keeps the `disabled` input and `triggered` output of its CDK menu item
+ * under those names. While `disabled` it is aria-disabled: it looks disabled
+ * and doesn't run, but keeps its place, and the arrow keys still reach it.
+ * `triggered` emits on a click, Enter or Space, which closes the whole menu,
+ * as choosing a row does.
+ */
+export declare class MenuItemActionDirective {
+  /**
+   * Creates the action, which Angular does for each
+   * `button[nol-icon-button][nolMenuItemAction]` element; type-ahead finds it
+   * by the icon button's label. The example is {@link MenuItemRowComponent}'s.
+   */
+  public constructor();
+}
+
+/**
+ * A menu row with actions, `nol-menu-item-row`, inside a {@link MenuComponent}
+ * or a {@link MenuGroupComponent}: one {@link MenuItemComponent} and, at its
+ * end, one or more {@link MenuItemActionDirective} icon buttons. The buttons
+ * always show, on the label's line, the last one's pad ending on the rows'
+ * trailing edge, so the buttons of several rows stand in columns; the row's
+ * texts, value and key end before them. The whole row has the hover fill
+ * while the pointer is on it or on one of its actions.
+ * Down and Up move through the row and its actions in their order. The arrow
+ * toward the row's end moves from the row to its first action and on to the
+ * next, and the one toward its start moves back, from the first action to the
+ * row; a row that opens a submenu still opens it with the arrow toward its end.
+ */
+export declare class MenuItemRowComponent {
+  /**
+   * Creates the row, which Angular does for each `nol-menu-item-row` element.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { IconButtonComponent, MenuComponent, MenuItemActionDirective, MenuItemComponent, MenuItemRowComponent } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-folder-menu",
+   *   imports: [IconButtonComponent, MenuComponent, MenuItemActionDirective, MenuItemComponent, MenuItemRowComponent],
+   *   template: `
+   *     <nol-menu>
+   *       <nol-menu-item-row>
+   *         <button nol-menu-item icon="folder_open" label="harbour-guide" note="Main" description="~/Projects/harbour-guide" (triggered)="ran = 'open'"></button>
+   *         <button type="button" nol-icon-button nolMenuItemAction icon="close" label="Detach the folder" (triggered)="ran = 'detach'"></button>
+   *       </nol-menu-item-row>
+   *     </nol-menu>`
+   * })
+   * export class FolderMenuComponent {
+   *   public ran: string | null = null;
+   * }
+   * ```
+   */
+  public constructor();
+}
+
+/**
  * A menu row, `button[nol-menu-item]`, inside a {@link MenuComponent}: a label
- * with an optional icon, tag, description, value, shortcut and check mark. An
+ * with an optional icon, note, tag, description, value, shortcut and check mark. An
  * element marked `nolMenuItemLead`, such as a small {@link AvatarComponent},
  * takes the icon's place, at its start edge; give a row one or the other.
  * Rows with a lead, an icon or neither keep their labels aligned, and a row
@@ -9159,6 +9222,16 @@ export declare class MenuItemComponent {
    * after the label; type-ahead matches the label alone.
    */
   public readonly tag: InputSignal<string | null>;
+
+  /**
+   * A short plain word shown in the muted text right after the label, on the
+   * label's line and before any tag, such as `Main` on the first of several
+   * folders, or null, the default, for none. A long label ends with an
+   * ellipsis first, and the note only once the label is gone; it never wraps.
+   * Screen readers read it right after the label; type-ahead matches the
+   * label alone.
+   */
+  public readonly note: InputSignal<string | null>;
 
   /**
    * Whether the row's action destroys something, such as Remove… or

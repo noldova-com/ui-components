@@ -12,10 +12,15 @@ LICENSE file in the root directory of this source tree.
 <span class="nol-menu-item-lead"><ng-content select="[nolMenuItemLead]" /></span>
 <span #body class="nol-menu-item-body" [nolTooltip]="keyTooltipText()" [nolTooltipSide]="keyTooltipSide"
   [nolTooltipBeside]="partResources.menuSelector" [nolTooltipTruncated]="true" [nolTooltipDisabled]="!isKeyFocused() || isSubmenuOpen() || ownTooltip() !== null">
-@if (tag(); as text) {
+@if (note() || tag()) {
   <span class="nol-menu-item-heading">
     <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ label() }}</span>
-    <nol-chip class="nol-menu-item-tag" [kind]="tagKind">{{ text }}</nol-chip>
+    @if (note(); as text) {
+      <span class="nol-menu-item-note">{{ text }}</span>
+    }
+    @if (tag(); as text) {
+      <nol-chip class="nol-menu-item-tag" [kind]="tagKind">{{ text }}</nol-chip>
+    }
   </span>
 } @else {
   <span class="nol-menu-item-label" data-truncates [nolTooltip]="label()" [nolTooltipTruncated]="true" [nolTooltipDisabled]="ownTooltip() !== null">{{ label() }}</span>
