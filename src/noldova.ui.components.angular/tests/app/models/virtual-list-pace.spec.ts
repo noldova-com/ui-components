@@ -29,11 +29,13 @@ describe("VirtualListPace", () => {
     expect([pace.take(4000, 5000), pace.take(4000, 5040), pace.take(9000, 5100)]).toEqual([0, 3600, 3600]);
   });
 
-  it("takes a long step as a jump again once the scroll turned round or no step came for longer than 200 ms", () => {
+  it("takes a long step as a jump again once the scroll turned round or rested, and not for a slow step", () => {
     const turned = [pace.take(4000, 5000), pace.take(4000, 5040), pace.take(-4000, 5080)];
-    const rested = [pace.take(-4000, 5280), pace.take(-4000, 5481)];
+    const slow = pace.take(-4000, 6080);
+    pace.rest();
+    const rested = [pace.speed, pace.take(-4000, 6090)];
 
-    expect([turned, rested]).toEqual([[0, 3600, 0], [3600, 0]]);
+    expect([turned, slow, rested]).toEqual([[0, 3600, 0], 3600, [null, 0]]);
   });
 
   it("forgets a slow step after eight more, and takes steps that came at one moment by their length alone", () => {
@@ -45,5 +47,18 @@ describe("VirtualListPace", () => {
     atOnce.take(1000, 5000);
 
     expect([after.at(0), after.at(-1), atOnce.take(1000, 5000)]).toEqual([218, 120, 1200]);
+  });
+
+  it("tells its speed once two steps followed a first one, up or down, and none after a turn or for steps that came at one moment", () => {
+    const speeds = [5000, 5010, 5020].map(t => {
+      pace.take(-100, t);
+      return pace.speed;
+    });
+    pace.take(100, 5030);
+    const atOnce = new VirtualListPace();
+    for (let step = 0; step < 3; step++)
+      atOnce.take(100, 0);
+
+    expect([speeds, pace.speed, atOnce.speed]).toEqual([[null, null, 10], null, null]);
   });
 });

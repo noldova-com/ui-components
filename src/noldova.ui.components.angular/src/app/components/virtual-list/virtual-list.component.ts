@@ -24,22 +24,28 @@ import type { IMeasuredBox } from "../../interfaces/i-measured-box.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
+import type { IVirtualRowContext } from "../../interfaces/i-virtual-row-context.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
 import { DrawnMeasures } from "../../models/drawn-measures.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
+import { ElementZoom } from "../../models/element-zoom.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
+import { VirtualLightPress } from "../../models/virtual-light-press.js";
+import { VirtualLightRows } from "../../models/virtual-light-rows.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
 import { VirtualListChoice } from "../../models/virtual-list-choice.js";
 import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
 import { VirtualListPosition } from "../../models/virtual-list-position.js";
+import { VirtualListRest } from "../../models/virtual-list-rest.js";
 import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
 import type { VirtualListSource } from "../../models/virtual-list-source.js";
 import { VirtualListState } from "../../models/virtual-list-state.js";
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
+import type { VirtualRowLight } from "../../models/virtual-row-light.js";
 import { VirtualRowEnd } from "../../models/virtual-row-end.js";
 import { VirtualRowEnds } from "../../models/virtual-row-ends.js";
 import type { VirtualRange } from "../../models/virtual-range.js";
@@ -51,10 +57,11 @@ import { TemplateViewDirective } from "../template-view/template-view.directive.
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { VirtualListResources } from "./virtual-list.resources.js";
 import { VirtualRowDirective } from "./virtual-row.directive.js";
+import { VirtualRowLightViewDirective } from "./virtual-row-light-view.directive.js";
 
 @Component({
   selector: "nol-virtual-list",
-  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, TemplateViewDirective, TooltipDirective],
+  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, TemplateViewDirective, TooltipDirective, VirtualRowLightViewDirective],
   templateUrl: "./virtual-list.component.html",
   styleUrl: "./virtual-list.component.css"
 })
@@ -85,7 +92,7 @@ export class VirtualListComponent<T> {
   private readonly follower: IVirtualListObserver = {
     onInserted: (at, count) => this.inserted(at, count),
     onRemoved: (at, count) => this.removed(at, count),
-    onUpdated: () => this.updated()
+    onUpdated: (at, count) => this.updated(at, count)
   };
   private readonly layout: WritableSignal<number> = signal(0);
   private readonly scrollTop: WritableSignal<number> = signal(0);
@@ -146,6 +153,8 @@ export class VirtualListComponent<T> {
   private heldJump: VirtualListJump | null = null;
   private pressing: AbortController = new AbortController();
   private readonly inputs: AbortController = new AbortController();
+  // Whether text in the list's rows is selected.
+  private isTextSelected: boolean = false;
   private hasPersonInput: boolean = false;
   // The last reveal or row focus asked for, until the next render: a source set in the same task is applied only then, and its reset asks again.
   private asked: (() => void) | null = null;
@@ -171,13 +180,15 @@ export class VirtualListComponent<T> {
     return untracked(() => new VirtualListState(source, t => this.failed.emit(t), this.timeSource));
   });
   private readonly rowEnds: VirtualRowEnds = new VirtualRowEnds();
+  private readonly lightRows: VirtualLightRows = new VirtualLightRows(this.timeSource, t => this.nearestFirst(t), () => this.isMovedOn());
   private readonly drawnMeasures: DrawnMeasures = new DrawnMeasures();
   private readonly remeasured: WritableSignal<ReadonlySet<number>> = signal(new Set<number>());
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly pace: VirtualListPace = new VirtualListPace();
-  private endAhead: (() => void) | null = null;
+  private readonly rest: VirtualListRest = new VirtualListRest(this.timeSource, VirtualListResources.virtualListAheadRestMilliseconds,
+    () => this.isMovedOn(), () => this.restAhead());
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
   // A held drag's rows' offset below the whole pixels of their padding.
   protected readonly heldTop: Signal<number | null> = computed(() => {
@@ -200,6 +211,7 @@ export class VirtualListComponent<T> {
     const { source, ledger, cache } = this.state();
     cache.revision();
     this.layout();
+    this.lightRows.revision();
     const range = this.range();
     const stop = this.stop();
     const selected = this.selected();
@@ -221,9 +233,10 @@ export class VirtualListComponent<T> {
       if (!Object.isUndefined(key) && !Object.isNull(injector))
         injectors.set(key, injector);
       return new VirtualListRow(this.id, index, item, key, top, ledger.heightOf(index), index === stop, index === selected, !Object.isUndefined(item) && hides(item),
-        this.endBefore(index), injector);
+        this.endBefore(index), injector, t => this.drawLight(t, key, index === stop || index === part || index === selected));
     });
     this.rowInjectors = injectors;
+    this.lightRows.keep(new Set<string>(injectors.keys()));
     this.rowEnds.render(new Set<string>(injectors.keys()));
     return rows;
   });
@@ -267,9 +280,11 @@ export class VirtualListComponent<T> {
       this.pressing.abort();
       this.inputs.abort();
       this.endClickHold?.();
-      this.endAhead?.();
+      this.rest.end();
+      this.lightRows.end();
     });
     afterNextRender(() => {
+      this.document.addEventListener(Resources.selectionChangeEvent, () => this.fillSelected(), { signal: this.inputs.signal });
       for (const type of VirtualListResources.virtualListInputEvents)
         this.viewport().nativeElement.addEventListener(type, () => {
           this.hasPersonInput = true;
@@ -445,8 +460,10 @@ export class VirtualListComponent<T> {
         this.drag(top, moved, held);
       return;
     }
-    if (moved !== 0 && this.isGestureMoving)
+    if (moved !== 0 && this.isGestureMoving) {
       this.drawAhead(moved);
+      this.paceLight(moved);
+    }
     if (!Object.isNull(this.pendingTop)) {
       if (moved !== 0) {
         const target = this.pendingTop + moved;
@@ -474,7 +491,7 @@ export class VirtualListComponent<T> {
       return;
     this.isGestureMoving = false;
     this.hasPersonInput = false;
-    this.waitToRestAhead();
+    this.rest.wait();
     this.releaseRowsHeight();
     if (Object.isNull(this.heldHeight()) && this.shift() !== 0)
       this.scrollTo(this.scrollTop());
@@ -494,6 +511,7 @@ export class VirtualListComponent<T> {
     this.isPointing = true;
     this.pressing.abort();
     const pressing = new AbortController();
+    this.fillPressed(event, pressing.signal);
     const release = (): void => {
       this.isPointing = false;
       pressing.abort();
@@ -505,7 +523,7 @@ export class VirtualListComponent<T> {
     window.addEventListener(Resources.blurEvent, release, { signal: pressing.signal });
     this.pressing = pressing;
     const viewport = this.viewport().nativeElement;
-    const x = event.clientX - viewport.getBoundingClientRect().left - viewport.clientLeft;
+    const x = (event.clientX - viewport.getBoundingClientRect().left) / ElementZoom.of(viewport) - viewport.clientLeft;
     if (event.target !== viewport || x >= 0 && x < viewport.clientWidth)
       return;
     this.pendingTop = null;
@@ -633,7 +651,79 @@ export class VirtualListComponent<T> {
     const item = index === 0 ? undefined : cache.itemAt(index - 1);
     if (Object.isUndefined(item) || this.hides()(item))
       return null;
-    return this.rowEnds.of(source.keyOf(item));
+    const key = source.keyOf(item);
+    const light = this.lightRows.endOf(key);
+    return Object.isNull(light) ? this.rowEnds.of(key) : light.end;
+  }
+
+  // A row the list has to act on is always full: one that holds the focus or the Tab stop, a revealed part or the selection. So is every row while text
+  // of the list is selected, since a selection ends where the row it ends in is replaced.
+  private drawLight(context: IVirtualRowContext<T>, key: string | undefined, isFull: boolean): VirtualRowLight | null {
+    const light = this.rowTemplate().light();
+    if (Object.isUndefined(key) || Object.isNull(light))
+      return null;
+    if (isFull || this.isTextSelected) {
+      this.lightRows.drop(key);
+      return null;
+    }
+    return this.lightRows.draw(key, context.index, context.previousEnd, !this.rowInjectors.has(key), () => untracked(() => light(context)));
+  }
+
+  private paceLight(moved: number): void {
+    if (!Object.isNull(this.rowTemplate().light()))
+      this.lightRows.scroll(moved);
+  }
+
+  private lightKeys(isWanted: (row: VirtualListRow<T>) => boolean): readonly string[] {
+    return VirtualListComponent.keysOf(untracked(() => this.rows()).filter(t => !Object.isNull(t.light) && isWanted(t)));
+  }
+
+  private nearestFirst(keys: readonly string[]): readonly string[] {
+    const nearest = VirtualListComponent.keysOf(this.rows().toSorted((left, right) => this.awayFromView(left) - this.awayFromView(right)));
+    return [...new Set<string>([...nearest, ...keys])].filter(t => keys.includes(t));
+  }
+
+  private awayFromView(row: VirtualListRow<T>): number {
+    const { ledger } = this.state();
+    const start = ledger.offsetOf(row.index);
+    const top = this.scrollTop();
+    return Math.max(0, start - top - this.viewHeight(), top - start - ledger.heightOf(row.index));
+  }
+
+  private static keysOf<T>(rows: readonly VirtualListRow<T>[]): readonly string[] {
+    return rows.map(t => t.track).filter(t => Object.isString(t));
+  }
+
+  // The full rows take the light ones' place within the event, before the browser acts on it.
+  private fillNow(keys: readonly string[]): boolean {
+    if (!this.lightRows.fill(keys))
+      return false;
+    this.changeDetector.detectChanges();
+    return true;
+  }
+
+  private fillPressed(event: PointerEvent, signal: AbortSignal): void {
+    const { target } = event;
+    const isOnLight = target instanceof Element && this.rows().some(t => t.light?.element.contains(target));
+    const { ledger } = this.state();
+    const top = this.scrollTop();
+    const isFilled = this.fillNow(this.lightKeys(t => ledger.offsetOf(t.index) + t.height > top && ledger.offsetOf(t.index) < top + this.viewHeight()));
+    this.lightRows.slow();
+    if (isFilled && isOnLight && (event.button === Resources.primaryButton || event.button === Resources.middleButton) && event.pointerType === VirtualListResources.virtualListMouse)
+      new VirtualLightPress(this.document, event, signal);
+  }
+
+  private fillSelected(): void {
+    const selection = this.document.getSelection();
+    this.isTextSelected = !Object.isNull(selection) && !selection.isCollapsed && selection.containsNode(this.list().nativeElement, true);
+    if (this.isTextSelected)
+      this.fillNow(this.lightRows.keys);
+  }
+
+  // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
+  private isMovedOn(): boolean {
+    const viewport = this.viewport().nativeElement;
+    return viewport.getClientRects().length > 0 && Math.abs(viewport.scrollTop - this.domTop) >= 1;
   }
 
   // A row whose end changed tells the row after it, which renders with its new gap; when that row is outside the rendered rows and the ledger
@@ -715,7 +805,8 @@ export class VirtualListComponent<T> {
     this.correct();
   }
 
-  private updated(): void {
+  private updated(at: number, count: number): void {
+    this.lightRows.fill(this.lightKeys(t => t.index >= at && t.index < at + count));
     if (this.reachLatest())
       this.correct();
   }
@@ -758,6 +849,7 @@ export class VirtualListComponent<T> {
 
   private reset(): void {
     const { source, ledger } = this.state();
+    this.lightRows.end();
     const position = this.isFeed() ? this.position() : null;
     const anchor = Object.isNull(position)
       ? new VirtualListAnchor(0, 0)
@@ -803,16 +895,16 @@ export class VirtualListComponent<T> {
   }
 
   // Every way a feed starts to follow its end comes through here, so none starts from an estimated height: one refused here is asked again by the
-  // measure of those rows.
+  // measure of those rows. Rows that all fit the view leave nowhere to jump to, so a feed follows then, also when it holds a row it was asked to show.
   private follow(top: number, isOwn: boolean = false): void {
     if (!this.isFeed())
       return;
     const { source, cache } = this.state();
-    const distance = this.distanceOf(top);
+    const distance = this.distanceOf(this.reachable(top));
     const isNear = this.isClickStopped ? distance < 1 : distance <= VirtualListResources.virtualListFollowDistance;
     if (this.isFollowing() && !isNear)
       this.isFollowing.set(false);
-    else if (!this.isFollowing() && isNear && (!this.isPlaced || this.isPlacing) && this.isDistanceKnown(top)
+    else if (!this.isFollowing() && isNear && (!this.isPlaced || this.isPlacing || this.isWholeInView()) && this.isDistanceKnown(top)
       && !Object.isUndefined(cache.itemAt(this.isLatestAtStart() ? 0 : source.length() - 1))) {
       this.isFollowing.set(true);
       this.isClickStopped = false;
@@ -861,24 +953,16 @@ export class VirtualListComponent<T> {
   private drawAhead(moved: number): void {
     const step = Math.abs(moved);
     const reach = this.pace.take(moved, this.timeSource.elapsed());
-    this.endAhead?.();
+    this.rest.wait();
     this.overscanBefore.update(t => moved < 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
   }
 
-  private waitToRestAhead(): void {
-    this.endAhead?.();
-    this.endAhead = this.timeSource.after(() => this.restAhead(), VirtualListResources.virtualListAheadRestMilliseconds);
-  }
-
-  // After a slow frame the wait can end once the view has moved again and before the list hears so; the rows ahead are what that move shows.
-  // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
+  // A gesture that pauses keeps the rows ahead for its next step; they go once it has ended and rested.
   private restAhead(): void {
-    const viewport = this.viewport().nativeElement;
-    if (viewport.getClientRects().length > 0 && Math.abs(viewport.scrollTop - this.domTop) >= 1) {
-      this.waitToRestAhead();
+    this.pace.rest();
+    if (this.isGestureMoving)
       return;
-    }
     this.overscanBefore.set(VirtualListResources.virtualListOverscan);
     this.overscanAfter.set(VirtualListResources.virtualListOverscan);
   }
@@ -942,6 +1026,17 @@ export class VirtualListComponent<T> {
     return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, held)) : ledger.isMeasured(Math.min(index, held), ledger.count);
   }
 
+  // Whether every row is measured and the view has room for them all.
+  private isWholeInView(): boolean {
+    const { ledger } = this.state();
+    return this.endTop() === 0 && ledger.isMeasured(0, ledger.count);
+  }
+
+  // A view with room for every row stands at its start, wherever a row or part it was asked to show would put it.
+  private reachable(top: number): number {
+    return this.isWholeInView() ? 0 : top;
+  }
+
   private isEndNear(top: number): boolean {
     return this.distanceOf(top) <= VirtualListResources.virtualListFollowDistance;
   }
@@ -982,6 +1077,7 @@ export class VirtualListComponent<T> {
   // again by then.
   private show(index: number, align: VirtualListAlign): void {
     this.keepClamp(this.viewport().nativeElement);
+    this.lightRows.slow();
     const { ledger } = this.state();
     const top = this.alignedTop(index, align);
     const held = this.heldAlign(index, align);
@@ -1014,6 +1110,7 @@ export class VirtualListComponent<T> {
   }
 
   private showPart(index: number, align: VirtualListAlign, part: number | Element): void {
+    this.lightRows.slow();
     this.measureSlot(index);
     const box = this.partBox(index, part);
     if (Object.isNull(box)) {
@@ -1039,7 +1136,7 @@ export class VirtualListComponent<T> {
 
   private measureSlot(index: number): void {
     const slot = this.slotOf(index);
-    if (!Object.isUndefined(slot) && this.state().ledger.measure(index, slot.getBoundingClientRect().height))
+    if (!Object.isUndefined(slot) && this.state().ledger.measure(index, VirtualListComponent.heightOf(slot)))
       this.relayout();
   }
 
@@ -1054,8 +1151,14 @@ export class VirtualListComponent<T> {
     if (Object.isUndefined(slot) || !slot.contains(part))
       return null;
     const box = part.getBoundingClientRect();
-    const top = box.top - slot.getBoundingClientRect().top;
-    return [top, top + box.height];
+    const zoom = ElementZoom.of(slot);
+    const top = (box.top - slot.getBoundingClientRect().top) / zoom;
+    return [top, top + box.height / zoom];
+  }
+
+  // An element's height in its own pixels, as the scroll position, the view's size and every length the list sets.
+  private static heightOf(element: Element): number {
+    return element.getBoundingClientRect().height / ElementZoom.of(element);
   }
 
   private keepPart(): readonly [number, number] | null {
@@ -1093,6 +1196,7 @@ export class VirtualListComponent<T> {
     const was = top - moved;
     const step = moved > 0 ? moved * (end - from) / Math.max(held - this.viewHeight() - was, moved) : moved * (from - start) / Math.max(was, -moved);
     const target = Math.min(Math.max(start, from + step), end);
+    this.paceLight(target - from);
     this.follow(target);
     this.scrollTo(target);
     this.tell();
@@ -1243,7 +1347,7 @@ export class VirtualListComponent<T> {
   }
 
   // The rows are settled once every element the list measures has had its sizes taken, none moved a row, the render they asked for has run and drawn
-  // every row's item or its failed read, but for the row an unfocused list keeps for the Tab key, and no image is decoding. A frame's sizes come after
+  // every row's item or its failed read in full, but for the row an unfocused list keeps for the Tab key, and no image is decoding. A frame's sizes come after
   // its layout, so this is known in the frame it settles. A place whose own row a settled list doesn't draw waits for no measure of it.
   // The place the list holds waits for no row drawn only for a fast scroll's next step: held by a row out of the view until those are read, the rows
   // in view would move when one of them grows.
@@ -1257,7 +1361,7 @@ export class VirtualListComponent<T> {
     cache.placeAll();
     const top = this.scrollTop();
     if (waiting.length === 0) {
-      this.settled.set(true);
+      this.settled.set(this.lightRows.keys.length === 0);
       this.isPlacing &&= this.isEndNear(top) || this.canBeEnd(top) && !Object.isUndefined(this.slotOf(this.anchor.index));
     }
     if (!this.isPlaced)
@@ -1315,13 +1419,20 @@ export class VirtualListComponent<T> {
         return;
       }
       this.changeDetector.detectChanges();
-      this.drawnMeasures.measure();
+      this.settleDrawn();
       this.padRows();
       measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
-      this.unobserveRendered(this.viewport().nativeElement.getBoundingClientRect().height !== this.viewHeight());
+      this.unobserveRendered(VirtualListComponent.heightOf(this.viewport().nativeElement) !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  // What a part's measure shows can change what the part has to measure, as a tool call's header does that takes less room once it folded its parts, so
+  // the parts are drawn and measured until none has to be drawn again.
+  private settleDrawn(): void {
+    for (let pass = 0; pass < VirtualListResources.virtualListDrawnPasses && this.drawnMeasures.measure(); pass++)
+      this.changeDetector.detectChanges();
   }
 
   // A place a measure wrote before the render drew the rows above it, which the browser cut short, is reached once those rows are laid out, before
@@ -1372,7 +1483,7 @@ export class VirtualListComponent<T> {
       hasLanded ||= isItem && !cache.isPlaced(index);
       if (isItem && this.remeasured().has(index))
         this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
-      if (isItem && ledger.measure(index, target.getBoundingClientRect().height)) {
+      if (isItem && ledger.measure(index, VirtualListComponent.heightOf(target))) {
         isChanged = true;
         if (clicked?.index === index)
           kept = clicked;
@@ -1397,7 +1508,7 @@ export class VirtualListComponent<T> {
       } else
         this.anchor = this.anchorAt(top);
       this.clicked = null;
-      if (this.distanceOf(top) < 1)
+      if (this.distanceOf(this.reachable(top)) < 1)
         this.follow(top);
       else if (this.isFollowing()) {
         this.isFollowing.set(false);
@@ -1455,13 +1566,15 @@ export class VirtualListComponent<T> {
   }
 
   private settle(): void {
+    for (const end of this.lightRows.takeEnds())
+      this.rowEnds.keep(end);
     this.rowEnds.settle();
     this.drawnMeasures.measure();
     const viewport = this.viewport().nativeElement;
     this.isJumped &&= this.isJumpHeld();
     this.padRows();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
-      this.viewHeight.set(viewport.getBoundingClientRect().height);
+      this.viewHeight.set(VirtualListComponent.heightOf(viewport));
       this.correct();
     }
     const isAdded = this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);

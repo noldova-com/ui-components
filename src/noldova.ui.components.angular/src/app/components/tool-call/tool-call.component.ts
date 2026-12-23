@@ -23,6 +23,7 @@ import { ToolCallStatus } from "../../enums/tool-call-status.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IToolCallOutputContext } from "../../interfaces/i-tool-call-output-context.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { RowAnswer } from "../../models/row-answer.js";
 import { ScrollEndFollower } from "../../models/scroll-end-follower.js";
@@ -32,8 +33,10 @@ import { TerminalOutputPalette } from "../../models/terminal-output-palette.js";
 import { TerminalOutputSegment } from "../../models/terminal-output-segment.js";
 import { TextCut } from "../../models/text-cut.js";
 import { ThemeChangeWatch } from "../../models/theme-change-watch.js";
+import { ToolCallFit } from "../../models/tool-call-fit.js";
 import type { ToolCall } from "../../models/tool-call.js";
 import { ToolCallViews } from "../../models/tool-call-views.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import type { ClockTicker } from "../../services/clock-ticker.js";
@@ -62,7 +65,8 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
     "[class.nol-tool-call-fold-status]": "fit() >= 2",
     "[class.nol-tool-call-fold-kind]": "fit() >= 3",
     "[class.nol-tool-call-unindented]": "isCapped()",
-    "[class.nol-tool-call-compact]": "compact() && !plain() && !quiet()",
+    "[class.nol-tool-call-compact]": "compact() && !plain() && !quiet() && !stateAfterTitle()",
+    "[class.nol-tool-call-names-state]": "namesState()",
     "[class.nol-tool-call-plain]": "plain()",
     "[class.nol-tool-call-quiet]": "isQuiet()",
     "(keydown.escape)": "leave($event)"
@@ -88,7 +92,9 @@ export class ToolCallComponent {
   private readonly inputArea: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("inputArea");
   private readonly nestedCards: Signal<readonly ToolCallComponent[]> = viewChildren(ToolCallComponent);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
+  private isFitQueued: boolean = false;
   private readonly foldedNeed: WritableSignal<number> = signal(0);
   private readonly headerRoom: WritableSignal<number> = signal(Number.POSITIVE_INFINITY);
   private readonly levelInset: WritableSignal<number> = signal(0);
@@ -127,6 +133,7 @@ export class ToolCallComponent {
   protected readonly isExpanded: Signal<boolean> = computed(() => this.views().isExpanded(this.call()));
   protected readonly toggleResizesRow: Signal<string> = computed(() => !this.isExpanded() && this.lacksOutput(this.call()) ? Resources.resizesRowLater : String.empty);
   protected readonly isQuiet: Signal<boolean> = computed(() => this.quiet() && !this.plain());
+  protected readonly namesState: Signal<boolean> = computed(() => this.stateAfterTitle() && !this.plain() && !this.quiet());
   protected readonly isRunning: Signal<boolean> = computed(() => this.call().status === ToolCallStatus.Running);
   protected readonly target: Signal<TextCut | null> = computed(() => {
     const target = this.call().target;
@@ -180,17 +187,19 @@ export class ToolCallComponent {
   protected readonly shownTitle: Signal<string> = computed(() => this.shownTitles().get(this.call().id) ?? this.call().title);
   protected readonly stateText: Signal<string> = computed(() =>
     ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.call().error));
-  protected readonly showsStateGlyph: Signal<boolean> = computed(() => this.compact() && this.call().showsState);
+  protected readonly showsStateGlyph: Signal<boolean> = computed(() => this.compact() && this.call().showsState && !this.namesState());
   protected readonly stateId: Signal<string | null> = computed(() => this.call().showsState ? `${this.id}${ToolCallComponentResources.toolCallStateIdSuffix}` : null);
   protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.call().showsState && this.isRunning() && !this.leavesDot(this.call()));
   protected readonly plainError: Signal<string | null> = computed(() => {
     const error = this.call().error;
-    return !this.plain() || !this.call().showsState || !ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status) || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
+    return !(this.plain() || this.namesState()) || !this.call().showsState || !ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status) || Object.isNull(error) || error.length > ToolCallComponentResources.toolCallPlainErrorLength || error.includes(Resources.toolCallLineBreak) ? null : error;
   });
   protected readonly bodyError: Signal<string | null> = computed(() => Object.isNull(this.plainError()) ? this.call().error : null);
   protected readonly plainLabel: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.shownTitle(), this.call().note));
   protected readonly plainState: Signal<string | null> = computed(() => this.call().showsState && ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status)
     ? ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.plainError()) : null);
+  protected readonly ending: Signal<string | null> = computed(() => this.namesState() && this.call().showsState && this.call().status !== ToolCallStatus.Succeeded
+    ? `${ToolCallComponentResources.toolCallNoteSeparator}${ToolCallComponentResources.formatToolCallEnding(this.shownStatusLabel(), this.plainError())}` : null);
   protected readonly stateDescription: Signal<string> = computed(() => [this.isQuiet() ? this.stateText() : this.plainState() ?? this.shownStatusLabel(),
     ...(this.showsDepth() ? [ToolCallComponentResources.formatToolCallDepth(this.depth)] : []),
     ...(this.call().children.length > 0 ? [ToolCallComponentResources.formatToolCallNested(this.call().children.length)] : [])].join(ToolCallComponentResources.toolCallStateSeparator));
@@ -213,6 +222,7 @@ export class ToolCallComponent {
   public readonly compact = input<boolean>(false);
   public readonly plain = input<boolean>(false);
   public readonly quiet = input<boolean>(false);
+  public readonly stateAfterTitle = input<boolean>(false);
   public readonly dots = input<boolean>(true);
   public readonly smallCode = input<boolean>(false);
   public readonly cancel = output<ToolCall>();
@@ -232,16 +242,19 @@ export class ToolCallComponent {
       titles.observe(title);
       this.measureTitle();
     });
+    // A virtual list measures a row as soon as it has drawn it, so the header folds its parts first: in a narrow row its title would else wrap in the
+    // little room they leave and make the row too high.
+    effect(() => {
+      this.watchHeader();
+      this.plain();
+      this.quiet();
+      this.queueFit();
+    });
     afterRenderEffect(onCleanup => {
       const header = this.header()?.nativeElement;
       if (Object.isUndefined(header))
         return;
-      this.call();
-      this.shownTitle();
-      this.isExpanded();
-      this.hasDuration();
-      this.showsDepth();
-      this.compact();
+      this.watchHeader();
       const fits = new ResizeObserver(() => this.fitHeader(header));
       onCleanup(() => fits.disconnect());
       for (const part of [header, ...header.querySelectorAll(ToolCallComponentResources.toolCallFitParts)])
@@ -421,7 +434,61 @@ export class ToolCallComponent {
     return this.plain() && status === ToolCallStatus.Cancelled ? ToolCallComponentResources.toolCallPlainCancelledLabel : ToolCallComponentResources.toolCallStatusLabels[status];
   }
 
+  // What changes which parts the header shows and how wide they are.
+  private watchHeader(): void {
+    this.call();
+    this.shownTitle();
+    this.isExpanded();
+    this.hasDuration();
+    this.showsDepth();
+    this.compact();
+    this.namesState();
+  }
+
   private fitHeader(header: HTMLElement): void {
+    const fit = this.readFit(header);
+    if (!Object.isNull(fit))
+      this.showFit(fit);
+  }
+
+  private queueFit(): void {
+    if (this.isFitQueued)
+      return;
+    this.isFitQueued = true;
+    this.drawnMeasures?.add(() => {
+      this.isFitQueued = false;
+      const header = this.header()?.nativeElement;
+      const fit = Object.isUndefined(header) ? null : this.readFit(header);
+      return () => !Object.isNull(fit) && this.showDrawnFit(fit);
+    });
+  }
+
+  // The parts a header still shows can hold it wider than its row, and the calls around it and in it with it, so once one folds they are all measured
+  // again.
+  private showDrawnFit(fit: ToolCallFit): boolean {
+    const isRedrawDue = this.showFit(fit);
+    if (isRedrawDue)
+      this.queueTree();
+    return isRedrawDue;
+  }
+
+  private queueTree(): void {
+    if (Object.isNull(this.parent))
+      this.queueFits();
+    else
+      this.parent.queueTree();
+  }
+
+  private queueFits(): void {
+    this.queueFit();
+    for (const card of this.nestedCards())
+      card.queueFits();
+  }
+
+  // A hidden header has no width to fit, so it keeps its last fit until it is shown and its observer reports it.
+  private readFit(header: HTMLElement): ToolCallFit | null {
+    if (header.getClientRects().length === 0)
+      return null;
     const title = header.querySelector(ToolCallComponentResources.toolCallTitleSelector) as HTMLElement;
     const width = (element: Element | null): number => Object.isNull(element) ? 0 : element.getBoundingClientRect().width;
     const insets = (element: Element | null): number => {
@@ -437,6 +504,7 @@ export class ToolCallComponent {
     const cancel = header.querySelector(ToolCallComponentResources.toolCallCancelSelector);
     const projected = header.querySelector(ToolCallComponentResources.toolCallActionsSelector);
     const actions = Object.isNull(projected) || projected.childElementCount === 0 ? null : projected;
+    const ending = toggle.querySelector(ToolCallComponentResources.toolCallEndingSelector);
     const compact = this.showsStateGlyph();
     const glyph = state.querySelector(ToolCallComponentResources.toolCallStatusGlyphPartSelector);
     const statusText = state.querySelector(ToolCallComponentResources.toolCallStatusPartSelector);
@@ -450,17 +518,23 @@ export class ToolCallComponent {
     const parts = 2 + (Object.isNull(target) ? 0 : 1) + (Object.isNull(actions) ? 0 : 1) + (Object.isNull(cancel) ? 0 : 1);
     const actionsNeed = Object.isNull(actions) ? 0 : width(actions) + Number.parseFloat(getComputedStyle(state).marginInlineStart);
     const fixed = insets(header) + (parts - 1) * gap(header) + insets(toggle) + width(header.querySelector(ToolCallComponentResources.toolCallTwistieSelector)) + gap(toggle) + titleNeed
-      + insets(target) + width(glyph) + width(cancel) + actionsNeed + (compact ? lead : 0);
+      + insets(target) + width(glyph) + width(cancel) + actionsNeed + (compact ? lead : 0) + width(ending);
     const needs = [fixed + kind + words([status, ...extras]), fixed + kind + words([status]), fixed + kind];
     const room = header.getBoundingClientRect().width;
-    this.foldedNeed.set(fixed - titleNeed);
-    this.headerRoom.set(room);
-    if (!Object.isNull(this.parent)) {
-      const style = getComputedStyle(this.host);
-      this.levelInset.set(insets((this.host.parentElement as HTMLElement).parentElement) + Number.parseFloat(style.borderInlineStartWidth) + Number.parseFloat(style.borderInlineEndWidth));
-    }
-    const fit = needs.findIndex(t => t <= room);
-    this.fit.set(fit < 0 ? needs.length : fit);
+    const style = getComputedStyle(this.host);
+    const borders = Number.parseFloat(style.borderInlineStartWidth) + Number.parseFloat(style.borderInlineEndWidth);
+    const inset = Object.isNull(this.parent) ? 0 : insets((this.host.parentElement as HTMLElement).parentElement) + borders;
+    const folds = needs.findIndex(t => t <= room);
+    return new ToolCallFit(folds < 0 ? needs.length : folds, fixed - titleNeed, room, inset);
+  }
+
+  private showFit(fit: ToolCallFit): boolean {
+    const isChanged = fit.folds !== this.fit();
+    this.foldedNeed.set(fit.foldedNeed);
+    this.headerRoom.set(fit.room);
+    this.levelInset.set(fit.inset);
+    this.fit.set(fit.folds);
+    return isChanged;
   }
 
   private shownChildrenOf(call: ToolCall): readonly ToolCall[] {

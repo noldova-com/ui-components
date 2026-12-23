@@ -15,6 +15,8 @@ import { MarkdownDocumentComponent } from "../../src/app/components/markdown-doc
 import { MarkdownEditorComponent } from "../../src/app/components/markdown-editor/markdown-editor.component";
 import { MarkdownViewComponent } from "../../src/app/components/markdown-view/markdown-view.component";
 import { MarkdownDocumentView } from "../../src/app/enums/markdown-document-view";
+import { MarkdownLightTextOptions } from "../../src/app/models/markdown-light-text-options";
+import { MarkdownLightText } from "../../src/app/services/markdown-light-text";
 import { provideMarkdown } from "../../src/app/services/provide-markdown";
 import { DomFixture } from "../fixtures/dom.fixture";
 
@@ -27,11 +29,11 @@ class EntryMarkdownHostComponent {
 }
 
 describe("the kit's markdown entry", () => {
-  it("publishes the parser's provider, the markdown view and the document, editor and compare, which the kit's API leaves out", () => {
+  it("publishes the parser's provider, the markdown view, the light text and the document, editor and compare, which the kit's API leaves out", () => {
     const parts = new Set<unknown>(Object.values(markdown));
 
-    expect({ ...markdown })
-      .toEqual({ MarkdownCompareComponent, MarkdownDocumentComponent, MarkdownDocumentView, MarkdownEditorComponent, MarkdownViewComponent, provideMarkdown });
+    expect({ ...markdown }).toEqual({ MarkdownCompareComponent, MarkdownDocumentComponent, MarkdownDocumentView, MarkdownEditorComponent, MarkdownLightText,
+      MarkdownLightTextOptions, MarkdownViewComponent, provideMarkdown });
     expect(Object.values(kit).filter(t => parts.has(t))).toEqual([]);
   });
 

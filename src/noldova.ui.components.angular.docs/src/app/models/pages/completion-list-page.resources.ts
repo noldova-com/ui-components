@@ -16,7 +16,7 @@ export class CompletionListPageResources {
   public static readonly keys: readonly DocsKey[] = [];
   public static readonly roles: readonly string[] = [
     "The list itself is the listbox, with the id and the name its owner gives, so the owner's field is a combobox that controls it.",
-    "Each choice is an option named by its label, then a comma and its note; the active one is marked aria-selected, and the note has no role of its own.",
+    "Each choice is an option named by its label, then a comma and its note, or its spokenNote in the note's place when given, which isn't shown; the active one is marked aria-selected, and the note has no role of its own.",
     "The focus stays in the owner's field, which follows the active option with aria-activedescendant and handles the keys; a press on the list never takes the focus."
   ];
 }

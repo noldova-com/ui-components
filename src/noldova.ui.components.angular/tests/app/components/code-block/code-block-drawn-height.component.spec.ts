@@ -22,6 +22,7 @@ import { VirtualListTokens } from "../../../../src/app/models/virtual-list-token
 import { provideCodeHighlighting } from "../../../../src/app/services/provide-code-highlighting";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { DrawnRowsFixture } from "../../../fixtures/drawn-rows.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
@@ -120,11 +121,13 @@ describe("A code block's height as soon as it is drawn", () => {
     return fixture;
   }
 
+  async function passAsync(fixture: ComponentFixture<unknown>): Promise<void> {
+    await RenderedFrameFixture.nextAsync();
+    await fixture.whenStable();
+  }
+
   async function settleAsync(fixture: ComponentFixture<unknown>, shape: () => string): Promise<void> {
-    await LayoutSettleFixture.settledAsync("the code blocks' heights", shape, async () => {
-      await RenderedFrameFixture.nextAsync();
-      await fixture.whenStable();
-    });
+    await LayoutSettleFixture.settledAsync("the code blocks' heights", shape, () => passAsync(fixture));
   }
 
   for (const { kind, name } of BLOCKS)
@@ -161,29 +164,11 @@ describe("A code block's height as soon as it is drawn", () => {
     it(`is what a virtual list takes for the rows of ${name} its own measure draws, so no row it shows moves in a later frame`, async () => {
       const fixture = TestBed.createComponent(CodeRowsHostComponent);
       fixture.componentInstance.kind.set(kind);
-      const root = DomFixture.host(fixture);
-      const places = (): Map<string, string> => new Map([...root.querySelectorAll<HTMLElement>("[data-nol-row]")].map(t => {
-        const box = t.getBoundingClientRect();
-        return [t.dataset["nolRow"] ?? String.empty, `${box.top.toFixed(1)} ${box.height.toFixed(1)}`];
-      }));
-      const counts: number[] = [];
-      let drawn = new Map<string, string>();
-      const watch = new MutationObserver(() => {
-        const now = places();
-        if (now.size <= drawn.size)
-          return;
-        counts.push(now.size);
-        drawn = now;
-      });
-      watch.observe(root, { childList: true, subtree: true });
+      const rows = new DrawnRowsFixture(DomFixture.host(fixture));
 
       await fixture.whenStable();
-      await settleAsync(fixture, () => JSON.stringify([...places()]));
-      watch.disconnect();
-      const settled = places();
 
-      expect(counts.length).toBeGreaterThan(1);
-      expect([...drawn]).toEqual([...drawn.keys()].map(t => [t, settled.get(t)]));
+      await rows.expectSettledAsync(() => passAsync(fixture));
     });
 
   it("is there at the end of any other render of a list too, before the browser lays the rows out", async () => {

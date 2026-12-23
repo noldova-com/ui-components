@@ -12367,6 +12367,13 @@ export declare class CompletionChoice {
   public readonly description: string | null;
 
   /**
+   * What a screen reader says after the label in place of the note, for a row
+   * whose note would only repeat the rows above, or null when it says the
+   * note.
+   */
+  public readonly spokenNote: string | null;
+
+  /**
    * Creates a choice.
    *
    * @param label The label, not blank.
@@ -12380,13 +12387,15 @@ export declare class CompletionChoice {
    * the default, for none.
    * @param description What the choice is, not blank when given; null, the
    * default, for none.
+   * @param spokenNote What a screen reader says in place of the note, not
+   * blank when given; null, the default, for the note.
    * @throws ArgumentException synchronously when the label is blank, or the
-   * note, the group or the description is given and blank.
+   * note, the group, the description or the spoken note is given and blank.
    * @throws ArgumentOutOfRangeException synchronously when the match ends
    * past the label's end.
    */
   public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null,
-    description?: string | null);
+    description?: string | null, spokenNote?: string | null);
 }
 
 /**
@@ -16400,6 +16409,19 @@ export declare class ToolCallComponent {
   public readonly quiet: InputSignal<boolean>;
 
   /**
+   * Whether the card, and every card nested in it, says how its call stands
+   * after its title, in the title's color, instead of at the header's end:
+   * "Check the links · Failed (exit code 1)". An error of one line and at most
+   * 40 characters stands in brackets, and any other one in the body. A call
+   * that is done says nothing, and a title too long for its row is cut before
+   * the state is. The icons take the title's color, and the time, the depth and
+   * the nested count don't show; the toggle's description still names the state,
+   * the depth and the count. `compact` has no effect then, and `plain` and
+   * `quiet` go before it. False when not bound.
+   */
+  public readonly stateAfterTitle: InputSignal<boolean>;
+
+  /**
    * Whether a plain call that runs shows a green dot, unless it is open and
    * shows a nested call that runs; true when not bound. An owner that marks
    * running work elsewhere binds false, so a view shows one dot.
@@ -18554,6 +18576,47 @@ export declare class VirtualRowEndDirective {
 }
 
 /**
+ * A row of a {@link VirtualListComponent} built from plain elements, without
+ * Angular's components, which the list shows while the person scrolls fast;
+ * the function bound to {@link VirtualRowDirective.light} gives it.
+ *
+ * @example
+ * ```ts
+ * import { type IVirtualRowContext, VirtualRowLight } from "@noldova/ui.components.angular";
+ *
+ * export function drawLight(context: IVirtualRowContext<string>): VirtualRowLight {
+ *   const element = document.createElement("div");
+ *   element.className = "message";
+ *   element.id = context.labelId;
+ *   element.textContent = context.$implicit;
+ *   return new VirtualRowLight(element);
+ * }
+ * ```
+ */
+export declare class VirtualRowLight {
+  /**
+   * The element the list puts in the row.
+   */
+  public readonly element: Element;
+
+  /**
+   * How the row ends, as {@link VirtualRowEndDirective} marks it in the full
+   * row, or null for none.
+   */
+  public readonly end: string | null;
+
+  /**
+   * Creates a row in its light form.
+   *
+   * @param element The element the list puts in the row, one of its own for
+   * each row.
+   * @param end How the row ends, which the next row reads as `previousEnd`;
+   * null when not given.
+   */
+  public constructor(element: Element, end?: string | null);
+}
+
+/**
  * Marks the `ng-template` that draws each loaded row of a
  * {@link VirtualListComponent}, as `<ng-template [nolVirtualRow]="source"
  * let-item>`. Binding the list's source lets the template checker type the
@@ -18587,6 +18650,19 @@ export declare class VirtualRowDirective<T> {
    * no row is hidden when not bound, nor in an options list.
    */
   public readonly hidden: InputSignal<(item: T) => boolean>;
+
+  /**
+   * Gives a row in a light form, as `[nolVirtualRowLight]="drawLight"`, from
+   * what the row's template gets, or null for a row that is always full. The
+   * list draws the light form of rows that first come up while the person
+   * scrolls fast, and puts the full ones in their place once the scroll slows
+   * or rests, or as soon as a press, a text selection or the row's update
+   * needs them. The light form must look like the full row and have its exact
+   * height, or the rows after it move. The list calls the function again when
+   * the row's position or `previousEnd` changes; every row is full when not
+   * bound.
+   */
+  public readonly light: InputSignal<((context: IVirtualRowContext<T>) => VirtualRowLight | null) | null>;
 
   /**
    * Tells Angular's template checker that the template's context is an

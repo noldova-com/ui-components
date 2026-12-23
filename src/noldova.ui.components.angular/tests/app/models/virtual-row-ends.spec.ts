@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { VirtualLightRowEnd } from "../../../src/app/models/virtual-light-row-end";
 import { VirtualRowEnds } from "../../../src/app/models/virtual-row-ends";
 
 describe("VirtualRowEnds", () => {
@@ -56,5 +57,20 @@ describe("VirtualRowEnds", () => {
     ends.renew();
 
     expect([renewed, ends.size, ends.of("a"), ends.of("b"), ends.of("c")]).toEqual([3, 2, "folded", null, "folded"]);
+  });
+
+  it("keeps a light row's end until the row is full, and then its own mark's, or none when it marks none", () => {
+    const ends = new VirtualRowEnds();
+    ends.render(new Set(["a", "b"]));
+    for (const key of ["a", "b"])
+      ends.keep(new VirtualLightRowEnd(key, "folded", true));
+    ends.settle();
+    const light = [ends.of("a"), ends.of("b"), ends.takeChanged()];
+    ends.mark("a", {}, "line");
+    for (const key of ["a", "b", "gone"])
+      ends.keep(new VirtualLightRowEnd(key, "folded", false));
+    ends.settle();
+
+    expect([light, ends.of("a"), ends.of("b"), ends.of("gone")]).toEqual([["folded", "folded", ["a", "b"]], "line", null, "folded"]);
   });
 });
