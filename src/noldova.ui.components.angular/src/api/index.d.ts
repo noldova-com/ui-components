@@ -11842,6 +11842,38 @@ export declare class PopoverTriggerDirective {
   public toggle(): void;
 
   /**
+   * Opens the popover and leaves the focus where it is, for a popover that
+   * opens because something happened, such as a download that starts while the
+   * person types. Escape then closes it without moving the focus either, or
+   * returns the focus to the host when it was inside the popover. Nothing
+   * happens while it is open.
+   *
+   * @example
+   * ```ts
+   * import { Component, type Signal, viewChild } from "@angular/core";
+   * import { PopoverDirective, PopoverTriggerDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-export-button",
+   *   imports: [PopoverDirective, PopoverTriggerDirective],
+   *   template: `
+   *     <button type="button" [nolPopoverTrigger]="exports">Exports</button>
+   *     <ng-template #exports>
+   *       <div class="nol-popover-body" nolPopover label="Exports">Notes.pdf is ready.</div>
+   *     </ng-template>`
+   * })
+   * export class ExportButtonComponent {
+   *   private readonly trigger: Signal<PopoverTriggerDirective> = viewChild.required(PopoverTriggerDirective);
+   *
+   *   public finishExport(): void {
+   *     this.trigger().openWithoutFocus();
+   *   }
+   * }
+   * ```
+   */
+  public openWithoutFocus(): void;
+
+  /**
    * Closes the popover; when focus was inside it, focus returns to the host.
    * Nothing happens while it is closed.
    *
