@@ -1397,6 +1397,7 @@ export class VirtualListComponent<T> {
   // of a row with its item finds the scroll moved since the source was set, by it or by the browser, the list tells its place, since a reader may load
   // more when it opens near an edge; that and a clamp in any pass make one report, after the last pass.
   private measure(entries: readonly ResizeObserverEntry[]): void {
+    this.hearMove();
     const top = this.scrollTop();
     this.isClampToTell = false;
     this.isRowMeasured = false;
@@ -1445,6 +1446,13 @@ export class VirtualListComponent<T> {
       return;
     viewport.scrollTop = this.pendingTop;
     this.domTop = viewport.scrollTop;
+  }
+
+  // The browser tells of a scroll only at its next frame. A person's, made after the list worked out the place it is about to write, would be lost
+  // under that write, so the list takes it first, as if told. A move with no one's input can be the browser's clamp, which the write answers.
+  private hearMove(): void {
+    if (this.hasPersonInput && !Object.isNull(this.pendingTop) && this.isMovedOn())
+      this.onScroll();
   }
 
   // Whether the measures moved the rows.
@@ -1535,7 +1543,8 @@ export class VirtualListComponent<T> {
       }
       this.pendingTop = top;
     } else {
-      this.shift.set(Math.round(top - this.domTop));
+      // A place still waiting to be written is where the browser's scroll will be.
+      this.shift.set(Math.round(top - (Object.isNull(this.pendingTop) ? this.domTop : this.pendingTop)));
       if (Object.isNull(this.heldHeight()))
         this.padRowsWithoutBinding(ledger.offsetOf(start) - this.shift());
     }
@@ -1579,6 +1588,7 @@ export class VirtualListComponent<T> {
     }
     const isAdded = this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
     this.reserve();
+    this.hearMove();
     const isPending = !Object.isNull(this.pendingTop);
     this.isRenderDue = false;
     if (isPending || isAdded)

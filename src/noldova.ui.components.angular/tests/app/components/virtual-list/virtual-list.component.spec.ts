@@ -1559,6 +1559,48 @@ describe("VirtualListComponent", () => {
     expect([Math.round(offsetOf("item 100")), viewport().scrollTop]).toEqual([-100, 3190]);
   });
 
+  it("keeps a person's scroll made while a correction waits when the list writes the correction before the browser tells of the scroll", async () => {
+    const source = numbered(1000);
+    await renderAsync(source);
+    await scrollAsync(3000);
+    const tops: number[] = [];
+
+    for (const by of [100, -200]) {
+      source.insert(0, ["new 0", "new 1", "new 2"]);
+      viewport().dispatchEvent(new WheelEvent("wheel", { deltaY: by }));
+      viewport().scrollTop += by;
+      TestBed.tick();
+      tops.push(viewport().scrollTop);
+      await settleAsync();
+      tops.push(viewport().scrollTop, Math.round(offsetOf("item 100")));
+    }
+
+    expect(tops).toEqual([3190, 3190, -100, 3080, 3080, 100]);
+  });
+
+  it.each([
+    ["before", false], ["after", true]
+  ])("keeps a person's scroll made while a correction waits when a row above the view is measured %s the browser tells of the scroll", async (_, isTold) => {
+    const source = numbered(1000);
+    await renderFeedAsync(source, new VirtualListPosition(300, null, 0));
+    const place = (): number => Math.round(offsetOfArticle("item 300"));
+    const start = place();
+    const above = DomFixture.one(element(), "[data-nol-row='295'] .message");
+
+    await new Promise<void>(resolve => requestAnimationFrame(() => {
+      source.insert(0, ["new 0", "new 1", "new 2"]);
+      above.style.height = "400px";
+      viewport().dispatchEvent(new WheelEvent("wheel", { deltaY: -60 }));
+      viewport().scrollTop -= 60;
+      if (isTold)
+        viewport().dispatchEvent(new Event("scroll"));
+      resolve();
+    }));
+    await settleAsync();
+
+    expect(place() - start).toBe(60);
+  });
+
   it("passes the focus to the row after a focused row that is removed, or before it at the end, and has no Tab stop once empty", async () => {
     const source = numbered(5);
     await renderAsync(source);
