@@ -6,10 +6,17 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+/* A row of one line is as high as every other row; a description takes padding of its own. */
 :host {
+  --nol-choice-row-padding: max(0px, calc((var(--nol-row-height) - 1lh) / 2));
+
   display: flex;
   min-width: 0;
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
+}
+
+:host(:has(.nol-choice-row-description)) {
+  --nol-choice-row-padding: var(--nol-space-2);
 }
 
 :host(:not(.nol-choice-row-disabled):is(:hover, [data-nol-state="Hover"])) {

@@ -40,7 +40,7 @@
 
 :host(.nol-choice-row-control) .nol-radio-label {
   flex: 1;
-  padding: var(--nol-space-2) var(--nol-space-3);
+  padding: var(--nol-choice-row-padding) var(--nol-space-3);
 }
 
 .nol-radio-control {

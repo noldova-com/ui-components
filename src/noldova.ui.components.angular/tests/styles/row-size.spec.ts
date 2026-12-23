@@ -15,6 +15,7 @@ import { GalleryAddressBarComponent } from "../../src/app/components/gallery/gal
 import { GalleryButtonComponent } from "../../src/app/components/gallery/gallery-button.component";
 import { GalleryCanvasComponent } from "../../src/app/components/gallery/gallery-canvas.component";
 import { GalleryChoicePillsComponent } from "../../src/app/components/gallery/gallery-choice-pills.component";
+import { GalleryChoiceRowComponent } from "../../src/app/components/gallery/gallery-choice-row.component";
 import { GalleryCodeBlockComponent } from "../../src/app/components/gallery/gallery-code-block.component";
 import { GalleryCompletionListComponent } from "../../src/app/components/gallery/gallery-completion-list.component";
 import { GalleryDiffViewComponent } from "../../src/app/components/gallery/gallery-diff-view.component";
@@ -206,6 +207,7 @@ describe("The size of a row", () => {
     new RowPart("tab", GalleryTabComponent, ".nol-tab-pill"),
     new RowPart("section header", GallerySectionHeaderComponent, ".nol-gallery-sections > .nol-section-header-collapsible"),
     new RowPart("group header", GalleryGroupHeaderComponent, ".nol-gallery-sections > nol-group-header"),
+    new RowPart("choice row", GalleryChoiceRowComponent, ".nol-gallery-cell-specimen > .nol-choice-row:not(.nol-gallery-narrow)"),
     new RowPart("choice pill", GalleryChoicePillsComponent, "nol-choice-pills:not(.nol-gallery-narrow) .nol-choice-pill"),
     new RowPart("pill on a reference card", GalleryLinkReferenceChipComponent, ".nol-link-reference-card-pill")
   ];
@@ -314,6 +316,17 @@ describe("The size of a row", () => {
       expectAll(fills.map(t => t.height), size.height, `height at ${size.toString()}`);
       expectAll(fills.map(t => t.radius), size.toPixels(0.25), `corners at ${size.toString()}`);
       expectWhole(found, null, size.toString());
+    }
+  });
+
+  it("keeps choice rows 0.125rem apart, in a radio group and in an app's own group", async () => {
+    const part = new RowPart("choice row", GalleryChoiceRowComponent, ".nol-gallery-narrow > .nol-choice-row");
+    await showAsync(part);
+    for (const size of sizes) {
+      const gaps = gapsOf(await resizeAsync(part, size), null);
+
+      expect(gaps.length, size.toString()).toBeGreaterThanOrEqual(2);
+      expectAll(gaps, size.toPixels(0.125), size.toString());
     }
   });
 
