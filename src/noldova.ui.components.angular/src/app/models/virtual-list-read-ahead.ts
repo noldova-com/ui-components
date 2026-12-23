@@ -34,7 +34,7 @@ export class VirtualListReadAhead {
     this.isGoingOn = true;
   }
 
-  // Forgets the scroll, as a list that shows another source does.
+  // Forgets the scroll, as a list that shows another source, whose thumb is dragged or whose view jumps away from the rows it read does.
   public restart(): void {
     this.passed.set(0);
     this.isGoingOn = false;

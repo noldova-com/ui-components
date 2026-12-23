@@ -495,6 +495,8 @@ export class VirtualListComponent<T> {
     this.keepDistance(at);
     if (this.isGestureMoving)
       this.holdRowsHeight();
+    if (Object.isNull(this.pace.speed))
+      this.leaveAhead(at);
     this.scrollTop.set(at);
     this.tellScrolled();
   }
@@ -978,6 +980,12 @@ export class VirtualListComponent<T> {
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
   }
 
+  // A place further off than the list reads is reached by a jump, whose reader scrolls no further there, so the last scroll's distance ends with it.
+  private leaveAhead(top: number): void {
+    if (Math.abs(top - this.scrollTop()) > this.readDistance())
+      this.ahead.restart();
+  }
+
   // A gesture that pauses keeps the rows ahead for its next step; they go once it has ended and rested.
   private restAhead(): void {
     this.pace.rest();
@@ -1217,6 +1225,7 @@ export class VirtualListComponent<T> {
     const step = moved > 0 ? moved * (end - from) / Math.max(held - this.viewHeight() - was, moved) : moved * (from - start) / Math.max(was, -moved);
     const target = Math.min(Math.max(start, from + step), end);
     this.paceLight(target - from);
+    this.ahead.restart();
     this.follow(target);
     this.scrollTo(target);
     this.tell();
@@ -1250,6 +1259,7 @@ export class VirtualListComponent<T> {
       this.shift.set(top - this.domTop);
     if (!this.isPlaced)
       this.anchor = this.anchorAt(top);
+    this.leaveAhead(top);
     this.scrollTop.set(top);
     this.rebaseClick(top);
   }

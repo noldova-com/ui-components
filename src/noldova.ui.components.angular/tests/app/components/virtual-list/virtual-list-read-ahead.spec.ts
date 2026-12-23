@@ -95,6 +95,10 @@ describe("VirtualListComponent reading ahead of a fast scroll", () => {
     return Math.max(...created.componentInstance.source().reads.filter(t => !t.abort.aborted).map(t => t.end));
   }
 
+  function firstRead(): number {
+    return Math.min(...created.componentInstance.source().reads.filter(t => !t.abort.aborted).map(t => t.start));
+  }
+
   beforeEach(async () => {
     time = new TestTimeSource();
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
@@ -128,6 +132,37 @@ describe("VirtualListComponent reading ahead of a fast scroll", () => {
 
     // The rows drawn ahead of the last scroll stay until it rests, which takes the reads a page further than at the open.
     expect([jumped, lastRead()]).toEqual([2_150, 2_100]);
+  });
+
+  it("reads as far as its read-ahead alone around each place its thumb is dragged to after a fast scroll", async () => {
+    const fast = await scrollAsync(3, 2_000);
+    const viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+    const box = viewport.getBoundingClientRect();
+    const gutter = viewport.clientLeft > 0 ? box.left + viewport.clientLeft / 2 : box.left + (viewport.clientWidth + box.width) / 2;
+    viewport.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: gutter, clientY: box.top + 8, button: 0, buttons: 1 }));
+    const dragged: number[] = [];
+    for (let step = 0; step < 3; step++) {
+      time.advance(100);
+      viewport.scrollTop += 10_000;
+      viewport.dispatchEvent(new Event("scroll"));
+      await settleAsync();
+      dragged.push(lastRead());
+    }
+    document.dispatchEvent(new PointerEvent("pointerup"));
+
+    // Each place is nearer than the scroll read, and the rows drawn ahead of that scroll stay until it rests.
+    expect([fast, ...dragged]).toEqual([2_500, 2_450, 2_650, 2_850]);
+  });
+
+  it("reads as far as its read-ahead alone around the place a jump lands at after a fast scroll, by Jump to latest or by one long step back", async () => {
+    await scrollAsync(3, 2_000);
+    await scrollAsync(1, -40_000);
+    const back = firstRead();
+    await scrollAsync(3, 2_000);
+    DomFixture.one(DomFixture.host(created), ".nol-virtual-list-jump").click();
+    await settleAsync();
+
+    expect([back, firstRead()]).toEqual([1_250, 3_950]);
   });
 
   it("counts its own corrections of the scroll position as no speed, as rows turn out shorter than their estimates", async () => {
