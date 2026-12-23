@@ -387,14 +387,16 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
     const area = list.getBoundingClientRect();
     const { left, top, height } = DomFixture.one(row, tag).getBoundingClientRect();
     const start = { x: left - area.left + 8, y: top - area.top + height / 2 };
-    const drags: unknown[] = [];
+    const drags: DragEvent[] = [];
     const listening = new AbortController();
-    document.addEventListener("dragstart", t => drags.push([t.target, t.defaultPrevented]), { signal: listening.signal });
+    document.addEventListener("dragstart", t => drags.push(t), { signal: listening.signal });
     await userEvent.dragAndDrop(list, list, { force: true, steps: 12, sourcePosition: start, targetPosition: { x: start.x, y: start.y + 60 } });
     listening.abort();
     await settleAsync();
 
-    expect([isLight, drags]).toEqual([true, [[DomFixture.one(row, tag), false]]]);
+    expect(isLight).toBe(true);
+    expect(drags.map(t => t.target)).toEqual([DomFixture.one(row, tag)]);
+    expect(drags.map(t => t.defaultPrevented)).toEqual([false]);
     expect([DomFixture.selection().toString(), created.componentInstance.clicked]).toEqual(["", []]);
   });
 

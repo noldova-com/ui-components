@@ -117,14 +117,15 @@ describe("VirtualLightPress", () => {
     area.innerHTML = "<a href=\"#books\">Count the books</a>"
       + "<img alt=\"\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='15'/%3E\" "
       + "style=\"display: block; width: 100px; height: 20px\"><div draggable=\"true\">Move the books</div><p>Drop them here</p>";
-    const drags: unknown[] = [];
+    const drags: DragEvent[] = [];
     area.addEventListener("pointerdown", t => void new VirtualLightPress(document, t, press.signal), { once: true });
-    document.addEventListener("dragstart", t => drags.push([t.target, t.defaultPrevented]), { signal: press.signal });
+    document.addEventListener("dragstart", t => drags.push(t), { signal: press.signal });
     const dragged = DomFixture.one(area, tag);
     await userEvent.dragAndDrop(dragged, DomFixture.one(area, "p"),
       { force: true, steps: 6, sourcePosition: { x: 10, y: 8 }, targetPosition: { x: 60, y: 8 } });
 
-    expect(drags).toEqual([[dragged, false]]);
+    expect(drags.map(t => t.target)).toEqual([dragged]);
+    expect(drags.map(t => t.defaultPrevented)).toEqual([false]);
   });
 
   it("selects nothing when the press or the pointer is over no text", () => {
