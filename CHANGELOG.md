@@ -4,6 +4,24 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.110
+
+- `@noldova/ui.components.angular`: every row has one height, 1.5rem, one gap, 0.125rem, and one corner, 0.25rem, and buttons and fields are as high as a row. The sizes are the new `--nol-row-height` and `--nol-row-radius` and today's `--nol-row-gap`, with the theme keys `row-height`, `row-radius` and `row-gap` (#777, #763).
+  - An app that sets a height such as `--nol-tree-row-height`, `--nol-menu-item-height` or `--nol-button-height` itself keeps its value. Remove it to follow the new size.
+  - An app's own rows, bars and headers beside the kit's should take the three sizes above instead of a height of their own.
+  - `--nol-row-gap` was 0.25rem. An app that uses it for something other than the gap between rows gives that place a size of its own.
+  - `--nol-menu-row-radius`, `--nol-completion-row-radius` and `--nol-mention-row-radius` are gone. Use `--nol-row-radius`.
+  - An open section or group header keeps the gap to its first row, and choice rows stand a gap apart. An app that adds a gap in these places removes it.
+- `@noldova/ui.components.angular`: a click in the gap between two rows reaches a row in every list (#777, #763).
+- `@noldova/ui.components.angular`: a virtual list always loads the rows it draws, so a list with many hidden rows no longer shows a large empty space in place of rows (#796, #794, #797).
+- `@noldova/ui.components.angular`: a slow frame in the middle of a fast scroll no longer makes a virtual list drop the rows it read ahead (#788, #785).
+- `@noldova/ui.components.angular`: a menu row whose label, description or detail is cut shows its full text in a tooltip beside the menu, no longer over another row (#801, #765).
+- `@noldova/ui.components.angular`: a popover can open without moving the focus, with the trigger's new `openWithoutFocus()` (#790, #789).
+- `@noldova/ui.components.angular`: in a very fast scroll a virtual list can draw a light form of a row, which an app gives with `nolVirtualRowLight`, and put the full row in its place once the scroll slows down. A list without it works as before (#784, #803, #782, #795).
+- `@noldova/ui.components.angular`: `MarkdownLightText` draws a finished Markdown text with plain elements, at the size and place of the full view, for such light rows (#780, #767).
+- `@noldova/ui.components.angular`: an open file of a diff without changes, such as a renamed one, no longer has a second line under its header (#777, #763).
+- `@noldova/ui.components.angular`: the package now needs `@angular/cdk` 22.3.5. An app that names `@angular/cdk` itself moves it to 22.3.5 together with this version (#793, #792).
+
 ## 0.0.109
 
 - `@noldova/ui.components.angular`: a menu row can have action buttons at its end, with the new `nol-menu-item-row` and `nolMenuItemAction`, and a muted word after its label, with `note`. On a row with a description or a detail, the icon stands on the label's line, and the second line is in the label size and muted, in existing menus too (#764, #762).
