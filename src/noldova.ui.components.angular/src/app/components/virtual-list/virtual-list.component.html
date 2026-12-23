@@ -21,7 +21,9 @@ LICENSE file in the root directory of this source tree.
           [attr.aria-posinset]="row.index + 1" [attr.aria-setsize]="state().source.length()" [attr.aria-hidden]="row.context || row.isStop ? null : true"
           [attr.tabindex]="row.isStop && !isFeed() ? 0 : row.context ? -1 : null" (focusin)="enter(row.index)" (keydown)="press($event, row.index)"
           (click)="choose(row.index, $event.target)">
-          @if (row.context; as context) {
+          @if (row.light; as light) {
+            <ng-container [nolVirtualRowLightView]="light" />
+          } @else if (row.context; as context) {
             <ng-container [nolTemplateView]="rowTemplate().template" [nolTemplateViewContext]="context" [nolTemplateViewInjector]="row.injector" />
           }
         </div>

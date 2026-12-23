@@ -46,4 +46,17 @@ describe("VirtualListPace", () => {
 
     expect([after.at(0), after.at(-1), atOnce.take(1000, 5000)]).toEqual([218, 120, 1200]);
   });
+
+  it("tells its speed once two steps followed a first one, up or down, and none after a turn or for steps that came at one moment", () => {
+    const speeds = [5000, 5010, 5020].map(t => {
+      pace.take(-100, t);
+      return pace.speed;
+    });
+    pace.take(100, 5030);
+    const atOnce = new VirtualListPace();
+    for (let step = 0; step < 3; step++)
+      atOnce.take(100, 0);
+
+    expect([speeds, pace.speed, atOnce.speed]).toEqual([[null, null, 10], null, null]);
+  });
 });

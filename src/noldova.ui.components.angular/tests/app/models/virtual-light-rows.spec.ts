@@ -1,0 +1,84 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { VirtualLightRowEnd } from "../../../src/app/models/virtual-light-row-end";
+import { VirtualLightRows } from "../../../src/app/models/virtual-light-rows";
+import { VirtualRowLight } from "../../../src/app/models/virtual-row-light";
+import { TestTimeSource } from "../../fixtures/test-time-source";
+
+describe("VirtualLightRows", () => {
+  let time: TestTimeSource;
+  let rows: VirtualLightRows;
+
+  function scroll(moved: number, times: number): void {
+    for (let step = 0; step < times; step++) {
+      time.advance(10);
+      rows.scroll(moved);
+    }
+  }
+
+  function light(end: string | null = null): VirtualRowLight {
+    return new VirtualRowLight(document.createElement("div"), end);
+  }
+
+  beforeEach(() => {
+    time = new TestTimeSource();
+    rows = new VirtualLightRows(time, t => t.toReversed(), () => false);
+  });
+
+  it("draws a new row light only after a third step faster than 10px a millisecond, and goes on until the pace is slower than 4px", () => {
+    scroll(101, 2);
+    const second = rows.draw("a", 0, null, true, light);
+    scroll(101, 1);
+    const third = rows.draw("a", 0, null, true, light);
+    const old = rows.draw("b", 1, null, false, light);
+    scroll(40, 8);
+    const between = rows.draw("c", 2, null, true, light);
+    scroll(39, 8);
+
+    expect([second, !Object.isNull(third), old, !Object.isNull(between), rows.draw("d", 3, null, true, light), time.frameCount]).toEqual([null, true, null, true, null, 1]);
+  });
+
+  it("asks for a frame only while a row is light, and fills four a frame in the order it is given", () => {
+    rows.slow();
+    const none = time.frameCount;
+    scroll(200, 3);
+    for (const key of ["a", "b", "c", "d", "e"])
+      rows.draw(key, 0, null, true, light);
+    rows.slow();
+    time.runFrames();
+    const first = [rows.keys, rows.revision(), time.frameCount];
+    time.runFrames();
+
+    expect([none, first, [rows.keys, rows.revision(), time.frameCount]]).toEqual([0, [["a"], 1, 1], [[], 2, 0]]);
+  });
+
+  it("tells the ends of the rows that are light and of the ones that were until the last render, once", () => {
+    scroll(200, 3);
+    rows.draw("a", 0, null, true, () => light("folded"));
+    rows.draw("b", 1, "folded", true, light);
+    rows.draw("c", 2, null, true, light);
+    rows.draw("c", 3, null, false, () => null);
+    const isFilled = [rows.fill(["a", "z"]), rows.fill(["a"])];
+    const held = [rows.endOf("a"), rows.endOf("b"), rows.endOf("z")];
+
+    expect(isFilled).toEqual([true, false]);
+    expect(held).toEqual([new VirtualLightRowEnd("a", "folded", false), new VirtualLightRowEnd("b", null, true), null]);
+    expect(rows.takeEnds()).toEqual([new VirtualLightRowEnd("c", null, false), new VirtualLightRowEnd("a", "folded", false), new VirtualLightRowEnd("b", null, true)]);
+    expect([rows.takeEnds(), rows.endOf("a")]).toEqual([[new VirtualLightRowEnd("b", null, true)], null]);
+  });
+
+  it("lets go of the rows no longer drawn", () => {
+    scroll(200, 3);
+    rows.draw("a", 0, null, true, light);
+    rows.draw("b", 1, null, true, light);
+    rows.keep(new Set(["b"]));
+
+    expect(rows.keys).toEqual(["b"]);
+  });
+});

@@ -15,6 +15,13 @@ export class VirtualListPace {
   private lastMoved: number = 0;
   private lastAt: number = 0;
 
+  // The pixels a millisecond of the latest steps, or null for a step alone.
+  public get speed(): number | null {
+    const milliseconds = this.steps.reduce((sum, t) => sum + t.milliseconds, 0);
+    return this.steps.length < VirtualListResources.virtualListSpeedSteps || milliseconds === 0 ? null
+      : this.steps.reduce((sum, t) => sum + t.distance, 0) / milliseconds;
+  }
+
   // Takes a scroll step and the time it came, and gives how far ahead to draw. A long step alone is a jump, whose direction tells nothing of the next;
   // after another step the same way it is a fast scroll, whose next step can take as long as its slowest one did.
   public take(moved: number, at: number): number {

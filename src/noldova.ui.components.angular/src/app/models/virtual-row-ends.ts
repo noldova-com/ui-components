@@ -9,6 +9,7 @@
 import { type Signal, type WritableSignal, signal } from "@angular/core";
 import "@noldova/context.core";
 
+import type { VirtualLightRowEnd } from "./virtual-light-row-end.js";
 import { VirtualRowMarks } from "./virtual-row-marks.js";
 
 export class VirtualRowEnds {
@@ -44,6 +45,18 @@ export class VirtualRowEnds {
     const marks = this.marksOf(key);
     const before = marks.end;
     marks.release(owner, !this.rendered.has(key));
+    this.after(key, marks, before);
+  }
+
+  // Takes the end of a light row, which no element of it marks. One that became full marks its own, and a full row that marks none has none.
+  public keep({ key, end, isLight }: VirtualLightRowEnd): void {
+    this.unconfirmed.delete(key);
+    this.rejoined = this.rejoined.filter(t => t !== key);
+    const marks = this.marksOf(key);
+    const before = marks.end;
+    marks.keep(end);
+    if (!isLight && this.rendered.has(key))
+      this.rejoined.push(key);
     this.after(key, marks, before);
   }
 
