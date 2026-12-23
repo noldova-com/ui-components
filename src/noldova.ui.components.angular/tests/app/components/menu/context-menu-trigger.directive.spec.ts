@@ -464,6 +464,23 @@ describe("ContextMenuTriggerDirective", () => {
     expect([box?.left, box?.top]).toEqual([200, 220]);
   });
 
+  it("opens at a given point for another element, which takes the focus back on Escape, and closes when that element moves away", async () => {
+    const target: HTMLInputElement = DomFixture.oneOf(DomFixture.host(fixture), ".target", HTMLInputElement);
+    const trigger = fixture.debugElement.query(t => t.nativeElement === area()).injector.get(ContextMenuTriggerDirective);
+    trigger.open(new DOMRect(200, 220, 0, 0), "keyboard", target);
+    await placedAsync();
+    const box = menu()?.getBoundingClientRect();
+    await userEvent.keyboard("{Escape}");
+    await untilAsync(() => expect(document.activeElement).toBe(target));
+    trigger.open(new DOMRect(200, 220, 0, 0), "keyboard", target);
+    await placedAsync();
+    target.style.top = "420px";
+    fixture.nativeElement.dispatchEvent(new Event("scroll"));
+    await untilAsync(() => expect(menu()).toBeNull());
+
+    expect([box?.left, box?.top]).toEqual([200, 220]);
+  });
+
   describe(LayoutTraceFixture.suite, () => {
     it("lays the page out once, for its first item's focus, while it opens at the pointer and is placed there", async () => {
       const passes = await LayoutTraceFixture.forcedPassesAsync(() => contextMenu(150, 120));

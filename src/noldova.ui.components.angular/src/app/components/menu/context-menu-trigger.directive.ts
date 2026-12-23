@@ -84,8 +84,8 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     return target instanceof HTMLElement && target.isContentEditable;
   }
 
-  public open(point: DOMRect, origin: FocusOrigin): void {
-    this.openOn(this.host, point, origin);
+  public open(point: DOMRect, origin: FocusOrigin, target: HTMLElement = this.host): void {
+    this.openOn(target, point, origin);
   }
 
   public openAtPointer(event: MouseEvent, target: HTMLElement = this.host): void {

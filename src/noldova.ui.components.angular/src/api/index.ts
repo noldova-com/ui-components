@@ -233,6 +233,7 @@ export { LinkReferenceStatus } from "../app/models/link-reference-status.js";
 export { LinkReferenceTone } from "../app/models/link-reference-tone.js";
 export { LinkReferenceWorkItemState } from "../app/models/link-reference-work-item-state.js";
 export { MarkdownLinkSchemes } from "../app/models/markdown-link-schemes.js";
+export { MarkdownSelection } from "../app/models/markdown-selection.js";
 export { MentionCandidate } from "../app/models/mention-candidate.js";
 export { MentionChip } from "../app/models/mention-chip.js";
 export { MentionValue } from "../app/models/mention-value.js";

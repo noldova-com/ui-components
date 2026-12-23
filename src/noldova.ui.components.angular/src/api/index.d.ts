@@ -4826,6 +4826,10 @@ export declare class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
    * rectangle of zero size, such as `new DOMRect(x, y, 0, 0)`.
    * @param origin The focus origin given to the first row, such as `"mouse"`
    * for a pointer or `"keyboard"` for a key.
+   * @param target The element the menu belongs to, the trigger's own when
+   * left out. It takes the focus back when the menu closes, and the menu
+   * closes when something around it scrolls. Give one for a menu that many
+   * elements share, such as the menu of selected text.
    * @example
    * ```ts
    * import { Component, type Signal, viewChild } from "@angular/core";
@@ -4856,7 +4860,7 @@ export declare class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
    * }
    * ```
    */
-  public open(point: DOMRect, origin: FocusOrigin): void;
+  public open(point: DOMRect, origin: FocusOrigin, target?: HTMLElement): void;
 
   /**
    * Opens the menu at a right click's pointer as the context menu of a
@@ -8462,6 +8466,42 @@ export declare class MarkdownLinkSchemes {
    * ```
    */
   public has(url: string): boolean;
+}
+
+/**
+ * Reads the Markdown of text a person selected on a page, such as for a
+ * "Copy as Markdown" row or a quote. In a Markdown view and a message's body
+ * it keeps headings, lists and tasks, tables, quotes, code blocks, bold,
+ * italic and struck text, inline code, math and links. Any other text, such
+ * as a command's output, is plain: it comes as it is shown.
+ */
+export declare class MarkdownSelection {
+  /**
+   * Reads the Markdown of the text in a range, in the order shown.
+   *
+   * It holds only what the browser would copy: text that can't be selected,
+   * such as an icon's name, and hidden text are left out. Signs in Markdown
+   * text that would read as marks get a backslash. A range inside one
+   * block takes no mark of that block, so a word of a heading is only the
+   * word; one inside bold text or a link keeps that mark. A range inside a
+   * code block gives inline code when it lies on one line, and a code block
+   * with the language's name otherwise.
+   *
+   * @param range The selected text, such as a selection's first range. It
+   * and the page stay as they are.
+   * @returns The Markdown, without spaces or line breaks at its ends; an
+   * empty string when the range holds no text that can be copied.
+   * @example
+   * ```ts
+   * import { MarkdownSelection } from "@noldova/ui.components.angular";
+   *
+   * export function readSelection(): string {
+   *   const selection = document.getSelection();
+   *   return selection === null || selection.rangeCount === 0 ? "" : MarkdownSelection.textOf(selection.getRangeAt(0));
+   * }
+   * ```
+   */
+  public static textOf(range: Range): string;
 }
 
 /**
