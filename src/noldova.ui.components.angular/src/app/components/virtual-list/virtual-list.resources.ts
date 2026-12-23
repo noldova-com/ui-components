@@ -33,6 +33,8 @@ export class VirtualListResources {
   // Each pass renders the rows its measures reach, counting rows not yet measured at the mean measured height, so rows settle in a few passes;
   // the bound stops rows that change at every check.
   public static readonly virtualListMeasurePasses: number = 16;
+  // A tool call's header folds three times at most, and the calls in it can fold after it; the bound stops parts that change at every measure.
+  public static readonly virtualListDrawnPasses: number = 8;
   public static readonly virtualListPageFraction: number = 0.875;
   public static readonly virtualListReturnTag: string = "nol-virtual-list-return";
   public static readonly virtualListReturnEvent: string = "nol-virtual-list-return";
