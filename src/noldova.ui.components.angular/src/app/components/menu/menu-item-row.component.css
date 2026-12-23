@@ -1,0 +1,37 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  --nol-menu-item-actions: calc(var(--nol-menu-item-action-count) * (var(--nol-icon-button-target) + var(--nol-space-1)) - var(--nol-space-1)
+    - (var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
+  --nol-menu-item-row-description: var(--nol-text-label);
+  --nol-menu-item-row-description-line: var(--nol-line-label);
+
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+:host(:hover:not(:has([nol-menu-item][aria-disabled="true"]))) {
+  --nol-menu-item-row-fill: var(--nol-menu-item-row-hover, var(--nol-hover));
+  --nol-menu-item-row-outline: var(--nol-menu-item-row-hover-outline, var(--nol-border-width) dashed Highlight);
+}
+
+.nol-menu-item-row-actions {
+  position: absolute;
+  inset-block-start: 50%;
+  display: flex;
+  gap: var(--nol-space-1);
+  translate: 0 -50%;
+  inset-inline-end: calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding) - (var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
+}
+
+:host(:has(.nol-menu-item-description, .nol-menu-item-detail)) .nol-menu-item-row-actions {
+  inset-block-start: calc(var(--nol-space-1) + var(--nol-tab-inset) + 0.5lh);
+}

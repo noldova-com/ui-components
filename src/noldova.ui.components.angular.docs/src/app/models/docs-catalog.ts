@@ -46,6 +46,7 @@ import { MenuBarItemPage } from "./pages/menu-bar-item-page.js";
 import { MenuBarPage } from "./pages/menu-bar-page.js";
 import { MenuGroupPage } from "./pages/menu-group-page.js";
 import { MenuItemPage } from "./pages/menu-item-page.js";
+import { MenuItemRowPage } from "./pages/menu-item-row-page.js";
 import { MenuPage } from "./pages/menu-page.js";
 import { MenuSeparatorPage } from "./pages/menu-separator-page.js";
 import { MessagePage } from "./pages/message-page.js";
@@ -110,6 +111,7 @@ export class DocsCatalog {
     DocsCatalog.componentPage(AddressBarPage.content, "address-bar", DocsGroup.Inputs),
     DocsCatalog.componentPage(MenuPage.content, "menu", DocsGroup.Overlays),
     DocsCatalog.componentPage(MenuItemPage.content, "menu-item", DocsGroup.Overlays),
+    DocsCatalog.componentPage(MenuItemRowPage.content, "menu-item-row", DocsGroup.Overlays),
     DocsCatalog.componentPage(MenuGroupPage.content, "menu-group", DocsGroup.Overlays),
     DocsCatalog.componentPage(MenuSeparatorPage.content, "menu-separator", DocsGroup.Overlays),
     DocsCatalog.componentPage(MenuBarPage.content, "menu-bar", DocsGroup.Overlays),

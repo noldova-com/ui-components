@@ -498,6 +498,18 @@ describe("MenuItemComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
+      it(`centers its icon on the label's line, not across the row, on a row with a description, in the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        await fixture.whenStable();
+        const icon = box("danger", ".nol-menu-item-icon");
+        const label = box("danger", ".nol-menu-item-label");
+
+        AppearanceFixture.expectPixels((icon.top + icon.bottom) / 2, (label.top + label.bottom) / 2);
+        expect(icon.bottom).toBeLessThan(box("danger", ".nol-menu-item-description").top + 1);
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
       it(`centers its value and check mark on the label's line, not across the row, on a row with a description, a detail or both, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await fixture.whenStable();
