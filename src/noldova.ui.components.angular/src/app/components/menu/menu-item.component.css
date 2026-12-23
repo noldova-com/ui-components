@@ -214,8 +214,8 @@
   grid-column: 1;
   grid-row: 2;
   color: var(--nol-text-muted);
-  font-size: var(--nol-menu-item-row-description, inherit);
-  line-height: var(--nol-menu-item-row-description-line, inherit);
+  font-size: var(--nol-text-label);
+  line-height: var(--nol-line-label);
 }
 
 .nol-menu-item-detail {

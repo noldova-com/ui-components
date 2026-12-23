@@ -480,6 +480,8 @@ describe("MenuItemComponent", () => {
         expect(getComputedStyle(part("described", ".nol-menu-item-description")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
         AppearanceFixture.expectPixels(description.left, label.left);
         AppearanceFixture.expectPixels(description.top, label.bottom);
+        AppearanceFixture.expectPixels(parseFloat(getComputedStyle(part("described", ".nol-menu-item-description")).fontSize), AppearanceFixture.measureLook("text-label"));
+        AppearanceFixture.expectPixels(description.height, AppearanceFixture.measureLook("line-label"));
         AppearanceFixture.expectPixels(label.left, box("plain", ".nol-menu-item-label").left);
         AppearanceFixture.expectPixels(label.top - RowFillFixture.edgesOf(row("described"))[0], padding);
         AppearanceFixture.expectPixels(RowFillFixture.edgesOf(row("described"))[1] - description.bottom, padding);

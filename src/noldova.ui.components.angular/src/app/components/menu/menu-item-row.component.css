@@ -9,8 +9,6 @@
 :host {
   --nol-menu-item-actions: calc(var(--nol-menu-item-action-count) * (var(--nol-icon-button-target) + var(--nol-space-1)) - var(--nol-space-1)
     - (var(--nol-icon-button-target) - var(--nol-icon-button)) / 2);
-  --nol-menu-item-row-description: var(--nol-text-label);
-  --nol-menu-item-row-description-line: var(--nol-line-label);
 
   position: relative;
   display: grid;

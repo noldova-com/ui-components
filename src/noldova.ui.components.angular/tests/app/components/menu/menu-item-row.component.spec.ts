@@ -279,7 +279,7 @@ describe("MenuItemRowComponent", () => {
     expect(box(".main .nol-menu-item-note").right).toBeLessThanOrEqual(box(".replace").left);
   });
 
-  it("shows the row's description and note in the label size, smaller than its label", async () => {
+  it("shows the note in the label size, as the description, smaller than its label", async () => {
     await openAsync();
     const size = (selector: string): number => parseFloat(getComputedStyle(find(selector)).fontSize);
     const small = size(".main .nol-menu-item-description");

@@ -29,7 +29,6 @@ A group's action, `button[nol-icon-button][nolMenuGroupAction]` such as Refresh 
 A disabled group action is aria-disabled: it looks disabled and doesn't run, but keeps focus, and the arrow keys still reach it, as a disabled row; so a menu whose action disables itself while it works, such as a refresh, stays open.
 A row with actions, `nol-menu-item-row`, holds one row and, at its end, one or more icon buttons, `button[nol-icon-button][nolMenuItemAction]` such as Show in Finder.
 The actions always show, on the line of the row's label, `--nol-space-1` apart, the last one's pad ending on the rows' trailing edge, so the actions of several rows stand in columns; the row's texts, value and key end before them.
-Its row's description is in the label size, `--nol-text-label`, smaller than the row's label.
 The whole row has the hover fill while the pointer is on it or on one of its actions, except while the row is disabled, and the action under the pointer has its own fill over it.
 Each action is one of the menu's items, named by its label, which type-ahead finds by that label: Down moves from a row to its first action, on to the next and then to the next row, and Up moves back the same way.
 Right moves from the row to its first action and on to the next, and Left moves back, from the first action to the row, also in a submenu, which Left closes only from the row; Right and Left swap by the writing direction, and a row that opens a submenu still opens it with Right.
