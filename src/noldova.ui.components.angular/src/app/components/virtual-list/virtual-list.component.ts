@@ -310,13 +310,14 @@ export class VirtualListComponent<T> {
     });
     effect(() => {
       const wanted = this.renderRange(Math.max(0, this.readAhead()));
+      const drawn = this.range();
       const focus = this.focusIndex();
       const part = this.partIndex();
       const remeasured = this.remeasured();
       untracked(() => {
         const { cache } = this.state();
         cache.keep(focus, part, ...remeasured);
-        cache.request(wanted.start, wanted.end);
+        cache.request(wanted.start, wanted.end, drawn.start, drawn.end);
         if (!Object.isNull(focus) && Object.isUndefined(cache.itemAt(focus)))
           this.unsettle();
       });

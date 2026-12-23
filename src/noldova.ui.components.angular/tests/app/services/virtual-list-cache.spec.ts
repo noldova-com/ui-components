@@ -154,15 +154,55 @@ describe("VirtualListCache", () => {
     expect([source.reads.length, kept, cache.size, cache.itemAt(99), cache.itemAt(100), cache.itemAt(399)]).toEqual([8, [400, "item 0", "item 399"], 300, undefined, "item 100", "item 399"]);
   });
 
-  it("narrows a request of more than 1,000 items to the 1,000 around its middle", async () => {
+  it("narrows a request of more than 1,000 items to the drawn ones and as many on each side of them", async () => {
     const source = new VirtualListSourceFixture(1500);
     const cache = createCache(source);
 
-    cache.request(0, 1400);
+    cache.request(0, 1400, 650, 750);
     await answerAllAsync(source);
 
     expect([source.reads.length, source.reads[0]?.start, source.reads.at(-1)?.end]).toEqual([20, 200, 1200]);
     expect([cache.size, cache.itemAt(199), cache.itemAt(200), cache.itemAt(1199), cache.itemAt(1200)]).toEqual([1000, undefined, "item 200", "item 1199", undefined]);
+  });
+
+  it("reads the drawn items at either end of a longer request, and gives what one side leaves of the 1,000 to the other", async () => {
+    const source = new VirtualListSourceFixture(3000);
+    const cache = createCache(source);
+
+    cache.request(0, 3000, 2900, 3000);
+    await answerAllAsync(source);
+    const end = [cache.size, cache.itemAt(1999), cache.itemAt(2000), cache.itemAt(2999)];
+    cache.request(0, 3000, 100, 200);
+    await answerAllAsync(source);
+
+    expect([end, cache.itemAt(0), cache.itemAt(999)]).toEqual([[1000, undefined, "item 2000", "item 2999"], "item 0", "item 999"]);
+    expect(source.reads.map(t => t.start).filter(t => t >= 1000 && t < 2000)).toEqual([]);
+  });
+
+  it("reads every drawn item however many there are, and none ahead of them once they reach 1,000", async () => {
+    const source = new VirtualListSourceFixture(3000);
+    const cache = createCache(source);
+
+    cache.request(0, 3000, 500, 2000);
+    await answerAllAsync(source);
+
+    expect([cache.size, cache.itemAt(499), cache.itemAt(500), cache.itemAt(1999), cache.itemAt(2000)]).toEqual([1500, undefined, "item 500", "item 1999", undefined]);
+  });
+
+  it("keeps the drawn items of a longer request as items come and go before and among them", async () => {
+    const source = new VirtualListSourceFixture(3000);
+    const cache = createCache(source);
+    cache.request(0, 3000, 2900, 3000);
+    await answerAllAsync(source);
+
+    cache.onInserted(0, 100);
+    cache.onRemoved(0, 100);
+    cache.onInserted(2950, 50);
+    cache.onRemoved(2950, 50);
+    cache.retry();
+    await answerAllAsync(source);
+
+    expect(Array.from({ length: 100 }, (_, t) => cache.itemAt(2900 + t))).toEqual(Array.from({ length: 100 }, (_, t) => `item ${2900 + t}`));
   });
 
   it("marks a page slow once its read has taken 250 ms, until the read answers, fails or stops, and never a page read sooner", async () => {
