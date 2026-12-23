@@ -65,6 +65,7 @@ export class PopoverTriggerDirective {
   private pointerType: string = String.empty;
   private isHeldByFocus: boolean = false;
   private isPinned: boolean = false;
+  private keepsFocus: boolean = false;
   private cancelShow: (() => void) | null = null;
   private cancelHide: (() => void) | null = null;
   private stopGrace: (() => void) | null = null;
@@ -94,6 +95,13 @@ export class PopoverTriggerDirective {
       this.close();
     else
       this.show(true, false);
+  }
+
+  public openWithoutFocus(): void {
+    if (this.open())
+      return;
+    this.keepsFocus = true;
+    this.show(false, false);
   }
 
   public close(): void {
@@ -166,6 +174,7 @@ export class PopoverTriggerDirective {
     const hadFocus = this.overlay?.element.contains(document.activeElement) ?? false;
     this.isHeldByFocus = false;
     this.isPinned = false;
+    this.keepsFocus = false;
     this.open.set(false);
     if (!Object.isNull(this.overlay)) {
       this.popovers.release(this.overlay.element);
@@ -235,8 +244,9 @@ export class PopoverTriggerDirective {
       return;
     event.preventDefault();
     const wasPinned = this.isPinned;
+    const keptFocus = this.keepsFocus;
     this.close();
-    if (!this.opensOnHover)
+    if (!this.opensOnHover && !keptFocus)
       this.host.focus();
     else if (wasPinned)
       this.focus.focusVia(this.host, PopoverTriggerResources.returnedFocusOrigin);
