@@ -786,7 +786,7 @@ describe("QuickInputComponent", () => {
         const gap = Number.parseFloat(getComputedStyle(long).columnGap);
 
         for (const row of [long, short, bare]) {
-          AppearanceFixture.expectPixels(row.getBoundingClientRect().height, AppearanceFixture.measureLook("quick-input-row-height"));
+          AppearanceFixture.expectPixels(row.getBoundingClientRect().height, RowFillFixture.heightOf("quick-input-row-height"));
           AppearanceFixture.expectPixels(DomFixture.one(row, ".nol-quick-input-title").getBoundingClientRect().left, DomFixture.one(long, ".nol-quick-input-title").getBoundingClientRect().left);
         }
         for (const row of [long, short]) {
@@ -916,7 +916,7 @@ describe("QuickInputComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`shows its active option on the selected fill in the menu's text color, filling its row with a small radius, with its detail and key in that color and the others' muted, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`shows its active option on the selected fill in the menu's text color, filling its row between two gaps with the row radius, with its detail and key in that color and the others' muted, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         host.items.set(many.map(t => new QuickInputItem(t.id, t.title, t.icon, "Notes", "Ctrl+K")));
         fixture.detectChanges();
@@ -932,10 +932,9 @@ describe("QuickInputComponent", () => {
         other.setAttribute("data-nol-state", "Hover");
         expect(RowFillFixture.colorOf(other)).toBe(AppearanceFixture.readColor(theme, mode, "hover"));
         const row = active.getBoundingClientRect();
-        expect(RowFillFixture.edgesOf(active).map(t => Math.round(t * 64))).toEqual([row.top, row.bottom].map(t => Math.round(t * 64)));
+        RowFillFixture.expectApart(active, other, "quick-input-row-height");
         AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(active, "::before").width), row.width);
-        AppearanceFixture.expectPixels(other.getBoundingClientRect().top, row.bottom);
-        AppearanceFixture.expectLook(getComputedStyle(active, "::before").borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(getComputedStyle(active, "::before").borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
       });
 
   for (const mode of AppearanceFixture.modes)
@@ -1070,7 +1069,7 @@ describe("QuickInputComponent", () => {
     AppearanceFixture.expectLook(getComputedStyle(field()).minHeight, theme, "quick-input-field-height", "min-height");
     AppearanceFixture.expectLook(`${field().getBoundingClientRect().height}px`, theme, "quick-input-field-height", "height");
     AppearanceFixture.expectLook(getComputedStyle(field()).paddingLeft, theme, "quick-input-field-padding", "padding-left");
-    AppearanceFixture.expectLook(getComputedStyle(DomFixture.at(options(), 0)).minHeight, theme, "quick-input-row-height", "min-height");
+    AppearanceFixture.expectPixels(Number.parseFloat(getComputedStyle(DomFixture.at(options(), 0)).minHeight), RowFillFixture.heightOf("quick-input-row-height"));
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
   });
 

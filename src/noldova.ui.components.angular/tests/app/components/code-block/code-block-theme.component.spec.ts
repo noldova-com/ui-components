@@ -36,7 +36,7 @@ describe("CodeBlockComponent", () => {
         AppearanceFixture.expectLook(block.borderTopLeftRadius, theme, "radius-medium", "border-top-left-radius");
         expect([header.backgroundColor, header.borderBottomColor, header.borderBottomStyle]).toEqual([AppearanceFixture.readColor(theme, mode, "code-header"), border, "solid"]);
         AppearanceFixture.expectLook(header.borderBottomWidth, theme, "border-width", "border-bottom-width");
-        AppearanceFixture.expectLook(header.minHeight, theme, "code-header-height", "min-height");
+        AppearanceFixture.expectPixels(parseFloat(header.minHeight), AppearanceFixture.measureLook("code-header-height") + AppearanceFixture.measureLook("border-width"));
         expect(find(".nol-code-block-header").getBoundingClientRect().height).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("code-header-height") - 0.5);
         expect([language.color, language.fontSize, language.lineHeight])
           .toEqual([AppearanceFixture.readColor(theme, mode, "text-muted"), resolve("font-size", "var(--nol-text-label)"), resolve("line-height", "var(--nol-line-label)")]);

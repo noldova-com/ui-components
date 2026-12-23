@@ -26,7 +26,11 @@
   min-width: 0;
   min-height: var(--nol-field-height);
   padding-inline: var(--nol-tab-inset);
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: var(--nol-border-width);
+
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+
   border: var(--nol-border-width) solid var(--nol-input-border);
   border-radius: var(--nol-radius-small);
   background-color: var(--nol-input);
@@ -56,6 +60,11 @@
   }
 }
 
+/* A button reaches over the field's border, so a click has its whole height, and its fill leaves an edge inside the border. */
+:is(.nol-address-bar-lead, .nol-address-bar-crumbs > .nol-icon-button, .nol-address-bar-field > .nol-icon-button) {
+  margin-block: calc(var(--nol-border-width) * -1);
+}
+
 .nol-address-bar-lead {
   display: flex;
   flex: none;
@@ -82,16 +91,26 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  position: relative;
   height: var(--nol-icon-button);
   margin: 0;
   padding: 0;
-  border: 0;
+  border: 0 solid transparent;
+  border-block-width: var(--nol-border-width);
   border-radius: var(--nol-radius-small);
   background-color: transparent;
+  background-clip: padding-box;
   color: inherit;
   font: inherit;
   white-space: nowrap;
   cursor: default;
+}
+
+/* A click has the field's whole height, over its border too. */
+:is(.nol-address-bar-segment, .nol-address-bar-chevron)::after {
+  position: absolute;
+  inset: calc((var(--nol-icon-button) - var(--nol-field-height)) / 2 - var(--nol-border-width)) 0;
+  content: "";
 }
 
 .nol-address-bar-segment {

@@ -7,7 +7,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 ## Default geometry
 
 A [split button](split-button.md) that names its action in words, such as "Queue" or "Stop and send", for a place where a filled button such as Send stands.
-Both halves share one filled shape at the standard button height, 1.625rem, its two outer ends rounded to half that height and the halves joined square with no gap.
+Both halves share one filled shape at the standard button height, 1.5rem, its two outer ends rounded to half that height and the halves joined square with no gap.
 The main half is as wide as its label on one line, with 0.75rem before it and 0.5rem after it. The arrow's half is 1.875rem wide and as high as the shape, its glyph, the split button's, centered in what a 0.25rem trailing inset leaves.
 The divider at the arrow's start is one border width wide and 1rem high, centered. Right to left, all of it mirrors.
 

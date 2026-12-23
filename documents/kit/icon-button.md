@@ -7,6 +7,8 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 ## Default geometry
 
 1.375rem visual pad around a 1rem glyph; small radius.
+An icon button that stands beside buttons or fields takes `buttonHeight`: its pad is the button's height, 1.5rem, so a row of controls has one height, such as a canvas's zoom buttons beside Fit.
+Inside a field, a tab or a row, and among icon buttons alone, it keeps its own size.
 
 ## Text role
 
@@ -72,7 +74,7 @@ Under forced colors a pressed icon button's glyph is `HighlightText` on `Highlig
 - Pressed under forced colors, its glyph is `HighlightText` on `Highlight`, or `GrayText` on `Canvas` inside its `GrayText` ring while disabled or aria-disabled.
 - Where it sits and when it shows, such as 2px in from the image's top-right corner and only while the attachment is hovered or holds focus, is its owner's.
 - `filled` wins when both are set.
-- With `buttonHeight`, for a row it shares with buttons, such as an image viewer's zoom out, percentage and zoom in, the circle is the button's height, 1.625rem, across, so it shares the overlay text button's height and center line; its glyph stays 1rem. Without it, the circle stays the `icon-button` size, as for the composer's Remove.
+- With `buttonHeight`, for a row it shares with buttons, such as an image viewer's zoom out, percentage and zoom in, the circle is the button's height, 1.5rem, across, so it shares the overlay text button's height and center line; its glyph stays 1rem. Without it, the circle stays the `icon-button` size, as for the composer's Remove.
 - With `backdrop`, for an action on the overlay backdrop itself, such as an image viewer's Close, where the `overlay` fill would vanish, the circle is filled with `--nol-overlay-control`, white at 10%, a theme look the same in light and dark, and under the pointer or while pressed `--nol-overlay-control-hover`, white at 8%, lies over it. Its glyph is `--nol-overlay-control-text`, #EEEEEE, and disabled it is at 35% opacity. Its size, glyph and focus are the overlay look's, and forced colors keep the overlay look. Over an image, without it, the circle stays 70% black.
 
 ## Busy

@@ -77,13 +77,16 @@
 }
 
 .nol-virtual-list-option {
+  --nol-first-line: 1lh;
+
   display: flex;
   align-items: center;
   gap: var(--nol-space-2);
   box-sizing: border-box;
   min-height: var(--nol-tree-row-height);
+  padding-block: max(0px, calc((var(--nol-tree-row-height) - 1lh) / 2));
   padding-inline: var(--nol-space-2);
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
   color: var(--nol-text);
   overflow-wrap: anywhere;
 }
@@ -153,13 +156,14 @@
 .nol-virtual-list-failure {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nol-space-2);
   padding: var(--nol-space-2);
 
   nol-field-message {
     flex: 1 1 0;
     margin-top: 0;
+    padding-block: max(0px, calc((var(--nol-button-height) - 1lh) / 2));
   }
 }
 

@@ -172,14 +172,14 @@ describe("CompletionListComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`rounds its frame with the radius it is given and its rows' fills a step below, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`rounds its frame with the radius it is given and its rows' fills with the row radius, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
 
-        for (const look of RadiusLook.stepBelow) {
+        for (const look of RadiusLook.all) {
           fixture.componentInstance.radius.set(look.radius);
           await settleAsync();
           RadiusLook.expectRadius(list(), null, theme, look.frame);
-          RadiusLook.expectRadius(option(0), "::before", theme, look.row);
+          RadiusLook.expectRadius(option(0), "::before", theme, "row-radius");
         }
       });
 
@@ -209,7 +209,7 @@ describe("CompletionListComponent", () => {
         RowFillFixture.expectApart(option(0), option(1), "menu-item-height");
         AppearanceFixture.expectPixels(Number.parseFloat(fill.left), inset);
         AppearanceFixture.expectPixels(Number.parseFloat(fill.right), inset);
-        AppearanceFixture.expectLook(fill.borderTopLeftRadius, theme, "radius-medium", "border-top-left-radius", "border-radius");
+        AppearanceFixture.expectLook(fill.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius", "border-radius");
         expect(labels.map(t => t.left - box.left)).toEqual(labels.map(() => expect.closeTo(border + inset + padding, 1)));
         expect(notes.map(t => box.right - t.getBoundingClientRect().right)).toEqual(notes.map(() => expect.closeTo(border + inset + padding, 1)));
         expect(new Set(notes.map(t => Math.round(t.getBoundingClientRect().left * 32))).size).toBe(1);

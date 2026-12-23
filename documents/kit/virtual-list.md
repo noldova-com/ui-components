@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-Rows as their template draws them, each at its own height and 0.25rem apart, or the `--nol-virtual-list-slot-gap` the owner sets, such as 0 for a conversation whose messages hold their own spacing, an options list's rows by `--nol-row-gap`, so a hovered option and a selected option beside it stand apart as two tabs' pills do; a row never measured takes its source's estimate, 120px unless the source gives one, and a measured row keeps its height while its content is unloaded; the rows within 600px beyond each edge of the view are rendered too, and rows 1,600px further are read, or as far as the owner asks, so the rows rendered do not grow with the list's length; options rows take tree-row geometry.
+Rows as their template draws them, each at its own height and 0.25rem apart, or the `--nol-virtual-list-slot-gap` the owner sets, such as 0 for a conversation whose messages hold their own spacing, an options list's rows by `--nol-row-gap`, so a hovered option and a selected option beside it stand 0.125rem apart; a row never measured takes its source's estimate, 120px unless the source gives one, and a measured row keeps its height while its content is unloaded; the rows within 600px beyond each edge of the view are rendered too, and rows 1,600px further are read, or as far as the owner asks, so the rows rendered do not grow with the list's length; options rows take tree-row geometry.
 
 ## Text role
 
@@ -16,6 +16,8 @@ Panel.
 
 The kit's list for long collections, as a named options list (`listbox`) or feed (`feed`), busy while rows load.
 Options rows take the hover surface and the selected fill on the selected row; the owner's template draws a feed's articles.
+An option wraps its text; a Material Symbols icon, a spinner or an icon button that stands directly in its template stays on the text's first line, and anything else is centered on the row unless the owner places it.
+Content taller than a line keeps the space a one-line text has above and below it.
 While the focus is outside an options list, its selected row takes the dimmer `selected-inactive` fill instead, hovered or not, and the `selected` fill again once the focus comes into the list, so of two lists side by side, such as two file panels, the focused one shows; under forced colors the selected row stays `Highlight` either way.
 An options list bound with `isInset` true draws each option `--nol-tab-inset` inside both of its sides, so its hover and selected fills, with their `--nol-radius-small` corners, sit inside the list as a tab's pill sits in its strip; the option's content stays where it is without the inset, `--nol-space-2` from the list's start, so it keeps lining up with column headers padded by `--nol-space-2`; a list without it draws its options edge to edge, as before.
 Bind `isInset` for a list whose options should read as the tabs above or beside it do, such as a side panel's list under a tab strip; leave it off for a list that sits flush in a container that insets it already, or whose fills should run edge to edge like a table's rows.

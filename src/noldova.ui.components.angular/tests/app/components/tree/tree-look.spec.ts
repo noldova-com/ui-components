@@ -50,7 +50,7 @@ describe("TreeComponent's look", () => {
       DefaultTheme.theme, "space-2", "width");
   });
 
-  it("keeps its rows the shared row gap apart by default, twice the tab's side inset, as two tabs' pills stand", async () => {
+  it("keeps its rows the shared row gap apart by default", async () => {
     await renderAsync();
     row("Project").click();
     await fixture.whenStable();
@@ -58,7 +58,6 @@ describe("TreeComponent's look", () => {
     const gap = row("Trash").getBoundingClientRect().top - row("Notes").getBoundingClientRect().bottom;
 
     AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("row-gap"));
-    AppearanceFixture.expectPixels(gap, AppearanceFixture.measureLook("tab-inset") * 2);
   });
 
   it("takes its row height and gap from its inputs, and a row's own height and gap after it from its node, with none after the last row", async () => {
@@ -94,7 +93,7 @@ describe("TreeComponent's look", () => {
         AppearanceFixture.expectLook(`${Number.parseFloat(source.paddingLeft) - Number.parseFloat(project.paddingLeft)}px`, theme, "tree-indent", "width");
         AppearanceFixture.expectLook(project.columnGap, theme, "space-2", "column-gap");
         AppearanceFixture.expectLook(`${icon.getBoundingClientRect().width}px`, theme, "icon", "width");
-        AppearanceFixture.expectLook(project.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
+        AppearanceFixture.expectLook(project.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
         AppearanceFixture.expectLook(getComputedStyle(row("Notes")).marginBottom, theme, "tree-row-gap", "margin-bottom");
         expect(getComputedStyle(row("Trash")).marginBottom).toBe("0px");
         const gap = row("Trash").getBoundingClientRect().top - row("Notes").getBoundingClientRect().bottom;

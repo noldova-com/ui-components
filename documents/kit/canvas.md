@@ -8,7 +8,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 The owner sizes the canvas; it is at least 12rem high, with a 1px `--nol-card-border` border and a large radius, and clips its content.
 Its content sits on one plane, laid out at 100% with 1rem padding, which the canvas moves and scales from its top-left corner.
-The toolbar stands `space-2`, 0.5rem, inside the canvas's top-left corner: a panel with a 1px card border, a large radius and `space-1` padding and gaps, holding zoom out, the zoom as a percentage at least 3rem wide, zoom in, Fit with its icon, 100% and the map's toggle.
+The toolbar stands `space-2`, 0.5rem, inside the canvas's top-left corner: a panel with a 1px card border, a large radius and `space-1` padding and gaps, holding zoom out, the zoom as a percentage at least 3rem wide, zoom in, Fit with its icon, 100% and the map's toggle, all of the button's height.
 On a canvas too narrow for them in one row, the controls wrap onto further rows, in their order, so each stays inside the canvas, `space-2` from its sides, down to a canvas as wide as the widest control with the toolbar's `space-1` padding and border and that `space-2` inset on each side.
 At its 12rem minimum height, the canvas keeps them all inside down to 13.75rem wide; narrower, each control takes a row of its own, and only a taller canvas holds them all.
 Where the rows reach down to the map, they stand above it, so every control the canvas shows stays in reach.

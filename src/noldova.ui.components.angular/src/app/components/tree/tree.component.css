@@ -17,14 +17,17 @@
 }
 
 .nol-tree-row {
+  --nol-first-line: 1lh;
+
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nol-space-2);
   box-sizing: border-box;
   min-height: var(--nol-tree-node-height, var(--nol-tree-row-height));
+  padding-block: max(0px, calc((var(--nol-tree-node-height, var(--nol-tree-row-height)) - 1lh) / 2));
   margin-block-end: var(--nol-tree-node-gap, var(--nol-tree-row-gap));
   padding-inline: calc(var(--nol-space-2) + var(--nol-tree-level) * var(--nol-tree-indent)) var(--nol-space-2);
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
   color: var(--nol-text);
 }
 
@@ -66,6 +69,7 @@
 .nol-tree-twistie,
 .nol-tree-icon {
   flex: none;
+  margin-block: calc((var(--nol-first-line) - var(--nol-icon)) / 2);
   color: var(--nol-icon-color);
 }
 
@@ -117,16 +121,19 @@
 }
 
 .nol-tree-ghost {
+  --nol-first-line: 1lh;
+
   position: fixed;
   z-index: 1;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nol-space-2);
   box-sizing: border-box;
   min-height: var(--nol-tree-row-height);
+  padding-block: max(0px, calc((var(--nol-tree-row-height) - 1lh) / 2 - var(--nol-border-width)));
   padding-inline: var(--nol-space-2);
   border: var(--nol-border-width) solid var(--nol-card-border);
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
   background-color: var(--nol-window);
   box-shadow: var(--nol-shadow-large);
   color: var(--nol-text);

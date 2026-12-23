@@ -161,19 +161,18 @@ export declare enum AvatarSize {
  */
 export declare enum ButtonSize {
   /**
-   * The theme's `button-height`, 1.625rem by default, at least; the
+   * The theme's `button-height`, 1.5rem by default, at least; the
    * default.
    */
   Normal = "Normal",
 
   /**
-   * The theme's `button-compact-height`, by default the icon button's
-   * target, 1.5rem, at least, for a labeled action in a row of icon
-   * buttons, such as a working reply's Stop in its footer, so the row keeps
-   * the icon buttons' height. The label, icon, side padding, radius, focus
-   * and colors are the variant's own; an outlined button drops the space
-   * above and below its label, and an overlay pill takes half this height
-   * as its radius.
+   * The theme's `button-compact-height`, by default the button's height,
+   * 1.5rem, at least, for a labeled action in a row of icon buttons, such as
+   * a working reply's Stop in its footer. It is as high as a normal button at
+   * every text size, unless the theme gives it a height of its own. The label,
+   * icon, side padding, radius, focus and colors are the variant's own, and
+   * an overlay pill takes half this height as its radius.
    */
   Compact = "Compact"
 }
@@ -203,9 +202,8 @@ export declare enum ButtonVariant {
   /**
    * A compact setting beside a field, such as a composer's access mode: no
    * fill, a one-pixel border in the theme's border color, its label and icon
-   * in the muted text color, and the space-1 step above and below its label;
-   * it keeps no fill under the pointer. Under forced colors its border and
-   * text are `ButtonText`, or `GrayText` while disabled.
+   * in the muted text color; it keeps no fill under the pointer. Under
+   * forced colors its border and text are `ButtonText`, or `GrayText` while disabled.
    */
   Outlined = "Outlined",
   /**
@@ -511,8 +509,8 @@ export declare enum DockingDirection {
 
 /**
  * The corner radius of a dropdown or menu's frame, from the theme's radius
- * tokens; the rows inside keep their own radius a step below it, down to
- * `--nol-radius-hover` at least.
+ * tokens; the rows inside keep the corners every row has,
+ * `--nol-row-radius`.
  */
 export declare enum DropdownRadius {
   /**
@@ -7355,11 +7353,12 @@ export declare class IconButtonComponent {
   public readonly backdrop: InputSignal<boolean>;
 
   /**
-   * Whether the icon button takes the button's height, 1.625rem, in place of
-   * its own, for a row it shares with buttons, such as an image viewer's
-   * zoom out, percentage and zoom in, so they share one height and center
-   * line. Its glyph keeps the icon size. Ignored while `filled`, which is
-   * already that size; false when not bound.
+   * Whether the icon button takes the button's height, 1.5rem, in place of
+   * its own, so its hover fill is as high as the parts beside it. Set it on
+   * every icon button that stands beside buttons or fields, such as a
+   * canvas's zoom buttons beside Fit; leave it off inside a field, a tab or
+   * a row, and among icon buttons alone. Its glyph keeps the icon size.
+   * Ignored while `filled`, which is already that size; false when not bound.
    */
   public readonly buttonHeight: InputSignal<boolean>;
 
@@ -8652,8 +8651,8 @@ export declare class MentionFieldDirective {
 
   /**
    * The corner radius of the list's frame, `nolMentionFieldRadius`:
-   * {@link DropdownRadius.Large} unless bound. Its rows' radius follows a step
-   * below it.
+   * {@link DropdownRadius.Large} unless bound. Its rows keep
+   * `--nol-row-radius`.
    */
   public readonly radius: InputSignal<DropdownRadius>;
 
@@ -8880,7 +8879,7 @@ export declare class MenuComponent {
 
   /**
    * The corner radius of the menu's frame: {@link DropdownRadius.Large} unless
-   * set. Its rows' radius follows a step below it.
+   * set. Its rows keep `--nol-row-radius`.
    */
   public readonly radius: InputSignal<DropdownRadius>;
 
@@ -12185,7 +12184,7 @@ export declare class CompletionListComponent {
 
   /**
    * The corner radius of the list's frame: {@link DropdownRadius.Large} unless
-   * set. Its rows' radius follows a step below it.
+   * set. Its rows keep `--nol-row-radius`.
    */
   public readonly radius: InputSignal<DropdownRadius>;
 

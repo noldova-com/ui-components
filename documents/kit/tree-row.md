@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.625rem minimum high; 0.5rem text inset; 1rem icon; 0.5rem icon gap; small radius; rows `--nol-tree-row-gap` apart, by default `--nol-row-gap`, 0.25rem, twice the tab's side inset, so a hovered row and a current row beside it stand apart as two tabs' pills do; a window that wants denser trees sets `--nol-tree-row-height` and `--nol-tree-row-gap` on them, and a theme can change both as its `tree-row-height` and `tree-row-gap` keys; a tree's `rowHeight` and `rowGap` inputs set both for that tree alone, and a node's `rowHeight` and `gapAfter` set its own row's height and the gap below it, each over the level above; the gap below a row is its bottom margin, so the last row has none and the tree ends at its bottom; child indentation 1.75rem.
+1.5rem, `--nol-row-height`, minimum high; 0.5rem text inset; 1rem icon; 0.5rem icon gap; `--nol-row-radius`, 0.25rem, corners; rows `--nol-tree-row-gap` apart, by default `--nol-row-gap`, 0.125rem, so a hovered row and a current row beside it stand apart; a window that wants denser trees sets `--nol-tree-row-height` and `--nol-tree-row-gap` on them, and a theme can change both as its `tree-row-height` and `tree-row-gap` keys; a tree's `rowHeight` and `rowGap` inputs set both for that tree alone, and a node's `rowHeight` and `gapAfter` set its own row's height and the gap below it, each over the level above; the gap below a row is its bottom margin, so the last row has none and the tree ends at its bottom; child indentation 1.75rem.
 
 ## Text role
 
@@ -14,7 +14,7 @@ Panel.
 
 ## Surface and behavior
 
-The kit's tree, a named tree of rows that wrap long labels.
+The kit's tree, a named tree of rows that wrap long labels, the twistie and the icon staying on the first line.
 Hover surface, and the selected fill on the current row, which is marked selected; a twistie, rotated while open, only when the tree has branches, its chevron's ink starting at the row's text inset, folded and open; a click anywhere on a row chooses it and toggles a branch's children.
 One Tab stop, which returns to the row last focused, or lands on the current row, or on the first row when none is current or focused; Up and Down move, Right opens a branch or enters it, Left closes it or goes to its parent (Right and Left swap in a right-to-left layout, the page's or a container's, also one it takes while the tree shows), Home and End jump, typing finds a row by its label, Enter or Space chooses a row and toggles a branch.
 When the focused row leaves the tree, the next row takes the focus, or the row before it when it was the last, unless another element took the focus first; with no row left the tree lets the focus go, so rows added later don't take it.

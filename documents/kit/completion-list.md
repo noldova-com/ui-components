@@ -9,7 +9,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 The owner places and sizes the list: the kit sets no position, z-index or width on it, so an owner shows it in an overlay above or below its field, as wide as it chooses.
 The menu's box: `menu-padding`, 0.25rem, above and below the rows, a 1px `--nol-menu-border` border and a large radius unless `radius` names another, as in Radius below.
 At most twelve rows high with that padding and border, or the owner's `maxHeight` in CSS pixels when that is less, such as the room between its field and the window's edge; more rows scroll inside the list.
-Rows as the [menu item](menu-item.md)'s: 1.875rem minimum high, a 1.625rem fill inset 0.25rem from the list's sides and by the tab's side inset, 0.125rem, above and below, so two filled rows stand `--nol-row-gap`, 0.25rem, apart while the rows themselves meet; 0.5rem text padding; medium radius.
+Rows as the [menu item](menu-item.md)'s: 1.625rem minimum high, a fill `--nol-row-height`, 1.5rem, high, 0.25rem from the list's sides and inset 0.0625rem, half of `--nol-row-gap`, above and below, so two filled rows stand 0.125rem apart, while the rows themselves meet; 0.5rem text padding; `--nol-row-radius`, 0.25rem, corners.
 Each row is its label, then any note in a column at the row's end as wide as the widest note, 0.5rem after the label's column, or `menu-trail-gap`, 2rem, the menu's gap before its keys, once any choice has a description, so the longest description stays clear of the notes: the rows share their columns, so every note starts at the same edge.
 A label too long for the row ends with an ellipsis, and its note stays whole.
 A choice's description, when it has one, is a line under its label, from the label's start, in the label's column; a description too long for that column is cut to one line with an ellipsis.
@@ -22,7 +22,7 @@ Choices next to each other in the same group sit under the group's label, with t
 
 The `radius` input names the corner radius of the list's frame, a `DropdownRadius` look from the theme's radius tokens; more looks can come without changing these.
 `DropdownRadius.Large`, the default, is `--nol-radius-large`, as above; `Medium` is `--nol-radius-medium` and `Small` is `--nol-radius-small`, such as for a list right under a field with the small radius.
-The rows' fills keep their radius in step with the frame's: a step below it, so `--nol-radius-small` with `Medium` and `--nol-radius-hover` with `Small`, never below `--nol-radius-hover`.
+The rows' fills keep the corners all rows have, `--nol-row-radius`, with each of them.
 
 ## Text role
 

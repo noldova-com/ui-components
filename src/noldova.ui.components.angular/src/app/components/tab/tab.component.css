@@ -43,7 +43,7 @@
 [data-nol-tab-shape="pill"] .nol-tab-pill {
   min-height: var(--nol-tab-pill);
   padding-inline: calc((var(--nol-tab-pill) - var(--nol-icon)) / 2);
-  border-radius: var(--nol-radius-small);
+  border-radius: var(--nol-row-radius);
 
   @media (forced-colors: active) {
     max-width: 100%;

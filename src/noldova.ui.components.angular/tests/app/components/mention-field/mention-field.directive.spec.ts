@@ -549,15 +549,15 @@ describe("MentionFieldDirective", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`rounds its list's frame with the radius it is given and its rows' fills two steps below, never under the hover radius, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`rounds its list's frame with the radius it is given and its rows' fills with the row radius, in the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
         await writeAsync("@al");
 
-        for (const look of RadiusLook.twoStepsBelow) {
+        for (const look of RadiusLook.all) {
           host.radius.set(look.radius);
           await fixture.whenStable();
           RadiusLook.expectRadius(DomFixture.one(document, ".cdk-overlay-container nol-mention-list"), null, theme, look.frame);
-          RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, look.row);
+          RadiusLook.expectRadius(DomFixture.at(options(), 0), "::before", theme, "row-radius");
         }
       });
 
@@ -590,7 +590,7 @@ describe("MentionFieldDirective", () => {
         AppearanceFixture.expectLook(active.columnGap, theme, "space-2", "column-gap");
         AppearanceFixture.expectPixels(option.getBoundingClientRect().height, RowFillFixture.heightOf("mention-row-height"));
         AppearanceFixture.expectLook(active.paddingLeft, theme, "space-2", "padding-left");
-        AppearanceFixture.expectLook(getComputedStyle(options()[0] as HTMLElement, "::before").borderTopLeftRadius, theme, "radius-small", "border-top-left-radius", "border-radius");
+        AppearanceFixture.expectLook(getComputedStyle(options()[0] as HTMLElement, "::before").borderTopLeftRadius, theme, "row-radius", "border-top-left-radius", "border-radius");
         expect(section.color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
         expect([part(options()[0] as HTMLElement, "note"), part(option, "note")].map(t => getComputedStyle(t).color))
           .toEqual([AppearanceFixture.readColor(theme, mode, "menu-text"), AppearanceFixture.readColor(theme, mode, "text-muted")]);

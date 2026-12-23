@@ -1,0 +1,392 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Component, type Type } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { GalleryAddressBarComponent } from "../../src/app/components/gallery/gallery-address-bar.component";
+import { GalleryButtonComponent } from "../../src/app/components/gallery/gallery-button.component";
+import { GalleryCanvasComponent } from "../../src/app/components/gallery/gallery-canvas.component";
+import { GalleryChoicePillsComponent } from "../../src/app/components/gallery/gallery-choice-pills.component";
+import { GalleryCodeBlockComponent } from "../../src/app/components/gallery/gallery-code-block.component";
+import { GalleryCompletionListComponent } from "../../src/app/components/gallery/gallery-completion-list.component";
+import { GalleryDiffViewComponent } from "../../src/app/components/gallery/gallery-diff-view.component";
+import { GalleryGroupHeaderComponent } from "../../src/app/components/gallery/gallery-group-header.component";
+import { GalleryLinkReferenceChipComponent } from "../../src/app/components/gallery/gallery-link-reference-chip.component";
+import { GalleryMentionFieldComponent } from "../../src/app/components/gallery/gallery-mention-field.component";
+import { GalleryMenuComponent } from "../../src/app/components/gallery/gallery-menu.component";
+import { GalleryQuickInputComponent } from "../../src/app/components/gallery/gallery-quick-input.component";
+import { GallerySectionHeaderComponent } from "../../src/app/components/gallery/gallery-section-header.component";
+import { GallerySelectComponent } from "../../src/app/components/gallery/gallery-select.component";
+import { GalleryTabComponent } from "../../src/app/components/gallery/gallery-tab.component";
+import { GalleryTextFieldComponent } from "../../src/app/components/gallery/gallery-text-field.component";
+import { GalleryToolCallComponent } from "../../src/app/components/gallery/gallery-tool-call.component";
+import { GalleryTreeComponent } from "../../src/app/components/gallery/gallery-tree.component";
+import { GalleryVirtualListComponent } from "../../src/app/components/gallery/gallery-virtual-list.component";
+import { IconButtonComponent } from "../../src/app/components/icon-button/icon-button.component";
+import { TreeComponent } from "../../src/app/components/tree/tree.component";
+import { VirtualListComponent } from "../../src/app/components/virtual-list/virtual-list.component";
+import { VirtualRowDirective } from "../../src/app/components/virtual-list/virtual-row.directive";
+import { ThemeMode } from "../../src/app/enums/theme-mode";
+import { ArrayVirtualListSource } from "../../src/app/models/array-virtual-list-source";
+import { DefaultTheme } from "../../src/app/models/default-theme";
+import { TreeNode } from "../../src/app/models/tree.node";
+import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
+import { DomChangeFixture } from "../fixtures/dom-change.fixture";
+import { DomFixture } from "../fixtures/dom.fixture";
+import { GalleryFixture } from "../fixtures/gallery.fixture";
+
+// The top, the bottom and the corner radius of a row's background, which a row draws itself or in its ::before.
+class RowFill {
+  public readonly top: number;
+  public readonly bottom: number;
+  public readonly radius: number;
+
+  private constructor(top: number, bottom: number, radius: number) {
+    this.top = top;
+    this.bottom = bottom;
+    this.radius = radius;
+  }
+
+  public get height(): number {
+    return this.bottom - this.top;
+  }
+
+  public static of(row: Element, pseudo: string | null): RowFill {
+    const box = row.getBoundingClientRect();
+    const style = getComputedStyle(row, pseudo);
+    const radius = Number.parseFloat(style.borderTopLeftRadius);
+    if (Object.isNull(pseudo))
+      return new RowFill(box.top, box.bottom, radius);
+    const top = box.top + Number.parseFloat(style.top);
+    return new RowFill(top, top + Number.parseFloat(style.height), radius);
+  }
+}
+
+// A panel text size and the scale a part of the window gives it, such as a chat with its own message text size. The settings allow 12 to 18
+// pixels for each.
+class TextSize {
+  private static readonly POINTER_TARGET: number = 24;
+
+  public readonly panel: number;
+  public readonly message: number;
+  public readonly scale: number;
+
+  public constructor(panel: number, message: number) {
+    this.panel = panel;
+    this.message = message;
+    this.scale = message / panel;
+  }
+
+  // The height of a row, which grows with its text and is never lower than the pointer target, at the root and in the part.
+  public get height(): number {
+    return Math.max(TextSize.POINTER_TARGET, Math.max(TextSize.POINTER_TARGET, AppearanceFixture.toPixels(1.5, this.panel)) * this.scale);
+  }
+
+  public toPixels(rem: number): number {
+    return AppearanceFixture.toPixels(rem, this.panel) * this.scale;
+  }
+
+  public toString(): string {
+    return `panel text of ${String(this.panel)} px, message text of ${String(this.message)} px`;
+  }
+}
+
+class RowPart {
+  public readonly name: string;
+  public readonly gallery: Type<unknown>;
+  public readonly selector: string;
+  public readonly pseudo: string | null;
+  public readonly opener: string | null;
+
+  public constructor(name: string, gallery: Type<unknown>, selector: string, pseudo: string | null = null, opener: string | null = null) {
+    this.name = name;
+    this.gallery = gallery;
+    this.selector = selector;
+    this.pseudo = pseudo;
+    this.opener = opener;
+  }
+}
+
+@Component({
+  imports: [IconButtonComponent, TreeComponent, VirtualListComponent, VirtualRowDirective],
+  template: `
+    <div class="long-rows" style="width: 9rem">
+      <nol-tree label="Folders" [nodes]="nodes" />
+      <nol-virtual-list label="Files" style="height: 20rem" [source]="items">
+        <ng-template [nolVirtualRow]="items" let-item>
+          <span class="material-symbols-rounded" aria-hidden="true">description</span>
+          <span class="long-text">{{ item }}</span>
+          <button type="button" nol-icon-button icon="close" label="Remove"></button>
+        </ng-template>
+      </nol-virtual-list>
+    </div>`
+})
+class LongRowsHostComponent {
+  private static readonly TEXT: string = "Quarterly planning notes and their attachments";
+
+  protected readonly nodes: readonly TreeNode[] = [new TreeNode("long", LongRowsHostComponent.TEXT, "folder", [new TreeNode("inner", "Inner")])];
+  protected readonly items: ArrayVirtualListSource<string> = new ArrayVirtualListSource<string>([LongRowsHostComponent.TEXT], t => t, 60);
+}
+
+describe("The size of a row", () => {
+  const before = "::before";
+  const sizes: readonly TextSize[] = [new TextSize(13, 13), new TextSize(12, 12), new TextSize(18, 18), new TextSize(12, 18), new TextSize(18, 12)];
+  const rows: readonly RowPart[] = [
+    new RowPart("menu row", GalleryMenuComponent, "[nol-menu-item]:not(:has(.nol-menu-item-description, .nol-menu-item-detail, .nol-avatar))", before),
+    new RowPart("select option", GallerySelectComponent, ".nol-select-option", before, ".nol-select-button"),
+    new RowPart("completion option", GalleryCompletionListComponent, ".nol-completion-option:not(:has(.nol-completion-description))", before),
+    new RowPart("quick input option", GalleryQuickInputComponent, ".nol-quick-input-option", before),
+    new RowPart("tree row", GalleryTreeComponent, "nol-gallery-cell[aria-label=\"Focus\"] .nol-tree-row"),
+    new RowPart("virtual list option", GalleryVirtualListComponent, "nol-gallery-cell[aria-label=\"Default\"] .nol-virtual-list-option"),
+    new RowPart("quiet tool call", GalleryToolCallComponent, ".nol-tool-call-quiet:not(.nol-tool-call-expanded)", before)
+  ];
+  const single: readonly RowPart[] = [
+    new RowPart("tab", GalleryTabComponent, ".nol-tab-pill"),
+    new RowPart("section header", GallerySectionHeaderComponent, ".nol-gallery-sections > .nol-section-header-collapsible"),
+    new RowPart("group header", GalleryGroupHeaderComponent, ".nol-gallery-sections > nol-group-header"),
+    new RowPart("choice pill", GalleryChoicePillsComponent, "nol-choice-pills:not(.nol-gallery-narrow) .nol-choice-pill"),
+    new RowPart("pill on a reference card", GalleryLinkReferenceChipComponent, ".nol-link-reference-card-pill")
+  ];
+  const headers: readonly RowPart[] = [
+    new RowPart("tool call", GalleryToolCallComponent, ".nol-tool-call:not(.nol-tool-call-expanded, .nol-tool-call-plain, .nol-tool-call-quiet)"),
+    new RowPart("file of a diff", GalleryDiffViewComponent, ".nol-diff-file:not(:has(.nol-diff-file-body))")
+  ];
+  const controls: readonly RowPart[] = [
+    new RowPart("button", GalleryButtonComponent, ".nol-button:not(.nol-button-accent)"),
+    new RowPart("text field", GalleryTextFieldComponent, "input.nol-text-field"),
+    new RowPart("select", GallerySelectComponent, ".nol-select-button"),
+    new RowPart("address bar", GalleryAddressBarComponent, ".nol-address-bar-field"),
+    new RowPart("quick input's field", GalleryQuickInputComponent, ".nol-quick-input-field"),
+    new RowPart("state on a reference card", GalleryLinkReferenceChipComponent, ".nol-link-reference-card-state")
+  ];
+  let fixture: ComponentFixture<unknown> | null = null;
+
+  async function showAsync(part: RowPart): Promise<void> {
+    document.body.classList.add("nol-type-scope");
+    fixture = await GalleryFixture.showSectionAsync(part.gallery);
+    if (!Object.isNull(part.opener))
+      DomFixture.one(document, part.opener).click();
+    await DomChangeFixture.untilAsync(() => {
+      fixture?.detectChanges();
+      expect(DomFixture.all(document, part.selector).length).toBeGreaterThan(0);
+    });
+  }
+
+  // The parts once the text has the size.
+  async function resizeAsync(part: RowPart, size: TextSize): Promise<HTMLElement[]> {
+    AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
+    document.body.style.setProperty("--nol-type-scale", String(size.scale));
+    await fixture?.whenStable();
+    return DomFixture.all(document, part.selector);
+  }
+
+  // The space between the backgrounds of each two rows that follow one another in the same list.
+  const gapsOf = (found: readonly HTMLElement[], pseudo: string | null): number[] => found.flatMap(t => {
+    const next = t.nextElementSibling ?? t.parentElement?.nextElementSibling?.firstElementChild ?? null;
+    return next instanceof HTMLElement && found.includes(next) ? [RowFill.of(next, pseudo).top - RowFill.of(t, pseudo).bottom] : [];
+  });
+
+  const isWrappedAway = (element: Element): boolean => {
+    const detail = element.closest(".nol-section-header-detail");
+    return !Object.isNull(detail) && element.getBoundingClientRect().top >= detail.getBoundingClientRect().bottom;
+  };
+
+  // The words an element shows, without those only a screen reader reads, such as a section header's detail that has no room and wraps out of
+  // sight whole.
+  const wordsOf = (element: Element): DOMRect[] => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const found: DOMRect[] = [];
+    while (!Object.isNull(walker.nextNode())) {
+      const parent = walker.currentNode.parentElement;
+      if (Object.isNull(parent) || !parent.checkVisibility({ visibilityProperty: true }) || getComputedStyle(parent).clipPath !== "none" || isWrappedAway(parent))
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      found.push(...[...range.getClientRects()].filter(t => t.width > 1));
+    }
+    return found;
+  };
+
+  const expectAll = (actual: readonly number[], expected: number, message: string): void => {
+    expect(actual.length, message).toBeGreaterThan(0);
+    expect(actual.filter(t => Math.abs(t - expected) > 1 / 16), message).toEqual([]);
+  };
+
+  // Every word and field text has room within the part's background.
+  const expectWhole = (found: readonly HTMLElement[], pseudo: string | null, message: string): void => {
+    for (const element of found) {
+      const fill = RowFill.of(element, pseudo);
+      expect(wordsOf(element).filter(t => t.top < fill.top - 0.5 || t.bottom > fill.bottom + 0.5), `${message}: ${element.textContent}`).toEqual([]);
+      if (element instanceof HTMLInputElement)
+        expect(element.scrollHeight, message).toBeLessThanOrEqual(element.clientHeight);
+    }
+  };
+
+  afterEach(() => {
+    fixture?.destroy();
+    fixture = null;
+    document.body.classList.remove("nol-type-scope");
+    document.body.style.removeProperty("--nol-type-scale");
+    AppearanceFixture.reset();
+  });
+
+  it.each(rows)("is 1.5rem with corners of 0.25rem, 0.125rem from the next one, for a $name, and grows with its text without cutting it", async part => {
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+      const fills = found.map(t => RowFill.of(t, part.pseudo));
+
+      expectAll(fills.map(t => t.height), size.height, `height at ${size.toString()}`);
+      expectAll(fills.map(t => t.radius), size.toPixels(0.25), `corners at ${size.toString()}`);
+      expectAll(gapsOf(found, part.pseudo), size.toPixels(0.125), `gap at ${size.toString()}`);
+      expectWhole(found, part.pseudo, size.toString());
+    }
+  });
+
+  it.each(single)("is 1.5rem with corners of 0.25rem for a $name, and grows with its text without cutting it", async part => {
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+      const fills = found.map(t => RowFill.of(t, null));
+
+      expectAll(fills.map(t => t.height), size.height, `height at ${size.toString()}`);
+      expectAll(fills.map(t => t.radius), size.toPixels(0.25), `corners at ${size.toString()}`);
+      expectWhole(found, null, size.toString());
+    }
+  });
+
+  it.each(headers)("is 1.5rem with its border for a closed $name, which keeps corners of 0.375rem, and grows with its text without cutting it", async part => {
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+      const fills = found.map(t => RowFill.of(t, null));
+
+      expectAll(fills.map(t => t.height), size.height, `height at ${size.toString()}`);
+      expectAll(fills.map(t => t.radius), size.toPixels(0.375), `corners at ${size.toString()}`);
+      expectWhole(found, null, size.toString());
+    }
+  });
+
+  it.each(controls)("is as high as a row for a $name, and grows with its text without cutting it", async part => {
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+
+      expectAll(found.map(t => t.getBoundingClientRect().height), size.height, `height at ${size.toString()}`);
+      expectWhole(found, null, size.toString());
+    }
+  });
+
+  it.each([
+    new RowPart("section header", GallerySectionHeaderComponent, ".nol-gallery-sections > nol-section-header"),
+    new RowPart("group header", GalleryGroupHeaderComponent, ".nol-gallery-sections > nol-group-header")
+  ])("keeps the gap between rows from an open $name to its first row, which belongs to its button, and none below a folded one", async part => {
+    const firstRowOf = (header: Element): Element | null => header.nextElementSibling?.querySelector(".nol-tree-row") ?? null;
+    await showAsync(part);
+    for (const size of sizes) {
+      const open = (await resizeAsync(part, size)).filter(t => !Object.isNull(firstRowOf(t)));
+
+      expectAll(open.map(t => Number(firstRowOf(t)?.getBoundingClientRect().top) - t.getBoundingClientRect().bottom), size.toPixels(0.125), size.toString());
+      for (const header of open) {
+        const button = header.querySelector("[aria-expanded]");
+        if (Object.isNull(button))
+          continue;
+        header.scrollIntoView({ block: "center" });
+        const box = header.getBoundingClientRect();
+        const reached = [box.left + 1, box.left + box.width / 2, box.right - 1].map(t => document.elementFromPoint(t, box.bottom + size.toPixels(0.125) / 2));
+        expect(reached, size.toString()).toEqual([button, button, button]);
+      }
+    }
+
+    const folding = DomFixture.one(document, `${part.selector} [aria-expanded="true"]`);
+    folding.click();
+    await fixture?.whenStable();
+    const folded = DomFixture.closest(folding, part.selector);
+    expect([folding.getAttribute("aria-expanded"), getComputedStyle(folded).marginBottom]).toEqual(["false", "0px"]);
+  });
+
+  it.each([
+    new RowPart("tree row", LongRowsHostComponent, ".nol-tree-row"),
+    new RowPart("virtual list option", LongRowsHostComponent, ".nol-virtual-list-option")
+  ])("keeps the icons and buttons of a $name whose text wraps on its first line, where they are in a row of one line", async part => {
+    document.body.classList.add("nol-type-scope");
+    fixture = TestBed.createComponent(part.gallery);
+    for (const size of sizes) {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
+      document.body.style.setProperty("--nol-type-scale", String(size.scale));
+      await fixture.whenStable();
+      await DomChangeFixture.untilAsync(() => {
+        const row = DomFixture.one(document, part.selector);
+        const lines = wordsOf(DomFixture.one(row, ".nol-tree-label, .long-text"));
+        const beside = DomFixture.all(row, ".material-symbols-rounded:not(.nol-icon-button *), .nol-icon-button");
+        const box = row.getBoundingClientRect();
+
+        expect(lines.length, size.toString()).toBeGreaterThan(1);
+        expect(beside.length).toBe(2);
+        expectAll(beside.map(t => t.getBoundingClientRect()).map(t => t.top + t.height / 2 - box.top), size.height / 2, `icons at ${size.toString()}`);
+        // A word's box is as high as its font's letters, rounded, so its middle is up to a pixel from its line's.
+        const first = DomFixture.at(lines, 0);
+        expect(Math.abs(first.top + first.height / 2 - box.top - size.height / 2), `first line at ${size.toString()}`).toBeLessThanOrEqual(1);
+        expectWhole([row], null, size.toString());
+      });
+    }
+  });
+
+  it("gives the icon buttons beside a canvas's buttons the buttons' height, their fills too", async () => {
+    const part = new RowPart("canvas", GalleryCanvasComponent, ".nol-canvas-bar > .nol-icon-button");
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+
+      expectAll(found.map(t => Number.parseFloat(getComputedStyle(t, before).height)), size.height, `fill at ${size.toString()}`);
+      expectAll(DomFixture.all(document, ".nol-canvas-bar > button").map(t => t.getBoundingClientRect().height), size.height, `height at ${size.toString()}`);
+    }
+  });
+
+  it("is the height of a code block's header over its divider, which grows with its text without cutting it", async () => {
+    const part = new RowPart("code block", GalleryCodeBlockComponent, ".nol-code-block-header");
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+
+      expectAll(found.map(t => t.getBoundingClientRect().height - Number.parseFloat(getComputedStyle(t).borderBottomWidth)), size.height, size.toString());
+      expectWhole(found, null, size.toString());
+    }
+  });
+
+  it("keeps a mention's row 2.5rem high for its avatar, 0.125rem from the next one with corners of 0.25rem", async () => {
+    const part = new RowPart("mention", GalleryMentionFieldComponent, ".nol-gallery-menu:not(.nol-gallery-narrow) .nol-mention-option", before);
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+      const fills = found.map(t => RowFill.of(t, before));
+
+      expectAll(fills.map(t => t.height), size.toPixels(2.5), `height at ${size.toString()}`);
+      expectAll(fills.map(t => t.radius), size.toPixels(0.25), `corners at ${size.toString()}`);
+      expectAll(gapsOf(found, before), size.toPixels(0.125), `gap at ${size.toString()}`);
+      expectWhole(found, before, size.toString());
+    }
+  });
+
+  it("gives a click on an address bar's folder the whole height of the field, over its border too", async () => {
+    const part = new RowPart("folder", GalleryAddressBarComponent, ".nol-address-bar-crumbs > .nol-address-bar-segment");
+    await showAsync(part);
+    for (const size of sizes) {
+      await resizeAsync(part, size);
+      await DomChangeFixture.untilAsync(() => {
+        const target = DomFixture.one(document, part.selector);
+        target.scrollIntoView({ block: "center" });
+        const box = target.getBoundingClientRect();
+        const field = DomFixture.closest(target, ".nol-address-bar-field").getBoundingClientRect();
+        const reached = [field.top + 0.25, field.bottom - 0.25].map(t => document.elementFromPoint(box.left + box.width / 2, t)?.closest(".nol-address-bar-segment"));
+        expect(reached, size.toString()).toEqual([target, target]);
+      });
+    }
+  });
+});

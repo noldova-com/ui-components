@@ -6,7 +6,9 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-A [section header](section-header.md)'s: 1.75rem high, the label's line with equal space above and below it; a 1rem twistie whose chevron's ink starts 0.5rem in (the space-2 step), where a section header's text starts, folded and open, with the title 1.75rem in, 0.25rem after the twistie's room; the count 0.5rem after the title; actions at the end of the row, the last 0.25rem from its end; small radius; 0.75rem (the space-3 step) above every header that is not the first element in its container.
+A [section header](section-header.md)'s: 1.5rem high, the label's line with equal space above and below it; a 1rem twistie whose chevron's ink starts 0.5rem in (the space-2 step), where a section header's text starts, folded and open, with the title 1.75rem in, 0.25rem after the twistie's room; the count 0.5rem after the title; actions at the end of the row, the last 0.25rem from its end; small radius; 0.75rem (the space-3 step) above every header that is not the first element in its container.
+While it is open, `--nol-row-gap`, 0.125rem, below it, so its first row stands as far from it as the rows stand from each other; none below a folded header or the last element in its container.
+The gap belongs to the header's button: a click in it folds the group.
 
 ## Text role
 

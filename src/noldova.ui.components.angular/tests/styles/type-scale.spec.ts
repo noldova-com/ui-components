@@ -197,8 +197,11 @@ class GapCase {
 describe("type scale", () => {
   const borderBound = ["--nol-spinner-stroke", "--nol-text-area-min-height"];
   const empty = new Theme("fixture.empty", "Empty", new Map(), new Map(), new Map(), new Map());
-  const floored = ["--nol-pointer-target", "--nol-icon-button-target", "--nol-button-compact-height", "--nol-window-row-height", "--nol-text-label",
-    "--nol-text-small", "--nol-line-label", "--nol-line-tooltip"];
+  const rowHeights = ["--nol-row-height", "--nol-tab-pill", "--nol-menu-item-height", "--nol-field-height", "--nol-button-height", "--nol-button-compact-height",
+    "--nol-tree-row-height", "--nol-dropdown-row-height", "--nol-code-header-height", "--nol-section-header-height", "--nol-quick-input-row-height",
+    "--nol-quick-input-field-height", "--nol-choice-pill", "--nol-reference-badge-height", "--nol-reference-pill-height"];
+  const floored = ["--nol-pointer-target", "--nol-icon-button-target", "--nol-window-row-height", "--nol-text-label",
+    "--nol-text-small", "--nol-line-label", "--nol-line-tooltip", ...rowHeights];
   const appSizes: ReadonlyMap<string, string> = new Map([["sash", "5px"], ["band-gap", "7px"], ["tree-row-gap", "6px"], ["row-gap", "10px"],
     ["window-row-height", "40px"], ["button-compact-height", "30px"], ["section-header-space-above", "11px"], ["content-padding-inline", "13px"],
     ["spinner-stroke", "3px"], ["text-area-min-height", "70px"], ["reference-card-padding", "9px"]]);
@@ -277,7 +280,7 @@ describe("type scale", () => {
     const isOwn = theme === FixtureTheme.theme;
 
     expect(["--nol-row-gap", "--nol-content-padding-inline", "--nol-section-header-space-above"].map(t => current.measure(t, false)[0]))
-      .toEqual([20, 40, isOwn ? 20 : 16]);
+      .toEqual([isOwn ? 20 : 2, 40, isOwn ? 20 : 16]);
   });
 
   it.each([new GapCase(1, 8, 6), new GapCase(1.5, 12, 9)])(
@@ -440,7 +443,7 @@ describe("type scale", () => {
       inside.eraseInner();
       const after = names.map(t => inside.measure(t)[0]);
 
-      expect(grown).toEqual([6, 6, 36]);
+      expect(grown).toEqual([3, 3, 36]);
       expect(before).toEqual(grown);
       expect(painted).toEqual(grown);
       expect(after).toEqual(grown);
@@ -454,12 +457,13 @@ describe("type scale", () => {
     expect(DomFixture.one(DomFixture.host(fixture), "button").getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
   });
 
-  it("keeps the pointer target and the smallest text sizes at their pixel minimums below a scale of 1, and shrinks the other sizes", () => {
+  it("keeps the pointer target, the rows, buttons and fields as high as it, and the smallest text sizes at their pixel minimums below a scale of 1, and shrinks the other sizes", () => {
     AppearanceFixture.apply();
     probe = new ScopeProbe(12 / 13);
     const current = probe;
 
-    expect(["--nol-pointer-target", "--nol-icon-button-target", "--nol-button-compact-height"].map(t => current.measure(t, true)[0])).toEqual([24, 24, 24]);
+    const targets = ["--nol-pointer-target", "--nol-icon-button-target", ...rowHeights];
+    expect(targets.map(t => current.measure(t, true)[0])).toEqual(targets.map(() => 24));
     expect(["--nol-text-label", "--nol-text-small"].map(t => current.measure(t, true)[0])).toEqual([12, 12]);
     expect(current.measure("--nol-space-2", true)[0]).toBeCloseTo(12 / 13 * Number(current.measure("--nol-space-2", false)[0]), 2);
   });

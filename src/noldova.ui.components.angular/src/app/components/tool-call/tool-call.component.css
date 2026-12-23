@@ -28,6 +28,7 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: var(--nol-code-header-height);
+  margin-block: calc(var(--nol-border-width) * -1);
   padding-inline: var(--nol-space-1) calc(var(--nol-space-3) - (var(--nol-icon-button-target) - var(--nol-icon)) / 2);
 }
 
@@ -48,8 +49,27 @@
   text-align: start;
 }
 
-button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
-.nol-tool-call-target:is(:hover, [data-nol-state="Hover"]),
+/* The header covers the card's border, so a click has its whole height, and the fills in it leave an edge inside the border. */
+.nol-tool-call-header {
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+}
+
+.nol-tool-call-toggle,
+.nol-tool-call-target {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.nol-tool-call-toggle, .nol-tool-call-target)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--nol-border-width) * 2) 0;
+  border-radius: inherit;
+}
+
+button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"])::before,
+.nol-tool-call-target:is(:hover, [data-nol-state="Hover"])::before,
 .nol-tool-call-more:is(:hover, [data-nol-state="Hover"]) {
   background-color: var(--nol-hover);
 }
@@ -668,7 +688,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 
 /* A quiet call draws one surface behind its row and its open body, a little shorter than both, so the surfaces of two neighbours never touch. */
 .nol-tool-call-quiet {
-  --nol-tool-call-quiet-line: calc(var(--nol-space-4) * 2 - var(--nol-space-half) * 2);
+  --nol-tool-call-quiet-line: var(--nol-row-height);
 
   position: relative;
   border: 0;
@@ -680,8 +700,8 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(var(--nol-space-half) / 2) 0;
-  border-radius: var(--nol-radius-medium);
+  inset: calc(var(--nol-row-gap) / 2) 0;
+  border-radius: var(--nol-row-radius);
   background-image: linear-gradient(var(--nol-tool-call-tint), var(--nol-tool-call-tint));
 }
 
@@ -715,7 +735,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   align-items: flex-start;
   gap: var(--nol-space-1);
   min-width: 0;
-  padding: var(--nol-space-half) var(--nol-space-1);
+  padding: calc(var(--nol-row-gap) / 2) var(--nol-space-1);
 }
 
 .nol-tool-call-quiet-toggle {

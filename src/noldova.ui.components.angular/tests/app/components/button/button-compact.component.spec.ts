@@ -44,7 +44,6 @@ import { OpacityFixture } from "../../../fixtures/opacity.fixture";
     <button type="button" class="danger" nol-button [danger]="true" [size]="compact">Delete</button>
     <button type="button" class="off" nol-button [variant]="secondary" [size]="compact" disabled>Stop</button>
     <button type="button" class="locked" nol-button [variant]="secondary" [size]="compact" aria-disabled="true">Stop</button>
-    <button type="button" class="target" nol-icon-button icon="content_copy" label="Copy"></button>
     <div class="replies" style="width: 40rem">
       <nol-message class="working" [layout]="column" [author]="author" [time]="time" [blocks]="blocks" [status]="working">
         <button type="button" nol-icon-button nolMessageAction icon="content_copy" label="Copy"></button>
@@ -114,7 +113,7 @@ describe("ButtonComponent's compact size", () => {
           AppearanceFixture.expectLook(style(name).paddingLeft, theme, "button-padding", "padding-left");
           AppearanceFixture.expectLook(style(name).paddingRight, theme, "button-padding", "padding-right");
         }
-        expect(height).toBeLessThan(AppearanceFixture.measureLook("button-height"));
+        expect(height).toBeLessThanOrEqual(AppearanceFixture.measureLook("button-height"));
         for (const name of ["primary", "secondary", "outlined", "danger"])
           AppearanceFixture.expectLook(style(name).borderTopLeftRadius, theme, "radius-small", "border-top-left-radius");
         const border = AppearanceFixture.measureLook("border-width");
@@ -123,14 +122,14 @@ describe("ButtonComponent's compact size", () => {
         AppearanceFixture.expectPixels(parseFloat(style("overlay").borderTopLeftRadius), height / 2);
       });
 
-  for (const mode of AppearanceFixture.modes)
-    it(`is as tall as an icon button's target by default, so a column reply's footer row is as tall with a compact Stop as with only icon buttons, in ${mode} mode`, async () => {
-      await renderAsync(DefaultTheme.theme, mode);
+  for (const panelSize of AppearanceFixture.panelSizes)
+    it(`is as tall as a normal button by default, and a column reply's footer row is as tall with a compact Stop as with only icon buttons, at text size ${panelSize}`, async () => {
+      await renderAsync(DefaultTheme.theme, ThemeMode.Light, panelSize);
       const footer = (reply: string): DOMRect => DomFixture.one(fixture.nativeElement, `.${reply} .nol-message-footer`).getBoundingClientRect();
       const working = footer("working").height;
 
-      AppearanceFixture.expectPixels(box("secondary").height, box("target").height);
-      AppearanceFixture.expectPixels(box("stop").height, box("target").height);
+      AppearanceFixture.expectPixels(box("secondary").height, box("normal").height);
+      AppearanceFixture.expectPixels(box("stop").height, box("normal").height);
       AppearanceFixture.expectPixels(working, footer("finished").height);
 
       fixture.componentInstance.stops.set(false);
@@ -139,7 +138,7 @@ describe("ButtonComponent's compact size", () => {
     });
 
   for (const panelSize of AppearanceFixture.panelSizes)
-    it(`keeps the icon button's target height with its label and icon whole inside its border at text size ${panelSize}`, async () => {
+    it(`keeps a normal button's height with its label and icon whole inside its border at text size ${panelSize}`, async () => {
       await renderAsync(DefaultTheme.theme, ThemeMode.Light, panelSize);
 
       for (const name of ["secondary", "outlined"]) {
@@ -148,7 +147,7 @@ describe("ButtonComponent's compact size", () => {
         const label = DomFixture.one(button(name), ".nol-button-label");
         const icon = DomFixture.one(button(name), ".glyph").getBoundingClientRect();
 
-        AppearanceFixture.expectPixels(outer.height, box("target").height);
+        AppearanceFixture.expectPixels(outer.height, box("normal").height);
         expect(label.scrollHeight).toBeLessThanOrEqual(label.clientHeight);
         for (const part of [label.getBoundingClientRect(), icon]) {
           expect(part.top).toBeGreaterThanOrEqual(outer.top + border - 0.5);

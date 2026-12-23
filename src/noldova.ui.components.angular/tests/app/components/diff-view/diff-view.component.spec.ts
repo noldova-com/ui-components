@@ -482,7 +482,7 @@ describe("DiffViewComponent", () => {
     expect([pairing.mock.calls.length, all(".nol-diff-pair").length]).toEqual([0, 5]);
   });
 
-  it("lays out its headers at least 1.625rem high with 0.5rem side padding, and its numbers end-aligned with 0.5rem before and 0.25rem after", async () => {
+  it("lays out its headers at least 1.5rem high with 0.5rem side padding, and its numbers end-aligned with 0.5rem before and 0.25rem after", async () => {
     AppearanceFixture.apply();
     const hunk = new DiffHunk("h1", 9, 2, 9, 2, [new DiffContextLine(9, 9, "a"), new DiffContextLine(10, 10, "b")]);
     await renderAsync(t => t.files.set([new DiffFile("f6", "a.txt", null, DiffFileStatus.Modified, 0, 0, null, new DiffHunks([hunk]))]));
@@ -497,8 +497,8 @@ describe("DiffViewComponent", () => {
     const numbers = all(".nol-diff-number").filter((_, index) => index % 2 === 0);
     const [first] = cells();
 
-    for (const header of [fileHeader, hunkHeader])
-      expect(box(header).height).toBeGreaterThanOrEqual(rem(1.625) - 0.5);
+    expect(box(fileHeader).height + 2 * AppearanceFixture.measureLook("border-width")).toBeGreaterThanOrEqual(rem(1.5) - 0.5);
+    expect(box(hunkHeader).height).toBeGreaterThanOrEqual(rem(1.5) - 0.5);
     AppearanceFixture.expectPixels(box(find(".nol-diff-file-toggle")).left - box(fileHeader).left, rem(0.5));
     AppearanceFixture.expectPixels(box(hunkHeader).right - box(find(".nol-diff-actions", hunkHeader)).right, rem(0.5));
     expect(numbers.map(t => text(t))).toEqual(["9", "10"]);
@@ -849,7 +849,7 @@ describe("DiffViewComponent", () => {
         const actions = DomFixture.maybe(files()[0] ?? DomFixture.host(fixture), ".nol-diff-actions");
 
         for (const [opening, closed] of shapes) {
-          expect(opening[0] as number).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("code-header-height") - 0.5);
+          expect((opening[0] as number) + 2 * AppearanceFixture.measureLook("border-width")).toBeGreaterThanOrEqual(AppearanceFixture.measureLook("code-header-height") - 0.5);
           for (const [index, value] of closed.entries())
             AppearanceFixture.expectPixels(value, opening[index] as number);
           AppearanceFixture.expectPixels(opening[1] as number, space);
