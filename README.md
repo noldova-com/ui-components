@@ -153,6 +153,7 @@ It reads one line at a time: it refuses an assertion that a line break splits fr
 ### Browser APIs
 
 The kit supports the browsers `src/noldova.ui.components.angular/README.md` names, Safari 16.5 among them, so a part calls no browser API one of them lacks: whether an element is drawn comes from `ElementVisibility.isDrawn`, in `src/noldova.ui.components.angular/src/app/models/element-visibility.ts`, which reads the element's boxes, whether an ancestor skips its content, as one with `content-visibility: hidden` or a closed `<details>` does, and its computed `visibility` when asked, where `Element.checkVisibility()` exists only from Safari 17.4.
+The CSS zoom around an element comes from `ElementZoom.of`, beside it, which gives 1 where `Element.currentCSSZoom` doesn't exist.
 The browser APIs check, `src/noldova.ui.components.angular/scripts/checks/browser-api-check.ts`, reads every TypeScript file under `src/noldova.ui.components.angular/src` and `src/noldova.ui.components.angular.docs/src` and fails on each line that names `checkVisibility` as a whole word, so a call, an optional call `?.()`, an indexed `["checkVisibility"]()` and a borrowed `.call(…)` alike, naming the file and line and what to call instead; specs and fixtures, which run in Chromium only, may still call it.
 Its Node.js test, `src/noldova.ui.components.angular/tests/node/browser-api-check.test.ts`, runs it over each of those forms.
 

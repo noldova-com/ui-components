@@ -28,6 +28,7 @@ import { ClockTokens } from "../../models/clock-tokens.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
 import { DrawnMeasures } from "../../models/drawn-measures.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
+import { ElementZoom } from "../../models/element-zoom.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
 import { VirtualListChoice } from "../../models/virtual-list-choice.js";
@@ -505,7 +506,7 @@ export class VirtualListComponent<T> {
     window.addEventListener(Resources.blurEvent, release, { signal: pressing.signal });
     this.pressing = pressing;
     const viewport = this.viewport().nativeElement;
-    const x = (event.clientX - viewport.getBoundingClientRect().left) / viewport.currentCSSZoom - viewport.clientLeft;
+    const x = (event.clientX - viewport.getBoundingClientRect().left) / ElementZoom.of(viewport) - viewport.clientLeft;
     if (event.target !== viewport || x >= 0 && x < viewport.clientWidth)
       return;
     this.pendingTop = null;
@@ -808,7 +809,7 @@ export class VirtualListComponent<T> {
     if (!this.isFeed())
       return;
     const { source, cache } = this.state();
-    const distance = this.distanceOf(top);
+    const distance = this.distanceOf(this.reachable(top));
     const isNear = this.isClickStopped ? distance < 1 : distance <= VirtualListResources.virtualListFollowDistance;
     if (this.isFollowing() && !isNear)
       this.isFollowing.set(false);
@@ -948,6 +949,11 @@ export class VirtualListComponent<T> {
     return this.endTop() === 0 && ledger.isMeasured(0, ledger.count);
   }
 
+  // A view with room for every row stands at its start, wherever a row or part it was asked to show would put it.
+  private reachable(top: number): number {
+    return this.isWholeInView() ? 0 : top;
+  }
+
   private isEndNear(top: number): boolean {
     return this.distanceOf(top) <= VirtualListResources.virtualListFollowDistance;
   }
@@ -1060,15 +1066,14 @@ export class VirtualListComponent<T> {
     if (Object.isUndefined(slot) || !slot.contains(part))
       return null;
     const box = part.getBoundingClientRect();
-    const zoom = slot.currentCSSZoom;
+    const zoom = ElementZoom.of(slot);
     const top = (box.top - slot.getBoundingClientRect().top) / zoom;
     return [top, top + box.height / zoom];
   }
 
-  // The browser gives an element's box in the page's pixels, and the scroll position, the view's size and every length the list sets in the
-  // element's own, which a CSS zoom on it or around it makes larger or smaller.
+  // An element's height in its own pixels, as the scroll position, the view's size and every length the list sets.
   private static heightOf(element: Element): number {
-    return element.getBoundingClientRect().height / element.currentCSSZoom;
+    return element.getBoundingClientRect().height / ElementZoom.of(element);
   }
 
   private keepPart(): readonly [number, number] | null {
@@ -1410,7 +1415,7 @@ export class VirtualListComponent<T> {
       } else
         this.anchor = this.anchorAt(top);
       this.clicked = null;
-      if (this.distanceOf(top) < 1)
+      if (this.distanceOf(this.reachable(top)) < 1)
         this.follow(top);
       else if (this.isFollowing()) {
         this.isFollowing.set(false);
