@@ -107,7 +107,7 @@
 }
 
 /* A long list's rows hold the app's content, which the list's own styles don't reach. */
-:where(.nol-virtual-list-option) > :where(.material-symbols-rounded, nol-spinner) {
+:where(.nol-virtual-list-option) > :where(.material-symbols-rounded, nol-spinner, nol-file-badge) {
   align-self: flex-start;
   margin-block: calc((var(--nol-first-line) - var(--nol-icon)) / 2);
 }
@@ -115,6 +115,21 @@
 :where(.nol-virtual-list-option) > :where(.nol-icon-button) {
   align-self: flex-start;
   margin-block: calc((var(--nol-first-line) - var(--nol-icon-button-target)) / 2);
+}
+
+/* Buttons an app groups in a span or div of its own make a row no higher either. */
+:where(.nol-virtual-list-option) > :where(span, div) > :where(.nol-icon-button) {
+  margin-block: calc((var(--nol-first-line) - var(--nol-icon-button-target)) / 2);
+  vertical-align: top;
+}
+
+:where(.nol-virtual-list-option) > :where(nol-chip) {
+  align-self: flex-start;
+  margin-block: calc((var(--nol-first-line) - var(--nol-chip)) / 2);
+}
+
+:where(.nol-virtual-list-option) > :where(nol-chip.nol-chip-small) {
+  margin-block: calc((var(--nol-first-line) - var(--nol-chip) + var(--nol-space-half)) / 2);
 }
 
 body {

@@ -21,7 +21,10 @@
   line-height: var(--nol-line-panel);
 }
 
+/* The header covers the card's border, so a click has its whole height, and the fills in it leave an edge inside the border. */
 .nol-tool-call-header {
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+
   display: flex;
   align-items: center;
   gap: var(--nol-space-2);
@@ -34,7 +37,6 @@
 
 .nol-tool-call-toggle {
   display: flex;
-  position: relative;
   flex: 0 1 auto;
   align-items: center;
   gap: var(--nol-space-1);
@@ -47,11 +49,6 @@
   color: inherit;
   font: inherit;
   text-align: start;
-}
-
-/* The header covers the card's border, so a click has its whole height, and the fills in it leave an edge inside the border. */
-.nol-tool-call-header {
-  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
 }
 
 .nol-tool-call-toggle,

@@ -8,7 +8,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 As wide as its owner makes it; the field fills the bar.
 The field is a one-line [text field](text-field.md)'s box: 1.5rem minimum high, a 1px border, a small radius, with the tab's side inset, 0.125rem, inside its border; the history icon button sits at its end, inside it, and with `canBrowse` a Browse for a folder [icon button](icon-button.md) follows it there, as large and at once after it, so the field ends with both.
-Segments are 1.375rem high, the icon button's height, and a click reaches them over the field's whole height, with the field padding, 0.375rem, at each side and the small radius; a segment's icon, 1rem, is `space-1` before its name.
+Segments are drawn 1.25rem high, as the icon buttons in the field are, and a click reaches them over the field's whole height, 1.5rem, with the field padding, 0.375rem, at each side and the small radius; a segment's icon, 1rem, is `space-1` before its name.
 A segment is at most `--nol-address-bar-segment-width` (16rem) wide, its name cut with an ellipsis past that.
 A chevron is 1rem wide and as high as a segment, between each two segments.
 After the last segment the rest of the field is a click target that starts editing; the bar keeps at least `--nol-address-bar-gap` (1.5rem) of it before the history button while segments fold.

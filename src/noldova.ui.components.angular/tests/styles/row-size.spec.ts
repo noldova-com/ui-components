@@ -6,9 +6,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type Type } from "@angular/core";
+import { Component, type Type, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
+import { AvatarComponent } from "../../src/app/components/avatar/avatar.component";
+import { ChipComponent } from "../../src/app/components/chip/chip.component";
 import { GalleryAddressBarComponent } from "../../src/app/components/gallery/gallery-address-bar.component";
 import { GalleryButtonComponent } from "../../src/app/components/gallery/gallery-button.component";
 import { GalleryCanvasComponent } from "../../src/app/components/gallery/gallery-canvas.component";
@@ -29,9 +31,14 @@ import { GalleryToolCallComponent } from "../../src/app/components/gallery/galle
 import { GalleryTreeComponent } from "../../src/app/components/gallery/gallery-tree.component";
 import { GalleryVirtualListComponent } from "../../src/app/components/gallery/gallery-virtual-list.component";
 import { IconButtonComponent } from "../../src/app/components/icon-button/icon-button.component";
+import { MenuComponent } from "../../src/app/components/menu/menu.component";
+import { MenuItemComponent } from "../../src/app/components/menu/menu-item.component";
+import { SpinnerComponent } from "../../src/app/components/spinner/spinner.component";
 import { TreeComponent } from "../../src/app/components/tree/tree.component";
 import { VirtualListComponent } from "../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../src/app/components/virtual-list/virtual-row.directive";
+import { AvatarSize } from "../../src/app/enums/avatar-size";
+import { ChipKind } from "../../src/app/enums/chip-kind";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
 import { ArrayVirtualListSource } from "../../src/app/models/array-virtual-list-source";
 import { DefaultTheme } from "../../src/app/models/default-theme";
@@ -132,6 +139,48 @@ class LongRowsHostComponent {
 
   protected readonly nodes: readonly TreeNode[] = [new TreeNode("long", LongRowsHostComponent.TEXT, "folder", [new TreeNode("inner", "Inner")])];
   protected readonly items: ArrayVirtualListSource<string> = new ArrayVirtualListSource<string>([LongRowsHostComponent.TEXT], t => t, 60);
+}
+
+@Component({
+  imports: [ChipComponent, IconButtonComponent, VirtualListComponent, VirtualRowDirective],
+  template: `
+    <div style="width: calc(12rem * var(--nol-type-scale))">
+      <nol-virtual-list label="Files" style="height: 40rem" [source]="items">
+        <ng-template [nolVirtualRow]="items" let-item>
+          <span class="long-text" style="flex: 1 1 0">{{ item }}</span>
+          @switch (part()) {
+            @case ("badge") { <nol-chip class="beside" [kind]="kind" [count]="2" /> }
+            @case ("small badge") { <nol-chip class="beside" [small]="true" [kind]="kind" [count]="2" /> }
+            @case ("icon button in an element") {
+              <span><button type="button" nol-icon-button icon="close" label="Remove"></button></span>
+            }
+            @case ("icon button in a flex element") {
+              <span style="display: flex"><button type="button" nol-icon-button icon="close" label="Remove"></button></span>
+            }
+          }
+        </ng-template>
+      </nol-virtual-list>
+    </div>`
+})
+class OptionPartsHostComponent {
+  public readonly part: WritableSignal<string> = signal("badge");
+
+  protected readonly kind: ChipKind = ChipKind.Added;
+  protected readonly items: ArrayVirtualListSource<string> = new ArrayVirtualListSource<string>(["Notes", "Quarterly planning notes and their attachments"], t => t, 60);
+}
+
+@Component({
+  imports: [AvatarComponent, MenuComponent, MenuItemComponent, SpinnerComponent],
+  template: `
+    <nol-menu label="Tabs">
+      <button nol-menu-item icon="description" label="Notes"></button>
+      <button nol-menu-item label="Plans"><span nolMenuItemLead style="width: var(--nol-icon); height: var(--nol-icon)"></span></button>
+      <button nol-menu-item label="Reports"><nol-spinner nolMenuItemLead [isDelayed]="false" /></button>
+      <button nol-menu-item class="avatar" label="Astra"><nol-avatar nolMenuItemLead name="Astra" [size]="small" [decorative]="true" /></button>
+    </nol-menu>`
+})
+class MenuLeadsHostComponent {
+  protected readonly small: AvatarSize = AvatarSize.Small;
 }
 
 describe("The size of a row", () => {
@@ -335,6 +384,106 @@ describe("The size of a row", () => {
         expect(Math.abs(first.top + first.height / 2 - box.top - size.height / 2), `first line at ${size.toString()}`).toBeLessThanOrEqual(1);
         expectWhole([row], null, size.toString());
       });
+    }
+  });
+
+  it("keeps a menu row whose lead is as large as an icon 1.5rem high, and one with an avatar 0.25rem higher than it on each side", async () => {
+    document.body.classList.add("nol-type-scope");
+    fixture = TestBed.createComponent(MenuLeadsHostComponent);
+    for (const size of sizes) {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
+      document.body.style.setProperty("--nol-type-scale", String(size.scale));
+      await fixture.whenStable();
+      const avatar = DomFixture.one(document, ".avatar");
+
+      expectAll(DomFixture.all(document, "[nol-menu-item]:not(.avatar)").map(t => RowFill.of(t, before).height), size.height, size.toString());
+      expectAll([RowFill.of(avatar, before).height - DomFixture.one(avatar, "nol-avatar").getBoundingClientRect().height], size.toPixels(0.5), `avatar at ${size.toString()}`);
+    }
+  });
+
+  it.each(["badge", "small badge", "icon button in an element", "icon button in a flex element"])("keeps a virtual list option of one line 1.5rem high with a %s", async name => {
+    document.body.classList.add("nol-type-scope");
+    const created = TestBed.createComponent(OptionPartsHostComponent);
+    fixture = created;
+    created.componentInstance.part.set(name);
+    for (const size of sizes) {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
+      document.body.style.setProperty("--nol-type-scale", String(size.scale));
+      await fixture.whenStable();
+      await DomChangeFixture.untilAsync(() => {
+        const options = DomFixture.all(document, ".nol-virtual-list-option");
+        const middles = options.flatMap(t => DomFixture.all(t, ".beside").map(b => b.getBoundingClientRect()).map(b => b.top + b.height / 2 - t.getBoundingClientRect().top));
+
+        expect(options.length).toBe(2);
+        expectAll([DomFixture.at(options, 0).getBoundingClientRect().height], size.height, `height at ${size.toString()}`);
+        expect(wordsOf(DomFixture.one(DomFixture.at(options, 1), ".long-text")).length, size.toString()).toBeGreaterThan(1);
+        expect(middles.filter(t => Math.abs(t - size.height / 2) > 1 / 16), `badges at ${size.toString()}`).toEqual([]);
+        expect(middles.length).toBe(name.endsWith("badge") ? 2 : 0);
+      });
+    }
+  });
+
+  it("keeps Retry and the first line of its message in one line when a long list's error wraps", async () => {
+    const part = new RowPart("long list's error", GalleryVirtualListComponent, ".nol-virtual-list-failure");
+    await showAsync(part);
+    for (const size of sizes) {
+      const failure = DomFixture.at(await resizeAsync(part, size), 0);
+      DomFixture.closest(failure, "nol-virtual-list").style.width = `${String(size.toPixels(11))}px`;
+      await DomChangeFixture.untilAsync(() => {
+        const lines = wordsOf(DomFixture.one(failure, "nol-field-message"));
+        const retry = DomFixture.one(failure, "button").getBoundingClientRect();
+        const first = DomFixture.at(lines, 0);
+
+        expect(lines.length, size.toString()).toBeGreaterThan(1);
+        expectAll([retry.top - failure.getBoundingClientRect().top], size.toPixels(0.5), `Retry at ${size.toString()}`);
+        expect(Math.abs(first.top + first.height / 2 - retry.top - retry.height / 2), `first line at ${size.toString()}`).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+
+  it.each([
+    new RowPart("an address bar", GalleryAddressBarComponent, ".nol-address-bar-field .nol-icon-button"),
+    new RowPart("a tool call's header", GalleryToolCallComponent, ".nol-tool-call-header > .nol-icon-button"),
+    new RowPart("the header of a diff's file", GalleryDiffViewComponent, ".nol-diff-file-header > .nol-icon-button")
+  ])("draws the icon buttons in $name two border widths smaller, clear of its border, and a click reaches as much as before", async part => {
+    await showAsync(part);
+    for (const size of sizes) {
+      const found = await resizeAsync(part, size);
+      const border = Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--nol-border-width"));
+
+      expect(border, size.toString()).toBeGreaterThan(0);
+      expectAll(found.map(t => Number.parseFloat(getComputedStyle(t, before).height)), size.toPixels(1.375) - 2 * border, `background at ${size.toString()}`);
+      expect(found.filter(t => t.getBoundingClientRect().height < Math.max(24, 24 * size.scale) - 1 / 16), size.toString()).toEqual([]);
+    }
+  });
+
+  it("gives what fills a corner of a diff's file the corner inside its border, open, open without changes and closed", async () => {
+    const cornersOf = (element: Element): string[] => {
+      const style = getComputedStyle(element);
+      return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+    };
+    const part = new RowPart("file of a diff", GalleryDiffViewComponent, ".nol-diff-file");
+    await showAsync(part);
+    for (const size of sizes) {
+      const files = await resizeAsync(part, size);
+      const states = new Set<string>();
+      for (const file of files) {
+        const style = getComputedStyle(file);
+        const inner = Number.parseFloat(style.borderTopLeftRadius) - Number.parseFloat(style.borderTopWidth);
+        const header = cornersOf(DomFixture.one(file, ".nol-diff-file-header")).map(t => Number.parseFloat(t));
+        const body = file.querySelector(".nol-diff-file-body");
+        const isOpen = !Object.isNull(body);
+        const isEmpty = isOpen && body.childElementCount === 0;
+        states.add(isEmpty ? "empty" : isOpen ? "open" : "closed");
+        const drawn = !isOpen || isEmpty ? header : [...header.slice(0, 2), ...cornersOf(body).slice(2).map(t => Number.parseFloat(t))];
+
+        expectAll(drawn, inner, size.toString());
+        if (isEmpty)
+          expect(body.getBoundingClientRect().height, size.toString()).toBe(0);
+        else if (isOpen)
+          expect(getComputedStyle(body).overflow).toBe("clip");
+      }
+      expect([...states].sort((a, b) => a.localeCompare(b))).toEqual(["closed", "empty", "open"]);
     }
   });
 
