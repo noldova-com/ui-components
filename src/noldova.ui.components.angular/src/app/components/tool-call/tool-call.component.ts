@@ -17,6 +17,7 @@ import { DomResources } from "../../../dom-resources.js";
 import { CopyResources } from "../../../copy-resources.js";
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { CopyState } from "../../enums/copy-state.js";
+import { ToolCallKind } from "../../enums/tool-call-kind.js";
 import { ToolCallOutputState } from "../../enums/tool-call-output-state.js";
 import { ToolCallStatus } from "../../enums/tool-call-status.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
@@ -61,8 +62,10 @@ import { ToolCallOutputDirective } from "./tool-call-output.directive.js";
     "[class.nol-tool-call-fold-status]": "fit() >= 2",
     "[class.nol-tool-call-fold-kind]": "fit() >= 3",
     "[class.nol-tool-call-unindented]": "isCapped()",
-    "[class.nol-tool-call-compact]": "compact() && !plain()",
-    "[class.nol-tool-call-plain]": "plain()"
+    "[class.nol-tool-call-compact]": "compact() && !plain() && !quiet()",
+    "[class.nol-tool-call-plain]": "plain()",
+    "[class.nol-tool-call-quiet]": "isQuiet()",
+    "(keydown.escape)": "leave($event)"
   }
 })
 export class ToolCallComponent {
@@ -103,7 +106,7 @@ export class ToolCallComponent {
   private readonly feed: TerminalOutputFeed = new TerminalOutputFeed();
   private readonly palette: WritableSignal<TerminalOutputPalette | null> = signal(null, { equal: TerminalOutputPalette.same });
   private themes: ThemeChangeWatch | null = null;
-  private plainOutput: HTMLElement | null = null;
+  private followedArea: HTMLElement | null = null;
 
   protected readonly resources: typeof Resources = Resources;
   protected readonly copyResources: typeof CopyResources = CopyResources;
@@ -122,6 +125,7 @@ export class ToolCallComponent {
   protected readonly control: Signal<TemplateRef<IToolCallOutputContext> | null> = computed(() => this.call().hasOutputControl ? this.outputTemplate() : null);
   protected readonly isExpanded: Signal<boolean> = computed(() => this.views().isExpanded(this.call()));
   protected readonly toggleResizesRow: Signal<string> = computed(() => !this.isExpanded() && this.lacksOutput(this.call()) ? Resources.resizesRowLater : String.empty);
+  protected readonly isQuiet: Signal<boolean> = computed(() => this.quiet() && !this.plain());
   protected readonly isRunning: Signal<boolean> = computed(() => this.call().status === ToolCallStatus.Running);
   protected readonly target: Signal<TextCut | null> = computed(() => {
     const target = this.call().target;
@@ -130,7 +134,7 @@ export class ToolCallComponent {
   protected readonly durationText: Signal<string | null> = computed(() => {
     const startedAt = this.startedAt();
     const duration = Object.isNull(startedAt) ? this.call().duration : this.clock.now() - startedAt;
-    return Object.isNull(duration) ? null : this.compact() ? this.durations.formatShort(duration) : this.durations.format(duration);
+    return Object.isNull(duration) ? null : this.compact() || this.isQuiet() ? this.durations.formatShort(duration) : this.durations.format(duration);
   });
   protected readonly fit: WritableSignal<number> = signal(0);
   protected readonly hasDuration: Signal<boolean> = computed(() => !Object.isNull(this.durationText()));
@@ -148,10 +152,11 @@ export class ToolCallComponent {
       return [];
     return (output.endsWith(Resources.toolCallLineBreak) ? output.slice(0, -1) : output).split(Resources.toolCallLineBreak);
   });
-  protected readonly isScrolling: Signal<boolean> = computed(() => this.plain() || this.views().showsAllLines(this.call()));
+  protected readonly hasScrollAreas: Signal<boolean> = computed(() => this.plain() || this.isQuiet());
+  protected readonly isScrolling: Signal<boolean> = computed(() => this.hasScrollAreas() || this.views().showsAllLines(this.call()));
   protected readonly inputOverflows: WritableSignal<boolean> = signal(false);
   protected readonly outputOverflows: WritableSignal<boolean> = signal(false);
-  protected readonly isOutputFocusable: Signal<boolean> = computed(() => this.plain() ? this.outputOverflows() : this.isScrolling());
+  protected readonly isOutputFocusable: Signal<boolean> = computed(() => this.hasScrollAreas() ? this.outputOverflows() : this.isScrolling());
   protected readonly isCut: Signal<boolean> = computed(() => !this.isScrolling() && this.lines().length > this.outputLines());
   protected readonly shownOutput: Signal<string> = computed(() => (this.isCut() ? this.lines().slice(0, this.outputLines()) : this.lines()).join(Resources.toolCallLineBreak));
   protected readonly segments: Signal<readonly TerminalOutputSegment[] | null> = computed(() => {
@@ -173,7 +178,7 @@ export class ToolCallComponent {
   protected readonly moreChildren: Signal<number> = computed(() => Math.min(this.childrenStep(), this.call().children.length - this.shownChildren().length));
   protected readonly shownTitle: Signal<string> = computed(() => this.shownTitles().get(this.call().id) ?? this.call().title);
   protected readonly stateText: Signal<string> = computed(() =>
-    ToolCallComponentResources.formatToolCallCompactState(ToolCallComponentResources.toolCallStatusLabels[this.call().status], this.call().error));
+    ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.call().error));
   protected readonly showsStateGlyph: Signal<boolean> = computed(() => this.compact() && this.call().showsState);
   protected readonly stateId: Signal<string | null> = computed(() => this.call().showsState ? `${this.id}${ToolCallComponentResources.toolCallStateIdSuffix}` : null);
   protected readonly isLive: Signal<boolean> = computed(() => this.dots() && this.call().showsState && this.isRunning() && !this.leavesDot(this.call()));
@@ -185,9 +190,13 @@ export class ToolCallComponent {
   protected readonly plainLabel: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.shownTitle(), this.call().note));
   protected readonly plainState: Signal<string | null> = computed(() => this.call().showsState && ToolCallComponentResources.toolCallPlainNamedStatuses.has(this.call().status)
     ? ToolCallComponentResources.formatToolCallCompactState(this.shownStatusLabel(), this.plainError()) : null);
-  protected readonly plainDescription: Signal<string> = computed(() => [this.plainState() ?? this.shownStatusLabel(),
+  protected readonly stateDescription: Signal<string> = computed(() => [this.isQuiet() ? this.stateText() : this.plainState() ?? this.shownStatusLabel(),
     ...(this.showsDepth() ? [ToolCallComponentResources.formatToolCallDepth(this.depth)] : []),
     ...(this.call().children.length > 0 ? [ToolCallComponentResources.formatToolCallNested(this.call().children.length)] : [])].join(ToolCallComponentResources.toolCallStateSeparator));
+  private readonly showsCommand: Signal<boolean> = computed(() => this.isQuiet() && this.call().kind === ToolCallKind.RunCommand);
+  protected readonly inputLabel: Signal<string> = computed(() => this.showsCommand() ? ToolCallComponentResources.toolCallCommandLabel : ToolCallComponentResources.toolCallInputLabel);
+  protected readonly copyInputLabels: Signal<Readonly<Record<CopyState, string>>> = computed(() =>
+    this.showsCommand() ? ToolCallComponentResources.toolCallCopyCommandLabels : ToolCallComponentResources.toolCallCopyInputLabels);
   protected readonly titleTip: Signal<string> = computed(() => ToolCallComponentResources.formatToolCallTitleNote(this.call().title, this.call().note));
   protected readonly titleSide: Signal<OverlaySide> = computed(() => this.titleTooltip() ?? OverlaySide.above);
   protected readonly titleBeside: Signal<string | null> = computed(() => (this.titleTooltip()?.isVertical === false ? ToolCallComponentResources.toolCallHeaderSelector : null));
@@ -195,12 +204,14 @@ export class ToolCallComponent {
   public readonly call = input.required<ToolCall>();
   public readonly views = model<ToolCallViews>(ToolCallViews.empty);
   public readonly outputLines = input<number>(ToolCallComponentResources.toolCallOutputLines);
+  public readonly inputLines = input<number | null>(null);
   public readonly childrenStep = input<number>(ToolCallComponentResources.toolCallChildrenStep);
   public readonly titleTooltip = input<OverlaySide | null>(OverlaySide.above);
   public readonly cancelLabel = input<string>(ToolCallComponentResources.toolCallCancelLabel);
   public readonly shownTitles = input<ReadonlyMap<string, string>>(new Map());
   public readonly compact = input<boolean>(false);
   public readonly plain = input<boolean>(false);
+  public readonly quiet = input<boolean>(false);
   public readonly dots = input<boolean>(true);
   public readonly smallCode = input<boolean>(false);
   public readonly cancel = output<ToolCall>();
@@ -263,7 +274,7 @@ export class ToolCallComponent {
     });
     afterRenderEffect(() => {
       const area = this.outputArea()?.nativeElement;
-      if (!this.plain() && this.lines().length > 0 && this.isRunning() && this.isScrolling() && !Object.isUndefined(area))
+      if (!this.hasScrollAreas() && this.lines().length > 0 && this.isRunning() && this.isScrolling() && !Object.isUndefined(area))
         this.follower.follow(area);
     });
     const areas = new ResizeObserver(() => this.measureAreas());
@@ -273,8 +284,10 @@ export class ToolCallComponent {
         const shown = [this.inputArea()?.nativeElement, this.outputArea()?.nativeElement];
         this.call();
         this.outputLines();
+        this.isExpanded();
+        this.inputLines();
         areas.disconnect();
-        if (!this.plain()) {
+        if (!this.hasScrollAreas()) {
           this.inputOverflows.set(false);
           this.outputOverflows.set(false);
           return;
@@ -282,7 +295,7 @@ export class ToolCallComponent {
         for (const area of shown)
           if (!Object.isUndefined(area))
             areas.observe(area);
-        this.followPlain(this.outputArea()?.nativeElement ?? null);
+        this.followArea(this.outputArea()?.nativeElement ?? null);
         this.measureAreas();
       }
     });
@@ -311,6 +324,20 @@ export class ToolCallComponent {
       this.answer.await();
       this.outputRequest.emit(call);
     }
+  }
+
+  protected press(): void {
+    if (!this.isStatic())
+      this.toggle();
+  }
+
+  protected leave(event: Event): void {
+    if (!this.isQuiet() || !this.isExpanded() || this.isStatic() || event.defaultPrevented)
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.toggle();
+    this.toggleButton().focus({ preventScroll: true });
   }
 
   protected retry(button: HTMLElement): void {
@@ -363,18 +390,20 @@ export class ToolCallComponent {
     this.outputOverflows.set(overflows(this.outputArea()));
   }
 
-  // Each opening draws a new output, which starts at its end while the call runs or once it failed, and else at its start.
-  private followPlain(area: HTMLElement | null): void {
-    if (area !== this.plainOutput) {
-      this.plainOutput = area;
+  // Each opening draws a new output, which starts at its end while the call runs, once it failed or in the quiet look, and else at its start.
+  private followArea(area: HTMLElement | null): void {
+    if (area !== this.followedArea) {
+      this.followedArea = area;
       this.follower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
     }
-    if (!Object.isNull(area) && (this.isRunning() || this.call().status === ToolCallStatus.Failed))
+    if (!Object.isNull(area) && (this.isQuiet() || this.isRunning() || this.call().status === ToolCallStatus.Failed))
       this.follower.follow(area);
   }
 
   private shownStatusLabel(): string {
     const status = this.call().status;
+    if (this.isQuiet())
+      return ToolCallComponentResources.toolCallQuietStatusLabels[status];
     return this.plain() && status === ToolCallStatus.Cancelled ? ToolCallComponentResources.toolCallPlainCancelledLabel : ToolCallComponentResources.toolCallStatusLabels[status];
   }
 

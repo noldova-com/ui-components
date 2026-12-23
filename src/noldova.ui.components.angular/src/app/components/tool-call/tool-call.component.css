@@ -578,7 +578,8 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
   margin-inline-start: auto;
 }
 
-.nol-tool-call-plain-description {
+.nol-tool-call-plain-description,
+.nol-tool-call-hidden-text {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -656,4 +657,206 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"]),
 
 .nol-tool-call-plain-body > .nol-tool-call-children-flat {
   margin-inline-start: calc((var(--nol-icon) + var(--nol-space-2)) * -1);
+}
+
+/* Registered as a color, so an owner's animation fades it rather than switches it. */
+@property --nol-tool-call-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* A quiet call draws one surface behind its row and its open body, a little shorter than both, so the surfaces of two neighbours never touch. */
+.nol-tool-call-quiet {
+  --nol-tool-call-quiet-line: calc(var(--nol-space-4) * 2 - var(--nol-space-half) * 2);
+
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  isolation: isolate;
+}
+
+.nol-tool-call-quiet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--nol-space-half) / 2) 0;
+  border-radius: var(--nol-radius-medium);
+  background-image: linear-gradient(var(--nol-tool-call-tint), var(--nol-tool-call-tint));
+}
+
+.nol-tool-call-quiet .nol-tool-call-quiet {
+  --nol-tool-call-tint: transparent;
+  --nol-tool-call-outline: initial;
+}
+
+.nol-tool-call-quiet.nol-tool-call-expanded::before,
+.nol-tool-call-quiet:has(> .nol-tool-call-quiet-header:hover, > .nol-tool-call-quiet-header :is(:focus-visible, [data-nol-state]))::before {
+  background-color: var(--nol-hover);
+}
+
+@media (forced-colors: active) {
+  .nol-tool-call-quiet::before {
+    outline: var(--nol-tool-call-outline, none);
+    outline-offset: calc(var(--nol-border-width) * -2);
+  }
+
+  .nol-tool-call-quiet:has(> .nol-tool-call-quiet-header:hover, > .nol-tool-call-quiet-header [data-nol-state="Hover"])::before {
+    outline: var(--nol-tool-call-outline, var(--nol-border-width) dashed Highlight);
+  }
+
+  .nol-tool-call-quiet.nol-tool-call-expanded::before {
+    outline: var(--nol-tool-call-outline, var(--nol-border-width) solid CanvasText);
+  }
+}
+
+.nol-tool-call-quiet-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nol-space-1);
+  min-width: 0;
+  padding: var(--nol-space-half) var(--nol-space-1);
+}
+
+.nol-tool-call-quiet-toggle {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-start;
+  gap: var(--nol-space-2);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--nol-tool-call-quiet-line);
+  margin: 0;
+  margin-inline-end: calc(var(--nol-space-1) * -1);
+  padding: 0 var(--nol-space-1);
+  border: 0;
+  border-radius: var(--nol-radius-small);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.nol-tool-call-quiet-name {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-start;
+  gap: var(--nol-space-half);
+  min-width: 0;
+  padding-block: calc((var(--nol-tool-call-quiet-line) - var(--nol-line-panel)) / 2);
+}
+
+.nol-tool-call-quiet-name > .nol-tool-call-twistie {
+  display: none;
+  margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
+  color: var(--nol-text-muted);
+}
+
+.nol-tool-call-quiet-header:hover .nol-tool-call-twistie,
+.nol-tool-call-quiet-toggle:is(:focus-visible, [data-nol-state]) .nol-tool-call-twistie,
+.nol-tool-call-expanded > .nol-tool-call-quiet-header .nol-tool-call-twistie {
+  display: block;
+}
+
+.nol-tool-call-expanded > .nol-tool-call-quiet-header .nol-tool-call-twistie {
+  rotate: 90deg;
+}
+
+:dir(rtl) .nol-tool-call-quiet:not(.nol-tool-call-expanded) > .nol-tool-call-quiet-header .nol-tool-call-twistie {
+  rotate: 180deg;
+}
+
+.nol-tool-call-expanded > .nol-tool-call-quiet-header .nol-tool-call-title {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nol-tool-call-quiet-time {
+  flex: none;
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-label);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--nol-tool-call-quiet-line);
+  white-space: nowrap;
+}
+
+.nol-tool-call-quiet-header > :is(.nol-tool-call-target, .nol-tool-call-actions) {
+  min-height: var(--nol-tool-call-quiet-line);
+  margin-inline-start: var(--nol-space-1);
+}
+
+.nol-tool-call-quiet-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--nol-icon-button-target);
+  height: var(--nol-tool-call-quiet-line);
+}
+
+.nol-tool-call-quiet-end > .nol-tool-call-cancel {
+  color: var(--nol-text-muted);
+}
+
+.nol-tool-call-quiet-end > .nol-tool-call-cancel:hover {
+  color: var(--nol-text-strong);
+}
+
+.nol-tool-call-quiet-sign {
+  color: var(--nol-text-muted);
+  font-size: var(--nol-icon);
+}
+
+.nol-tool-call-quiet-sign.nol-tool-call-succeeded {
+  color: var(--nol-status-ok);
+}
+
+.nol-tool-call-quiet-sign.nol-tool-call-failed {
+  color: var(--nol-status-failed);
+}
+
+.nol-tool-call-quiet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nol-space-3);
+  margin-inline-end: var(--nol-space-1);
+  padding-block-end: var(--nol-space-3);
+  padding-inline-start: var(--nol-space-2);
+}
+
+.nol-tool-call-quiet-body[hidden] {
+  display: none;
+}
+
+.nol-tool-call-quiet-body > .nol-tool-call-section > .nol-tool-call-section-header {
+  margin-inline-end: 0;
+}
+
+.nol-tool-call-quiet-body > .nol-tool-call-section > :is(.nol-tool-call-output, .nol-tool-call-code, .nol-tool-call-fields) {
+  box-sizing: border-box;
+  max-height: calc(var(--nol-text-code) * var(--nol-line-code) * var(--nol-tool-call-lines));
+  padding: 0;
+  padding-inline-end: var(--nol-space-1);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow-y: auto;
+}
+
+.nol-tool-call-quiet-body > .nol-tool-call-section > :is(.nol-tool-call-code, .nol-tool-call-fields):is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+  outline-offset: calc(var(--nol-border-width) * -1);
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
+.nol-tool-call-quiet-body > .nol-tool-call-children {
+  gap: 0;
+  margin-inline: 0;
+}
+
+.nol-tool-call-quiet-body > .nol-tool-call-children-flat {
+  margin-inline-start: calc(var(--nol-space-2) * -1);
 }
