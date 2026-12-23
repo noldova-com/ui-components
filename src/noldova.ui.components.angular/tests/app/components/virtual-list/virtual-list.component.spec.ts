@@ -899,8 +899,10 @@ describe("VirtualListComponent", () => {
     return seen;
   }
 
-  const rowTop = (index: number): number =>
-    Math.round(DomFixture.one(element(), `[data-nol-row='${index}']`).getBoundingClientRect().top - viewport().getBoundingClientRect().top - viewport().clientTop) || 0;
+  const rowPlace = (index: number): number =>
+    DomFixture.one(element(), `[data-nol-row='${index}']`).getBoundingClientRect().top - viewport().getBoundingClientRect().top - viewport().clientTop || 0;
+
+  const rowTop = (index: number): number => Math.round(rowPlace(index)) || 0;
 
   const found = (selector: string): Element => {
     const part = element().querySelector(selector);
@@ -941,13 +943,15 @@ describe("VirtualListComponent", () => {
     for (let frame = 0; frame < 20; frame++) {
       await RenderedFrameFixture.nextAsync();
       if (element().querySelector(`[data-nol-row='${index}']`) !== null)
-        seen.push(rowTop(index));
+        seen.push(rowPlace(index));
       await fixture.whenStable();
     }
     return seen;
   }
 
-  for (const [align, top] of [[VirtualListAlign.Start, 0], [VirtualListAlign.Center, 121], [VirtualListAlign.End, 243], [VirtualListAlign.Nearest, 243]] as const)
+  for (const [align, top] of [
+    [VirtualListAlign.Start, 0], [VirtualListAlign.Center, 121.5], [VirtualListAlign.End, 243], [VirtualListAlign.Nearest, 243]
+  ] as const)
     it(`reveals row 11 of a feed by ${align} at ${top}px from its top in every frame once the row is read, also when it and the rows before it were unread at the reveal`, async () => {
       const source = await renderPagedPlanAsync();
 
@@ -960,7 +964,7 @@ describe("VirtualListComponent", () => {
       expect([...new Set(seen)]).toEqual([top]);
     });
 
-  for (const [align, top] of [[VirtualListAlign.Start, 0], [VirtualListAlign.Center, 121], [VirtualListAlign.End, 243]] as const)
+  for (const [align, top] of [[VirtualListAlign.Start, 0], [VirtualListAlign.Center, 121.5], [VirtualListAlign.End, 243]] as const)
     it(`reveals row 500 of 1,000 rows 57px tall against an estimate of 120px by ${align} at ${top}px from the view's top in every frame as the rows around it are measured`, async () => {
       AppearanceFixture.apply();
       await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t));
@@ -970,6 +974,16 @@ describe("VirtualListComponent", () => {
 
       expect([...new Set(seen)]).toEqual([top]);
     });
+
+  it("reveals the fifth row from a feed's end by Center at its exact place in every frame as rows shorter than their estimate are measured", async () => {
+    AppearanceFixture.apply();
+    await renderFeedAsync(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `plan ${t}`), t => t), new VirtualListPosition(0, null, 0));
+
+    feed.list().reveal(995, VirtualListAlign.Center);
+    const seen = await rowTopsAsync(995);
+
+    expect([...new Set(seen)]).toEqual([121.5]);
+  });
 
   it("keeps a revealed row at the view's top in every frame as the rows around it are measured, when its owner holds a row still shown from before the reveal", async () => {
     AppearanceFixture.apply();
@@ -1070,11 +1084,11 @@ describe("VirtualListComponent", () => {
 
     source.remove(499, 1);
     await settleAsync();
-    const centred = rowTop(499);
+    const centred = rowPlace(499);
     source.remove(499, 1);
     const seen = await rowTopsAsync(499);
 
-    expect([centred, ...new Set(seen)]).toEqual([121, 0]);
+    expect([centred, ...new Set(seen)]).toEqual([121.5, 0]);
   });
 
   it("holds nothing when a reveal puts the view at a feed's newest end, and follows that end, so a row that comes next shows at the view's end", async () => {
@@ -1640,6 +1654,48 @@ describe("VirtualListComponent", () => {
     expect([next, place() - start]).toEqual([120, 120]);
   });
 
+  it("keeps a row at its exact place as a row above it takes heights between whole pixels, at rest and in a person's scrolls", async () => {
+    await renderFeedAsync(numbered(1000), new VirtualListPosition(300, null, 0));
+    const above = DomFixture.one(element(), "[data-nol-row='295'] .message");
+    let wanted = offsetOfArticle("item 300");
+    const off: number[] = [];
+
+    for (const height of ["100.375px", "131.625px", "90.4375px", "160.3125px"]) {
+      above.style.height = height;
+      await settleAsync();
+      off.push(offsetOfArticle("item 300") - wanted);
+    }
+    for (const height of ["120.375px", "151.625px", "110.4375px", "180.3125px"]) {
+      requestAnimationFrame(() => {
+        viewport().dispatchEvent(new WheelEvent("wheel", { deltaY: -20 }));
+        viewport().scrollTop -= 20;
+        above.style.height = height;
+      });
+      wanted += 20;
+      await settleAsync();
+      off.push(offsetOfArticle("item 300") - wanted);
+    }
+
+    expect(Math.max(...off.map(t => Math.abs(t))), off.join(", ")).toBeLessThan(0.05);
+  });
+
+  it("shows its first row whole where a script scrolls to the start from between two pixels, and where it opens part of a pixel below it", async () => {
+    await renderFeedAsync(numbered(1000), new VirtualListPosition(0, null, 0));
+    viewport().scrollTop = 200;
+    await settleAsync();
+    DomFixture.one(element(), "[data-nol-row='0'] .message").style.height = "100.375px";
+    await settleAsync();
+    const between = rowPlace(0);
+
+    viewport().scrollTop = 0;
+    await settleAsync();
+    const scrolled = rowPlace(0);
+    fixture.destroy();
+    await renderFeedAsync(numbered(1000), new VirtualListPosition(0, null, 0.375));
+
+    expect([Number.isInteger(between), scrolled, rowPlace(0)]).toEqual([false, 0, 0]);
+  });
+
   it("keeps its place when its page is put back into the document while a correction waits, after a click in the list", async () => {
     const source = numbered(1000);
     await renderAsync(source);
@@ -2143,6 +2199,28 @@ describe("VirtualListComponent", () => {
         ]).toEqual([[[true, true, true], [true, true, true], [true, true, true]], Math.round(room), true, 0, true, 0, true, index]);
         AppearanceFixture.expectPixels(releasedOffset, offset);
       });
+
+    it("keeps the row at the top at its exact place, between two pixels, as the thumb is pressed, and as it is released after each move", async () => {
+      await renderFeedAsync(numbered(1000), new VirtualListPosition(300, null, 0));
+      DomFixture.one(element(), "[data-nol-row='295'] .message").style.height = "100.375px";
+      await settleAsync();
+      const off: number[] = [];
+
+      for (const step of [0, 3, -5, 7]) {
+        const before = slotAtTop();
+        const thumb = grabThumb();
+        await frameAsync();
+        const pressed = slotAtTop();
+        await dragAsync(thumb, viewport().scrollTop + step);
+        const held = slotAtTop();
+        document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+        await settleAsync();
+        const released = slotAtTop();
+        off.push(pressed[0] - before[0], pressed[1] - before[1], released[0] - held[0], released[1] - held[1]);
+      }
+
+      expect(Math.max(...off.map(t => Math.abs(t))), off.join(", ")).toBeLessThan(0.05);
+    });
 
     const changes: readonly (readonly [string, VirtualListPosition | null, (room: number) => readonly number[], (source: ArrayVirtualListSource<string>) => void])[] = [
       ["rows added at its end while it doesn't follow it", new VirtualListPosition(0, null, 0), t => [t / 4, t / 2], t => t.insert(1000, ["new 0", "new 1", "new 2"])],

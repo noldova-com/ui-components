@@ -474,6 +474,11 @@ export class VirtualListComponent<T> {
       }
       return;
     }
+    // A move to an end that no gesture made, as an app's script does, has no end of a scroll to put the rows there.
+    if (moved !== 0 && !this.isGestureMoving && this.shift() !== 0 && this.isAtEnds(viewport)) {
+      this.shift.set(0);
+      this.padRows();
+    }
     const at = top + this.shift();
     if (Math.abs(at - this.scrollTop()) < 1)
       return;
@@ -530,7 +535,7 @@ export class VirtualListComponent<T> {
     this.pendingTop = null;
     this.clampedTop = null;
     this.domTop = viewport.scrollTop;
-    this.shift.set(Math.round(this.scrollTop() - this.domTop));
+    this.shift.set(this.scrollTop() - this.domTop);
     this.heldHeight.set(viewport.scrollHeight);
   }
 
@@ -1233,7 +1238,7 @@ export class VirtualListComponent<T> {
       this.pendingTop = top;
       this.shift.set(0);
     } else
-      this.shift.set(Math.round(top - this.domTop));
+      this.shift.set(top - this.domTop);
     if (!this.isPlaced)
       this.anchor = this.anchorAt(top);
     this.scrollTop.set(top);
@@ -1450,8 +1455,24 @@ export class VirtualListComponent<T> {
     const viewport = this.viewport().nativeElement;
     if (Object.isNull(this.pendingTop) || Math.abs(viewport.scrollTop - this.pendingTop) < 1)
       return;
-    viewport.scrollTop = this.pendingTop;
+    const wanted = this.pendingTop;
+    viewport.scrollTop = wanted;
     this.domTop = viewport.scrollTop;
+    this.keepRest(viewport, wanted, this.range().top);
+  }
+
+  // The browser scrolls to whole pixels of the screen and drops the rest of the place it is given, and each write would move the rows by such a rest.
+  // The shift takes it, so the rows stay at their exact place. At an end of the list nothing more can be scrolled to, and the place stays the end's.
+  private keepRest(viewport: HTMLElement, wanted: number, rowsTop: number): void {
+    if (this.isAtEnds(viewport))
+      return;
+    this.pendingTop = this.domTop;
+    this.shift.set(wanted + this.shift() - this.domTop);
+    this.padRows(rowsTop);
+  }
+
+  private isAtEnds(viewport: HTMLElement): boolean {
+    return this.domTop < 1 || viewport.scrollHeight - viewport.clientHeight - this.domTop < 1;
   }
 
   // The browser tells of a scroll only at its next frame. A person's, made after the list worked out the place it is about to write, would be lost
@@ -1548,9 +1569,10 @@ export class VirtualListComponent<T> {
         this.keepDistance(top);
       }
       this.pendingTop = top;
+      this.keepRest(viewport, top, ledger.offsetOf(start));
     } else {
       // A place still waiting to be written is where the browser's scroll will be.
-      this.shift.set(Math.round(top - (Object.isNull(this.pendingTop) ? this.domTop : this.pendingTop)));
+      this.shift.set(top - (Object.isNull(this.pendingTop) ? this.domTop : this.pendingTop));
       if (Object.isNull(this.heldHeight()))
         this.padRowsWithoutBinding(ledger.offsetOf(start) - this.shift());
     }
@@ -1609,6 +1631,7 @@ export class VirtualListComponent<T> {
       const wanted = this.pendingTop;
       viewport.scrollTop = wanted;
       this.domTop = viewport.scrollTop;
+      this.keepRest(viewport, wanted, rowsTop);
       this.pendingTop = null;
       const isClamped = wanted - this.domTop >= 1;
       this.clampedTop = this.isFollowing() && isClamped ? wanted : null;
