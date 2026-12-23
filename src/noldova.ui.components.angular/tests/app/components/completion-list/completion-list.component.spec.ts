@@ -557,6 +557,34 @@ describe("CompletionListComponent", () => {
     await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
   });
 
+  for (const name of ["label", "description"])
+    it(`shows a cut ${name}'s full text beside the list, level with it, clear of the other rows`, async () => {
+      // Room above the first row, so the window's edge doesn't push the tooltip down.
+      DomFixture.host(fixture).style.paddingTop = "10rem";
+      fixture.componentInstance.showCut();
+      await settleAsync();
+      const part = DomFixture.one(option(0), `.nol-completion-${name}`);
+      await userEvent.hover(part);
+      await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(part.textContent?.trim()));
+      const shown = ShownTooltipFixture.box();
+      const text = part.getBoundingClientRect();
+
+      AppearanceFixture.expectPixels(shown.left - list().getBoundingClientRect().right, ShownTooltipFixture.gap());
+      AppearanceFixture.expectPixels(shown.top + shown.height / 2, text.top + text.height / 2);
+    });
+
+  it("shows a cut label's full text below the label when neither side of the list has room for it", async () => {
+    const label = `${CompletionChoicesFixture.longLabel} `.repeat(16).trim();
+    fixture.componentInstance.width.set("calc(100vw - 2rem)");
+    fixture.componentInstance.choices.set([new CompletionChoice(label), new CompletionChoice("/plan")]);
+    await settleAsync();
+    const part = DomFixture.one(option(0), ".nol-completion-label");
+    await userEvent.hover(part);
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(label));
+
+    AppearanceFixture.expectPixels(ShownTooltipFixture.box().top - part.getBoundingClientRect().bottom, ShownTooltipFixture.gap());
+  });
+
   it("shows the active row's label and description, joined, beside the list and level with the row each time its owner moves it to a cut row, and none on a row that fits or before a move", async () => {
     fixture.componentInstance.showCut();
     await settleAsync();

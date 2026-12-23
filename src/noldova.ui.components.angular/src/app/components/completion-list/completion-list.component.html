@@ -17,7 +17,7 @@ LICENSE file in the root directory of this source tree.
     @for (choice of run.choices; track $index; let at = $index) {
       @let index = run.first + at;
       <div #option class="nol-completion-option" role="option" [id]="ids()[index]" [attr.aria-selected]="index === active()" [attr.aria-label]="names()[index]"
-        [attr.aria-describedby]="describedBy()[index]" [nolTooltip]="keyTooltipOf(choice)" [nolTooltipSide]="keyTooltipSide"
+        [attr.aria-describedby]="describedBy()[index]" [nolTooltip]="keyTooltipOf(choice)" [nolTooltipSide]="tooltipSide"
         [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true" [nolTooltipDisabled]="index !== keyed()" (click)="chosen.emit(choice)">
         <span class="nol-completion-lead">
           @if (choice.icon; as glyph) {
@@ -25,12 +25,12 @@ LICENSE file in the root directory of this source tree.
           }
           <span class="nol-completion-text">
             @if (choice.match; as match) {
-              <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipTruncated]="true">{{ choice.label.slice(0, match.start) }}<span class="nol-completion-match">{{ choice.label.slice(match.start, match.end) }}</span>{{ choice.label.slice(match.end) }}</span>
+              <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">{{ choice.label.slice(0, match.start) }}<span class="nol-completion-match">{{ choice.label.slice(match.start, match.end) }}</span>{{ choice.label.slice(match.end) }}</span>
             } @else {
-              <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipTruncated]="true">{{ choice.label }}</span>
+              <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">{{ choice.label }}</span>
             }
             @if (choice.description; as description) {
-              <span class="nol-completion-description" data-truncates [id]="descriptionIds()[index]" [nolTooltip]="description" [nolTooltipTruncated]="true">{{ description }}</span>
+              <span class="nol-completion-description" data-truncates [id]="descriptionIds()[index]" [nolTooltip]="description" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">{{ description }}</span>
             }
           </span>
         </span>

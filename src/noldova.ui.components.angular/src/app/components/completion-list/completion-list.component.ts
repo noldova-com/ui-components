@@ -44,7 +44,7 @@ export class CompletionListComponent {
 
   protected readonly partResources: typeof CompletionListResources = CompletionListResources;
   protected readonly radii: typeof DropdownRadius = DropdownRadius;
-  protected readonly keyTooltipSide: OverlaySide = OverlaySide.end;
+  protected readonly tooltipSide: OverlaySide = OverlaySide.end;
   protected readonly keyed: Signal<number | null> = linkedSignal<CompletionActive, number | null>({
     source: () => new CompletionActive(this.active(), this.choices()),
     computation: (source, previous) => Object.isUndefined(previous) || previous.source.index === source.index ? null : source.index
