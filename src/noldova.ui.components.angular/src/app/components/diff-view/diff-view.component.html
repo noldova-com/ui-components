@@ -42,7 +42,7 @@ LICENSE file in the root directory of this source tree.
           (click)="openFile(file)"></button>
       }
       @if (!readOnly()) {
-        <ng-container *ngTemplateOutlet="reviewActions; context: { $implicit: file, hunk: null, subject: file.path }"></ng-container>
+        <ng-container [nolTemplateView]="reviewActions" [nolTemplateViewContext]="{ $implicit: file, hunk: null, subject: file.path }"></ng-container>
       }
     </div>
     @if (isOpen) {
@@ -74,7 +74,7 @@ LICENSE file in the root directory of this source tree.
                   <span class="nol-diff-review">{{ partResources.diffReviewTexts[hunkState] }}</span>
                 }
                 @if (!readOnly()) {
-                  <ng-container *ngTemplateOutlet="reviewActions; context: { $implicit: file, hunk, subject: hunkLabel }"></ng-container>
+                  <ng-container [nolTemplateView]="reviewActions" [nolTemplateViewContext]="{ $implicit: file, hunk, subject: hunkLabel }"></ng-container>
                 }
               </div>
               <div class="nol-diff-hunk-lines" #lines [attr.aria-keyshortcuts]="lineKeys()">
@@ -82,12 +82,12 @@ LICENSE file in the root directory of this source tree.
                   @for (pair of pairsOf(hunk); track $index) {
                     <div class="nol-diff-pair">
                       @if (pair.oldLine; as line) {
-                        <ng-container *ngTemplateOutlet="cell; context: { $implicit: line, side: sides.Old, file, hunk, lines }"></ng-container>
+                        <ng-container [nolTemplateView]="cell" [nolTemplateViewContext]="{ $implicit: line, side: sides.Old, file, hunk, lines }"></ng-container>
                       } @else {
                         <div class="nol-diff-filler"></div>
                       }
                       @if (pair.newLine; as line) {
-                        <ng-container *ngTemplateOutlet="cell; context: { $implicit: line, side: sides.New, file, hunk, lines }"></ng-container>
+                        <ng-container [nolTemplateView]="cell" [nolTemplateViewContext]="{ $implicit: line, side: sides.New, file, hunk, lines }"></ng-container>
                       } @else {
                         <div class="nol-diff-filler"></div>
                       }
@@ -95,7 +95,7 @@ LICENSE file in the root directory of this source tree.
                   }
                 } @else {
                   @for (line of hunk.lines; track $index) {
-                    <ng-container *ngTemplateOutlet="cell; context: { $implicit: line, side: line.side, file, hunk, lines }"></ng-container>
+                    <ng-container [nolTemplateView]="cell" [nolTemplateViewContext]="{ $implicit: line, side: line.side, file, hunk, lines }"></ng-container>
                   }
                 }
               </div>
