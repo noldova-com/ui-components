@@ -21,4 +21,9 @@ export class ShownTooltipFixture {
   public static box(): DOMRect {
     return DomFixture.one(document, ShownTooltipFixture.SELECTOR).getBoundingClientRect();
   }
+
+  // The space a tooltip keeps from what it stands beside, 0.5rem, in pixels.
+  public static gap(): number {
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5;
+  }
 }

@@ -10,6 +10,8 @@ import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import "@noldova/context.core";
+
 import { CompletionListComponent } from "../../../../src/app/components/completion-list/completion-list.component";
 import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
@@ -555,6 +557,46 @@ describe("CompletionListComponent", () => {
     expect([first, fittingLabel, fittingDescription, description]).toEqual([undefined, undefined, undefined, CompletionChoicesFixture.longDescription]);
     await userEvent.hover(DomFixture.one(DomFixture.host(fixture), ".field"));
     await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
+  });
+
+  for (const match of [null, new CompletionMatch(0, 3)])
+    for (const name of ["label", "description"])
+      it(`shows a cut ${name}'s full text beside the list, level with it, clear of the other rows, ${Object.isNull(match) ? "with nothing" : "with what was typed"} marked in the label`, async () => {
+        // Room above the first row, so the window's edge doesn't push the tooltip down.
+        DomFixture.host(fixture).style.paddingTop = "10rem";
+        fixture.componentInstance.showCut();
+        fixture.componentInstance.choices.set([
+          new CompletionChoice(CompletionChoicesFixture.longLabel, "Command", null, null, false, match, CompletionChoicesFixture.longDescription),
+          new CompletionChoice("/clear", "Command")
+        ]);
+        await settleAsync();
+        const part = DomFixture.one(option(0), `.nol-completion-${name}`);
+        await userEvent.hover(part);
+        await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(part.textContent?.trim()));
+        const shown = ShownTooltipFixture.box();
+        const text = part.getBoundingClientRect();
+        const marks = DomFixture.all(option(0), ".nol-completion-match").length;
+        await userEvent.hover(DomFixture.one(DomFixture.host(fixture), ".field"));
+        await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
+
+        expect(marks).toBe(Object.isNull(match) ? 0 : 1);
+        AppearanceFixture.expectPixels(shown.left - list().getBoundingClientRect().right, ShownTooltipFixture.gap());
+        AppearanceFixture.expectPixels(shown.top + shown.height / 2, text.top + text.height / 2);
+      });
+
+  it("shows a cut label's full text below the label when neither side of the list has room for it", async () => {
+    const label = `${CompletionChoicesFixture.longLabel} `.repeat(16).trim();
+    fixture.componentInstance.width.set("calc(100vw - 2rem)");
+    fixture.componentInstance.choices.set([new CompletionChoice(label), new CompletionChoice("/plan")]);
+    await settleAsync();
+    const part = DomFixture.one(option(0), ".nol-completion-label");
+    await userEvent.hover(part);
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBe(label));
+    const below = ShownTooltipFixture.box().top - part.getBoundingClientRect().bottom;
+    await userEvent.hover(DomFixture.one(DomFixture.host(fixture), ".field"));
+    await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
+
+    AppearanceFixture.expectPixels(below, ShownTooltipFixture.gap());
   });
 
   it("shows the active row's label and description, joined, beside the list and level with the row each time its owner moves it to a cut row, and none on a row that fits or before a move", async () => {
