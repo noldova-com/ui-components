@@ -16327,6 +16327,19 @@ export declare class ToolCallComponent {
   public readonly quiet: InputSignal<boolean>;
 
   /**
+   * Whether the card, and every card nested in it, says how its call stands
+   * after its title, in the title's color, instead of at the header's end:
+   * "Check the links · Failed (exit code 1)". An error of one line and at most
+   * 40 characters stands in brackets, and any other one in the body. A call
+   * that is done says nothing, and a title too long for its row is cut before
+   * the state is. The icons take the title's color, and the time, the depth and
+   * the nested count don't show; the toggle's description still names the state,
+   * the depth and the count. `compact` has no effect then, and `plain` and
+   * `quiet` go before it. False when not bound.
+   */
+  public readonly stateAfterTitle: InputSignal<boolean>;
+
+  /**
    * Whether a plain call that runs shows a green dot, unless it is open and
    * shows a nested call that runs; true when not bound. An owner that marks
    * running work elsewhere binds false, so a view shows one dot.
