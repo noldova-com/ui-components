@@ -6,11 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type Signal, type WritableSignal, signal } from "@angular/core";
+import { Component, type Signal, ViewEncapsulation, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MarkdownViewComponent } from "../../../src/app/components/markdown-view/markdown-view.component";
 import { MessageComponent } from "../../../src/app/components/message/message.component";
+import { MessageSlotDirective } from "../../../src/app/components/message/message-slot.directive";
 import { MessageAuthorKind } from "../../../src/app/enums/message-author-kind";
 import { MessageLayout } from "../../../src/app/enums/message-layout";
 import type { ILinkReferenceSource } from "../../../src/app/interfaces/i-link-reference-source";
@@ -21,6 +22,7 @@ import { MarkdownLinkSchemes } from "../../../src/app/models/markdown-link-schem
 import { MentionCandidate } from "../../../src/app/models/mention-candidate";
 import { MessageAuthor } from "../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../src/app/models/message-block";
+import { MessageSlot } from "../../../src/app/models/message-slot";
 import { MessageText } from "../../../src/app/models/message-text";
 import { CodeAdvance } from "../../../src/app/services/code-advance";
 import { MarkdownLightText } from "../../../src/app/services/markdown-light-text";
@@ -81,6 +83,28 @@ class GutterMessageHostComponent {
   public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent);
   public readonly time: Date = new Date(2026, 9, 13, 10, 0, 0);
   public readonly blocks: readonly MessageBlock[] = [new MessageText(`${WORDS}\n\n${WORDS}`)];
+}
+
+// A bubble a reader sent while a reply was written, inside the reply, as an app shows it, and the same bubble alone.
+@Component({
+  imports: [MessageComponent, MessageSlotDirective],
+  encapsulation: ViewEncapsulation.None,
+  template: `<div class="app column">
+      <nol-message [layout]="gutter" [author]="author" [time]="time" [blocks]="reply" labelId="reply">
+        <ng-template nolMessageSlot="steer"><div class="steered"><nol-message [layout]="bubble" [author]="author" [time]="time" [blocks]="blocks" labelId="steer" /></div></ng-template>
+      </nol-message>
+    </div>
+    <div class="alone"><nol-message [layout]="bubble" [author]="author" [time]="time" [blocks]="blocks" labelId="alone" /></div>`,
+  styles: `.app.column .steered nol-message.nol-message-bubble .nol-message-run-content > nol-markdown-view .nol-markdown-blocks
+    :is(.nol-markdown-paragraph, .nol-markdown-heading):not(:has(.picture)) { text-box: normal; }`
+})
+class SteeredBubbleHostComponent {
+  public readonly gutter: MessageLayout = MessageLayout.Gutter;
+  public readonly bubble: MessageLayout = MessageLayout.Bubble;
+  public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Person);
+  public readonly time: Date = new Date(2026, 9, 13, 10, 0, 0);
+  public readonly blocks: readonly MessageBlock[] = [new MessageText("Count the books too.")];
+  public readonly reply: readonly MessageBlock[] = [new MessageText("One shelf is done."), new MessageSlot("steer")];
 }
 
 class KnownReference implements ILinkReferenceSource {
@@ -246,6 +270,18 @@ describe("MarkdownLightText", () => {
     DomFixture.one(content, "nol-markdown-view").replaceWith(light);
 
     expect(placesIn(content)).toEqual(full);
+  });
+
+  it("leaves a bubble in a message with a gutter its own space where an app's rule of eight classes and two elements asks for it", async () => {
+    await LoadedMarkdownParser.ofAsync();
+    const fixture = TestBed.createComponent(SteeredBubbleHostComponent);
+    const host = DomFixture.host(fixture);
+    await settleAsync(fixture, host);
+    const [steered, alone] = [".steered", ".alone"].map(t => DomFixture.one(host, `${t} .nol-message-run-content`));
+    const trims = DomFixture.all(host, ".nol-markdown-paragraph").map(t => getComputedStyle(t).getPropertyValue("text-box-trim"));
+
+    expect(trims).toEqual(["trim-both", "none", "none"]);
+    expect(placesIn(DomFixture.present(steered))).toEqual(placesIn(DomFixture.present(alone)));
   });
 
   it("refuses a link that shows as a reference, and draws one the source doesn't know", async () => {

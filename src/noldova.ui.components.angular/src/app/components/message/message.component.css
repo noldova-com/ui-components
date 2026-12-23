@@ -273,8 +273,8 @@
   margin-block-start: var(--nol-message-text-gap);
 }
 
-.nol-message-guttered .nol-message-run-content > .nol-markdown-view .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):last-child:not(:has(.nol-markdown-image)),
-.nol-message-guttered .nol-message-run-content > .nol-markdown-view .nol-markdown-blocks > .nol-markdown-block-run:last-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):last-child:not(:has(.nol-markdown-image)) {
+.nol-message-guttered .nol-message-run-content > :where(.nol-markdown-view) .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):last-child:not(:has(.nol-markdown-image)),
+.nol-message-guttered .nol-message-run-content > :where(.nol-markdown-view) .nol-markdown-blocks > .nol-markdown-block-run:last-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):last-child:not(:has(.nol-markdown-image)) {
   text-box-trim: trim-end;
   text-box-edge: cap alphabetic;
 }
@@ -283,14 +283,14 @@
   display: none;
 }
 
-.nol-message-guttered .nol-message-run-content > .nol-markdown-view .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):first-child:not(:has(.nol-markdown-image)),
-.nol-message-guttered .nol-message-run-content > .nol-markdown-view .nol-markdown-blocks > .nol-markdown-block-run:first-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):first-child:not(:has(.nol-markdown-image)) {
+.nol-message-guttered .nol-message-run-content > :where(.nol-markdown-view) .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):first-child:not(:has(.nol-markdown-image)),
+.nol-message-guttered .nol-message-run-content > :where(.nol-markdown-view) .nol-markdown-blocks > .nol-markdown-block-run:first-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):first-child:not(:has(.nol-markdown-image)) {
   text-box-trim: trim-start;
   text-box-edge: cap alphabetic;
 }
 
-.nol-message-guttered .nol-message-run-content > .nol-markdown-view .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):only-child:not(:has(.nol-markdown-image)),
-.nol-message-guttered .nol-message-run-content > .nol-markdown-view .nol-markdown-blocks > .nol-markdown-block-run:only-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):only-child:not(:has(.nol-markdown-image)) {
+.nol-message-guttered .nol-message-run-content > :where(.nol-markdown-view) .nol-markdown-blocks > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):only-child:not(:has(.nol-markdown-image)),
+.nol-message-guttered .nol-message-run-content > :where(.nol-markdown-view) .nol-markdown-blocks > .nol-markdown-block-run:only-child > :is(.nol-markdown-paragraph, .nol-markdown-heading, .nol-markdown-list, .nol-markdown-quote, .nol-markdown-plain):only-child:not(:has(.nol-markdown-image)) {
   text-box-trim: trim-both;
   text-box-edge: cap alphabetic;
 }
