@@ -19,6 +19,7 @@ import { LinkReference } from "../../../src/app/models/link-reference";
 import { LinkReferenceImage } from "../../../src/app/models/link-reference-image";
 import { MarkdownLightTextOptions } from "../../../src/app/models/markdown-light-text-options";
 import { MarkdownLinkSchemes } from "../../../src/app/models/markdown-link-schemes";
+import { MarkdownReaderResources } from "../../../src/app/models/markdown-reader.resources";
 import { MentionCandidate } from "../../../src/app/models/mention-candidate";
 import { MessageAuthor } from "../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../src/app/models/message-block";
@@ -330,8 +331,9 @@ describe("MarkdownLightText", () => {
     const fixture = await createAsync();
     const host = DomFixture.host(fixture);
     const [full, light] = [DomFixture.one(host, ".full"), DomFixture.one(host, ".light")];
-    const rest = `**${WORDS}** `.repeat(2_100);
-    const text = `Before.\n${rest}`;
+    const before = "Before.";
+    // The limit counts letters only, so spaces at the end of a line, which neither view draws, reach it without the time thousands of words take.
+    const text = `${before}${" ".repeat(MarkdownReaderResources.markdownLengthLimit - before.length - 1)}\n${`**${WORDS}** `.repeat(3)}`;
     fixture.componentInstance.text.set(text);
     full.style.width = light.style.width = "800px";
     await settleAsync(fixture, full);
