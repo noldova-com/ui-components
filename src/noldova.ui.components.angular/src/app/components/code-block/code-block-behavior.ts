@@ -37,6 +37,7 @@ import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
+import { CodeAdvance } from "../../services/code-advance.js";
 import { CodeHighlights } from "../../services/code-highlights.js";
 import { CopyResources } from "../../../copy-resources.js";
 import { WordWrapResources } from "../../../word-wrap-resources.js";
@@ -53,6 +54,7 @@ export class CodeBlockBehavior {
   private readonly highlighter: ICodeHighlighter | null = inject(CodeHighlighterTokens.highlighter);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
+  private readonly advance: CodeAdvance = inject(CodeAdvance);
   private readonly blocks: ShellRunBlocks | null = inject(ShellRunBlocks, { optional: true });
   private readonly lines: CodeLines = new CodeLines(inject(DOCUMENT), inject(CodeHighlights));
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
@@ -190,8 +192,11 @@ export class CodeBlockBehavior {
 
   private measureAdvance(): void {
     const run = this.elements.advanceRun().nativeElement.getBoundingClientRect().width;
-    if (run > 0)
-      this.advanceRatio.set(String(this.elements.advanceOne().nativeElement.getBoundingClientRect().width * CodeBlockResources.codeAdvanceSample.length / run));
+    if (run > 0) {
+      const ratio = String(this.elements.advanceOne().nativeElement.getBoundingClientRect().width * CodeBlockResources.codeAdvanceSample.length / run);
+      this.advanceRatio.set(ratio);
+      this.advance.ratio = ratio;
+    }
   }
 
   // The room the body's sideways scrollbar takes: none while the line fits, or where the scrollbar lies over the code, as
