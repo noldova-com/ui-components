@@ -26,7 +26,7 @@ describe("CompletionChoice", () => {
       .toEqual([[null, null, false, null, null], ["history", "Recent", true, match, "The notes opened last"]]);
   });
 
-  it("takes a label and a given note, group or description only when they are not blank, naming the one that is", () => {
+  it("takes a label and a given note, group, description or spoken note only when they are not blank, naming the one that is", () => {
     const named = (create: () => CompletionChoice): string | null | undefined => {
       try {
         create();
@@ -40,6 +40,13 @@ describe("CompletionChoice", () => {
       .toEqual(["label", "note", "label", "note", "label", "note"]);
     expect(["", " "].map(t => named(() => new CompletionChoice("/plan", null, null, t)))).toEqual(["group", "group"]);
     expect(["", " ", "\t\n"].map(t => named(() => new CompletionChoice("/plan", null, null, null, false, null, t)))).toEqual(["description", "description", "description"]);
+    expect(["", " ", "\t\n"].map(t => named(() => new CompletionChoice("/plan", null, null, null, false, null, null, t)))).toEqual(["spokenNote", "spokenNote", "spokenNote"]);
+  });
+
+  it("keeps the note a screen reader says in place of its own, or none", () => {
+    const given = new CompletionChoice("rust book", null, null, null, false, null, null, "Search");
+
+    expect([given.spokenNote, new CompletionChoice("rust book").spokenNote]).toEqual(["Search", null]);
   });
 
   it("takes a match that ends inside its label, and names the match when it ends past it", () => {

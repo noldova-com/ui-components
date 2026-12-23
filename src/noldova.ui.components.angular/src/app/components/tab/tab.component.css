@@ -27,6 +27,7 @@
 
 .nol-tab-pill {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   box-sizing: border-box;
   min-width: 0;
@@ -107,6 +108,10 @@
     outline: calc(var(--nol-border-width) * 2) solid Highlight;
     outline-offset: calc(var(--nol-border-width) * 2);
   }
+}
+
+.nol-tab-label {
+  flex: 1 1 auto;
 }
 
 .nol-tab-icon {
