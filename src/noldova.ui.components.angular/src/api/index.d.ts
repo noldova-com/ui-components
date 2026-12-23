@@ -8476,6 +8476,7 @@ export declare class MarkdownLinkSchemes {
  * as a command's output, is plain: it comes as it is shown.
  */
 export declare class MarkdownSelection {
+  private constructor();
   /**
    * Reads the Markdown of the text in a range, in the order shown.
    *
