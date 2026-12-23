@@ -320,7 +320,7 @@ Three sizes are shared by every list, so rows that do the same job look the same
 | Gap between two rows' fills | `--nol-row-gap` | `row-gap` | 0.125rem |
 | Corners of a row's fill | `--nol-row-radius` | `row-radius` | the small radius, 0.25rem |
 
-Lists use them: a tab's pill, menu items, select, completion, mention and quick input options, tree rows, a virtual list's options, section and group headers, choice pills and the quiet tool call.
+Lists use them: a tab's pill, menu items, select, completion, mention and quick input options, tree rows, a virtual list's options, choice rows, section and group headers, choice pills and the quiet tool call.
 Buttons, text fields, selects, a reference card's state and pills and the headers of tool calls, code blocks and diffs take the height too, so a button beside a field, a tab or a row matches it.
 A badge stays lower, 1.25rem, because it stands inside a row or beside a control's text.
 A list that an app draws itself uses the three variables as well.
@@ -329,7 +329,7 @@ A row whose text wraps keeps everything beside the text, such as its icon, its t
 An open section or group header keeps the gap to its first row.
 An icon button beside buttons or fields takes `buttonHeight`, so the whole row of controls has one height.
 The heights of single controls, such as `--nol-tree-row-height`, `--nol-menu-item-height`, `--nol-field-height` and `--nol-button-height`, take their value from `--nol-row-height`, so an app or a theme that sets one changes that control alone.
-The tree's rows and a virtual list's options have the gap between rows; menu items and select, mention, completion and quick input options are each that much taller, with their fill inset by half the gap above and below, so the rows meet and a click between two fills still reaches one.
+The tree's rows, a virtual list's options and choice rows have the gap between rows, where a click picks none; menu items and select, mention, completion and quick input options are each that much taller, with their fill inset by half the gap above and below, so the rows meet and a click between two fills still reaches one.
 A link, a button or a row that a window draws itself takes the kit's focus ring, one border wide in the accent color, just inside its edge.
 A control without padding has the ring outside its letters instead, one border width clear of them: a plain `<a>`, a Markdown link and a link reference chip by themselves, and any other such control, such as a button in a line of text, with the class `nol-text-control`.
 
