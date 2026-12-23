@@ -372,6 +372,7 @@ export class Resources {
   public static readonly middleButton: number = 1;
   public static readonly primaryButton: number = 0;
   public static readonly blurEvent: "blur" = "blur";
+  public static readonly pointerMoveEvent: "pointermove" = "pointermove";
   public static readonly treeZoomInterval: number = 16;
   public static readonly virtualListSlowRead: number = 250;
   public static readonly virtualListRowAttribute: string = "data-nol-row";
