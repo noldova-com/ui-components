@@ -9,10 +9,11 @@
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { ToolCallComponent } from "../../../../src/app/components/tool-call/tool-call.component";
 import { TooltipDirective } from "../../../../src/app/components/tooltip/tooltip.directive";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { ToolCallKind } from "../../../../src/app/enums/tool-call-kind";
 import { ToolCallOutputState } from "../../../../src/app/enums/tool-call-output-state";
 import { ToolCallStatus } from "../../../../src/app/enums/tool-call-status";
@@ -31,7 +32,7 @@ import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 @Component({
   imports: [ToolCallComponent],
   template: `
-    <div style="padding: 1rem" [style.width]="width()">
+    <div class="panel" style="padding: 1rem; overflow: auto" [style.width]="width()" [style.height]="height()">
       @for (call of calls(); track call.id) {
         <nol-tool-call [call]="call" [quiet]="true" [inputLines]="inputLines()" [outputLines]="16" [plain]="plain()" [compact]="true" [(views)]="views" (cancel)="cancelled.push($event)" />
       }
@@ -45,6 +46,7 @@ class QuietCallsHostComponent {
   public readonly plain: WritableSignal<boolean> = signal(false);
   public readonly inputLines: WritableSignal<number | null> = signal(8);
   public readonly width: WritableSignal<string> = signal("22.5rem");
+  public readonly height: WritableSignal<string> = signal("auto");
   public readonly cancelled: ToolCall[] = [];
 }
 
@@ -109,6 +111,41 @@ describe("ToolCallComponent, quiet", () => {
     expect(rows.find(t => t.includes("Running"))).toMatch(/^none: Run Running, Running, /u);
     expect(all("nol-spinner, .nol-tool-call-header, .nol-tool-call-state, .nol-tool-call-compact").length).toBe(0);
   });
+
+  it("gives each toggle the title, the state with its error and the time as its accessible name", async () => {
+    const states = [[ToolCallStatus.Succeeded, "Worked"], [ToolCallStatus.Failed, "Failed, exit 1"], [ToolCallStatus.Cancelled, "Stopped"], [ToolCallStatus.Denied, "Denied"],
+      [ToolCallStatus.Pending, "Queued"], [ToolCallStatus.AwaitingPermission, "Waiting for permission"], [ToolCallStatus.AwaitingAnswer, "Waiting for your answer"]] as const;
+    await renderAsync(states.map(([t]) => callOf(t, t, { startedAt: start, endedAt: end, ...t === ToolCallStatus.Failed ? { error: "exit 1" } : {} })));
+
+    for (const [index, [status, words]] of states.entries())
+      expect(page.getByRole("button", { name: new RegExp(`^Run ${status} ?, ?${words} ?, ?2m 05s$`, "u") }).element()).toBe(toggleOf(index));
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`keeps a terminal's own grey at least 4.5:1 on the row's surface, also after a change of look, in ${mode}`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const grey = mode === ThemeMode.Dark ? 130 : 114;
+      const call = callOf("one", ToolCallStatus.Succeeded, { output: `\u001b[38;2;${grey};${grey};${grey}mgrey` });
+      await renderAsync([call], [call]);
+      const contrast = (background: string): number => AppearanceFixture.contrast(getComputedStyle(find(".nol-tool-call-output span")).color, background);
+      const surface = surfaceOf(0).backgroundColor;
+      expect(surface).toBe(AppearanceFixture.readColor(DefaultTheme.theme, mode, "hover"));
+      const readableAsync = (): Promise<void> => DomChangeFixture.untilAsync(() => {
+        fixture.detectChanges();
+        expect(contrast(surface)).toBeGreaterThanOrEqual(4.5);
+      });
+      await readableAsync();
+
+      host.plain.set(true);
+      await DomChangeFixture.untilAsync(() => {
+        fixture.detectChanges();
+        expect(getComputedStyle(find(".nol-tool-call-output span")).color).toBe(`rgb(${grey}, ${grey}, ${grey})`);
+      });
+      expect(contrast(surface)).toBeLessThan(4.5);
+      host.plain.set(false);
+
+      await readableAsync();
+    });
 
   it("names the state with the call's error on its sign's tooltip", async () => {
     await renderAsync([callOf("one", ToolCallStatus.Failed, { error: "exit 1" })]);
@@ -216,19 +253,34 @@ describe("ToolCallComponent, quiet", () => {
     expect([find(".nol-tool-call-section-label").textContent, find(".nol-tool-call-copy").getAttribute("aria-label")]).toEqual(["Input", "Copy input"]);
   });
 
-  it("wraps an open call's title and keeps its time and its sign on the first line", async () => {
-    const call = new ToolCall("one", "Compare the new coastal survey with the map of last year", ToolCallKind.RunCommand, ToolCallStatus.Succeeded, { output: "ok", startedAt: start, endedAt: end });
-    await renderAsync([call]);
-    const parts = (): readonly number[] => [".nol-tool-call-quiet-time", ".nol-tool-call-quiet-sign"].flatMap(t => [box(find(t)).top, box(find(t)).right]);
-    const before = parts();
-    const height = box(find(".nol-tool-call-title")).height;
+  for (const status of [ToolCallStatus.Running, ToolCallStatus.Succeeded])
+    for (const [width, size] of [["22.5rem", 13], ["16rem", 13], ["22.5rem", 18]] as const)
+      it(`wraps a ${status} call's title as it opens and moves nothing in its row, ${width} wide at a text size of ${size}`, async () => {
+        AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size);
+        const isRunning = status === ToolCallStatus.Running;
+        const call = new ToolCall("one", "Compare the new coastal survey with the map of last year", ToolCallKind.RunCommand, status, { output: "ok", canCancel: isRunning,
+          ...isRunning ? { startedAt: new Date(Date.now() - 5_430_000) } : { startedAt: start, endedAt: end } });
+        await renderAsync([call]);
+        host.width.set(width);
+        await userEvent.hover(toggleOf(0));
+        await settleAsync();
+        const title = find(".nol-tool-call-title");
+        const line = Number.parseFloat(getComputedStyle(title).lineHeight);
+        const ends = [".nol-tool-call-twistie", ".nol-tool-call-quiet-time", isRunning ? ".nol-tool-call-cancel" : ".nol-tool-call-quiet-sign"];
+        const middles = (): readonly number[] => [box(title).top + line / 2, ...ends.map(t => box(find(t)).top + box(find(t)).height / 2)].map(t => t - box(find("nol-tool-call")).top);
+        const sides = (): readonly number[] => [box(title).left, ...ends.map(t => box(find(t)).left + box(find(t)).width / 2)];
+        const [closed, places] = [middles(), sides()];
+        AppearanceFixture.expectPixels(box(title).height, line);
 
-    host.views.update(t => t.withExpanded(call, true));
-    await settleAsync();
+        await userEvent.click(toggleOf(0));
+        await settleAsync();
 
-    expect(parts()).toEqual(before);
-    expect(box(find(".nol-tool-call-title")).height).toBeGreaterThan(height * 1.5);
-  });
+        expect(box(title).height).toBeGreaterThan(line * 1.5);
+        for (const middle of [...closed, ...middles()])
+          AppearanceFixture.expectPixels(middle, 16 * size / 13);
+        for (const [index, side] of sides().entries())
+          AppearanceFixture.expectPixels(side, DomFixture.at(places, index));
+      });
 
   it("scrolls the command and the output each by itself past its own lines, with the labels and copy buttons in view and the whole text copied", async () => {
     const command = long.replaceAll("line", "step");
@@ -270,6 +322,26 @@ describe("ToolCallComponent, quiet", () => {
     expect(output.scrollTop).toBe(40);
   });
 
+  it("keeps an ended call's output at its end as the panel narrows, and in the reader's place once they scrolled up", async () => {
+    const call = callOf("one", ToolCallStatus.Succeeded, { output: Array.from({ length: 60 }, (_, t) => `line ${t + 1} ${"of the coastal survey ".repeat(3)}`).join("\n") });
+    const silent = callOf("two", ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode("npm test") });
+    await renderAsync([call, silent], [call, silent]);
+    const output = find(".nol-tool-call-output");
+    const fromEnd = (): number => output.scrollHeight - output.clientHeight - output.scrollTop;
+    const height = output.scrollHeight;
+
+    host.width.set("14rem");
+    await settleAsync();
+    expect(output.scrollHeight).toBeGreaterThan(height);
+    expect(fromEnd()).toBeLessThan(1);
+
+    output.scrollTop = 40;
+    await settleAsync();
+    host.width.set("12rem");
+    await settleAsync();
+    expect(output.scrollTop).toBe(40);
+  });
+
   it("leaves a short command and output out of the Tab order", async () => {
     const call = callOf("one", ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode("npm test"), output: "ok" });
     await renderAsync([call], [call]);
@@ -298,6 +370,30 @@ describe("ToolCallComponent, quiet", () => {
     expect(second).toEqual([[false, false], true, 0]);
     expect(passed).toBe(1);
   });
+
+  for (const isNested of [false, true])
+    it(`keeps the toggle in view when Escape closes a long ${isNested ? "nested " : ""}call in a scrolled panel`, async () => {
+      const call = callOf("long", ToolCallStatus.Succeeded, { input: ToolCallInput.fromCode(long), output: long });
+      const parent = callOf("parent", ToolCallStatus.Succeeded, { children: [call] });
+      const rest = Array.from({ length: 20 }, (_, t) => callOf(`rest ${t}`, ToolCallStatus.Succeeded, { output: "ok" }));
+      await renderAsync([isNested ? parent : call, ...rest], [parent, call]);
+      host.height.set("12rem");
+      await settleAsync();
+      const panel = find(".panel");
+      const toggle = toggleOf(isNested ? 1 : 0);
+      find(".nol-tool-call-output").focus();
+      panel.scrollTop += box(find(".nol-tool-call-output")).top - box(panel).top;
+      await settleAsync();
+      expect(box(toggle).bottom).toBeLessThan(box(panel).top);
+
+      await userEvent.keyboard("{Escape}");
+      await settleAsync();
+
+      expect(host.views().isExpanded(call)).toBe(false);
+      expect(document.activeElement).toBe(toggle);
+      expect(box(toggle).top).toBeGreaterThanOrEqual(box(panel).top - 0.5);
+      expect(box(toggle).bottom).toBeLessThanOrEqual(box(panel).bottom + 0.5);
+    });
 
   it("stays open on an Escape that something in it already took", async () => {
     const call = callOf("one", ToolCallStatus.Succeeded, { output: "ok" });

@@ -106,6 +106,7 @@ export class ToolCallComponent {
   private readonly feed: TerminalOutputFeed = new TerminalOutputFeed();
   private readonly palette: WritableSignal<TerminalOutputPalette | null> = signal(null, { equal: TerminalOutputPalette.same });
   private themes: ThemeChangeWatch | null = null;
+  private paletteBackground: string = String.empty;
   private followedArea: HTMLElement | null = null;
 
   protected readonly resources: typeof Resources = Resources;
@@ -277,7 +278,11 @@ export class ToolCallComponent {
       if (!this.hasScrollAreas() && this.lines().length > 0 && this.isRunning() && this.isScrolling() && !Object.isUndefined(area))
         this.follower.follow(area);
     });
-    const areas = new ResizeObserver(() => this.measureAreas());
+    const areas = new ResizeObserver(() => {
+      if (this.isQuiet())
+        this.followArea(this.outputArea()?.nativeElement ?? null);
+      this.measureAreas();
+    });
     inject(DestroyRef).onDestroy(() => areas.disconnect());
     afterRenderEffect({
       read: () => {
@@ -301,10 +306,16 @@ export class ToolCallComponent {
     });
     afterRenderEffect(() => this.keepFocusAfterRetry(this.call()));
     afterRenderEffect(() => {
-      if (Object.isNull(this.terminalLines()) || !Object.isNull(this.themes))
+      const background = this.isQuiet() ? Resources.toolCallQuietOutputBackground : Resources.toolCallOutputBackground;
+      if (Object.isNull(this.terminalLines()) || background === this.paletteBackground)
         return;
+      this.paletteBackground = background;
       const forced = matchMedia(DomResources.forcedColorsQuery);
-      const repaint = (): void => this.palette.set(forced.matches ? null : TerminalOutputPalette.read(this.host, Resources.toolCallOutputBackground));
+      const repaint = (): void => this.palette.set(forced.matches ? null : TerminalOutputPalette.read(this.host, this.paletteBackground));
+      if (!Object.isNull(this.themes)) {
+        repaint();
+        return;
+      }
       this.themes = new ThemeChangeWatch(this.host, repaint);
       this.themes.start();
       forced.addEventListener(Resources.changeEvent, repaint);
@@ -337,7 +348,10 @@ export class ToolCallComponent {
     event.preventDefault();
     event.stopPropagation();
     this.toggle();
-    this.toggleButton().focus({ preventScroll: true });
+    const toggle = this.toggleButton();
+    toggle.focus({ preventScroll: true });
+    // Only the closed call's place says whether its row is still in view.
+    afterNextRender(() => toggle.scrollIntoView({ block: "nearest", inline: "nearest" }), { injector: this.injector });
   }
 
   protected retry(button: HTMLElement): void {
