@@ -8,9 +8,11 @@
 
 import { Component, type Type, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 
 import { AvatarComponent } from "../../src/app/components/avatar/avatar.component";
 import { ChipComponent } from "../../src/app/components/chip/chip.component";
+import { ChoiceRowComponent } from "../../src/app/components/choice-row/choice-row.component";
 import { GalleryAddressBarComponent } from "../../src/app/components/gallery/gallery-address-bar.component";
 import { GalleryButtonComponent } from "../../src/app/components/gallery/gallery-button.component";
 import { GalleryCanvasComponent } from "../../src/app/components/gallery/gallery-canvas.component";
@@ -36,15 +38,21 @@ import { MenuComponent } from "../../src/app/components/menu/menu.component";
 import { MenuItemActionDirective } from "../../src/app/components/menu/menu-item-action.directive";
 import { MenuItemRowComponent } from "../../src/app/components/menu/menu-item-row.component";
 import { MenuItemComponent } from "../../src/app/components/menu/menu-item.component";
+import { RadioGroupComponent } from "../../src/app/components/radio/radio-group.component";
 import { SpinnerComponent } from "../../src/app/components/spinner/spinner.component";
+import { ToolCallComponent } from "../../src/app/components/tool-call/tool-call.component";
 import { TreeComponent } from "../../src/app/components/tree/tree.component";
 import { VirtualListComponent } from "../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../src/app/components/virtual-list/virtual-row.directive";
 import { AvatarSize } from "../../src/app/enums/avatar-size";
 import { ChipKind } from "../../src/app/enums/chip-kind";
+import { ChoiceRowType } from "../../src/app/enums/choice-row-type";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
+import { ToolCallKind } from "../../src/app/enums/tool-call-kind";
+import { ToolCallStatus } from "../../src/app/enums/tool-call-status";
 import { ArrayVirtualListSource } from "../../src/app/models/array-virtual-list-source";
 import { DefaultTheme } from "../../src/app/models/default-theme";
+import { ToolCall } from "../../src/app/models/tool-call";
 import { TreeNode } from "../../src/app/models/tree.node";
 import { AppearanceFixture } from "../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../fixtures/dom-change.fixture";
@@ -104,6 +112,16 @@ class TextSize {
 
   public toString(): string {
     return `panel text of ${String(this.panel)} px, message text of ${String(this.message)} px`;
+  }
+}
+
+class RowPair {
+  public readonly upper: HTMLElement;
+  public readonly lower: HTMLElement;
+
+  public constructor(upper: HTMLElement, lower: HTMLElement) {
+    this.upper = upper;
+    this.lower = lower;
   }
 }
 
@@ -217,6 +235,44 @@ class MenuLeadsHostComponent {
 class MenuActionsHostComponent {
 }
 
+@Component({
+  imports: [ToolCallComponent],
+  template: `
+    <div style="width: 20rem">
+      @for (call of calls; track call.id) {
+        <nol-tool-call [call]="call" [quiet]="true" />
+      }
+    </div>`
+})
+class QuietCallsHostComponent {
+  protected readonly calls: readonly ToolCall[] = ["first", "second"].map(t =>
+    new ToolCall(t, `Read the ${t} map`, ToolCallKind.Read, ToolCallStatus.Succeeded, { output: "ok" }));
+}
+
+@Component({
+  imports: [ChoiceRowComponent, RadioGroupComponent],
+  template: `
+    <div style="width: 20rem">
+      <nol-radio-group class="choices" label="Branch" value="main">
+        <nol-choice-row value="main" label="Main" />
+        <nol-choice-row value="tides" label="Tides" />
+        <nol-choice-row value="reefs" label="Reefs" description="The survey of last year" />
+        <nol-choice-row value="harbour" label="Harbour" description="The map of the coast" />
+      </nol-radio-group>
+    </div>
+    <div style="width: 20rem">
+      <div class="choices" role="group" aria-label="Checks">
+        <nol-choice-row label="Lint" [type]="checkbox" />
+        <nol-choice-row label="Build" [type]="checkbox" />
+        <nol-choice-row label="Test" description="Every spec" [type]="checkbox" />
+        <nol-choice-row label="Docs" description="The docs site" [type]="checkbox" />
+      </div>
+    </div>`
+})
+class ChoiceRowsHostComponent {
+  protected readonly checkbox: ChoiceRowType = ChoiceRowType.Checkbox;
+}
+
 describe("The size of a row", () => {
   const before = "::before";
   const sizes: readonly TextSize[] = [new TextSize(13, 13), new TextSize(12, 12), new TextSize(18, 18), new TextSize(12, 18), new TextSize(18, 12)];
@@ -270,15 +326,27 @@ describe("The size of a row", () => {
     return DomFixture.all(document, part.selector);
   }
 
-  // The space between the backgrounds of each two rows that follow one another in the same list. A menu's row with action buttons is held by an
+  // Each two rows that follow one another in the same list. A menu's row with action buttons is held by an
   // element of its own, before its buttons.
-  const gapsOf = (found: readonly HTMLElement[], pseudo: string | null): number[] => found.flatMap(t => {
+  const pairsOf = (found: readonly HTMLElement[]): RowPair[] => found.flatMap(t => {
     const holder = "nol-menu-item-row";
     const item = t.closest(holder) ?? t;
     const following = item.nextElementSibling ?? item.parentElement?.nextElementSibling?.firstElementChild ?? null;
     const next = following?.matches(holder) === true ? following.firstElementChild : following;
-    return next instanceof HTMLElement && found.includes(next) ? [RowFill.of(next, pseudo).top - RowFill.of(t, pseudo).bottom] : [];
+    return next instanceof HTMLElement && found.includes(next) ? [new RowPair(t, next)] : [];
   });
+
+  const gapsOf = (found: readonly HTMLElement[], pseudo: string | null): number[] =>
+    pairsOf(found).map(t => RowFill.of(t.lower, pseudo).top - RowFill.of(t.upper, pseudo).bottom);
+
+  // What a click between two rows reaches, at the start, the middle and the end of the gap.
+  const reachedBetween = (pair: RowPair, pseudo: string | null): (Element | null)[] => {
+    pair.lower.scrollIntoView({ block: "nearest" });
+    pair.upper.scrollIntoView({ block: "nearest" });
+    const box = pair.upper.getBoundingClientRect();
+    const middle = (RowFill.of(pair.upper, pseudo).bottom + RowFill.of(pair.lower, pseudo).top) / 2;
+    return [box.left + 1, box.left + box.width / 2, box.right - 1].map(t => document.elementFromPoint(t, middle));
+  };
 
   const isWrappedAway = (element: Element): boolean => {
     const detail = element.closest(".nol-section-header-detail");
@@ -346,6 +414,72 @@ describe("The size of a row", () => {
       expectAll(fills.map(t => t.height), size.height, `height at ${size.toString()}`);
       expectAll(fills.map(t => t.radius), size.toPixels(0.25), `corners at ${size.toString()}`);
       expectWhole(found, null, size.toString());
+    }
+  });
+
+  it.each([
+    ...rows.filter(t => t.gallery !== GalleryToolCallComponent),
+    new RowPart("mention", GalleryMentionFieldComponent, ".nol-gallery-menu:not(.nol-gallery-narrow) .nol-mention-option", before),
+    new RowPart("menu row with action buttons", MenuActionsHostComponent, "[nol-menu-item]", before)
+  ])("gives a click in the gap between two rows to one of them, for a $name", async part => {
+    if (part.gallery === MenuActionsHostComponent) {
+      document.body.classList.add("nol-type-scope");
+      fixture = TestBed.createComponent(part.gallery);
+    } else
+      await showAsync(part);
+    for (const size of sizes) {
+      const pairs = pairsOf(await resizeAsync(part, size)).slice(0, 4);
+
+      expect(pairs.length, size.toString()).toBeGreaterThan(0);
+      for (const pair of pairs) {
+        const reached = reachedBetween(pair, part.pseudo).map(t => t?.closest(part.selector) ?? null);
+        expect(reached.filter(t => t !== pair.upper && t !== pair.lower), size.toString()).toEqual([]);
+      }
+    }
+  });
+
+  it("gives a click between two quiet tool calls to the button of one of them", async () => {
+    document.body.classList.add("nol-type-scope");
+    fixture = TestBed.createComponent(QuietCallsHostComponent);
+    for (const size of sizes) {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, size.panel);
+      document.body.style.setProperty("--nol-type-scale", String(size.scale));
+      await fixture.whenStable();
+      const [upper, lower] = DomFixture.all(document, ".nol-tool-call-quiet").map(t => DomFixture.one(t, "button.nol-tool-call-quiet-toggle"));
+      const edge = DomFixture.at(DomFixture.all(document, ".nol-tool-call-quiet"), 0).getBoundingClientRect();
+      const half = size.toPixels(0.125) / 4;
+      const reachedAt = (y: number): (Element | null)[] => [edge.left + 1, edge.left + edge.width / 2, edge.right - 1].map(t => document.elementFromPoint(t, y));
+
+      // The two buttons meet within a pixel, so each point only has to reach one of them.
+      const reached = [...reachedAt(edge.bottom - half), ...reachedAt(edge.bottom + half)];
+      expect(reached.filter(t => t !== upper && t !== lower), size.toString()).toEqual([]);
+    }
+  });
+
+  it("answers a click in the gap between two choice rows with exactly one of them, radios and checkboxes, of one line and with a description", async () => {
+    const part = new RowPart("choice row", ChoiceRowsHostComponent, ".choices > .nol-choice-row");
+    document.body.classList.add("nol-type-scope");
+    fixture = TestBed.createComponent(part.gallery);
+    const answered: EventTarget[] = [];
+    const listen = (event: Event): void => {
+      if (event.target instanceof HTMLInputElement)
+        answered.push(event.target);
+    };
+    document.addEventListener("click", listen);
+    onTestFinished(() => document.removeEventListener("click", listen));
+    for (const size of sizes) {
+      const pairs = pairsOf(await resizeAsync(part, size));
+
+      expect(pairs.length, size.toString()).toBe(6);
+      for (const pair of pairs)
+        for (const reached of reachedBetween(pair, null)) {
+          answered.length = 0;
+          if (reached instanceof HTMLElement)
+            reached.click();
+          const message = `${size.toString()}: ${pair.upper.textContent}`;
+          expect(answered.length, message).toBe(1);
+          expect([DomFixture.one(pair.upper, "input"), DomFixture.one(pair.lower, "input")], message).toContain(answered[0]);
+        }
     }
   });
 

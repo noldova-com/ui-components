@@ -9,10 +9,16 @@
 /* A row of one line is as high as every other row; a description takes padding of its own. */
 :host {
   --nol-choice-row-padding: max(0px, calc((var(--nol-row-height) - 1lh) / 2));
+  --nol-choice-row-reach: 0px;
 
   display: flex;
   min-width: 0;
   border-radius: var(--nol-row-radius);
+}
+
+/* The gap below a row belongs to its label, so no click between two rows is lost. */
+:host(:has(+ .nol-choice-row)) {
+  --nol-choice-row-reach: var(--nol-row-gap);
 }
 
 :host(:has(.nol-choice-row-description)) {

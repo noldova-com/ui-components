@@ -19,6 +19,7 @@
 .nol-tree-row {
   --nol-first-line: 1lh;
 
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--nol-space-2);
@@ -33,6 +34,15 @@
 
 .nol-tree-row:last-child {
   margin-block-end: 0;
+}
+
+/* The gap below a row belongs to it, so no click between two rows is lost. */
+.nol-tree-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  height: var(--nol-tree-node-gap, var(--nol-tree-row-gap));
 }
 
 .nol-tree-row:is(:hover, [data-nol-state="Hover"]) {

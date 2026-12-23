@@ -746,6 +746,7 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"])::before,
 }
 
 .nol-tool-call-quiet-header {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--nol-space-1);
@@ -770,6 +771,23 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"])::before,
   color: inherit;
   font: inherit;
   text-align: start;
+}
+
+/* The space above and below a quiet row belongs to its button, so no click between two rows is lost. */
+button.nol-tool-call-quiet-toggle::before,
+button.nol-tool-call-quiet-toggle::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: calc(var(--nol-row-gap) / 2);
+}
+
+button.nol-tool-call-quiet-toggle::before {
+  inset-block-start: 0;
+}
+
+button.nol-tool-call-quiet-toggle::after {
+  inset-block-end: 0;
 }
 
 .nol-tool-call-quiet-name {

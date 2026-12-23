@@ -191,7 +191,11 @@ export class TreeDragSession {
 
   private rowAt(y: number): HTMLElement | undefined {
     const row = this.document.elementFromPoint(this.pointerX, y)?.closest<HTMLElement>(TreeDragSessionResources.treeItemSelector);
-    return Object.isNullOrUndefined(row) || !this.host.contains(row) ? undefined : row;
+    if (Object.isNullOrUndefined(row) || !this.host.contains(row))
+      return undefined;
+    // A row also takes the pointer in the gap below it, which belongs to the nearer row here.
+    const box = row.getBoundingClientRect();
+    return y >= box.top && y < box.bottom ? row : undefined;
   }
 
   private gapBefore(row: HTMLElement): number {
