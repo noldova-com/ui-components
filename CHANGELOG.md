@@ -4,6 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.111
+
+- `@noldova/ui.components.angular`: `MarkdownSelection.textOf(range)` gives the Markdown of the text a person selected, over one block or several, and text that isn't rendered Markdown as it is shown (#809, #808).
+- `@noldova/ui.components.angular`: `ContextMenuTriggerDirective.open` takes an optional third argument, the element the menu belongs to, for an element without a trigger of its own: it gets the focus back, and the menu closes when something around it scrolls (#809, #808).
+- `@noldova/ui.components.angular`: a virtual list keeps a person's scroll that the browser hasn't told it of yet, where it wrote its own older position over it (#807, #800).
+- `@noldova/ui.components.angular`: a row in view of a virtual list stays at its exact place as rows above it change their height, where each change could move it by part of a pixel (#815, #811).
+- `@noldova/ui.components.angular`: a menu row's cut text keeps its tooltip clear of an open submenu that changes sides (#810, #805).
+- `@noldova/ui.components.angular`: a message inside another message's slot shows its actions and time only for the pointer, the focus or an open menu on that message itself, and the message around it no longer shows its own for them (#815, #817).
+
 ## 0.0.110
 
 - `@noldova/ui.components.angular`: every row has one height, 1.5rem, one gap, 0.125rem, and one corner, 0.25rem, and buttons and fields are as high as a row. The sizes are the new `--nol-row-height` and `--nol-row-radius` and today's `--nol-row-gap`, with the theme keys `row-height`, `row-radius` and `row-gap` (#777, #763).
