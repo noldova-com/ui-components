@@ -134,24 +134,25 @@ describe("PopoverTriggerDirective", () => {
     fixture.componentInstance.trigger()?.openWithoutFocus();
     fixture.componentInstance.trigger()?.openWithoutFocus();
     await fixture.whenStable();
-    const opened = [surface() !== null, trigger().getAttribute("aria-expanded"), fixture.componentInstance.opens, document.activeElement === before];
+    const opened = [!Object.isNull(surface()), trigger().getAttribute("aria-expanded"), fixture.componentInstance.opens, document.activeElement === before];
     await userEvent.keyboard("{Escape}");
     await fixture.whenStable();
 
     expect([opened, surface(), document.activeElement]).toEqual([[true, "true", 1, true], null, before]);
   });
 
-  it("returns the focus to the trigger on Escape inside a popover opened from code, and moves it into the next one a click opens", async () => {
+  it("returns the focus to the trigger on Escape inside a popover opened from code, and on any Escape from the next one a click opens", async () => {
     await renderAsync();
     fixture.componentInstance.trigger()?.openWithoutFocus();
     await fixture.whenStable();
 
-    DomFixture.one(surface() as HTMLElement, ".inside").focus();
+    DomFixture.one(document, ".cdk-overlay-container .inside").focus();
     await userEvent.keyboard("{Escape}");
     await fixture.whenStable();
     const afterEscape = [surface(), document.activeElement === trigger()];
     const popover = await openAsync();
     await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(popover));
+    DomFixture.oneOf(DomFixture.host(fixture), ".before", HTMLButtonElement).focus();
     await userEvent.keyboard("{Escape}");
     await fixture.whenStable();
 
