@@ -4,6 +4,16 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.109
+
+- `@noldova/ui.components.angular`: a menu row can have action buttons at its end, with the new `nol-menu-item-row` and `nolMenuItemAction`, and a muted word after its label, with `note`. On a row with a description or a detail, the icon stands on the label's line, and the second line is in the label size and muted, in existing menus too (#764, #762).
+- `@noldova/ui.components.angular`: a tool call has a third look, `quiet`, for a panel with many calls: a row without a frame, whose input and output scroll by themselves. `inputLines` sets how tall the input grows (#759, #758).
+- `@noldova/ui.components.angular`: a tool call can say how it ended after its title, such as "Failed (exit code 1)", with the new input `stateAfterTitle`, for calls that stand among an app's own text rows (#775, #766).
+- `@noldova/ui.components.angular`: a tab made wider than its content fills that width with its background and has its close button at the end (#776, #768).
+- `@noldova/ui.components.angular`: a completion choice can say a note to a screen reader without showing it, with `spokenNote` (#773, #771).
+- `@noldova/ui.components.angular`: a permission card and a tool call have their settled height as soon as a list draws them, so the rows below them no longer move a frame later (#761, #751).
+- `@noldova/ui.components.angular`: a feed whose rows all fit its view follows its newest row, so Jump to latest no longer stands there with nothing to jump to, also under a CSS `zoom` (#774, #769).
+
 ## 0.0.108
 
 - `@noldova/ui.components.angular`: a virtual list's row no longer keeps the item it showed before the current one in memory, and neither do a tool call's own output, a shell block's output, a diff's lines and actions, or a Markdown text's own images (#755, #754).
