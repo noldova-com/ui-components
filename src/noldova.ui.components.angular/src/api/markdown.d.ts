@@ -720,3 +720,93 @@ export declare class MarkdownCompareComponent {
    */
   public readonly linkActivate: OutputEmitterRef<string>;
 }
+
+/**
+ * What a text drawn by {@link MarkdownLightText} shows, with the values the
+ * app gives {@link MarkdownViewComponent} for the same text.
+ */
+export declare class MarkdownLightTextOptions {
+  /**
+   * The teammates the text can mention. Give the same array for each text,
+   * since a new one is read anew.
+   */
+  public readonly mentions: readonly MentionCandidate[];
+
+  /**
+   * Whether a written name is marked too, not only a mention's link.
+   */
+  public readonly mentionNames: boolean;
+
+  /**
+   * The schemes whose addresses become links.
+   */
+  public readonly linkSchemes: MarkdownLinkSchemes;
+
+  /**
+   * Whether the text's math is read as math.
+   */
+  public readonly math: boolean;
+
+  /**
+   * Whether a link to a file's path is a link.
+   */
+  public readonly fileLinks: boolean;
+
+  /**
+   * The source of the references links show as, or null for none.
+   */
+  public readonly references: ILinkReferenceSource | null;
+
+  /**
+   * Whether shell code can be run from its block.
+   */
+  public readonly shellRuns: boolean;
+
+  /**
+   * The numbers of the text's code blocks, from 0, that show a run's output
+   * below them, whether or not {@link shellRuns} is on.
+   */
+  public readonly shellRunOutputs: ReadonlySet<number>;
+
+  /**
+   * The height, in rem, past which a code block scrolls, or null for none.
+   */
+  public readonly codeHeight: number | null;
+
+  /**
+   * @param mentions The teammates the text can mention.
+   * @param mentionNames Whether a written name is marked too.
+   * @param linkSchemes The schemes whose addresses become links.
+   * @param math Whether the text's math is read as math.
+   * @param fileLinks Whether a link to a file's path is a link.
+   * @param references The source of the references links show as.
+   * @param shellRuns Whether shell code can be run from its block.
+   * @param shellRunOutputs The numbers of the code blocks that show a run's
+   * output.
+   * @param codeHeight The height, in rem, past which a code block scrolls.
+   */
+  public constructor(mentions?: readonly MentionCandidate[], mentionNames?: boolean, linkSchemes?: MarkdownLinkSchemes, math?: boolean, fileLinks?: boolean,
+    references?: ILinkReferenceSource | null, shellRuns?: boolean, shellRunOutputs?: ReadonlySet<number>, codeHeight?: number | null);
+}
+
+/**
+ * Draws a finished text at the size and place {@link MarkdownViewComponent}
+ * draws it, with plain elements only, for a row that passes by in a fast
+ * scroll. Code has no colors, and nothing in it can be used: a link is not
+ * followed and hands nothing to the app. An app shows the real view as soon
+ * as the scroll slows down.
+ */
+export declare class MarkdownLightText {
+  /**
+   * Draws a text, for the app to put into an element with the class
+   * `nol-markdown-view`.
+   *
+   * @param text The text's Markdown.
+   * @param options What the text shows.
+   * @returns The element, or null for a text that needs the real view: the
+   * parser hasn't loaded, no code block has been shown yet to take the code's
+   * letter spacing from, or the text holds an image, math, a file link, a
+   * reference, shell code that can be run or code that shows a run's output.
+   */
+  public draw(text: string, options: MarkdownLightTextOptions): HTMLElement | null;
+}

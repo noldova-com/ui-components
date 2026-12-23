@@ -37,8 +37,10 @@ import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
+import { CodeAdvance } from "../../services/code-advance.js";
 import { CodeHighlights } from "../../services/code-highlights.js";
 import { CopyResources } from "../../../copy-resources.js";
+import { DomResources } from "../../../dom-resources.js";
 import { WordWrapResources } from "../../../word-wrap-resources.js";
 import { CodeBlockResources } from "./code-block.resources.js";
 
@@ -53,6 +55,7 @@ export class CodeBlockBehavior {
   private readonly highlighter: ICodeHighlighter | null = inject(CodeHighlighterTokens.highlighter);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
+  private readonly advance: CodeAdvance = inject(CodeAdvance);
   private readonly blocks: ShellRunBlocks | null = inject(ShellRunBlocks, { optional: true });
   private readonly lines: CodeLines = new CodeLines(inject(DOCUMENT), inject(CodeHighlights));
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
@@ -89,7 +92,7 @@ export class CodeBlockBehavior {
   public readonly copyLabel: Signal<string> = computed(() => CopyResources.copyLabels[this.copyState()]);
   public readonly runLanguage: Signal<string | null> = computed(() => {
     const language = this.source.language()?.trim() ?? null;
-    return this.source.runnable() && !Object.isNull(language) && CodeBlockResources.shellLanguages.has(language.toLowerCase()) ? language : null;
+    return this.source.runnable() && !Object.isNull(language) && DomResources.shellLanguages.has(language.toLowerCase()) ? language : null;
   });
   public readonly serverLines: Signal<readonly string[]> = computed(() => CodeLines.split(this.source.code()));
   public readonly shownRunState: Signal<ShellRunState> = computed(() => Object.isNull(this.blocks) ? this.source.runState() : this.blocks.stateOf(this.block()));
@@ -193,8 +196,11 @@ export class CodeBlockBehavior {
 
   private measureAdvance(): void {
     const run = this.elements.advanceRun().nativeElement.getBoundingClientRect().width;
-    if (run > 0)
-      this.advanceRatio.set(String(this.elements.advanceOne().nativeElement.getBoundingClientRect().width * CodeBlockResources.codeAdvanceSample.length / run));
+    if (run > 0) {
+      const ratio = String(this.elements.advanceOne().nativeElement.getBoundingClientRect().width * CodeBlockResources.codeAdvanceSample.length / run);
+      this.advanceRatio.set(ratio);
+      this.advance.ratio = ratio;
+    }
   }
 
   // The room the body's sideways scrollbar takes: none while the line fits, or where the scrollbar lies over the code, as
@@ -209,7 +215,7 @@ export class CodeBlockBehavior {
     if (Object.isNull(height))
       return;
     this.scrollbarHeight.set(height);
-    this.host.style.setProperty(CodeBlockResources.codeScrollbarHeightProperty, height);
+    this.host.style.setProperty(DomResources.codeScrollbarHeightProperty, height);
   }
 
   private followEnd(): void {
