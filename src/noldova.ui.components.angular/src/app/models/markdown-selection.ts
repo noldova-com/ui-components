@@ -95,7 +95,7 @@ export class MarkdownSelection {
     else if (element instanceof HTMLImageElement)
       blocks.addText(isMarkdown ? this.imageOf(element) : String.empty);
     else if (isMarkdown && element.matches(MarkdownSelectionResources.inlineSelector))
-      blocks.addText(this.inlineOf(element));
+      this.readInline(element, blocks);
     else if (display === MarkdownSelectionResources.contentsDisplay || display.startsWith(MarkdownSelectionResources.inlineDisplay))
       this.readNodes(element, blocks);
     else if (isMarkdown)
@@ -104,22 +104,35 @@ export class MarkdownSelection {
       this.readPlainBlock(element, blocks);
   }
 
-  private inlineOf(element: Element): string {
+  private readInline(element: Element, blocks: MarkdownSelectionBlocks): void {
     if (element.matches(MarkdownSelectionResources.mathSelector))
-      return this.mathOf(element);
-    if (element.matches(MarkdownSelectionResources.codeSelector))
-      return MarkdownSelection.inlineCode(this.plainOf(element));
-    const text = this.lineOf(element);
-    if (element.matches(MarkdownSelectionResources.emphasisSelector))
-      return MarkdownSelection.mark(text, t => MarkdownSelectionResources.emphasisMark + t + MarkdownSelectionResources.emphasisMark);
-    if (element.matches(MarkdownSelectionResources.strongSelector))
-      return MarkdownSelection.mark(text, t => MarkdownSelectionResources.strongMark + t + MarkdownSelectionResources.strongMark);
-    if (element.matches(MarkdownSelectionResources.strikethroughSelector))
-      return MarkdownSelection.mark(text, t => MarkdownSelectionResources.strikethroughMark + t + MarkdownSelectionResources.strikethroughMark);
-    const address = element.getAttribute(MarkdownSelectionResources.addressAttribute);
-    if (Object.isNull(address) || String.isNullOrWhitespace(address))
-      return text;
-    return this.plainOf(element).trim() === address ? address : MarkdownSelection.mark(text, t => MarkdownSelectionResources.formatLink(t, address));
+      MarkdownSelection.readMath(element, blocks);
+    else if (element.matches(MarkdownSelectionResources.codeSelector))
+      blocks.addText(MarkdownSelection.inlineCode(this.plainOf(element)));
+    else if (element.matches(MarkdownSelectionResources.emphasisSelector))
+      blocks.addMarked(this.lineOf(element), MarkdownSelectionResources.emphasisMark);
+    else if (element.matches(MarkdownSelectionResources.strongSelector))
+      blocks.addMarked(this.lineOf(element), MarkdownSelectionResources.strongMark);
+    else if (element.matches(MarkdownSelectionResources.strikethroughSelector))
+      blocks.addMarked(this.lineOf(element), MarkdownSelectionResources.strikethroughMark);
+    else
+      this.readLink(element, blocks);
+  }
+
+  private readLink(link: Element, blocks: MarkdownSelectionBlocks): void {
+    const text = this.lineOf(link);
+    const address = link.getAttribute(MarkdownSelectionResources.addressAttribute);
+    if (Object.isNull(address) || String.isNullOrWhitespace(address)) {
+      blocks.addText(text);
+      return;
+    }
+    const formatted = MarkdownSelection.link(text, address);
+    // A mark's own signs, such as the tildes of struck text, would join a bare address.
+    const isInMark = link.parentElement?.closest(MarkdownSelectionResources.inlineSelector) instanceof Element;
+    if (!isInMark && this.plainOf(link) === address && MarkdownSelectionResources.bareAddressPattern.test(address))
+      blocks.addAddress(address, formatted);
+    else
+      blocks.addText(formatted);
   }
 
   private readBlock(element: Element, blocks: MarkdownSelectionBlocks): void {
@@ -221,12 +234,25 @@ export class MarkdownSelection {
     return MarkdownSelectionBlock.join(blocks.end());
   }
 
-  private mathOf(element: Element): string {
+  private static readMath(element: Element, blocks: MarkdownSelectionBlocks): void {
     const source = element.querySelector(MarkdownSelectionResources.mathSourceSelector)?.textContent;
-    if (Object.isNullOrUndefined(source))
-      return element.textContent;
-    const mark = element.classList.contains(MarkdownSelectionResources.displayMathClass) ? MarkdownSelectionResources.displayMathMark : MarkdownSelectionResources.mathMark;
-    return mark + source.trim() + mark;
+    const isDisplay = element.classList.contains(MarkdownSelectionResources.displayMathClass);
+    if (isDisplay && Object.isNull(element.closest(MarkdownSelectionResources.lineSelector))) {
+      const isApart = Object.isNull(element.closest(MarkdownSelectionResources.itemSelector));
+      const text = Object.isNullOrUndefined(source) ? element.textContent : MarkdownSelectionResources.formatDisplayMath(source);
+      blocks.addBlocks([new MarkdownSelectionBlock(text, isApart)]);
+    }
+    else if (Object.isNullOrUndefined(source))
+      blocks.addText(element.textContent.replaceAll(MarkdownSelectionResources.lineBreak, MarkdownSelectionResources.space));
+    else {
+      const line = MarkdownSelectionResources.toOneLine(source);
+      if (isDisplay)
+        blocks.addText(MarkdownSelectionResources.formatDisplayMath(line));
+      else if (MarkdownSelectionResources.bracketedMathPattern.test(line.trim()))
+        blocks.addText(MarkdownSelectionResources.formatBracketedMath(line));
+      else
+        blocks.addDollarMath(MarkdownSelectionResources.formatMath(line), MarkdownSelectionResources.formatBracketedMath(line));
+    }
   }
 
   private codeOf(element: Element): string {
@@ -265,9 +291,9 @@ export class MarkdownSelection {
       ? MarkdownSelectionResources.bracketEntity : MarkdownSelectionResources.escapeMark + t);
   }
 
-  private static mark(text: string, format: (words: string) => string): string {
+  private static link(text: string, address: string): string {
     return text.replace(MarkdownSelectionResources.edgePattern, (_, before: string, words: string, after: string) =>
-      before + (words.length === 0 ? words : format(words)) + after);
+      before + (words.length === 0 ? words : MarkdownSelectionResources.formatLink(words, address)) + after);
   }
 
   private imageOf(image: HTMLImageElement): string {

@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 export class MarkdownSelectionResources {
   public static readonly lineBreak: string = "\n";
   public static readonly paragraphBreak: string = "\n\n";
@@ -21,8 +23,6 @@ export class MarkdownSelectionResources {
   public static readonly emphasisMark: string = "*";
   public static readonly strongMark: string = "**";
   public static readonly strikethroughMark: string = "~~";
-  public static readonly mathMark: string = "$";
-  public static readonly displayMathMark: string = "$$";
   public static readonly highestHeading: number = 6;
 
   public static readonly inlineSelector: string = "a, b, code, del, em, i, s, strong, .nol-markdown-math";
@@ -35,6 +35,8 @@ export class MarkdownSelectionResources {
   public static readonly listSelector: string = "ul, ol";
   public static readonly listOrTableSelector: string = "ul, ol, table";
   public static readonly itemSelector: string = "li";
+  // What holds one line or one paragraph of text, so a display formula in it has no lines of its own.
+  public static readonly lineSelector: string = "p, h1, h2, h3, h4, h5, h6, th, td";
   public static readonly paragraphSelector: string = ":scope > p";
   public static readonly headingSelector: string = "h1, h2, h3, h4, h5, h6, [role='heading']";
   public static readonly quoteSelector: string = "blockquote";
@@ -74,12 +76,22 @@ export class MarkdownSelectionResources {
   public static readonly escapedPipe: string = "\\|";
   public static readonly languagePattern: RegExp = /^[\w+#.-]+$/u;
   public static readonly webAddressPattern: RegExp = /^https?:/iu;
+  // A web address Markdown finds in plain text as a whole. Any other one is written as a link.
+  public static readonly bareAddressPattern: RegExp = /^https?:\/\/[a-z\d-]+(?:\.[a-z\d-]+)*(?::\d+)?(?:[/?#](?!.*[-.,;?]{2})[\w/.%~?=&#:+@,;-]*(?<=[\w/]))?$/iu;
+  public static readonly beforeAddressPattern: RegExp = /(?:^|[^\w.+-])$/u;
+  public static readonly afterAddressPattern: RegExp = /^(?:$|[.,;!?)]?(?:\s|$))/u;
+  public static readonly beforeDollarPattern: RegExp = /(?:^|[^$])$/u;
+  public static readonly afterDollarPattern: RegExp = /^(?!\d)/u;
+  // A formula that has a dollar, or a backslash at its end, which would take the closing dollar.
+  public static readonly bracketedMathPattern: RegExp = /\$|\\$/u;
+  // A formula's comments, its line breaks, and the signs after a backslash, which start neither.
+  public static readonly mathLinePattern: RegExp = /\\[^\n]|%[^\n]*\n?|\n/gu;
   public static readonly bracketedAddressPattern: RegExp = /[\s()]/u;
   // Signs Markdown would read as marks: a backslash before a sign or before a line's end and its spaces, a backtick, a dollar, a star or an
   // underscore that can open or close emphasis, tildes side by side, a bracket that can start a link, a definition or a task, and the start of
-  // a tag or an entity.
+  // a tag or an entity. Only a bracket that closes with no other one inside, before text that makes it none of these, stays as it is.
   // A sign at the text's edge can pair with one in the text beside it, so it counts too.
-  public static readonly signPattern: RegExp = /\\(?=[!-/:-@[-`{-~]|[ \t]*(?:\n|$))|`|\$|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|~(?=~|$)|(?<=~|^)~|\[(?=[^\]]*(?:\][([:]|\]?$))|\[(?=[ xX]\]\s)|<(?=[A-Za-z/!?]|$)|&(?=#?\w+;)/gu;
+  public static readonly signPattern: RegExp = /\\(?=[!-/:-@[-`{-~]|[ \t]*(?:\n|$))|`|\$|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|~(?=~|$)|(?<=~|^)~|\[(?![^[\]]*\](?![([:]|$))|\[(?=[ xX]\]\s)|<(?=[A-Za-z/!?]|$)|&(?=#?\w+;)/gu;
   public static readonly escapeMark: string = "\\";
   public static readonly bracketEntity: string = "&#91;";
   public static readonly exclamationMark: string = "!";
@@ -94,6 +106,24 @@ export class MarkdownSelectionResources {
 
   public static formatLink(label: string, address: string): string {
     return `[${label}](${MarkdownSelectionResources.formatAddress(address)})`;
+  }
+
+  public static formatMath(source: string): string {
+    return `$${source.trim()}$`;
+  }
+
+  public static formatBracketedMath(source: string): string {
+    return `\\(${MarkdownSelectionResources.closableMath(source)}\\)`;
+  }
+
+  public static formatDisplayMath(source: string): string {
+    const math = MarkdownSelectionResources.closableMath(source);
+    return math.includes("$") ? `\\[${math}\\]` : `$$${math}$$`;
+  }
+
+  public static toOneLine(math: string): string {
+    return math.replace(MarkdownSelectionResources.mathLinePattern, t => t.startsWith(MarkdownSelectionResources.escapeMark) ? t
+      : t === MarkdownSelectionResources.lineBreak ? MarkdownSelectionResources.space : String.empty);
   }
 
   public static formatImage(label: string, address: string): string {
@@ -119,6 +149,12 @@ export class MarkdownSelectionResources {
       default:
         return "---";
     }
+  }
+
+  // A backslash and a space are a space in a formula, and without the space the backslash would take the closing mark's first sign.
+  private static closableMath(source: string): string {
+    const math = source.trim();
+    return math.endsWith(MarkdownSelectionResources.escapeMark) ? math + MarkdownSelectionResources.space : math;
   }
 
   private static formatAddress(address: string): string {

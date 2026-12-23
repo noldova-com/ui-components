@@ -14,17 +14,42 @@ import { MarkdownMathRenderer } from "../../../src/app/services/markdown-math.re
 import { provideMarkdown } from "../../../src/app/services/provide-markdown";
 import { LoadedMarkdownParser } from "../../fixtures/loaded-markdown-parser.fixture";
 
+class RoundTrip {
+  public readonly name: string;
+  public readonly source: string;
+  public readonly hasFileLinks: boolean;
+
+  public constructor(name: string, source: string, hasFileLinks: boolean = false) {
+    this.name = name;
+    this.source = source;
+    this.hasFileLinks = hasFileLinks;
+  }
+}
+
+class Misread {
+  public readonly page: string;
+  public readonly read: string;
+  public readonly shown: string;
+
+  public constructor(page: string, read: string, shown: string) {
+    this.page = page;
+    this.read = read;
+    this.shown = shown;
+  }
+}
+
 describe("MarkdownSelection", () => {
   let page: HTMLElement;
   const showHtml = (html: string): void => {
     page.innerHTML = `<div class="nol-markdown-blocks">${html}</div>`;
   };
-  const showAsync = async (source: string): Promise<void> => {
+  const showAsync = async (source: string, hasFileLinks: boolean = false): Promise<void> => {
     TestBed.configureTestingModule({ providers: [provideMarkdown()] });
     await LoadedMarkdownParser.ofAsync();
     await TestBed.inject(MarkdownMathRenderer).loadAsync();
     const fixture: ComponentFixture<MarkdownViewComponent> = TestBed.createComponent(MarkdownViewComponent);
     fixture.componentRef.setInput("text", source);
+    fixture.componentRef.setInput("fileLinks", hasFileLinks);
     page.append(fixture.nativeElement);
     await fixture.whenStable();
   };
@@ -55,33 +80,43 @@ describe("MarkdownSelection", () => {
   afterEach(() => page.remove());
 
   it.each([
-    ["headings and paragraphs", "# Title\n\nSome text.\n\n### Part\n\nMore text."],
-    ["text in bold, italic and struck, and inline code", "Some **bold**, *italic*, ~~struck~~ and `code` text, ***both***."],
-    ["inline code that holds a backtick", "Type ``a`b`` or `` ` ``."],
-    ["links and bare addresses", "See [the page](https://example.com/a) and https://example.com/b."],
-    ["a link whose address has a bracket", "See [the page](<https://example.com/a(b>)."],
-    ["line breaks inside a paragraph", "One\ntwo\nthree"],
-    ["a list with a list inside", "- one\n  - inner\n  - other\n- two"],
-    ["a list with empty lines, a list and code inside", "- one\n\n  - inner\n  - other\n\n- two\n\n  ```ts\n  let a;\n  ```"],
-    ["an ordered list that starts at three", "3. three\n4. four"],
-    ["an ordered list from two inside an item", "- one\n\n  2. inner"],
-    ["tasks", "- [ ] open\n- [x] done"],
-    ["a quote with two paragraphs and a list", "> One\n>\n> two\n>\n> - three"],
-    ["a table with its alignments", "| a | b | c | d |\n| :--- | :---: | ---: | --- |\n| 1 | **2** | x \\| y | `z` |"],
-    ["a code block with its language and empty lines", "```ts\nlet a;\n\nlet b;\n```"],
-    ["a code block that holds a fence", "````\n```\na\n```\n````"],
-    ["a rule", "One\n\n---\n\ntwo"],
-    ["math in a line and on its own", "So $a^2$ is\n\n$$b^2$$"],
-    ["signs that would read as marks", "\\*a\\* \\_b\\_ snake_case 2 * 3 \\`c\\` \\[d](e) \\<f> \\$g\\$ \\~\\~h\\~\\~ \\&amp;."],
-    ["a backslash before a sign, and a bracket beside it", "C:\\\\.a &#91;d](e) [f\\\\](https://example.com/g)"],
-    ["lines that would start a block", "\\# a\n\n\\> b\n\n\\- c\n\n1\\. d\n\n\\---\n\n# e \\#"]
-  ])("reads %s back as they were written", async (_, source) => {
-    await showAsync(source);
+    new RoundTrip("headings and paragraphs", "# Title\n\nSome text.\n\n### Part\n\nMore text."),
+    new RoundTrip("text in bold, italic and struck, and inline code", "Some **bold**, *italic*, ~~struck~~ and `code` text, ***both***."),
+    new RoundTrip("inline code that holds a backtick", "Type ``a`b`` or `` ` ``."),
+    new RoundTrip("links and bare addresses", "See [the page](https://example.com/a) and https://example.com/b."),
+    new RoundTrip("a link whose address has a bracket", "See [the page](<https://example.com/a(b>)."),
+    new RoundTrip("line breaks inside a paragraph", "One\ntwo\nthree"),
+    new RoundTrip("a list with a list inside", "- one\n  - inner\n  - other\n- two"),
+    new RoundTrip("a list with empty lines, a list and code inside", "- one\n\n  - inner\n  - other\n\n- two\n\n  ```ts\n  let a;\n  ```"),
+    new RoundTrip("an ordered list that starts at three", "3. three\n4. four"),
+    new RoundTrip("an ordered list from two inside an item", "- one\n\n  2. inner"),
+    new RoundTrip("tasks", "- [ ] open\n- [x] done"),
+    new RoundTrip("a quote with two paragraphs and a list", "> One\n>\n> two\n>\n> - three"),
+    new RoundTrip("a table with its alignments", "| a | b | c | d |\n| :--- | :---: | ---: | --- |\n| 1 | **2** | x \\| y | `z` |"),
+    new RoundTrip("a code block with its language and empty lines", "```ts\nlet a;\n\nlet b;\n```"),
+    new RoundTrip("a code block that holds a fence", "````\n```\na\n```\n````"),
+    new RoundTrip("a rule", "One\n\n---\n\ntwo"),
+    new RoundTrip("math in a line and on its own", "So $a^2$ is\n\n$$b^2$$"),
+    new RoundTrip("signs that would read as marks", "\\*a\\* \\_b\\_ snake_case 2 * 3 \\`c\\` \\[d](e) \\<f> \\$g\\$ \\~\\~h\\~\\~ \\&amp;."),
+    new RoundTrip("a backslash before a sign, and a bracket beside it", "C:\\\\.a &#91;d](e) [f\\\\](https://example.com/g)"),
+    new RoundTrip("lines that would start a block", "\\# a\n\n\\> b\n\n\\- c\n\n1\\. d\n\n\\---\n\n# e \\#"),
+    new RoundTrip("a formula over several lines, whose lines start with signs", "$$a = b\n+ c\n- d\n> 0\n1. e$$"),
+    new RoundTrip("formulas after a list item's text and two in a row", "- one\n  $$a\n  + b$$\n  $$c$$\n- two\n\n$$d$$\n\n$$e$$"),
+    new RoundTrip("a formula in a quote", "> One\n>\n> $$a\n> - b$$"),
+    new RoundTrip("formulas a digit or a dollar stands beside", "\\(a\\)5 $b$\\(c\\) \\$\\(d\\) $e$\\(f\\)\\(g\\)."),
+    new RoundTrip("formulas with a dollar or a last backslash inside", "\\(\\text{$a$}\\) \\(b\\ \\) \\[\\text{$c$}\\]."),
+    new RoundTrip("links to files, also with their address as the text", "[src/a.ts](src/a.ts) [src/\\_\\_init\\_\\_.py](src/__init__.py)", true),
+    new RoundTrip("web addresses that text beside them would join", "[https://example.com/a](https://example.com/a)b, x[https://example.com/c](https://example.com/c) and **[https://example.com/d](https://example.com/d)**"),
+    new RoundTrip("a web address after an exclamation mark, beside text that would join it", "a\\![https://example.com/a](https://example.com/a)b"),
+    new RoundTrip("a web address with signs at its end", "[https://example.com/a.](https://example.com/a.) https://example.com/__b__?c=d&e#f"),
+    new RoundTrip("brackets with brackets inside, which text after them would make a link", "\\[a[b]](c) \\[d [e] f](g) [h] i")
+  ])("reads $name back as they were written", async ({ source, hasFileLinks }) => {
+    await showAsync(source, hasFileLinks);
 
     const read = readAll();
     page.replaceChildren();
     TestBed.resetTestingModule();
-    await showAsync(read);
+    await showAsync(read, hasFileLinks);
 
     expect([read, readAll()]).toEqual([source, source]);
   });
@@ -159,28 +194,40 @@ describe("MarkdownSelection", () => {
     };
     const wordsOf = (count: number): string => Array.from({ length: count }, () => signs[next(signs.length)]).join("").replaceAll("<", "&lt;");
     const shownIn = (element: Element): string => element.textContent.replace(/\s+/gu, " ").trim();
-    const wrong: unknown[] = [];
+    const wrong: Misread[] = [];
 
     for (let round = 0; round < 1500; round++) {
-      showHtml(`<p>${wordsOf(6)}<b>a${wordsOf(2)}a</b> ${wordsOf(4)}<br>${wordsOf(5)}</p>`);
+      showHtml(`<p>${wordsOf(6)}<b>a${wordsOf(2)}a</b><b>a${wordsOf(1)}a</b> <i>a${wordsOf(1)}a</i><i>a${wordsOf(1)}a</i> ${wordsOf(4)}<br>${wordsOf(5)}</p>`);
       const read = readAll();
       const shown = document.createElement("div");
       shown.innerHTML = parser.render(read);
       if (shownIn(shown).replaceAll(" ", "") !== shownIn(page).replaceAll(" ", ""))
-        wrong.push([page.innerHTML, read, shown.innerHTML]);
+        wrong.push(new Misread(page.innerHTML, read, shown.innerHTML));
     }
 
     delete parser.renderer.rules["text_special"];
     expect(wrong.slice(0, 8)).toEqual([]);
   });
 
+  it("joins two texts side by side in the same mark, also where the second one starts with a link", async () => {
+    await showAsync("_a_*b* __c__**d** _e!_*[f](https://example.com/g)* *h* *i*");
+
+    expect(readAll()).toBe("*ab* **cd** *e\\![f](https://example.com/g)* *h* *i*");
+  });
+
+  it("writes a formula inside a paragraph on one line, without its comments", async () => {
+    await showAsync("So $a\n+b%c\n\\%d$ is\nand $$e\nf$$ too");
+
+    expect(readAll()).toBe("So $a +b\\%d$ is\nand $$e f$$ too");
+  });
+
   it("reads math that isn't drawn as its text, and leaves the page and the range as they were", () => {
-    showHtml("<p>So <span class=\"nol-markdown-math\">$a$</span></p>");
+    showHtml("<p>So <span class=\"nol-markdown-math\">$a\n% b$</span></p><span class=\"nol-markdown-math nol-markdown-math-display\">$$c\n+ d$$</span>");
     const range = document.createRange();
     range.selectNodeContents(page);
     const before = page.innerHTML;
 
-    expect([MarkdownSelection.textOf(range), page.innerHTML, range.startContainer, range.endContainer]).toEqual(["So $a$", before, page, page]);
+    expect([MarkdownSelection.textOf(range), page.innerHTML, range.startContainer, range.endContainer]).toEqual(["So $a % b$\n\n$$c\n+ d$$", before, page, page]);
   });
 
   it("reads a selection over the whole document, and one in an element outside it", () => {
