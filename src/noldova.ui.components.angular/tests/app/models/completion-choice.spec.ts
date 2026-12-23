@@ -42,6 +42,14 @@ describe("CompletionChoice", () => {
     expect(["", " ", "\t\n"].map(t => named(() => new CompletionChoice("/plan", null, null, null, false, null, t)))).toEqual(["description", "description", "description"]);
   });
 
+  it("keeps the note a screen reader says in place of its own, or none, and takes one only when it is not blank", () => {
+    const create = (spokenNote: string): CompletionChoice => new CompletionChoice("rust book", null, null, null, false, null, null, spokenNote);
+
+    expect([create("Search").spokenNote, new CompletionChoice("rust book").spokenNote]).toEqual(["Search", null]);
+    for (const blank of ["", " "])
+      expect(() => create(blank)).toThrow(ArgumentException);
+  });
+
   it("takes a match that ends inside its label, and names the match when it ends past it", () => {
     expect(new CompletionChoice("notes", null, null, null, false, new CompletionMatch(3, 2)).match?.end).toBe(5);
     expect(() => new CompletionChoice("notes", null, null, null, false, new CompletionMatch(4, 2)))

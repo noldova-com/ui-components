@@ -12294,6 +12294,13 @@ export declare class CompletionChoice {
   public readonly description: string | null;
 
   /**
+   * What a screen reader says after the label in place of the note, for a row
+   * whose note would only repeat the rows above, or null when it says the
+   * note.
+   */
+  public readonly spokenNote: string | null;
+
+  /**
    * Creates a choice.
    *
    * @param label The label, not blank.
@@ -12307,13 +12314,15 @@ export declare class CompletionChoice {
    * the default, for none.
    * @param description What the choice is, not blank when given; null, the
    * default, for none.
+   * @param spokenNote What a screen reader says in place of the note, not
+   * blank when given; null, the default, for the note.
    * @throws ArgumentException synchronously when the label is blank, or the
-   * note, the group or the description is given and blank.
+   * note, the group, the description or the spoken note is given and blank.
    * @throws ArgumentOutOfRangeException synchronously when the match ends
    * past the label's end.
    */
   public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null,
-    description?: string | null);
+    description?: string | null, spokenNote?: string | null);
 }
 
 /**

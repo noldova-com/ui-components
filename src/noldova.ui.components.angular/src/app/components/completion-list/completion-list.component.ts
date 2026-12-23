@@ -54,7 +54,7 @@ export class CompletionListComponent {
     const listId = this.listId();
     return this.choices().map((_, index) => CompletionListComponent.optionId(listId, index));
   });
-  protected readonly names: Signal<readonly string[]> = computed(() => this.choices().map(t => CompletionListResources.formatCompletionOption(t.label, t.note)));
+  protected readonly names: Signal<readonly string[]> = computed(() => this.choices().map(t => CompletionListResources.formatCompletionOption(t.label, t.spokenNote ?? t.note)));
   protected readonly runs: Signal<readonly CompletionRun[]> = computed(() => CompletionRun.of(this.choices()));
   protected readonly groupIds: Signal<readonly string[]> = computed(() => {
     const listId = this.listId();
