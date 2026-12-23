@@ -321,6 +321,64 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
     }
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    for (const [who, isAtRest, move] of [
+      ["a reader", true, (): void => scroll(viewport.scrollHeight, true)],
+      ["a reader, before the list has drawn a row's new height,", false, (): void => scroll(viewport.scrollHeight, true)],
+      ["a script", true, (): void => {
+        viewport.scrollTop = viewport.scrollHeight;
+      }]
+    ] as const)
+      it(`shows the last row whole in a list of kind ${kind} where ${who} scrolls to the end from between two pixels, and the rows end between two`, async () => {
+        await renderAsync(kind, Array.from({ length: 20 }, (_, t) => t === 10 ? 60.25 : 60), 60);
+        scroll(-viewport.scrollHeight, true);
+        await settledAsync("The list at its start");
+        scroll(300, true);
+        await settledAsync("The list between its ends");
+        created.componentInstance.source().replace(2, [new SizedRow(2, 60.375)]);
+        await settledAsync("The list between two pixels");
+        if (isAtRest)
+          await RenderedFrameFixture.animationFramesAsync(4);
+        const between = [viewport.scrollTop, placeOf(5)];
+
+        move();
+        await settledAsync("The list at its end");
+
+        expect([between, viewport.scrollTop, fromEnd(), placeOf(19)]).toEqual([[300, 0], 601, 0, 539.625]);
+      });
+
+  // Text lines at a scaled font leave a chat's rows at 64ths of a pixel.
+  for (const who of ["a reader", "a script"])
+    it(`ends a chat at its last row and follows the next one where ${who} scrolls to its end from between two pixels, for rows as tall as a chat's`, async () => {
+      const heights = [36.796875, 57.59375, 119.390625, 23.859375, 88.1875, 240.671875, 61.4375];
+      await renderAsync(VirtualListKind.Feed, Array.from({ length: 40 }, (_, t) => DomFixture.at(heights, t % heights.length)), 60);
+      const missed: string[] = [];
+
+      for (let step = 1; step <= 12; step++) {
+        scroll(-700, true);
+        await settledAsync("The chat scrolled up");
+        const { source } = created.componentInstance;
+        const changed = source().length() - 12;
+        source().replace(changed, [new SizedRow(200 + step, 60 + step * 5 / 64)]);
+        await settledAsync("The chat between two pixels");
+        if (who === "a script")
+          viewport.scrollTop = viewport.scrollHeight;
+        else
+          scroll(viewport.scrollHeight, true);
+        await settledAsync("The chat at its end");
+        const last = DomFixture.one(viewport, `[data-nol-row="${source().length() - 1}"]`);
+        const cut = last.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+        const isFollowing = created.componentInstance.positions.at(-1)?.isFollowing;
+        source().insert(source().length(), [new SizedRow(300 + step, DomFixture.at(heights, step % heights.length))]);
+        await settledAsync("The chat with a new last row");
+        const added = DomFixture.one(viewport, `[data-row="${300 + step}"]`).getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+        if (Math.abs(cut) > 0.5 || isFollowing !== true || Math.abs(added) > 0.5)
+          missed.push(`${step}: the last row ends ${cut}px past the view, following ${isFollowing}, the next one ${added}px`);
+      }
+
+      expect(missed).toEqual([]);
+    });
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
     it(`puts the row back in a list of kind ${kind} when the rows above grow back in the frame in which the browser clamped the scroll`, async () => {
       await renderAsync(kind, Array.from({ length: 40 }, (_, t) => t === 25 ? 400 : 60), 60);
       scroll(viewport.scrollHeight, true);

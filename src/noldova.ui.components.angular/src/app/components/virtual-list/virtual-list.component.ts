@@ -467,7 +467,7 @@ export class VirtualListComponent<T> {
     }
     if (!Object.isNull(this.pendingTop)) {
       if (moved !== 0) {
-        const target = this.pendingTop + this.shift() + moved;
+        const target = this.endReached(viewport, this.pendingTop + this.shift() + moved);
         this.follow(target);
         this.scrollTo(target);
         this.tellScrolled();
@@ -476,10 +476,13 @@ export class VirtualListComponent<T> {
     }
     // A move to an end that no gesture made, as an app's script does, has no end of a scroll to put the rows there.
     if (moved !== 0 && !this.isGestureMoving && this.shift() !== 0 && this.isAtEnds(viewport)) {
+      const end = this.endReached(viewport, top);
       this.shift.set(0);
       this.padRows();
+      viewport.scrollTop = end;
+      this.domTop = viewport.scrollTop;
     }
-    const at = top + this.shift();
+    const at = this.domTop + this.shift();
     if (Math.abs(at - this.scrollTop()) < 1)
       return;
     if (moved !== 0)
@@ -500,7 +503,7 @@ export class VirtualListComponent<T> {
     this.rest.wait();
     this.releaseRowsHeight();
     if (Object.isNull(this.heldHeight()) && this.shift() !== 0)
-      this.scrollTo(this.scrollTop());
+      this.scrollTo(this.endReached(this.viewport().nativeElement, this.scrollTop()));
   }
 
   protected enter(index: number): void {
@@ -1473,6 +1476,13 @@ export class VirtualListComponent<T> {
 
   private isAtEnds(viewport: HTMLElement): boolean {
     return this.domTop < 1 || viewport.scrollHeight - viewport.clientHeight - this.domTop < 1;
+  }
+
+  // The rows end by the shift higher in the page, so the browser's end can come a pixel before the one the list computes. Whoever scrolled to it is at
+  // the list's, which the browser reaches once the shift is given back.
+  private endReached(viewport: HTMLElement, top: number): number {
+    const end = this.endTop();
+    return Math.abs(end - this.domTop - this.shift()) < 1 && viewport.scrollHeight - viewport.clientHeight - this.domTop < 1 ? end : top;
   }
 
   // The browser tells of a scroll only at its next frame. A person's, made after the list worked out the place it is about to write, would be lost
