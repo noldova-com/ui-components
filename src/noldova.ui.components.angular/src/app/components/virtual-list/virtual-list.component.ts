@@ -1506,9 +1506,13 @@ export class VirtualListComponent<T> {
       return false;
     this.keepClamp(viewport);
     const { start } = this.range();
+    let isChanged = false;
     if (this.isMovedOutside(viewport.scrollTop - this.domTop)) {
       this.domTop = viewport.scrollTop;
-      const at = this.domTop + this.shift();
+      const place = this.domTop + this.shift();
+      const at = this.endReached(viewport, place);
+      // The scroll's event finds the move taken, so the end is written here, also when no measure changes a row.
+      isChanged = at !== place;
       this.takeMove();
       this.follow(at, true);
       this.anchor = this.anchorAt(at);
@@ -1516,7 +1520,6 @@ export class VirtualListComponent<T> {
       this.tell();
     }
     const clicked = this.clicked;
-    let isChanged = false;
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
     for (const { target, contentRect } of entries) {

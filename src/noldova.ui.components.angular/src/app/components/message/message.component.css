@@ -735,9 +735,10 @@
   opacity: 1;
 }
 
-.nol-message-actions-shown > .nol-message-main {
+/* The places weigh nothing, so an icon in a footer that has a color of its own keeps it. */
+.nol-message-actions-shown > :where(.nol-message-main) {
   > .nol-message-actions,
-  > :is(.nol-message-header, .nol-message-footer, .nol-message-tools) > .nol-message-actions {
+  > :where(.nol-message-header, .nol-message-footer, .nol-message-tools) > .nol-message-actions {
     --nol-icon-color: var(--nol-text-muted);
 
     .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"]) {
