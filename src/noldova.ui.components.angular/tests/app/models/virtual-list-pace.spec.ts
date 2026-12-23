@@ -29,11 +29,13 @@ describe("VirtualListPace", () => {
     expect([pace.take(4000, 5000), pace.take(4000, 5040), pace.take(9000, 5100)]).toEqual([0, 3600, 3600]);
   });
 
-  it("takes a long step as a jump again once the scroll turned round or no step came for longer than 200 ms", () => {
+  it("takes a long step as a jump again once the scroll turned round or rested, and not for a slow step", () => {
     const turned = [pace.take(4000, 5000), pace.take(4000, 5040), pace.take(-4000, 5080)];
-    const rested = [pace.take(-4000, 5280), pace.take(-4000, 5481)];
+    const slow = pace.take(-4000, 6080);
+    pace.rest();
+    const rested = [pace.speed, pace.take(-4000, 6090)];
 
-    expect([turned, rested]).toEqual([[0, 3600, 0], [3600, 0]]);
+    expect([turned, slow, rested]).toEqual([[0, 3600, 0], 3600, [null, 0]]);
   });
 
   it("forgets a slow step after eight more, and takes steps that came at one moment by their length alone", () => {
