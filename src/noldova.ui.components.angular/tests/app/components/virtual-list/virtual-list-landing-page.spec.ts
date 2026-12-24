@@ -184,23 +184,22 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
   });
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
-    it(`keeps a loaded row in view at the start of a list of kind ${kind} in place when the rows above it load taller than their estimates`, async () => {
-      await openAsync(kind, 200, 200, true, "item 150", 100);
+    it(`keeps a loaded row in view at the start of a list of kind ${kind} in place when rows added above it load taller than their estimates`, async () => {
+      await openAsync(kind, 200, 200, false, "item 10", 100);
+      source.reportInserted(0, 2);
+      await settledAsync("The list with two rows added at its start");
       wheel(-viewport.scrollTop);
       await settledAsync("The list at its start");
-      source.know(2, 50);
-      source.reportUpdated(2, 48);
-      await settledAsync("The start with its first two rows not loaded");
-      const place = placeOf("item 2");
-      const before = [viewport.scrollTop, place > 0 && place < viewport.clientHeight, Object.isNull(rowOf("item 1"))];
+      const place = placeOf("item 0");
+      const before = [viewport.scrollTop, place > 0 && place < viewport.clientHeight];
 
       const read = source.readAt(source.reads.findIndex(t => !t.isSettled && !t.abort.aborted && t.start === 0));
-      await read.answerAsync(Array.from({ length: read.end }, (_, index) => `${index < 2 ? "taller" : "item"} ${index}`));
+      await read.answerAsync(Array.from({ length: read.end }, (_, index) => index < 2 ? `taller ${index}` : `item ${index - 2}`));
       await settledAsync("The start with every row loaded");
 
-      expect(before).toEqual([0, true, true]);
+      expect(before).toEqual([0, true]);
       expect(DomFixture.one(viewport, "[data-row='taller 1']").offsetHeight).toBe(200);
-      expect(Math.abs(placeOf("item 2") - place)).toBeLessThan(1);
+      expect(Math.abs(placeOf("item 0") - place)).toBeLessThan(1);
     });
 
   it("shows a feed's first row at the view's top while its thumb is held there and after it's let go, when the rows there load taller than their estimates", async () => {
