@@ -162,6 +162,65 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
             });
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    for (const [size, landed] of [["shorter", 20], ["taller", 200]] as const)
+      for (const [origin, knows] of arrivals)
+        it(`shows the first row at the view's top in a list of kind ${kind} when a page of rows ${size} than their estimates, ${origin}, lands after a jump from the end to the start`, async () => {
+          await openAsync(kind, 200, landed, true, "item 150", 100);
+
+          await landAsync(-viewport.scrollTop, null, size, knows);
+
+          expect(viewport.scrollTop).toBe(0);
+          expect(Math.abs(placeOf(`${size} 0`))).toBeLessThan(1);
+        });
+
+  it("shows a feed's first row at the view's top when its page of rows taller than their estimates lands after the Home key", async () => {
+    await openAsync(VirtualListKind.Feed, 200, 200, true, "item 150", 100);
+
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    await landAsync(0, null, "taller", () => false);
+
+    expect(viewport.scrollTop).toBe(0);
+    expect(Math.abs(placeOf("taller 0"))).toBeLessThan(1);
+  });
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    it(`keeps a loaded row in view at the start of a list of kind ${kind} in place when rows added above it load taller than their estimates`, async () => {
+      await openAsync(kind, 200, 200, false, "item 10", 100);
+      source.reportInserted(0, 2);
+      await settledAsync("The list with two rows added at its start");
+      wheel(-viewport.scrollTop);
+      await settledAsync("The list at its start");
+      const place = placeOf("item 0");
+      const before = [viewport.scrollTop, place > 0 && place < viewport.clientHeight];
+
+      const read = source.readAt(source.reads.findIndex(t => !t.isSettled && !t.abort.aborted && t.start === 0));
+      await read.answerAsync(Array.from({ length: read.end }, (_, index) => index < 2 ? `taller ${index}` : `item ${index - 2}`));
+      await settledAsync("The start with every row loaded");
+
+      expect(before).toEqual([0, true]);
+      expect(DomFixture.one(viewport, "[data-row='taller 1']").offsetHeight).toBe(200);
+      expect(Math.abs(placeOf("item 0") - place)).toBeLessThan(1);
+    });
+
+  it("shows a feed's first row at the view's top while its thumb is held there and after it's let go, when the rows there load taller than their estimates", async () => {
+    await openAsync(VirtualListKind.Feed, 200, 200, true, "item 150", 100);
+    const box = viewport.getBoundingClientRect();
+    const gutter = viewport.clientLeft > 0 ? box.left + viewport.clientLeft / 2 : box.left + (viewport.clientWidth + box.width) / 2;
+
+    viewport.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: gutter, clientY: box.bottom - 8, button: 0, buttons: 1 }));
+    viewport.scrollTop = 0;
+    await settledAsync("The list with its thumb at the start");
+    const read = source.readAt(source.reads.findIndex(t => !t.isSettled && !t.abort.aborted));
+    await read.answerAsync(Array.from({ length: read.end - read.start }, (_, index) => `taller ${read.start + index}`));
+    await settledAsync("The landed page under the held thumb");
+    const held = [viewport.scrollTop, Math.round(placeOf("taller 0"))];
+    document.dispatchEvent(new PointerEvent("pointerup"));
+    await settledAsync("The list with its thumb let go");
+
+    expect([held, [viewport.scrollTop, Math.round(placeOf("taller 0"))]]).toEqual([[0, 0], [0, 0]]);
+  });
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
     it(`keeps the rows in view in place in a list of kind ${kind} when one grows while rows drawn far ahead wait for their items`, async () => {
       const time = new TestTimeSource();
       TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
