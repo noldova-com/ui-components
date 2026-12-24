@@ -46,6 +46,22 @@ describe("ShellRunBlocks", () => {
     expect([before, joined, indexes.map(t => t())]).toEqual([[-1, -1, -1], [0, 1, 2], [-1, 0, 1]]);
   });
 
+  it("puts blocks that join together in order once, not again for each of them", () => {
+    const blocks = new ShellRunBlocks();
+    const items = Array.from({ length: 200 }, () => document.createElement("pre"));
+    area.append(...items);
+    const compared = vi.spyOn(Element.prototype, "compareDocumentPosition");
+    const indexes = items.map(t => blocks.indexOf(t));
+
+    items.forEach(t => blocks.add(t));
+    const found = indexes.map(t => t());
+    const count = compared.mock.calls.length;
+    compared.mockRestore();
+
+    expect(found).toEqual(items.map((_, index) => index));
+    expect(count).toBeLessThan(items.length * 2);
+  });
+
   it("gives each index the state it was given, else Idle, and its output template only when the index is named and a template given", () => {
     const blocks = new ShellRunBlocks();
     const template = signal<TemplateRef<IShellRunOutputContext> | null>(null);
