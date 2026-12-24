@@ -15,6 +15,7 @@ export class MarkdownLightTextResources {
   public static readonly markdownLightCheckIdPrefix: string = "nol-markdown-light-check-";
   public static readonly markdownLightTextInput: string = "text";
   public static readonly markdownLightBlocks: MarkdownLightElement = new MarkdownLightElement("div", "nol-markdown-blocks");
+  public static readonly markdownLightEndsInTextClass: string = "nol-markdown-ends-in-text";
   public static readonly markdownLightBlockRun: MarkdownLightElement = new MarkdownLightElement("div", "nol-markdown-block-run");
   public static readonly markdownLightRun: MarkdownLightElement = new MarkdownLightElement("span", "nol-markdown-run");
   public static readonly markdownLightTable: MarkdownLightElement = new MarkdownLightElement("div", "nol-markdown-table");
