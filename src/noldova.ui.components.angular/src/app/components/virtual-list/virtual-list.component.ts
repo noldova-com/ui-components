@@ -422,7 +422,7 @@ export class VirtualListComponent<T> {
   }
 
   // Whether the list still keeps a revealed row at its alignment as the rows around it are measured: from the reveal until the reader moves the view,
-  // a hold or a later placement takes its place.
+  // resizes a row by a click or clicks in the revealed row while it is still filling in, or a hold or a later placement takes its place.
   public isAligning(): boolean {
     return !Object.isNull(this.align) && this.isPlaced;
   }

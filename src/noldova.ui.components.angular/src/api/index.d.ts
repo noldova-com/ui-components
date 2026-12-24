@@ -18214,9 +18214,11 @@ export declare class VirtualListComponent<T> {
   /**
    * Whether the list still keeps a revealed row at its alignment as the rows
    * around it are measured: true from a reveal until the person moves the
-   * view or a hold or a later placement takes its place. A hold made while it
-   * is true replaces the reveal's alignment, so an owner that holds its
-   * reader's place as pages land skips the hold while it is true.
+   * view, resizes a row by a click or clicks in the revealed row while it is
+   * still filling in from its end, or a hold or a later placement takes its
+   * place. A hold made while it is true replaces the reveal's alignment, so an
+   * owner that holds its reader's place as pages land skips the hold while it
+   * is true.
    *
    * @returns Whether a revealed row is still being aligned.
    * @example
