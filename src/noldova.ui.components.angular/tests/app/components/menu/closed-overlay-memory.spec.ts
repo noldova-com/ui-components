@@ -47,7 +47,7 @@ class MemoryDialogComponent {
     <button type="button" class="tooltip" nolTooltip="Hint">Tooltip</button>
     <button type="button" class="dialog" (click)="openDialog()">Dialog</button>
     <ng-template #rows><nol-menu><button nol-menu-item class="surface" label="Rename"></button></nol-menu></ng-template>
-    <ng-template #card><div nolPopover label="Card" class="surface">Card</div></ng-template>
+    <ng-template #card><div nolPopover label="Card" class="surface">Card <button type="button">Rename card</button></div></ng-template>
   `
 })
 class MemoryViewComponent {
@@ -112,6 +112,12 @@ describe("A closed overlay", () => {
     await DomChangeFixture.untilAsync(() => expect(surfaces()).toBe(0));
   }
 
+  function focusInside(): WeakRef<Element> {
+    const control = DomFixture.one(document, "button.surface, .surface button");
+    control.focus();
+    return new WeakRef<Element>(control);
+  }
+
   // The browser and the CDK remember the last element pressed or focused, so another one is pressed first.
   async function leaveAsync(): Promise<WeakRef<Element>> {
     const view = new WeakRef<Element>(one("test-memory-view"));
@@ -138,6 +144,16 @@ describe("A closed overlay", () => {
       }
 
       expect(await isCollectedAsync(await leaveAsync())).toBe(true);
+    });
+
+  for (const kind of ["Menu", "Context", "Popover"])
+    it(`lets go of its own elements while its trigger stays, after ${kind} closed with the focus in it`, async () => {
+      await openAsync(kind);
+      const control = focusInside();
+      await closeAsync(kind);
+      await userEvent.click(button("Elsewhere"));
+
+      expect(await isCollectedAsync(control)).toBe(true);
     });
 
   it("lets go of the view it opened from when that view goes while its menu is open", async () => {

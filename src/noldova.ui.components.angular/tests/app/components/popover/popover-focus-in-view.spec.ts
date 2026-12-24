@@ -45,11 +45,26 @@ class HeightCase {
   }
 }
 
+class ScrollCase {
+  public constructor(public readonly top: number, public readonly isKept: boolean) {
+  }
+}
+
 describe("A popover whose window gets shorter", () => {
   const [width, height] = [window.innerWidth, window.innerHeight];
   let fixture: ComponentFixture<PopoverFocusHostComponent>;
+  let scrollAtResize: () => void;
+  const resized = (): void => scrollAtResize();
+
+  // The window calls its own listeners in the order they were added, so this one, added before the popover opens, scrolls before the popover is
+  // placed for the new height, as a reader's scroll in that frame does, and the browser tells of the scroll only afterwards.
+  beforeEach(() => {
+    scrollAtResize = () => undefined;
+    window.addEventListener("resize", resized);
+  });
 
   afterEach(async () => {
+    window.removeEventListener("resize", resized);
     fixture.destroy();
     AppearanceFixture.reset();
     await page.viewport(width, height);
@@ -104,6 +119,49 @@ describe("A popover whose window gets shorter", () => {
     await settledAsync();
 
     expect([sideways, wide.scrollLeft, card().scrollTop]).toEqual([400, 400, 500]);
+  });
+
+  it("stays where the reader scrolled it sideways when the window's resize is told before that scroll", async () => {
+    await openAsync(60, ".far");
+    const wide = DomFixture.one(card(), ".wide");
+    const atFarEnd = wide.scrollLeft;
+    wide.scrollLeft = 0;
+    window.dispatchEvent(new Event("resize"));
+    const atOnce = wide.scrollLeft;
+    await settledAsync();
+
+    expect(atFarEnd).toBeGreaterThan(0);
+    expect([atOnce, wide.scrollLeft]).toEqual([0, 0]);
+  });
+
+  for (const { top, isKept } of [new ScrollCase(20, true), new ScrollCase(500, false)])
+    it(`${isKept ? "keeps the control in view" : "stays where the reader scrolled it"} when a resize is told before a scroll of ${top} px`, async () => {
+      const control = await openAsync(60, ".control-11");
+      const wasInView = isInView(control);
+      scrollAtResize = () => {
+        card().scrollTop = top;
+      };
+      await page.viewport(width, 240);
+      await settledAsync();
+
+      expect([wasInView, isInView(control), card().scrollTop === top]).toEqual([true, isKept, !isKept]);
+    });
+
+  it("stays where the reader scrolled it when the control left the view only by the height of a window made shorter before", async () => {
+    const control = await openAsync(60, ".control-40");
+    card().scrollTop += control.getBoundingClientRect().top - card().getBoundingClientRect().top - 40;
+    await settledAsync();
+    const near = card().scrollTop;
+    await page.viewport(width, 400);
+    await settledAsync();
+    const afterFirst = card().scrollTop;
+    scrollAtResize = () => {
+      card().scrollTop = near - 410;
+    };
+    await page.viewport(width, 300);
+    await settledAsync();
+
+    expect([afterFirst, card().scrollTop]).toEqual([near, near - 410]);
   });
 
   it("stays where the reader scrolled it back from a control at its far end", async () => {

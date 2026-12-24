@@ -69,6 +69,9 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     });
     this.anchored.outsidePointerEvents.pipe(takeUntil(this.destroyed)).subscribe(event => this.closeFromOutside(event));
     this.anchored.originLost.pipe(takeUntil(this.destroyed)).subscribe(() => this.menuStack.closeAll());
+    this.anchored.detachments.pipe(takeUntil(this.destroyed)).subscribe(() => {
+      delete this.childMenu;
+    });
   }
 
   private static popup(): IPopupTrigger {
