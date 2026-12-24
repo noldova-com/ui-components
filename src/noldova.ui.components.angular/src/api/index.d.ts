@@ -17984,8 +17984,8 @@ export declare class VirtualListComponent<T> {
    * With it on, those come within the next four frames, so the rows its reader
    * looks at are painted sooner, and none of them moves as the others come. A
    * turn of the wheel, a key, a press or a reveal before that finds them all
-   * drawn. It counts once, as the list opens: turned on later, it changes
-   * nothing, and a later source is drawn at once.
+   * drawn. It counts as the list opens and again with each source it is
+   * given: turned on later, it changes nothing until the next source.
    */
   public readonly viewFirst: InputSignal<boolean>;
 

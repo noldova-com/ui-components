@@ -935,6 +935,7 @@ export class VirtualListComponent<T> {
   private reset(): void {
     const { source, ledger } = this.state();
     this.lightRows.end();
+    this.opening.restart();
     this.ahead.restart();
     const position = this.isFeed() ? this.position() : null;
     const anchor = Object.isNull(position)

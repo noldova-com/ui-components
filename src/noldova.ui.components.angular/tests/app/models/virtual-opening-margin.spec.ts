@@ -73,6 +73,19 @@ describe("VirtualOpeningMargin", () => {
     expect([margin.of(600, false), margin.isWhole, time.frameCount, filled]).toEqual([600, true, 0, 1]);
   });
 
+  it("holds all of a distance back again once it starts over, whether it had let everything through or not, and drops the frame it waited for", () => {
+    margin.start();
+    time.runFrames();
+    margin.restart();
+    const inTheMiddle = [margin.of(600, false), time.frameCount];
+    margin.start();
+    margin.fill();
+    margin.restart();
+    margin.start();
+
+    expect([inTheMiddle, margin.of(600, false), time.frameCount]).toEqual([[0, 0], 0, 1]);
+  });
+
   it("leaves no frame waiting once it is ended", () => {
     margin.end();
     margin.start();

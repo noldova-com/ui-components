@@ -94,6 +94,14 @@ describe("VirtualListComponent drawing its view first", () => {
     drawn = new VirtualListDrawnFixture(viewport());
   }
 
+  // Gives the same list another source, as an app does that shows another chat in it.
+  async function switchAsync(item: (_: unknown, index: number) => string, position: VirtualListPosition | null = null, count: number = 2_000): Promise<void> {
+    host.position.set(position);
+    host.source.set(new ArrayVirtualListSource(Array.from({ length: count }, item), t => t, 50));
+    await settleAsync();
+    await VirtualListSettledFixture.untilAsync(host.list(), true, TestBed.inject(Injector));
+  }
+
   // Runs one of the opening's frames.
   async function growAsync(): Promise<void> {
     time.runFrames();
@@ -147,6 +155,44 @@ describe("VirtualListComponent drawing its view first", () => {
 
     expect([new Set(atEnd).size, new Set(inMiddle).size, following]).toEqual([1, 1, [true]]);
     expect([atEnd[0]?.includes("1999@"), inMiddle[0]?.startsWith("400@-25 ")]).toEqual([true, true]);
+  });
+
+  it("starts over with each source it is given, at its end or a kept place, also while the last one still opened, after its reader scrolled it, and after a short one", async () => {
+    const atEnd = ["1994-1999", "1991-1999", "1988-1999", "1985-1999", "1982-1999"];
+    const atPlace = ["700-708", "697-709", "694-712", "691-715", "688-718"];
+    const seen: string[][] = [];
+    await openAsync(even);
+    await switchAsync(even, new VirtualListPosition(700, null, 0));
+    seen.push((await framesAsync())[1]);
+    drawn.step(-200);
+    await settleAsync();
+    await switchAsync(even);
+    seen.push((await framesAsync())[1]);
+    await switchAsync(even, null, 3);
+    seen.push([drawn.rows()]);
+    await switchAsync(even, new VirtualListPosition(700, null, 0));
+    seen.push((await framesAsync())[1]);
+
+    expect(seen).toEqual([atPlace, atEnd, ["0-2"], atPlace]);
+  });
+
+  it("moves no row in view as the rows outside it are drawn for another source, at the end and in the middle, with rows far from their estimate", async () => {
+    await openAsync(uneven, new VirtualListPosition(900, null, 0));
+    await framesAsync();
+    await switchAsync(uneven);
+    const [atEnd] = await framesAsync();
+    await switchAsync(uneven, new VirtualListPosition(400, null, 25));
+    const [inMiddle] = await framesAsync();
+
+    expect([new Set(atEnd).size, new Set(inMiddle).size]).toEqual([1, 1]);
+    expect([atEnd[0]?.includes("1999@"), inMiddle[0]?.startsWith("400@-25 ")]).toEqual([true, true]);
+  });
+
+  it("draws another source's rows with those in view unless its owner asks for the view first", async () => {
+    await openAsync(even, null, false);
+    await switchAsync(even, new VirtualListPosition(400, null, 0));
+
+    expect([drawn.rows(), time.frameCount]).toEqual(["388-418", 0]);
   });
 
   it("moves no row in view when it opens at a place further down in a row than the row's estimate reaches, near and far", async () => {
