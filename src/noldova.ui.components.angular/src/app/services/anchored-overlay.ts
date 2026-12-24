@@ -204,7 +204,6 @@ export class AnchoredOverlay {
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
     this.shownFocus = this.focusInside();
-    this.shownIn = [];
   }
 
   public reposition(): void {
@@ -308,6 +307,7 @@ export class AnchoredOverlay {
     this.origin = null;
     this.originAt = null;
     this.shownFocus = null;
+    this.shownIn = [];
     this.area = null;
     this.avoided = null;
     this.anchoring = null;
