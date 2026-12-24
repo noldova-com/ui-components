@@ -1595,7 +1595,7 @@ export class VirtualListComponent<T> {
       return false;
     if (this.latestDistance < 0)
       this.latestDistance = 0;
-    if (filled !== 0 && Object.isNull(this.part) && Object.isNull(this.align))
+    if (filled !== 0)
       this.anchor = new VirtualListAnchor(this.anchor.index, this.anchor.distance + filled, this.anchor.key);
     const part = this.keepPart();
     this.keepAlign();

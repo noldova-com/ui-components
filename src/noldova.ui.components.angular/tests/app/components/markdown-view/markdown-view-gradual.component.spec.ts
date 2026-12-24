@@ -11,6 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MarkdownViewComponent } from "../../../../src/app/components/markdown-view/markdown-view.component";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
+import { ShellRunBlocks } from "../../../../src/app/models/shell-run-blocks";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
@@ -287,6 +288,16 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
       expect([before[0], title.textContent]).toEqual([expect.stringContaining("Paragraph 402."), "Title 200"]);
       expect(steps.length).toBeGreaterThan(1);
       expect(steps.every(t => JSON.stringify(t) === JSON.stringify(before))).toBe(true);
+    });
+
+    it("no longer counts the code blocks it hasn't drawn once it goes away halfway", async () => {
+      const blocks = new ShellRunBlocks();
+      const counted = vi.spyOn(blocks, "setUndrawn");
+      TestBed.configureTestingModule({ providers: [{ provide: ShellRunBlocks, useValue: blocks }] });
+      await renderAsync(["```sh\nfirst\n```", paragraphs(450)].join("\n\n"), t => t.fromEnd.set(true));
+      fixture.destroy();
+
+      expect(counted.mock.calls.map(([, count]) => count).slice(-2)).toEqual([1, 0]);
     });
 
     it("gives a code block the index it has in the whole text, before and after the blocks above it are drawn", async () => {

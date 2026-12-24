@@ -109,7 +109,7 @@ class SelectedTabHostComponent {}
     <button type="button" class="off" disabled>Off</button>
     <nol-virtual-list label="Messages" [attr.dir]="direction()" [kind]="kind()" [latest]="latest()" [source]="source()" [position]="position()" [busy]="busy()" (activated)="activations.push($event.index)" (positionChange)="positions.push($event)" (jumped)="onJumped($event)">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowDescribed]="true" [nolVirtualRowHidden]="hidden()" let-item let-labelId="labelId" let-descriptionId="descriptionId">
-        <div class="message" [class.long]="item.startsWith('long')" [class.tall]="item.startsWith('tall')" [class.plan]="item.startsWith('plan')"><span class="label" [id]="labelId">{{ item }}</span> <span [id]="descriptionId">sent</span> <button type="button" class="reply">Reply</button>@if (item.startsWith('picture')) {<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">}</div>
+        <div class="message" [class.long]="item.startsWith('long')" [class.tall]="item.startsWith('tall')" [class.plan]="item.startsWith('plan')" [attr.data-nol-fills-above]="item.startsWith('filling') ? '' : null"><span class="label" [id]="labelId">{{ item }}</span> <span [id]="descriptionId">sent</span> <button type="button" class="reply">Reply</button>@if (item.startsWith('picture')) {<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">}</div>
       </ng-template>
     </nol-virtual-list>
     <button type="button" class="outside">Outside</button>
@@ -250,6 +250,16 @@ class PartFeedHostComponent {
 
   public static create(replyAt: number): ArrayVirtualListSource<string> {
     return new ArrayVirtualListSource(Array.from({ length: 400 }, (_, t) => t === replyAt ? "reply" : `message ${t}`), t => t, 120);
+  }
+}
+
+class OutOfViewCase {
+  public readonly name: string;
+  public readonly isAbove: boolean;
+
+  public constructor(name: string, isAbove: boolean) {
+    this.name = name;
+    this.isAbove = isAbove;
   }
 }
 
@@ -1521,6 +1531,31 @@ describe("VirtualListComponent", () => {
 
       expect([readings, bottom() - before]).toEqual([[0, 0, 0], 50]);
     });
+
+  for (const { name, isAbove } of [new OutOfViewCase("above", true), new OutOfViewCase("below", false)])
+    it(`moves nothing in view while a row wholly ${name} the view fills in from its end`, async () => {
+      await renderFeedAsync(numbered(1000), new VirtualListPosition(500, null, 0));
+      const view = viewport().getBoundingClientRect();
+      const outside = [...element().querySelectorAll<HTMLElement>("[data-nol-row] .message")].filter(t => {
+        const box = t.getBoundingClientRect();
+        return isAbove ? box.bottom < view.top : box.top > view.bottom;
+      });
+      const message = DomFixture.at(outside, 0);
+      const top = (): number => Math.round(DomFixture.one(element(), "[data-nol-row='500']").getBoundingClientRect().top);
+      const before = top();
+      message.setAttribute("data-nol-fills-above", String.empty);
+      message.style.height = "400px";
+      await settleAsync();
+
+      expect(top()).toBe(before);
+    });
+
+  it("opens at the row it was left at when the rows there are still filling in from their ends, whatever their first measures say", async () => {
+    const source = new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `filling ${t}`), t => t, 60);
+    await renderFeedAsync(source, new VirtualListPosition(500, null, 0));
+
+    expect(Math.round(DomFixture.one(element(), "[data-nol-row='500']").getBoundingClientRect().top - viewport().getBoundingClientRect().top)).toBe(0);
+  });
 
   it("keeps a row's top in place when it grows with no text drawn from its end", async () => {
     await renderFeedAsync(numbered(1000), null);
