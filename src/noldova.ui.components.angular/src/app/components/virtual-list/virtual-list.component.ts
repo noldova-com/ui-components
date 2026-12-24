@@ -1222,7 +1222,6 @@ export class VirtualListComponent<T> {
   }
 
   private drag(top: number, moved: number, held: number): void {
-    this.isHeldLaid.set(true);
     const arrived = this.arrivedHeight();
     const start = this.isLatestAtStart() ? arrived : 0;
     const end = Math.max(start, this.isLatestAtStart() ? this.endTop() : this.latestEndTop());
@@ -1261,8 +1260,10 @@ export class VirtualListComponent<T> {
     if (Object.isNull(this.heldHeight())) {
       this.pendingTop = top;
       this.shift.set(0);
-    } else
+    } else {
+      this.isHeldLaid.set(true);
       this.shift.set(top - this.domTop);
+    }
     if (!this.isPlaced)
       this.anchor = this.anchorAt(top);
     this.leaveAhead(top);
@@ -1777,13 +1778,14 @@ export class VirtualListComponent<T> {
 
   // A view out of the document has no height to scroll and reads as clamped at 0, which isn't a clamp: the list keeps its place to restore when it's back.
   // While a place the list set waits to be written, that write answers the clamp, whose scroll event then moves nothing: a row the list was asked to show
-  // stays the one it holds.
+  // stays the one it holds. Rows that get shorter under a thumb pressed and not yet moved are clamped before they are laid out inside the held height:
+  // that isn't the thumb's move either, and their measure then puts the rows back in place.
   private keepClamp(viewport: HTMLElement): void {
     const top = viewport.scrollTop;
-    if (!viewport.isConnected || !Object.isNull(this.heldHeight()) || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
+    if (!viewport.isConnected || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
       return;
     this.domTop = top;
-    if (!Object.isNull(this.pendingTop))
+    if (!Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
       return;
     const isFollowing = this.isFeed() && this.isFollowing();
     this.isClampFollowed ||= isFollowing && !this.isLatestAtStart();
