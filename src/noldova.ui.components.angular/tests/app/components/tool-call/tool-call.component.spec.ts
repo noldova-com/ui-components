@@ -708,6 +708,8 @@ describe("ToolCallComponent", () => {
     expect(clipboard.texts).toEqual(["first\nsecond\n"]);
   });
 
+  let probes = 0;
+
   describe("output in color", () => {
     const ESC = "\u001b";
     const colored = `${ESC}[1;31mFAIL${ESC}[0m parser.spec.ts\n${ESC}[32mok${ESC}[0m lexer.spec.ts${ESC}]0;title\u0007\n`;
@@ -869,6 +871,90 @@ describe("ToolCallComponent", () => {
         expect([output().textContent, atEnd() <= 1]).toEqual([linesOf(80), true]);
       });
     }
+
+    for (const mode of ["showall", "whole", "showall", "whole"])
+      it(`PROBE885 ${mode} ${++probes}`, async () => {
+        AppearanceFixture.apply();
+        const until = performance.now() + 28000;
+        const lags: number[] = [];
+        const notes: string[] = [];
+        let runs = 0;
+        let lost = 0;
+        while (performance.now() < until) {
+          runs++;
+          if (mode === "showall") {
+            await renderAsync(callOf({ output: `${ESC}[33m${linesOf(60)}` }, ToolCallStatus.Running), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true)));
+            await clickAsync(find(".nol-tool-call-more"));
+          }
+          else {
+            await renderAsync(callOf({ output: linesOf(60) }), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true).withAllLines(t.call())));
+            output().focus();
+          }
+          const area = output();
+          const events: string[] = [];
+          const began = performance.now();
+          const note = (text: string): void => {
+            events.push(`${text}@${Math.round(performance.now() - began)}`);
+          };
+          let frames = 0;
+          let isWatching = true;
+          const frame = (): void => {
+            frames++;
+            if (isWatching)
+              requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+          for (const type of ["scroll", "scrollend", "keydown", "keyup", "blur", "focus"])
+            window.addEventListener(type, event => {
+              if (isWatching)
+                note(`${type}${event.target === area ? "" : `(${event.target instanceof Element ? event.target.className : "document"})`}:${Math.round(area.scrollTop)}:f${frames}`);
+            }, true);
+          document.addEventListener("visibilitychange", () => note(`visibility ${document.visibilityState}`));
+          const top0 = Math.round(area.scrollTop);
+          if (top0 >= 1) {
+            const placed = new Promise(resolve => area.addEventListener("scrollend", resolve, { once: true }));
+            area.scrollTo({ top: 0, behavior: "instant" });
+            await placed;
+          }
+          const pressAsync = async (): Promise<number | null> => {
+            const from = area.scrollTop;
+            note("press");
+            await userEvent.keyboard("{ArrowDown}");
+            note("pressed");
+            const start = performance.now();
+            while (performance.now() - start < 2500) {
+              await RenderedFrameFixture.nextAsync();
+              if (Math.abs(area.scrollTop - from) >= 1)
+                return Math.round(performance.now() - start);
+            }
+            return null;
+          };
+          await RenderedFrameFixture.nextAsync();
+          const lag = await pressAsync();
+          if (lag === null) {
+            lost++;
+            note(`LOST frames ${frames}`);
+            const second = await pressAsync();
+            note(`second ${second}`);
+            const third = await pressAsync();
+            note(`third ${third}`);
+            area.scrollBy({ top: 40, behavior: "smooth" });
+            await RenderedFrameFixture.animationFramesAsync(30);
+            note(`smooth ${Math.round(area.scrollTop)}`);
+            notes.push(`run ${runs} top0 ${top0} same ${area === output()} active ${document.activeElement === area} ${events.join(" ")}`);
+          }
+          else
+            lags.push(lag);
+          isWatching = false;
+          fixture.destroy();
+        }
+        lags.sort((a, b) => a - b);
+        const said = `PROBE885 ${mode}: runs ${runs} lost ${lost} lag median ${lags[Math.floor(lags.length / 2)]} max ${lags.at(-1)} ${notes.slice(0, 4).join(" || ")}`;
+        console.log(said);
+        if (lost > 0)
+          throw new Error(said);
+        expect(runs).toBeGreaterThan(0);
+      }, 60000);
 
     itKeepsShowAllAndKeys("ANSI colors", {}, lines => `${ESC}[33m${linesOf(lines)}`);
     itKeepsShowAllAndKeys("its language's colors", { outputLanguage: "json" }, lines => linesOf(lines));
