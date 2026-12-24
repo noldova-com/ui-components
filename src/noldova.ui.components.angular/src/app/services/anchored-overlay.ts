@@ -59,10 +59,10 @@ export class AnchoredOverlay {
   private direction: string | null = null;
   private isReset: boolean = false;
   // The focused element inside the pane, which focus and each placement bring into view; null once the reader has scrolled it away. Opening
-  // measures nothing for it.
+  // measures nothing for it unless the pane is cut.
   private shownFocus: Element | null = null;
-  // The parts around that element, their sizes and where they were scrolled to, as it was last noted; empty until the pane's first layout or a
-  // focus tells.
+  // The parts around that element, their sizes and where they were scrolled to, as it was last noted; empty until a cut pane opens, the pane's
+  // first layout or a focus tells.
   private shownIn: readonly ScrolledBox[] = [];
 
   public constructor(injector: Injector, panelClass: string) {
@@ -132,6 +132,7 @@ export class AnchoredOverlay {
   }
 
   public follow(origin: Element, anchoring: OverlayAnchoring, area: (() => DOMRect) | null = null, avoided: (() => OverlaySide) | null = null): void {
+    const isScrolledAway = this.hasScrolledAway();
     this.release();
     this.origin = origin;
     this.origins.remember(this.overlay.overlayElement, origin);
@@ -203,16 +204,17 @@ export class AnchoredOverlay {
       () => document.removeEventListener(DomResources.scrollEvent, scrolled, { capture: true }),
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
-    this.shownFocus = this.focusInside();
+    this.shownFocus = isScrolledAway ? null : this.focusInside();
+    // A context menu's row has the focus before its pane is placed, so no focus event tells of it. A cut pane scrolls, and notes where it stands at
+    // once: the browser first tells of its size only after the frame's callbacks, and the reader may have scrolled by then.
+    if (!Object.isNull(this.placementValue) && !Object.isNull(this.placementValue.maxHeight))
+      this.showFocus();
   }
 
   public reposition(): void {
     if (Object.isNull(this.origin) || Object.isNull(this.anchoring))
       return;
-    // A scroll the browser hasn't told of yet, as it tells of the window's new size first in a frame with both. That size has already cut the
-    // pane or its content, so the scroll counts by the sizes from before.
-    if (this.shownIn.some(t => t.hasScrolled()))
-      this.noteScroll(this.shownIn);
+    this.noteUntoldScroll();
     const element = this.element;
     const direction = this.origin.matches(DomResources.rightToLeftSelector) ? DomResources.rightToLeftDirection : DomResources.leftToRightDirection;
     if (direction !== this.direction) {
@@ -234,10 +236,7 @@ export class AnchoredOverlay {
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
-    if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement) {
-      this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
-      this.shownIn = this.boxesAround(this.shownFocus);
-    }
+    this.showFocus();
     this.placementValue = placement;
     this.side.set(placement.side);
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
@@ -257,6 +256,13 @@ export class AnchoredOverlay {
     this.overlay.dispose();
   }
 
+  private showFocus(): void {
+    if (Object.isNull(this.shownFocus) || this.shownFocus !== document.activeElement)
+      return;
+    this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
+    this.shownIn = this.boxesAround(this.shownFocus);
+  }
+
   private focusInside(): Element | null {
     const focused = document.activeElement;
     return this.element.contains(focused) ? focused : null;
@@ -267,6 +273,21 @@ export class AnchoredOverlay {
     const focused = this.focusInside();
     this.shownFocus = !Object.isNull(focused) && this.isInView(focused, before) ? focused : null;
     this.shownIn = Object.isNull(this.shownFocus) ? [] : this.boxesAround(this.shownFocus);
+  }
+
+  // A scroll the browser hasn't told of yet, as it tells of the window's new size first in a frame with both. That size has already cut the
+  // pane or its content, so the scroll counts by the sizes from before.
+  private noteUntoldScroll(): void {
+    if (this.shownIn.some(t => t.hasScrolled()))
+      this.noteScroll(this.shownIn);
+  }
+
+  // Whether the pane, open already, holds a focused element the reader scrolled away, which following another origin leaves there.
+  private hasScrolledAway(): boolean {
+    if (Object.isNull(this.origin))
+      return false;
+    this.noteUntoldScroll();
+    return Object.isNull(this.shownFocus) && !Object.isNull(this.focusInside());
   }
 
   private boxesAround(element: Element): readonly ScrolledBox[] {

@@ -205,6 +205,22 @@ describe("A menu longer than its room", () => {
       expect([atOnce, menu.scrollTop]).toEqual([300, 300]);
     });
 
+  // The browser first tells a new menu's size after the frame's callbacks, so nothing has told of the menu yet when this scroll comes.
+  it("stays where the reader scrolled it when the window's resize is told in the turn a context menu opened in", async () => {
+    AppearanceFixture.apply();
+    await createAsync();
+    const trigger = DomFixture.one(DomFixture.host(fixture), ".context");
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true, cancelable: true }));
+    const menu = DomFixture.one(document, "nol-menu.long");
+    const isFocused = menu.contains(document.activeElement);
+    menu.scrollTop = 300;
+    window.dispatchEvent(new Event("resize"));
+    const atOnce = menu.scrollTop;
+    await focusedAsync();
+
+    expect([isFocused, atOnce, menu.scrollTop]).toEqual([true, 300, 300]);
+  });
+
   it("keeps the row with the keyboard focus in view when the window's resize is told before a scroll that left the row there", async () => {
     const [width, height] = [window.innerWidth, window.innerHeight];
     AppearanceFixture.apply();
