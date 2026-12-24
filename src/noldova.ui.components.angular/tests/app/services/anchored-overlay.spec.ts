@@ -31,6 +31,23 @@ class ContentComponent {
   public readonly height = signal(40);
 }
 
+@Component({
+  template: `
+    <div class="rows" style="width: 120px; height: 200px; overflow: auto;">
+      <button type="button" class="row" style="display: block; height: 24px;">Row</button>
+      <div style="height: 1000px;"></div>
+    </div>
+    <div style="height: 5000px;"></div>
+  `
+})
+class RowsComponent {
+}
+
+class ScrollCase {
+  public constructor(public readonly name: string, public readonly isTold: boolean) {
+  }
+}
+
 class SideCase {
   public constructor(public readonly name: string, public readonly side: OverlaySide) {
   }
@@ -169,6 +186,39 @@ describe("AnchoredOverlay", () => {
     expect(overlay.placement?.side).toBe(OverlaySide.end);
     overlay.close();
     expect([overlay.element.style.maxWidth, overlay.placedSide()]).toEqual([String.empty, null]);
+  });
+
+  for (const { name, isTold } of [new ScrollCase("told", true), new ScrollCase("not told yet", false)])
+    it(`leaves cut content where the reader scrolled its focused row away when it follows another place, the scroll ${name}`, () => {
+      overlay.openComponent(new ComponentPortal(RowsComponent), anchor(), below());
+      const rows = DomFixture.one(overlay.element, ".rows");
+      const row = DomFixture.one(rows, ".row");
+      row.focus();
+      rows.scrollTop = 300;
+      if (isTold)
+        rows.dispatchEvent(new Event("scroll"));
+      overlay.follow(anchor(), below(0));
+      const followed = rows.scrollTop;
+      overlay.reposition();
+
+      expect(overlay.placement?.maxHeight ?? null).not.toBeNull();
+      expect([document.activeElement === row, followed, rows.scrollTop]).toEqual([true, 300, 300]);
+    });
+
+  it("brings the focused row of cut content into view after it follows another place, once the reader scrolled back to it", () => {
+    overlay.openComponent(new ComponentPortal(RowsComponent), anchor(), below());
+    const rows = DomFixture.one(overlay.element, ".rows");
+    const row = DomFixture.one(rows, ".row");
+    row.focus();
+    rows.scrollTop = 300;
+    rows.dispatchEvent(new Event("scroll"));
+    rows.scrollTop = 0;
+    rows.dispatchEvent(new Event("scroll"));
+    overlay.follow(anchor(), below(0));
+    row.style.marginTop = "500px";
+    overlay.reposition();
+
+    expect(rows.scrollTop).toBeGreaterThan(300);
   });
 
   it("follows its anchor when the window resizes and its content when it grows, and limits its height to the room it has", async () => {
