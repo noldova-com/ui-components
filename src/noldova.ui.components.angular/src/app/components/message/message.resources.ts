@@ -38,6 +38,8 @@ export class MessageResources {
   public static readonly messagePartPreviousAttribute: string = "data-nol-previous";
   public static readonly messagePartNextAttribute: string = "data-nol-next";
   public static readonly messagePartsEndAttribute: string = "data-nol-ends";
+  public static readonly messagePartPicturedEndClass: string = "nol-message-part-pictured-end";
+  public static readonly messagePicturedEdgeSelector: string = ".nol-markdown-pictured";
   public static readonly messageEndsInLineClass: string = "nol-message-ends-in-line";
   public static readonly messageTextPartKind: string = "text";
   public static readonly messageLinePartKind: string = "line";

@@ -124,6 +124,24 @@ describe("MessageComponent's trimmed blocks with a picture", () => {
       expect([seen, pictures()]).toEqual([[["trim-both"], ["trim-start", "none", "trim-end"], ["none"], ["none", "none", "none"]], 2]);
     });
 
+  it("marks a text's part while its last block shows a picture, in each kind of block", async () => {
+    const isMarked = (): boolean => DomFixture.one(DomFixture.host(fixture), ".nol-message-part").classList.contains("nol-message-part-pictured-end");
+    const seen: (readonly boolean[])[] = [];
+    for (const kind of kinds) {
+      const [plain, pictured] = [kind.text.replace("@", "x"), kind.text.replace("@", picture)];
+      const marks: boolean[] = [];
+      await renderAsync(plain);
+      marks.push(isMarked());
+      for (const text of [pictured, `${pictured}\n\n${plain}`, `${plain}\n\n---\n\n${pictured}`, plain]) {
+        await showAsync(text);
+        marks.push(isMarked());
+      }
+      seen.push(marks);
+    }
+
+    expect(seen).toEqual(kinds.map(() => [false, true, false, true, false]));
+  });
+
   it("stops trimming a block once a picture streams into it, and trims it again without one", async () => {
     await renderAsync("- a\n- b");
     const before = trims();

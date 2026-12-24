@@ -476,6 +476,7 @@ export class MessageComponent {
       afterLine = this.isLine(part);
       MessageComponent.mark(element, false, false, false);
       MessageComponent.writeKinds(element, null, null, null);
+      element.classList.remove(MessageResources.messagePartPicturedEndClass);
     }));
     let before = false;
     const kinds = shown.map(t => this.kindOf(t.part));
@@ -484,6 +485,7 @@ export class MessageComponent {
       const after = !Object.isUndefined(next) && this.meetsInProse(current, next);
       MessageComponent.mark(current.element, before, after, Object.isUndefined(next));
       MessageComponent.writeKinds(current.element, kinds[index] ?? null, kinds[index - 1] ?? null, kinds[index + 1] ?? null);
+      current.element.classList.toggle(MessageResources.messagePartPicturedEndClass, current.edges.endsInPicture);
       before = after;
     });
     content.classList.toggle(MessageResources.messageSeveralPartsClass, shown.length > 1);
