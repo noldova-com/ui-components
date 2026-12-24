@@ -126,7 +126,7 @@ describe("A popover whose window gets shorter", () => {
 
   // A scroll in the resize event's own frame, which the browser tells of only after that event.
   for (const { top, isKept } of [new ScrollCase(20, true), new ScrollCase(500, false)])
-    it(`${isKept ? "keeps the focused control in view" : "stays where the reader scrolled it"} when the window's resize is told before a scroll of ${top} px`, async () => {
+    it(`${isKept ? "keeps the control in view" : "stays where the reader scrolled it"} when a resize is told before a scroll of ${top} px`, async () => {
       const control = await openAsync(60, ".control-11");
       const wasInView = isInView(control);
       window.addEventListener("resize", () => {
