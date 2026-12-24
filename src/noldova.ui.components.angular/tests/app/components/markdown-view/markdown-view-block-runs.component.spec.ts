@@ -27,7 +27,7 @@ class MarkdownBlockRunsHostComponent {
   public readonly width: WritableSignal<string> = signal("30rem");
 }
 
-describe("MarkdownViewComponent's runs of a long text's blocks", () => {
+describe("MarkdownViewComponent's runs of a text's blocks", () => {
   let fixture: ComponentFixture<MarkdownBlockRunsHostComponent>;
 
   beforeEach(() => {
@@ -71,26 +71,37 @@ describe("MarkdownViewComponent's runs of a long text's blocks", () => {
   }
 
   for (const width of ["30rem", "fit-content"])
-    it(`gives each run of a long text a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {
-      for (let shift = 0; shift < kinds.length; shift++) {
-        await renderAsync(textOf(length * 2 + 5, shift), width);
+    it(`gives each run of a text a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {
+      for (const count of [1, kinds.length, length * 2 + 5])
+        for (let shift = 0; shift < kinds.length; shift++) {
+          await renderAsync(textOf(count, shift), width);
 
-        expect(looks()).toEqual(["flex layout style", "flex layout style", "flex layout style"]);
-        expect(places()).toEqual(withoutBoxes(places));
-        fixture.destroy();
-      }
+          expect(looks()).toEqual(Array.from({ length: Math.ceil(count / length) }, () => "flex none"));
+          expect(places()).toEqual(withoutBoxes(places));
+          fixture.destroy();
+        }
     });
 
-  it("copies the same text from a selection that crosses the edge between two boxes", async () => {
-    await renderAsync(textOf(length * 2));
-    const read = (): string => {
-      getSelection()?.setBaseAndExtent(DomFixture.at(blocks(), length - 8), 0, DomFixture.at(blocks(), length + 8), 0);
+  it("copies the same text from a selection that crosses the edge between two boxes as from a short text", async () => {
+    const read = (from: number): string => {
+      const [start, end] = [from, from + kinds.length].map(t => DomFixture.firstTextOf(DomFixture.at(blocks(), t)));
+      getSelection()?.setBaseAndExtent(DomFixture.present(start), 0, DomFixture.present(end), 1);
       return DomFixture.selection().toString();
     };
-    const boxed = read();
+    await renderAsync(textOf(kinds.length + 1));
+    const short = read(0);
+    fixture.destroy();
+    await renderAsync(textOf(length * 2));
 
-    expect(boxed).toContain("A heading");
-    expect(boxed).toBe(withoutBoxes(read));
+    expect(short).toBe("A paragraph.\n\nA heading\n\none\ntwo\nQuoted.\n\na\tb\n1\t2\nts\n\n\nconst a = 1;\nA");
+    expect(read(length - length % kinds.length)).toBe(short);
+  });
+
+  it("copies a text of one paragraph without a line break at its end", async () => {
+    await renderAsync("A paragraph.");
+    getSelection()?.selectAllChildren(DomFixture.one(host(), ".nol-markdown-paragraph"));
+
+    expect(DomFixture.selection().toString()).toBe("A paragraph.");
   });
 
   it("scrolls to a heading and to a word in a box further up as far as without the boxes", async () => {
@@ -107,7 +118,7 @@ describe("MarkdownViewComponent's runs of a long text's blocks", () => {
     expect(boxed).toEqual(withoutBoxes(read));
   });
 
-  it("gives the first run its box when a text being written passes one run's length, and keeps its blocks, the selection and the scroll position", async () => {
+  it("gives a second run its own box when a text being written passes one run's length, and keeps the first one's blocks, the selection and the scroll position", async () => {
     await renderAsync(textOf(length));
     fixture.componentInstance.streaming.set(true);
     await fixture.whenStable();
@@ -122,7 +133,7 @@ describe("MarkdownViewComponent's runs of a long text's blocks", () => {
     const after = read();
     host().scrollTop = 0;
 
-    expect([short, looks()]).toEqual([["contents none"], ["flex layout style", "flex layout style"]]);
+    expect([short, looks()]).toEqual([["flex none"], ["flex none", "flex none"]]);
     expect(after).toEqual(held);
     expect(blocks().slice(0, length).every((t, index) => t === first[index])).toBe(true);
     expect(places().slice(1, length + 1)).toEqual(before.slice(1));
