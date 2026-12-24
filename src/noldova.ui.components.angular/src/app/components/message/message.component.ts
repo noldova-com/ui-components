@@ -479,18 +479,20 @@ export class MessageComponent {
       element.classList.remove(MessageResources.messagePartPicturedEndClass);
     }));
     let before = false;
-    const kinds = shown.map(t => this.kindOf(t.part));
+    let previousKind: string | null = null;
     shown.forEach((current, index) => {
       const next = shown[index + 1];
       const after = !Object.isUndefined(next) && this.meetsInProse(current, next);
       MessageComponent.mark(current.element, before, after, Object.isUndefined(next));
-      MessageComponent.writeKinds(current.element, kinds[index] ?? null, kinds[index - 1] ?? null, kinds[index + 1] ?? null);
+      const kind = this.kindOf(current.part);
+      MessageComponent.writeKinds(current.element, kind, previousKind, Object.isUndefined(next) ? null : this.kindOf(next.part));
+      previousKind = kind;
       current.element.classList.toggle(MessageResources.messagePartPicturedEndClass, current.edges.endsInPicture);
       before = after;
     });
     content.classList.toggle(MessageResources.messageSeveralPartsClass, shown.length > 1);
     content.classList.toggle(MessageResources.messageEndsInLineClass, shown.slice(-1).some(t => this.isLine(t.part)));
-    MessageComponent.writeAttribute(content, MessageResources.messagePartsEndAttribute, kinds.at(-1) ?? null);
+    MessageComponent.writeAttribute(content, MessageResources.messagePartsEndAttribute, previousKind);
   }
 
   private holdFlashDelay(): void {
