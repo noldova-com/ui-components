@@ -19,6 +19,7 @@ export class MarkdownNode {
   public readonly language: string | null;
   public readonly align: string | null;
   public readonly title: string | null;
+  public readonly hasImage: boolean;
 
   private constructor(kind: MarkdownNodeKind, children: readonly MarkdownNode[], text: string, value: number, href: string, language: string | null, align: string | null,
     title: string | null = null) {
@@ -30,6 +31,7 @@ export class MarkdownNode {
     this.language = language;
     this.align = align;
     this.title = title;
+    this.hasImage = kind === MarkdownNodeKind.Image || children.some(t => t.hasImage);
   }
 
   public static of(kind: MarkdownNodeKind, children: readonly MarkdownNode[]): MarkdownNode {

@@ -67,6 +67,11 @@ export class MarkdownViewNodesComponent {
   public readonly linkActivate = output<LinkOpenEvent>();
   public readonly linkMenu = output<LinkMenuEvent>();
 
+  // Whether the block shows a picture the app draws, as a class, so no style has to look through the block's text for one.
+  protected isPictured(node: MarkdownNode): boolean {
+    return node.hasImage && !Object.isNull(this.image()) && this.showsImage(node);
+  }
+
   protected isShownAsLink(node: MarkdownNode): boolean {
     return this.fileLinks() || !MarkdownLink.isPath(node.href);
   }
@@ -130,5 +135,11 @@ export class MarkdownViewNodesComponent {
   protected activateAuxiliary(event: MouseEvent, href: string): void {
     if (event.button === Resources.middleButton)
       this.activate(event, href);
+  }
+
+  private showsImage(node: MarkdownNode): boolean {
+    if (!node.hasImage || node.kind === MarkdownNodeKind.Link && (!Object.isNull(this.mentionIdOf(node)) || !Object.isNull(this.referenceOf(node))))
+      return false;
+    return node.kind === MarkdownNodeKind.Image || node.children.some(t => this.showsImage(t));
   }
 }
