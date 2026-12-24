@@ -5117,6 +5117,15 @@ export declare class DefaultTheme {
  * focus, wrapping at the row's ends, and leave a field, list or other
  * control that has the focus its arrows.
  *
+ * The dialog gives its actions their order, whatever order the template
+ * writes them in, and it is their order in the page too: first the one
+ * marked `nolDialogAction="cancel"`, which cancels or closes, then those
+ * marked `nolDialogAction` alone, as written, and last the one marked
+ * `nolDialogAction="main"`, also a danger one such as Delete. The mark is
+ * plain text in the template, since a bound one isn't read. A dialog that
+ * marks none as cancel or main shows its actions as written. The control
+ * that first takes the focus stays the choice of {@link DialogService.open}.
+ *
  * @example
  * ```ts
  * import { Component, type OutputEmitterRef, output } from "@angular/core";
@@ -5127,8 +5136,8 @@ export declare class DefaultTheme {
  *   imports: [ButtonComponent, DialogComponent],
  *   template: "<nol-dialog [title]=\"title\" (dismissed)=\"answered.emit(false)\">"
  *     + "<p>Your changes to this note will be lost.</p>"
- *     + "<button nol-button nolDialogAction type=\"button\" (click)=\"answered.emit(true)\">Discard</button>"
- *     + "<button nol-button nolDialogAction type=\"button\" class=\"nol-discard-cancel\" [variant]=\"secondary\" (click)=\"answered.emit(false)\">Cancel</button>"
+ *     + "<button nol-button nolDialogAction=\"cancel\" type=\"button\" class=\"nol-discard-cancel\" [variant]=\"secondary\" (click)=\"answered.emit(false)\">Cancel</button>"
+ *     + "<button nol-button nolDialogAction=\"main\" type=\"button\" (click)=\"answered.emit(true)\">Discard</button>"
  *     + "</nol-dialog>"
  * })
  * export class DiscardDialogComponent {
@@ -5217,7 +5226,7 @@ export declare class DialogComponent {
  *   imports: [ButtonComponent, DialogComponent, DialogDescriptionDirective],
  *   template: "<nol-dialog title=\"Remove this teammate?\">"
  *     + "<p nolDialogDescription>Their tasks and history are removed with them.</p>"
- *     + "<button nol-button nolDialogAction type=\"button\">Remove</button>"
+ *     + "<button nol-button nolDialogAction=\"main\" type=\"button\">Remove</button>"
  *     + "</nol-dialog>"
  * })
  * export class RemoveTeammateDialogComponent {
@@ -5329,7 +5338,7 @@ export declare class DialogService {
    * @Component({
    *   selector: "nol-discard-dialog",
    *   imports: [ButtonComponent, DialogComponent],
-   *   template: "<nol-dialog title=\"Discard changes?\" (dismissed)=\"discard.answer()\">The note's changes will be lost.<button nol-button nolDialogAction type=\"button\" class=\"nol-discard-cancel\" (click)=\"discard.answer()\">Cancel</button></nol-dialog>"
+   *   template: "<nol-dialog title=\"Discard changes?\" (dismissed)=\"discard.answer()\">The note's changes will be lost.<button nol-button nolDialogAction=\"cancel\" type=\"button\" class=\"nol-discard-cancel\" (click)=\"discard.answer()\">Cancel</button></nol-dialog>"
    * })
    * export class DiscardDialogComponent {
    *   protected readonly discard: DiscardService = inject(DiscardService);

@@ -163,6 +163,25 @@ class MixedActionsDialogHostComponent {
 })
 class LoneActionDialogHostComponent {}
 
+@Component({
+  imports: [DialogComponent, ButtonComponent],
+  template: `
+    <nol-dialog title="Save changes to Notes?">
+      @if (isSaveShown()) {
+        <button nol-button nolDialogAction="main" data-save>Save</button>
+      }
+      <button nol-button nolDialogAction [variant]="secondary">Don't save</button>
+      <button nol-button nolDialogAction="cancel" [variant]="secondary" data-cancel>Cancel</button>
+      <button nol-button nolDialogAction [variant]="secondary">Save as</button>
+    </nol-dialog>
+  `
+})
+class MarkedActionsDialogHostComponent {
+  protected readonly secondary: ButtonVariant = ButtonVariant.Secondary;
+
+  public readonly isSaveShown = signal(true);
+}
+
 class ActionKeyOutcome {
   public readonly focused: string | undefined;
   public readonly isPrevented: boolean;
@@ -874,6 +893,43 @@ describe("DialogComponent", () => {
     expect(await pressAsync("ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft")).toEqual(["Cancel", "Wait, then quit", "Cancel", "Wait, then quit"]);
     expect(cancel).toBeLessThan(wait ?? Number.NaN);
     expect(document.activeElement?.matches(":focus-visible")).toBe(true);
+  });
+
+  it("shows the action marked cancel first, the main one last and the others between as written, for Tab, the arrows and the page alike, and starts on the control its owner names", async () => {
+    AppearanceFixture.apply();
+    const opened = TestBed.inject(DialogService).open(MarkedActionsDialogHostComponent, "[data-save]");
+    reference = opened;
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-save")).toBe(true));
+    const inPage = [...document.querySelectorAll(".nol-dialog-actions > [nolDialogAction]")].map(t => t.textContent?.trim());
+    const lefts = actionLefts();
+    const byTab = await pressAsync("Tab", "Tab", "Tab", "Tab", "Tab");
+    const byArrows = await pressAsync("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft");
+    opened.componentInstance?.isSaveShown.set(false);
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector("[data-save]")).toBeNull());
+    opened.componentInstance?.isSaveShown.set(true);
+    await DomChangeFixture.untilAsync(() => expect(document.querySelector(".nol-dialog-actions > :last-child")?.hasAttribute("data-save")).toBe(true));
+
+    expect(inPage).toEqual(["Cancel", "Don't save", "Save as", "Save"]);
+    expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
+    expect(byTab).toEqual(["Close", "Cancel", "Don't save", "Save as", "Save"]);
+    expect(byArrows).toEqual(["Cancel", "Don't save", "Save as", "Save", "Save as"]);
+  });
+
+  it("shows the action marked cancel at the right and the main one at the left right to left", async () => {
+    AppearanceFixture.apply();
+    reference = TestBed.inject(DialogService).open(MarkedActionsDialogHostComponent, "[data-cancel]");
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-cancel")).toBe(true));
+    DomFixture.one(document, "nol-dialog").dir = "rtl";
+    const lefts = actionLefts();
+
+    expect([...lefts].sort((a, b) => b - a)).toEqual(lefts);
+    expect(await pressAsync("ArrowLeft", "ArrowLeft", "ArrowLeft")).toEqual(["Don't save", "Save as", "Save"]);
+  });
+
+  it("shows actions that say nothing of what they are in the order they are written", async () => {
+    await openSaveAsync();
+
+    expect([...document.querySelectorAll(".nol-dialog-actions > [nolDialogAction]")].map(t => t.textContent?.trim())).toEqual(["Save", "Don't save", "Cancel"]);
   });
 
   it("leaves Left and Right to a focused field or list in it, while Tab, Shift+Tab, Enter and Escape go as before among its actions", async () => {
