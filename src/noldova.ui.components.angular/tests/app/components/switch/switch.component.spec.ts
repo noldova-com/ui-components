@@ -25,6 +25,7 @@ import { OpacityFixture } from "../../../fixtures/opacity.fixture";
     <button type="button" class="before">Before</button>
     <nol-switch class="labelled" [checked]="checked()" [disabled]="disabled()" (checkedChange)="changes.push($event)">Own servers</nol-switch>
     <nol-switch class="named" [checked]="checked()" label="Servers of Agent 1" />
+    <nol-switch class="owned" [checked]="owned()" (checkedChange)="owned.set($event)" label="Owned" />
     <nol-switch class="wrapped" style="width: 9rem">A label that is far too long to fit the width its switch gives it</nol-switch>
     <div dir="rtl"><nol-switch class="rtl" [checked]="checked()">Servers</nol-switch></div>
     <nol-switch class="reasoned" style="width: 16rem; height: 8rem" [disabled]="reasonDisabled()" [disabledReason]="reason()">Automatic updates</nol-switch>
@@ -35,6 +36,7 @@ import { OpacityFixture } from "../../../fixtures/opacity.fixture";
 class SwitchHostComponent {
   public readonly checked = signal(false);
   public readonly disabled = signal(false);
+  public readonly owned = signal(false);
   public readonly reasonDisabled = signal(false);
   public readonly reason = signal<string | null>("Your organization manages updates, so they stay on.");
   public readonly changes: boolean[] = [];
@@ -94,6 +96,21 @@ describe("SwitchComponent", () => {
       .toEqual(["checkbox", "switch", true, true, null]);
     expect([getComputedStyle(text("named")).display, knob("labelled").getAttribute("aria-hidden")]).toEqual(["none", "true"]);
   });
+
+  for (const clicks of [2, 3])
+    it(`ends ${clicks} clicks no render comes between where they lead, for an owner that takes each change and one that takes none`, () => {
+      render();
+      const isOdd = clicks % 2 === 1;
+
+      for (let click = 0; click < clicks; click++)
+        for (const name of ["owned", "labelled"])
+          track(name).click();
+      fixture.detectChanges();
+
+      expect([fixture.componentInstance.owned(), track("owned").checked]).toEqual([isOdd, isOdd]);
+      expect(fixture.componentInstance.changes).toEqual([true, false, true].slice(0, clicks));
+      expect(track("labelled").checked).toBe(false);
+    });
 
   it("tells assistive technology it is checked while on and not checked while off, by its label or by the name its owner gives", async () => {
     render();
