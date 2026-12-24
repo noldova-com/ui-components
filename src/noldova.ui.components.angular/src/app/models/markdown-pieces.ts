@@ -17,12 +17,14 @@ export class MarkdownPieces {
   private readonly nodes: readonly MarkdownNode[];
   private readonly text: string;
   private readonly end: number;
+  private readonly weight: number;
   public readonly shown: readonly MarkdownNode[];
 
-  private constructor(nodes: readonly MarkdownNode[], text: string, end: number) {
+  private constructor(nodes: readonly MarkdownNode[], text: string, end: number, weight: number = MarkdownPiecesResources.markdownPieceWeight) {
     this.nodes = nodes;
     this.text = text;
     this.end = end;
+    this.weight = weight;
     this.shown = this.isWhole ? nodes : nodes.slice(0, end);
   }
 
@@ -36,19 +38,23 @@ export class MarkdownPieces {
 
   public static first(nodes: readonly MarkdownNode[], text: string, previous: MarkdownPieces | null): MarkdownPieces {
     const drawn = !Object.isNull(previous) && text.startsWith(previous.text) ? previous.end : 0;
-    return new MarkdownPieces(nodes, text, Math.max(drawn, MarkdownPieces.endOf(nodes, 0)));
+    return new MarkdownPieces(nodes, text, Math.max(drawn, MarkdownPieces.endOf(nodes, 0, MarkdownPiecesResources.markdownPieceWeight)));
   }
 
-  public next(): MarkdownPieces {
-    return new MarkdownPieces(this.nodes, this.text, MarkdownPieces.endOf(this.nodes, this.end));
+  // The next piece is larger while the last one, given in milliseconds, left time over, and never smaller: a frame also costs time that grows with
+  // what is already drawn, so smaller pieces would only pay it more often.
+  public next(took: number): MarkdownPieces {
+    const growth = Math.min(Math.max(MarkdownPiecesResources.markdownPieceTime / took, 1), MarkdownPiecesResources.markdownPieceGrowth);
+    const weight = this.weight * growth;
+    return new MarkdownPieces(this.nodes, this.text, MarkdownPieces.endOf(this.nodes, this.end, weight), weight);
   }
 
-  private static endOf(nodes: readonly MarkdownNode[], start: number): number {
+  private static endOf(nodes: readonly MarkdownNode[], start: number, room: number): number {
     let end = start;
     let weight = 0;
     for (const node of nodes.slice(start)) {
       weight += MarkdownPieces.weightOf(node);
-      if (end > start && weight > MarkdownPiecesResources.markdownPieceWeight)
+      if (end > start && weight > room)
         break;
       end++;
     }

@@ -36,6 +36,18 @@ class WholeCase {
   }
 }
 
+class PaceCase {
+  public readonly name: string;
+  public readonly took: number;
+  public readonly counts: readonly number[];
+
+  public constructor(name: string, took: number, counts: readonly number[]) {
+    this.name = name;
+    this.took = took;
+    this.counts = counts;
+  }
+}
+
 class LargeBlockCase {
   public readonly name: string;
   public readonly text: string;
@@ -84,10 +96,12 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
     return shown().length;
   }
 
-  async function restAsync(): Promise<number[]> {
+  async function restAsync(took: number = 0): Promise<number[]> {
     const counts: number[] = [];
-    while (time.frameCount > 0)
+    while (time.frameCount > 0) {
+      time.jump(took);
       counts.push(await frameAsync());
+    }
     return counts;
   }
 
@@ -100,6 +114,13 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
     expect([first, isFilled, rest, time.frameCount]).toEqual([80, true, [160, 200], 0]);
     expect(textsOf(shown())).toEqual(paragraphTexts(200));
   });
+
+  for (const pace of [new PaceCase("larger with every frame while the frames are short", 10, [160, 320, 640, 1_000]), new PaceCase("as large as the first while the frames are long", 200, [160, 240, 320, 400, 480, 560, 640, 720, 800, 880, 960, 1_000])])
+    it(`adds pieces that are ${pace.name}`, async () => {
+      await renderAsync(paragraphs(1_000));
+
+      expect(await restAsync(pace.took)).toEqual(pace.counts);
+    });
 
   it("puts every block of its drawn text where a view that isn't gradual puts it", async () => {
     const text = Array.from({ length: 60 }, (_, index) => `## Title ${index}\n\nText.\n\n- one\n- two\n\n> Quote\n\n| a |\n| --- |\n| 1 |\n\n\`\`\`\nline\n\`\`\``).join("\n\n");
@@ -160,12 +181,12 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
   it("shows only the new text when its text is replaced halfway, from the new one's first piece on", async () => {
     await renderAsync(paragraphs(400));
     await frameAsync();
-    await changeAsync(t => t.text.set(paragraphs(200, "Other")));
+    await changeAsync(t => t.text.set(paragraphs(400, "Other")));
     const first = textsOf(shown());
     const rest = await restAsync();
 
-    expect([first, rest]).toEqual([paragraphTexts(80, "Other"), [160, 200]]);
-    expect(textsOf(shown())).toEqual(paragraphTexts(200, "Other"));
+    expect([first, rest]).toEqual([paragraphTexts(80, "Other"), [240, 400]]);
+    expect(textsOf(shown())).toEqual(paragraphTexts(400, "Other"));
   });
 
   it("keeps what it shows when its text grows halfway", async () => {
@@ -173,7 +194,7 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
     await frameAsync();
     await changeAsync(t => t.text.set(paragraphs(350)));
 
-    expect([shown().length, await restAsync()]).toEqual([160, [240, 320, 350]]);
+    expect([shown().length, await restAsync()]).toEqual([160, [320, 350]]);
   });
 
   it("keeps the selection and the scroll position while the rest is added", async () => {
@@ -190,7 +211,7 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
 
     expect(before[0]).toContain("Paragraph 22 with bold text.");
     expect(before[1]).toBeGreaterThan(0);
-    expect(steps).toEqual([before, before, before, before]);
+    expect(steps).toEqual([before, before, before]);
   });
 
   for (const large of [
