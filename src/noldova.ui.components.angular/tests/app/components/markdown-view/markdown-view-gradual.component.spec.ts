@@ -26,6 +26,30 @@ class MarkdownGradualHostComponent {
   public readonly gradual: WritableSignal<boolean> = signal(true);
 }
 
+class WholeCase {
+  public readonly when: string;
+  public readonly change: (component: MarkdownGradualHostComponent) => void;
+
+  public constructor(when: string, change: (component: MarkdownGradualHostComponent) => void) {
+    this.when = when;
+    this.change = change;
+  }
+}
+
+class LargeBlockCase {
+  public readonly name: string;
+  public readonly text: string;
+  public readonly partSelector: string;
+  public readonly partCount: number;
+
+  public constructor(name: string, text: string, partSelector: string, partCount: number) {
+    this.name = name;
+    this.text = text;
+    this.partSelector = partSelector;
+    this.partCount = partCount;
+  }
+}
+
 describe("MarkdownViewComponent, drawn a piece at a time", () => {
   let fixture: ComponentFixture<MarkdownGradualHostComponent>;
   let time: TestTimeSource;
@@ -100,13 +124,12 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
     expect(shown().slice(0, first.length).every((t, i) => t === first[i])).toBe(true);
   });
 
-  const wholes: readonly (readonly [string, (component: MarkdownGradualHostComponent) => void])[] = [
-    ["not asked to draw it in pieces", t => t.gradual.set(false)],
-    ["its text streams", t => t.streaming.set(true)]
-  ];
-  for (const [when, change] of wholes)
-    it(`draws a long text whole at once when ${when}`, async () => {
-      await renderAsync(paragraphs(200), change);
+  for (const whole of [
+    new WholeCase("not asked to draw it in pieces", t => t.gradual.set(false)),
+    new WholeCase("its text streams", t => t.streaming.set(true))
+  ])
+    it(`draws a long text whole at once when ${whole.when}`, async () => {
+      await renderAsync(paragraphs(200), whole.change);
 
       expect([shown().length, time.frameCount]).toEqual([200, 0]);
     });
@@ -170,22 +193,21 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
     expect(steps).toEqual([before, before, before, before]);
   });
 
-  const larges: readonly (readonly [string, string, string, number])[] = [
-    ["code block", ["```", ...Array.from({ length: 600 }, (_, index) => `line ${index}`), "```"].join("\n"), ".nol-code-line", 600],
-    ["table", ["| a | b |", "| --- | --- |", ...Array.from({ length: 200 }, (_, index) => `| ${index} | cell |`)].join("\n"), "tbody tr", 200],
-    ["list", Array.from({ length: 300 }, (_, index) => `- item ${index}`).join("\n"), "li", 300]
-  ];
-  for (const [name, text, part, count] of larges)
-    it(`draws a ${name} larger than a piece whole, in a frame of its own`, async () => {
-      await renderAsync(`Before.\n\n${text}\n\nAfter.`);
-      const parts = [host().querySelectorAll(part).length];
+  for (const large of [
+    new LargeBlockCase("code block", ["```", ...Array.from({ length: 600 }, (_, index) => `line ${index}`), "```"].join("\n"), ".nol-code-line", 600),
+    new LargeBlockCase("table", ["| a | b |", "| --- | --- |", ...Array.from({ length: 200 }, (_, index) => `| ${index} | cell |`)].join("\n"), "tbody tr", 200),
+    new LargeBlockCase("list", Array.from({ length: 300 }, (_, index) => `- item ${index}`).join("\n"), "li", 300)
+  ])
+    it(`draws a ${large.name} larger than a piece whole, in a frame of its own`, async () => {
+      await renderAsync(`Before.\n\n${large.text}\n\nAfter.`);
+      const parts = [host().querySelectorAll(large.partSelector).length];
       const counts = [shown().length];
       while (time.frameCount > 0) {
         counts.push(await frameAsync());
-        parts.push(host().querySelectorAll(part).length);
+        parts.push(host().querySelectorAll(large.partSelector).length);
       }
 
-      expect(parts).toEqual([0, count, count]);
+      expect(parts).toEqual([0, large.partCount, large.partCount]);
       expect(counts.length).toBe(3);
     });
 });
