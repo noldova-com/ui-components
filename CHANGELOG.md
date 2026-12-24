@@ -4,6 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.117
+
+It has no breaking change.
+
+- `@noldova/ui.components.angular`: text copied from a selection in a Markdown text has a blank line after each paragraph and heading, as from most web pages. A text of one paragraph is copied as before (#854, #850).
+- `@noldova/ui.components.angular`: a long Markdown text that grows at its end, such as a reply being written, lays out only its last blocks with each new word, not the whole text (#854, #850).
+- `@noldova/ui.components.angular`: a menu or popover stays where the reader scrolled it when the window gets shorter at the same moment, or after the focus came back to it (#857, #855).
+- `@noldova/ui.components.angular`: a closed context menu no longer stays in memory until its trigger opens the next one (#857, #855).
+
 ## 0.0.116
 
 It has no breaking change.
