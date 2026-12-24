@@ -132,7 +132,7 @@ describe("MessageComponent's trimmed blocks with a picture", () => {
       const marks: boolean[] = [];
       await renderAsync(plain);
       marks.push(isMarked());
-      for (const text of [pictured, `${pictured}\n\n${plain}`, `${plain}\n\n---\n\n${pictured}`, plain]) {
+      for (const text of [pictured, `${pictured}\n\n---\n\n${plain}`, `${plain}\n\n---\n\n${pictured}`, plain]) {
         await showAsync(text);
         marks.push(isMarked());
       }
