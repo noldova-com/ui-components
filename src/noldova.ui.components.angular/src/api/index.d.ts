@@ -17983,8 +17983,9 @@ export declare class VirtualListComponent<T> {
    * not bound, which draws the rows within 600 pixels of the view with them.
    * With it on, those come within the next four frames, so the rows its reader
    * looks at are painted sooner, and none of them moves as the others come. A
-   * scroll, a key, a press or a reveal before that finds them all drawn. It
-   * counts once, as the list opens: a later source is drawn at once.
+   * turn of the wheel, a key, a press or a reveal before that finds them all
+   * drawn. It counts once, as the list opens: turned on later, it changes
+   * nothing, and a later source is drawn at once.
    */
   public readonly viewFirst: InputSignal<boolean>;
 

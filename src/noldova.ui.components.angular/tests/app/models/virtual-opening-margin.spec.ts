@@ -32,6 +32,15 @@ describe("VirtualOpeningMargin", () => {
     expect([margin.isWhole, margin.of(600, false), time.frameCount, filled]).toEqual([true, 600, 0, 0]);
   });
 
+  it("holds nothing back when it is turned on after it started while it was off", () => {
+    isOn = false;
+    margin.start();
+    isOn = true;
+    margin.start();
+
+    expect([margin.isWhole, margin.of(600, false), time.frameCount, filled]).toEqual([true, 600, 0, 0]);
+  });
+
   it("holds all of a distance back at first, then lets 150px more through in each frame, until the fourth lets every distance through, and has each frame's rows drawn", () => {
     const parts = [margin.of(600, false)];
     margin.start();

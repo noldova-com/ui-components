@@ -123,6 +123,14 @@ describe("VirtualListComponent drawing its view first", () => {
     expect([drawn.rows(), time.frameCount]).toEqual(["388-418", 0]);
   });
 
+  it("keeps the rows it drew outside its view when its owner asks for the view first after it opened", async () => {
+    await openAsync(even, new VirtualListPosition(400, null, 0), false);
+    host.viewFirst.set(true);
+    await settleAsync();
+
+    expect([drawn.rows(), time.frameCount]).toEqual(["388-418", 0]);
+  });
+
   it("draws the rows in view first, settles with them, and draws those within 600px of the view in the next four frames", async () => {
     await openAsync(even, new VirtualListPosition(400, null, 0));
     const [, rows] = await framesAsync();

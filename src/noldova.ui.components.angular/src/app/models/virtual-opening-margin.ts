@@ -38,9 +38,11 @@ export class VirtualOpeningMargin {
     return this.isOn() ? Math.min(distance, Math.max(this.most(), isLatestSide ? VirtualListResources.virtualListFollowDistance : 0)) : distance;
   }
 
-  // Starts once the rows in view are drawn.
+  // Starts once the rows in view are drawn. A list that opened with all its rows has them all from then on, also when it's told to show its view first later.
   public start(): void {
-    if (Object.isNull(this.pending) && !this.isWhole)
+    if (!this.isOn())
+      this.most.set(Number.POSITIVE_INFINITY);
+    else if (Object.isNull(this.pending) && !this.isWhole)
       this.pending = this.timeSource.frame(() => this.grow());
   }
 
