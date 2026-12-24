@@ -42,6 +42,7 @@ export class VirtualListResources {
   public static readonly virtualListRetry: string = "Retry";
   public static readonly virtualListIdPrefix: string = "nol-virtual-list-";
   public static readonly virtualListFollowDistance: number = 120;
+  public static readonly virtualListFillsAboveSelector: string = "[data-nol-fills-above]";
   public static readonly virtualListResizesRowSelector: string = "[data-nol-resizes-row]";
   public static readonly virtualListResizesRowLaterSelector: string = `[data-nol-resizes-row="${Resources.resizesRowLater}"]`;
   public static readonly virtualListLineStep: number = 40;

@@ -23,14 +23,14 @@ describe("MarkdownRuns", () => {
     const nodes = [...textsOf(150), MarkdownNode.of(MarkdownNodeKind.HardBreak, []), MarkdownNode.of(MarkdownNodeKind.Strong, textsOf(1))];
     const runs = MarkdownRuns.of(nodes, null, false) ?? [];
 
-    expect([runs.map(t => t.length), runs.flat().every((t, i) => t === nodes[i])]).toEqual([[100, 52], true]);
+    expect([runs.map(t => t.nodes.length), runs.flatMap(t => t.nodes).every((t, i) => t === nodes[i])]).toEqual([[100, 52], true]);
   });
 
   it("splits a view's top-level blocks into runs of 100 however few they are, so that no block is built again when a run is added", () => {
     const blocks = Array.from({ length: 150 }, () => MarkdownNode.of(MarkdownNodeKind.Paragraph, textsOf(1)));
     const runs = MarkdownRuns.of(blocks, null, true) ?? [];
 
-    expect([runs.map(t => t.length), runs.flat().every((t, i) => t === blocks[i]), MarkdownRuns.of(blocks.slice(0, 2), null, true)?.map(t => t.length), MarkdownRuns.of([], null, true)])
+    expect([runs.map(t => t.nodes.length), runs.flatMap(t => t.nodes).every((t, i) => t === blocks[i]), MarkdownRuns.of(blocks.slice(0, 2), null, true)?.map(t => t.nodes.length), MarkdownRuns.of([], null, true)])
       .toEqual([[100, 50], true, [2], []]);
   });
 
@@ -42,5 +42,14 @@ describe("MarkdownRuns", () => {
 
     expect([MarkdownRuns.of(grown, before, false)?.map((t, i) => t === before?.[i]), MarkdownRuns.of(changed, before, false)?.map((t, i) => t === before?.[i])])
       .toEqual([[true, true, false], [false, true, true]]);
+  });
+
+  it("keeps the runs from before under the ones that were added above them", () => {
+    const nodes = textsOf(450);
+    const before = MarkdownRuns.of(nodes.slice(300), null, true, 300);
+    const runs = MarkdownRuns.of(nodes.slice(100), before, true, 100);
+
+    expect([runs?.map(t => t.place), runs?.map(t => t.nodes.length), runs?.map(t => before?.includes(t))])
+      .toEqual([[1, 2, 3, 4], [100, 100, 100, 50], [false, false, true, true]]);
   });
 });

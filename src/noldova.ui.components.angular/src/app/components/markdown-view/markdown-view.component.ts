@@ -64,7 +64,8 @@ import { MarkdownViewNodesComponent } from "./markdown-view-nodes.component.js";
   } }, { provide: ShellRunBlocks, useFactory: (): ShellRunBlocks => inject(ShellRunBlocks, { skipSelf: true, optional: true }) ?? new ShellRunBlocks() }],
   host: {
     "class": "nol-markdown-view",
-    "[class.nol-markdown-gradual]": "gradual()"
+    "[class.nol-markdown-gradual]": "gradual()",
+    "[attr.data-nol-fills-above]": "isFilling() ? '' : null"
   }
 })
 export class MarkdownViewComponent {
@@ -95,7 +96,14 @@ export class MarkdownViewComponent {
   });
   protected readonly pieces: WritableSignal<MarkdownPieces> = linkedSignal<readonly MarkdownNode[], MarkdownPieces>({
     source: () => this.nodes(),
-    computation: (nodes, previous) => this.gradual() && !this.streaming() && this.isInBrowser ? MarkdownPieces.first(nodes, this.text(), previous?.value ?? null) : MarkdownPieces.whole(nodes, this.text())
+    computation: (nodes, previous) => this.gradual() && !this.streaming() && this.isInBrowser
+      ? this.piecesOf(nodes, previous?.value ?? null)
+      : MarkdownPieces.whole(nodes, this.text())
+  });
+  // Set while pieces come in above what shows, and until the frame after the last of them, whose growth the list measures in the frame that draws it.
+  protected readonly isFilling: WritableSignal<boolean> = linkedSignal<boolean, boolean>({
+    source: () => this.pieces().start > 0,
+    computation: (isPartial, previous) => isPartial || (previous?.value ?? false)
   });
 
   public readonly text = input.required<string>();
@@ -104,6 +112,7 @@ export class MarkdownViewComponent {
   public readonly paced = input<boolean>(false);
   public readonly revealBurst = input<number>(0);
   public readonly gradual = input<boolean>(false);
+  public readonly fromEnd = input<boolean>(false);
   public readonly mentions = input<readonly MentionCandidate[]>([]);
   public readonly mentionNames = input<boolean>(true);
   public readonly linkActivate = output<string>();
@@ -126,7 +135,12 @@ export class MarkdownViewComponent {
     afterRenderEffect(onCleanup => {
       if (!this.pieces().isWhole)
         onCleanup(this.timeSource.frame(() => this.drawNext()));
+      else if (this.isFilling())
+        onCleanup(this.timeSource.frame(() => this.isFilling.set(false)));
     });
+    const blocks = inject(ShellRunBlocks);
+    effect(() => blocks.setUndrawn(this.host, this.pieces().codeBlocksAbove));
+    inject(DestroyRef).onDestroy(() => blocks.setUndrawn(this.host, 0));
     let drawn = String.empty;
     effect(() => {
       const text = this.text();
@@ -174,6 +188,12 @@ export class MarkdownViewComponent {
         files.add(file);
     }
     return files;
+  }
+
+  // Which end comes first is read as a text starts, so a view whose end goes out of sight halfway goes on as it began.
+  private piecesOf(nodes: readonly MarkdownNode[], previous: MarkdownPieces | null): MarkdownPieces {
+    const isStarted = !Object.isNull(previous) && previous.start > 0 && previous.isStartOf(this.text());
+    return isStarted || untracked(this.fromEnd) ? MarkdownPieces.last(nodes, this.text(), previous) : MarkdownPieces.first(nodes, this.text(), previous);
   }
 
   private drawNext(): void {

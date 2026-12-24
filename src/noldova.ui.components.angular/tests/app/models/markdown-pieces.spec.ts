@@ -74,4 +74,37 @@ describe("MarkdownPieces", () => {
 
     expect([second, ...["text and more", "other"].map(t => MarkdownPieces.first(paragraphs(1_200), t, second).next(50))].map(t => t.shown.length)).toEqual([300, 500, 200]);
   });
+
+  it("shows the last blocks first when it starts from the end, and adds whole runs of 100 above them until all of them show", () => {
+    const nodes = paragraphs(450);
+    const starts: number[] = [];
+    let pieces = MarkdownPieces.last(nodes, "text", null);
+    starts.push(pieces.start);
+    while (!pieces.isWhole) {
+      pieces = pieces.next(50);
+      starts.push(pieces.start);
+    }
+
+    expect([starts, pieces.shown === nodes]).toEqual([[300, 200, 100, 0], true]);
+  });
+
+  it("counts the code blocks above the part it shows, also those inside lists and quotes", () => {
+    const code = MarkdownNode.code("line", null);
+    const nodes = [code, MarkdownNode.of(MarkdownNodeKind.BulletList, [paragraph, code]), ...paragraphs(300), code];
+
+    expect([MarkdownPieces.last(nodes, "text", null).codeBlocksAbove, MarkdownPieces.whole(nodes, "text").codeBlocksAbove]).toEqual([2, 0]);
+  });
+
+  it("starts at the end after an empty text and after the same text shown plain, and stays whole after a whole one that grew", () => {
+    const plain = MarkdownPieces.last([MarkdownNode.textOf(MarkdownNodeKind.Plain, "text")], "text", null);
+    const previous = [MarkdownPieces.last([], String.empty, null), plain, MarkdownPieces.last(paragraphs(20), "text", null)];
+
+    expect(previous.map(t => MarkdownPieces.last(paragraphs(450), "text", t).start)).toEqual([300, 300, 0]);
+  });
+
+  it("keeps what shows of a text drawn from its end that grew, and starts over at the end of one that was replaced", () => {
+    const second = MarkdownPieces.last(paragraphs(1_000), "text", null).next(50);
+
+    expect([second, ...["text and more", "other"].map(t => MarkdownPieces.last(paragraphs(1_200), t, second))].map(t => t.start)).toEqual([800, 800, 1_100]);
+  });
 });

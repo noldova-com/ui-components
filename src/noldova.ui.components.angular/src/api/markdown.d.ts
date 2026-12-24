@@ -206,6 +206,17 @@ export declare class MarkdownViewComponent {
   public readonly gradual: InputSignal<boolean>;
 
   /**
+   * Whether a text drawn with `gradual` starts from its end, for a view whose
+   * end is what the reader sees first, as in a conversation opened at its
+   * latest message; false when not bound. The last blocks show at once, and
+   * each frame then adds one more piece above them. It is read when a text
+   * starts, so a change halfway through leaves that text as it began. In a
+   * virtual list, what is in view stays in place while the pieces come in; any
+   * other holder keeps the scroll position itself.
+   */
+  public readonly fromEnd: InputSignal<boolean>;
+
+  /**
    * The people and agents whose mentions the view marks, the mention field's
    * candidates; none when not bound. Each `@name` of a candidate in the text,
    * its name compared without case after NFC normalization, shows in the

@@ -42,6 +42,8 @@ The next piece is up to twice as large while a frame takes less than 50 millisec
 A piece ends where a block ends, so a code block, a list or a table never shows in part; a single block larger than a piece is drawn whole, in a frame of its own, however long that takes.
 Text that replaces another starts over with its own first piece, text that only grows keeps what shows, and a streaming text shows as without `gradual`.
 A view with `gradual` on takes its width from what holds it and never from its text, so it needs a holder that has a width of its own.
+With `fromEnd` on as well, for a view whose end is what the reader sees first, the last blocks show at once and each frame adds one more piece above them; it is read when a text starts, so a change halfway leaves that text as it began.
+Meanwhile a virtual list keeps what is in view in place, any other holder has to keep the scroll position itself, and a code block that can be run counts the ones above it that aren't drawn yet.
 While a selection reaches into a view that is revealing, it shows all that has arrived at once, so the selection draws and copies only text the reader sees.
 Nesting deeper than 24 elements, 8 lists or 8 quotes is drawn at the deepest level, and text past 200,000 characters, from the line break before it, shows plain.
 `MarkdownLightText`, from the same entry point, draws a finished text for a row that passes by in a fast scroll: plain elements at the size and place the view gives them, for an element with the class `nol-markdown-view`, without the colors of code, and with links that do nothing when clicked.

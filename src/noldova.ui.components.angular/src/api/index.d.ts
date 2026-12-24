@@ -10372,6 +10372,17 @@ export declare class MessageComponent {
   public readonly revealBurst: InputSignal<number>;
 
   /**
+   * Whether a long finished text of the message is drawn from its end, a piece
+   * in each frame, for a message whose end is what the reader sees first, as
+   * the latest one of a conversation; false when not bound. It means what the
+   * Markdown view's `gradual` and `fromEnd` inputs from
+   * `@noldova/ui.components.angular/markdown` mean together, for each of the
+   * message's text blocks. A bubble, whose width comes from its text, and a
+   * message in a row, which can collapse, draw their text whole.
+   */
+  public readonly fromEnd: InputSignal<boolean>;
+
+  /**
    * Emits where to open the app's context menu for the message: at the
    * pointer on a right click, or below the focused part on the ContextMenu
    * key or Shift+F10. The browser's own menu doesn't open over a message,

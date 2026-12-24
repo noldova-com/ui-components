@@ -1528,7 +1528,8 @@ export class VirtualListComponent<T> {
     return !this.isPlaced && top >= 1 && this.endTop() - top < 1 && !ledger.isMeasured(ledger.indexAt(top), ledger.count);
   }
 
-  // Whether the measures moved the rows.
+  // Whether the measures moved the rows. A row whose text is drawn from its end grows above what is read of it, so the view keeps its place from that
+  // row's end.
   private applyMeasures(entries: readonly IMeasuredBox[]): boolean {
     const { ledger, cache } = this.state();
     const viewport = this.viewport().nativeElement;
@@ -1553,6 +1554,8 @@ export class VirtualListComponent<T> {
     const clicked = this.clicked;
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
+    const seenEnd = this.targetTop() + this.viewHeight();
+    let filled = 0;
     for (const { target, contentRect } of entries) {
       if (target === viewport) {
         this.viewHeight.set(contentRect.height);
@@ -1568,8 +1571,12 @@ export class VirtualListComponent<T> {
       hasLanded ||= isItem && !cache.isPlaced(index);
       if (isItem && this.remeasured().has(index))
         this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
+      const height = ledger.heightOf(index);
+      const isSeen = index >= this.anchor.index && ledger.isMeasured(index, index + 1) && ledger.offsetOf(index) < seenEnd;
       if (isItem && ledger.measure(index, VirtualListComponent.heightOf(target))) {
         isChanged = true;
+        if (isSeen && !Object.isNull(target.querySelector(VirtualListResources.virtualListFillsAboveSelector)))
+          filled += ledger.heightOf(index) - height;
         if (clicked?.index === index)
           kept = clicked;
       }
@@ -1580,6 +1587,8 @@ export class VirtualListComponent<T> {
       return false;
     if (this.latestDistance < 0)
       this.latestDistance = 0;
+    if (filled !== 0 && Object.isNull(this.part) && Object.isNull(this.align))
+      this.anchor = new VirtualListAnchor(this.anchor.index, this.anchor.distance + filled, this.anchor.key);
     const part = this.keepPart();
     this.keepAlign();
     if (isEndHeld)

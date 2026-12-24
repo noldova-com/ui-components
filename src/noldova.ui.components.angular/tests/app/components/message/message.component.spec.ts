@@ -60,6 +60,18 @@ import { RestingOpacityFixture } from "../../../fixtures/resting-opacity.fixture
 import { RevealedTextFixture } from "../../../fixtures/revealed-text.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
+class FromEndCase {
+  public readonly layout: MessageLayout;
+  public readonly how: string;
+  public readonly firstShown: number;
+
+  public constructor(layout: MessageLayout, how: string, firstShown: number) {
+    this.layout = layout;
+    this.how = how;
+    this.firstShown = firstShown;
+  }
+}
+
 class FeedRow {
   public readonly id: string;
   public readonly blocks: readonly MessageBlock[];
@@ -103,7 +115,7 @@ class MessageFeedHostComponent {
           [key]="key()" [collapsedHeight]="collapsedHeight()" [layout]="layout()" [timeFormat]="timeFormat()" [twentyFourHour]="twentyFourHour()" [copyText]="copyText()" [copySource]="copySource()" [labelId]="labelled() ? 'label-' + index : null" (copied)="events.push(['copied', $event])" (retry)="events.push(['retry'])" (attachmentOpen)="events.push(['attachment', $event])"
           [fileLinks]="true" [linkSchemes]="linkSchemes" (linkActivate)="events.push(['link', $event])" (fileActivate)="events.push(['file', $event])" (contextMenuRequest)="events.push(['menu', $event])"
           [folderLinks]="folders()" (filePathsChange)="paths.push($event)"
-          [shellRuns]="shellRuns()" [revealBurst]="revealBurst()" (shellRun)="events.push(['run', $event.code, $event.language])">
+          [shellRuns]="shellRuns()" [revealBurst]="revealBurst()" [fromEnd]="fromEnd()" (shellRun)="events.push(['run', $event.code, $event.language])">
           <ng-template nolMessageSlot="card"><span class="card">Card</span></ng-template>
           <ng-template nolMessageSlot="notes"><nol-markdown-view text="Our [z](src/z.ts)" [fileLinks]="true" /></ng-template>
           <ng-template nolMessageImage let-src="src" let-alt="alt" let-title="title">
@@ -136,6 +148,7 @@ class MessageHostComponent {
   public readonly pictureWidth: WritableSignal<number> = signal(3);
   public readonly shellRuns: WritableSignal<boolean> = signal(false);
   public readonly revealBurst: WritableSignal<number> = signal(0);
+  public readonly fromEnd: WritableSignal<boolean> = signal(false);
   public readonly events: unknown[][] = [];
   public readonly folders: WritableSignal<ReadonlySet<string>> = signal(new Set());
   public readonly paths: (readonly string[])[] = [];
@@ -646,6 +659,34 @@ describe("MessageComponent", () => {
         }
 
         expect([changed.length >= 30 / gap - 2, changed.slice(1).every((t, i) => t - (changed[i] ?? 0) === gap)]).toEqual([true, true]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+  for (const { layout, how, firstShown } of [
+    new FromEndCase(MessageLayout.Gutter, "from its end", 200),
+    new FromEndCase(MessageLayout.Column, "from its end", 200),
+    new FromEndCase(MessageLayout.Bubble, "whole", 0),
+    new FromEndCase(MessageLayout.Row, "whole", 0)
+  ])
+    it(`draws a long text ${how} when asked to start from the end in the ${layout} layout`, async () => {
+      vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+      try {
+        const texts = Array.from({ length: 450 }, (_, index) => `Paragraph ${index}.`);
+        const shown = (): (string | null)[] => all(".nol-markdown-paragraph").map(t => t.textContent);
+        await renderAsync(t => {
+          t.layout.set(layout);
+          t.fromEnd.set(true);
+          t.blocks.set([new MessageText(texts.join("\n\n"))]);
+        });
+        const first = shown();
+        for (let frame = 0; frame < 10; frame++) {
+          vi.advanceTimersByTime(16);
+          await fixture.whenStable();
+        }
+
+        expect([first, shown()]).toEqual([texts.slice(firstShown), texts]);
       } finally {
         vi.useRealTimers();
       }

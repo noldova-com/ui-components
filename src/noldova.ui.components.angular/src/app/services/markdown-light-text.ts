@@ -70,7 +70,7 @@ export class MarkdownLightText {
     return runs.every(run => {
       const element = this.element(isTop ? MarkdownLightTextResources.markdownLightBlockRun : MarkdownLightTextResources.markdownLightRun);
       parent.append(element);
-      return run.every(t => this.add(element, t, options));
+      return run.nodes.every(t => this.add(element, t, options));
     });
   }
 

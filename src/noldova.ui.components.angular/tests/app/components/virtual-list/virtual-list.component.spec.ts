@@ -253,6 +253,18 @@ class PartFeedHostComponent {
   }
 }
 
+class FillingRowCase {
+  public readonly name: string;
+  public readonly up: number;
+  public readonly lastHeight: number;
+
+  public constructor(name: string, up: number, lastHeight: number) {
+    this.name = name;
+    this.up = up;
+    this.lastHeight = lastHeight;
+  }
+}
+
 describe("VirtualListComponent", () => {
   let fixture: ComponentFixture<unknown>;
   let host: VirtualListHostComponent;
@@ -1481,6 +1493,48 @@ describe("VirtualListComponent", () => {
     viewport().scrollTop = top;
     viewport().dispatchEvent(new Event("scroll"));
   }
+
+  for (const { name, up, lastHeight } of [
+    new FillingRowCase("at the end it follows", 0, 1500),
+    new FillingRowCase("scrolled up inside that row", 600, 1500),
+    new FillingRowCase("scrolled up to the row before it", 300, 400)
+  ])
+    it(`keeps what is read in place, ${name}, while a row whose text is drawn from its end grows above it, also as the reader scrolls`, async () => {
+      await renderFeedAsync(numbered(1000), null);
+      const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+      message.style.height = `${lastHeight}px`;
+      await settleAsync();
+      message.setAttribute("data-nol-fills-above", String.empty);
+      if (up > 0)
+        await scrollAsync(viewport().scrollTop - up);
+      const bottom = (): number => Math.round(message.getBoundingClientRect().bottom - viewport().getBoundingClientRect().top);
+      const before = bottom();
+      const readings: number[] = [];
+      for (const added of [400, 900, 1700]) {
+        message.style.height = `${lastHeight + added}px`;
+        await settleAsync();
+        readings.push(bottom() - before);
+      }
+      scrollByReader(viewport().scrollTop - 50);
+      message.style.height = `${lastHeight + 2500}px`;
+      await settleAsync();
+
+      expect([readings, bottom() - before]).toEqual([[0, 0, 0], 50]);
+    });
+
+  it("keeps a row's top in place when it grows with no text drawn from its end", async () => {
+    await renderFeedAsync(numbered(1000), null);
+    const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+    message.style.height = "1500px";
+    await settleAsync();
+    await scrollAsync(viewport().scrollTop - 600);
+    const top = (): number => Math.round(message.getBoundingClientRect().top);
+    const before = top();
+    message.style.height = "2000px";
+    await settleAsync();
+
+    expect(top()).toBe(before);
+  });
 
   const offsetOfMessage = (label: string): number =>
     DomFixture.present([...element().querySelectorAll<HTMLElement>(".message")].find(t => t.textContent === label)).getBoundingClientRect().top - viewport().getBoundingClientRect().top;
