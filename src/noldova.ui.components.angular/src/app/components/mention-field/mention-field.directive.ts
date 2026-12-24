@@ -123,8 +123,15 @@ export class MentionFieldDirective {
   }
 
   protected expect(event: InputEvent): void {
-    if (this.kerning.expect(event))
-      this.backdrop.place();
+    if (!this.kerning.expect(event))
+      return;
+    this.backdrop.place();
+    afterNextRender({
+      write: () => {
+        if (this.kerning.follow(this.field.value))
+          this.backdrop.place();
+      }
+    }, { injector: this.injector });
   }
 
   protected edit(event: Event): void {

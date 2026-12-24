@@ -39,7 +39,10 @@ export class TextFieldComponent {
   private followText(field: HTMLTextAreaElement): void {
     const kerning = new FieldKerning(field);
     const follow = (): void => void kerning.follow(field.value);
-    field.addEventListener(DomResources.beforeInputEvent, t => void kerning.expect(t));
+    field.addEventListener(DomResources.beforeInputEvent, t => {
+      if (kerning.expect(t))
+        afterNextRender({ write: follow }, { injector: this.injector });
+    });
     field.addEventListener(DomResources.inputEvent, follow);
     afterEveryRender({ write: follow }, { injector: this.injector });
   }

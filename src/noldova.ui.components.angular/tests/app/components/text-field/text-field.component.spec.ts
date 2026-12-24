@@ -87,6 +87,28 @@ describe("TextFieldComponent", () => {
     expect(during).toEqual(["none", "none"]);
   });
 
+  it("takes the kerning back when the app cancels a paste of a long run, or the field's maximum length lets less than 500 characters of it in", async () => {
+    render();
+    const search = DomFixture.oneOf(DomFixture.host(fixture), ".search", HTMLInputElement);
+    const role = DomFixture.oneOf(DomFixture.host(fixture), ".role", HTMLTextAreaElement);
+    search.value = "A".repeat(600);
+    search.select();
+    await userEvent.copy();
+    const cancel = (event: Event): void => event.preventDefault();
+    const seen: string[] = [];
+    role.parentElement?.addEventListener("beforeinput", cancel);
+    for (const length of [600, 300]) {
+      role.maxLength = length;
+      role.focus();
+      await userEvent.paste();
+      await fixture.whenStable();
+      seen.push(`${role.value.length} ${getComputedStyle(role).fontKerning}`);
+      role.parentElement?.removeEventListener("beforeinput", cancel);
+    }
+
+    expect(seen).toEqual(["0 auto", "300 auto"]);
+  });
+
   it("draws a long run it starts with without kerning from its first render on", () => {
     AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
     fixture = TestBed.createComponent(TextFieldHostComponent);
