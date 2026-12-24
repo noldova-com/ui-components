@@ -16,6 +16,7 @@ import "@noldova/context.core";
 import { Resources } from "../../../resources.js";
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { ButtonVariant } from "../../enums/button-variant.js";
+import { FieldMessageKind } from "../../enums/field-message-kind.js";
 import { VirtualListAlign } from "../../enums/virtual-list-align.js";
 import { VirtualListEdge } from "../../enums/virtual-list-edge.js";
 import { VirtualListKind } from "../../enums/virtual-list-kind.js";
@@ -23,6 +24,7 @@ import type { IImageLoads } from "../../interfaces/i-image-loads.js";
 import type { IMeasuredBox } from "../../interfaces/i-measured-box.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
+import type { IVirtualCopiedRows } from "../../interfaces/i-virtual-copied-rows.js";
 import type { IVirtualListObserver } from "../../interfaces/i-virtual-list-observer.js";
 import type { IVirtualRowContext } from "../../interfaces/i-virtual-row-context.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
@@ -31,6 +33,7 @@ import { DrawnMeasures } from "../../models/drawn-measures.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
 import { ElementZoom } from "../../models/element-zoom.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
+import { VirtualCopyMessages } from "../../models/virtual-copy-messages.js";
 import { VirtualLightPress } from "../../models/virtual-light-press.js";
 import { VirtualLightRows } from "../../models/virtual-light-rows.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
@@ -52,6 +55,7 @@ import { VirtualRowEnd } from "../../models/virtual-row-end.js";
 import { VirtualRowEnds } from "../../models/virtual-row-ends.js";
 import type { VirtualRange } from "../../models/virtual-range.js";
 import { Announcer } from "../../services/announcer.js";
+import { VirtualListSelection } from "../../services/virtual-list-selection.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { FieldMessageComponent } from "../field-message/field-message.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
@@ -159,6 +163,18 @@ export class VirtualListComponent<T> {
   private readonly inputs: AbortController = new AbortController();
   // Whether text in the list's rows is selected.
   private isTextSelected: boolean = false;
+  private readonly copiedRows: IVirtualCopiedRows<T> = {
+    slotOf: node => this.slots().find(t => t.nativeElement.contains(node))?.nativeElement ?? null,
+    isDrawn: index => !Object.isUndefined(this.state().cache.itemAt(index)) && this.rows().some(t => t.index === index),
+    isHidden: item => this.hides()(item),
+    itemAt: index => this.state().cache.itemAt(index),
+    source: () => this.source(),
+    copied: () => this.rowTemplate().copied(),
+    messages: () => this.copyMessages(),
+    announce: message => this.announcer.announce(message, AnnouncementPoliteness.Polite),
+    report: error => this.failed.emit(error)
+  };
+  protected readonly selection: VirtualListSelection<T> = new VirtualListSelection<T>(this.copiedRows, this.timeSource);
   private hasPersonInput: boolean = false;
   // The last reveal or row focus asked for, until the next render: a source set in the same task is applied only then, and its reset asks again.
   private asked: (() => void) | null = null;
@@ -170,6 +186,7 @@ export class VirtualListComponent<T> {
 
   protected readonly partResources: typeof VirtualListResources = VirtualListResources;
   protected readonly variants: typeof ButtonVariant = ButtonVariant;
+  protected readonly messageKinds: typeof FieldMessageKind = FieldMessageKind;
   protected readonly isFollowing: WritableSignal<boolean> = signal(false);
   protected readonly isJumpHeld: WritableSignal<boolean> = signal(false);
   protected readonly heldHeight: WritableSignal<number | null> = signal(null);
@@ -235,7 +252,9 @@ export class VirtualListComponent<T> {
     if (!Object.isNull(part) && part !== stop && (part < range.start || part >= range.end))
       indexes.push(part);
     this.rowEnds.revision();
-    indexes.push(...[...this.remeasured()].filter(t => !indexes.includes(t)));
+    indexes.push(...[...this.remeasured(), ...this.selection.ends()].filter((t, at, all) => !indexes.includes(t) && all.indexOf(t) === at));
+    // In the order of their places, so that no row moves on the page as it enters or leaves the range, which would end a selection in it.
+    indexes.sort((a, b) => a - b);
     const injectors = new Map<string, Injector>();
     const rows = indexes.map(index => {
       const item = cache.itemAt(index);
@@ -280,6 +299,7 @@ export class VirtualListComponent<T> {
   public readonly viewFirst = input<boolean>(false);
   public readonly latest = input<VirtualListEdge>(VirtualListEdge.End);
   public readonly isInset = input<boolean>(false);
+  public readonly copyMessages = input<VirtualCopyMessages>(new VirtualCopyMessages());
   public readonly activated = output<VirtualListChoice<T>>();
   public readonly positionChange = output<VirtualListPosition>();
   public readonly jumped = output<VirtualListJump>();
@@ -297,6 +317,7 @@ export class VirtualListComponent<T> {
       this.rest.end();
       this.opening.end();
       this.lightRows.end();
+      this.selection.end();
     });
     afterNextRender(() => {
       this.document.addEventListener(Resources.selectionChangeEvent, () => this.fillSelected(), { signal: this.inputs.signal });
@@ -306,6 +327,8 @@ export class VirtualListComponent<T> {
           this.opening.fill();
           this.hasPersonInput = true;
         }, { capture: true, passive: true, signal: this.inputs.signal });
+      this.viewport().nativeElement.addEventListener(VirtualListResources.virtualListCopyEvent, event => this.selection.copy(event, this.document.getSelection()),
+        { signal: this.inputs.signal });
       this.viewport().nativeElement.addEventListener(Resources.rowAnsweredEvent, event => this.answered(event), { signal: this.inputs.signal });
       VirtualListReturn.define(customElements);
       const marker = this.document.createElement(VirtualListResources.virtualListReturnTag);
@@ -332,9 +355,10 @@ export class VirtualListComponent<T> {
       const focus = this.focusIndex();
       const part = this.partIndex();
       const remeasured = this.remeasured();
+      const ends = this.selection.ends();
       untracked(() => {
         const { cache } = this.state();
-        cache.keep(focus, part, ...remeasured);
+        cache.keep(focus, part, ...remeasured, ...ends);
         cache.request(wanted.start, wanted.end, drawn.start, drawn.end);
         if (!Object.isNull(focus) && Object.isUndefined(cache.itemAt(focus)))
           this.unsettle();
@@ -801,6 +825,7 @@ export class VirtualListComponent<T> {
     this.isTextSelected = !Object.isNull(selection) && !selection.isCollapsed && selection.containsNode(this.list().nativeElement, true);
     if (this.isTextSelected)
       this.fillNow(this.lightRows.keys);
+    this.selection.follow(selection);
   }
 
   // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
@@ -873,6 +898,7 @@ export class VirtualListComponent<T> {
     const { ledger } = this.state();
     this.fillOpened();
     ledger.insert(at, count);
+    this.selection.inserted(at, count);
     this.remeasured.set(new Set<number>());
     const isAtLatest = at === (this.isLatestAtStart() ? 0 : ledger.count - count);
     this.anchor = this.anchor.afterInsert(at, count);
@@ -890,6 +916,7 @@ export class VirtualListComponent<T> {
   }
 
   private updated(at: number, count: number): void {
+    this.selection.updated(at, count);
     this.lightRows.fill(this.lightKeys(t => t.index >= at && t.index < at + count));
     if (this.reachLatest())
       this.correct();
@@ -906,6 +933,7 @@ export class VirtualListComponent<T> {
     const { source, ledger } = this.state();
     this.fillOpened();
     ledger.remove(at, count);
+    this.selection.removed(at, count);
     this.remeasured.set(new Set<number>());
     const isAtLatest = at === (this.isLatestAtStart() ? 0 : ledger.count);
     const first = this.arrivedFirst(ledger.count + count);
@@ -934,6 +962,7 @@ export class VirtualListComponent<T> {
 
   private reset(): void {
     const { source, ledger } = this.state();
+    this.selection.end();
     this.lightRows.end();
     this.opening.restart();
     this.ahead.restart();

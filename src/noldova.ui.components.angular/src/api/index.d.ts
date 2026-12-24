@@ -18001,6 +18001,12 @@ export declare class VirtualListComponent<T> {
   public readonly viewFirst: InputSignal<boolean>;
 
   /**
+   * What the list says when it can't copy the whole selection; the kit's own
+   * sentences, which say "rows", when not bound.
+   */
+  public readonly copyMessages: InputSignal<VirtualCopyMessages>;
+
+  /**
    * Which end of a feed holds its latest rows: {@link VirtualListEdge.End},
    * the default, or {@link VirtualListEdge.Start} for a newest-first list.
    * The feed opens at it, follows it and jumps to it; a change while the
@@ -18804,6 +18810,90 @@ export declare class VirtualRowLight {
 }
 
 /**
+ * A row's whole text for a copy of a selection that runs past the rows a
+ * {@link VirtualListComponent} draws; the function bound to
+ * {@link VirtualRowDirective.copied} gives it.
+ *
+ * @example
+ * ```ts
+ * import { VirtualRowCopy } from "@noldova/ui.components.angular";
+ *
+ * export interface ILine {
+ *   readonly text: string;
+ *   readonly markdown: string;
+ * }
+ *
+ * export function copyLine(line: ILine): VirtualRowCopy {
+ *   return new VirtualRowCopy(line.text, line.markdown);
+ * }
+ * ```
+ */
+export declare class VirtualRowCopy {
+  /**
+   * The row's plain text, as the browser copies it; empty for a row with
+   * nothing to copy, which the copy leaves out.
+   */
+  public readonly text: string;
+
+  /**
+   * The row's text as Markdown.
+   */
+  public readonly markdown: string;
+
+  /**
+   * Creates a row's text for a copy.
+   *
+   * @param text The row's plain text.
+   * @param markdown The row's text as Markdown; the plain text when not
+   * given.
+   */
+  public constructor(text: string, markdown?: string);
+}
+
+/**
+ * What a {@link VirtualListComponent} says when it can't copy the whole
+ * selection, so copies nothing. An app gives its own words, such as
+ * "messages" for rows, as {@link VirtualListComponent.copyMessages}.
+ *
+ * @example
+ * ```ts
+ * import { VirtualCopyMessages } from "@noldova/ui.components.angular";
+ *
+ * export const messages: VirtualCopyMessages = new VirtualCopyMessages(
+ *   "Nothing was copied yet, since some messages are still loading. Try again in a moment.",
+ *   "Nothing was copied, since some messages couldn't be loaded.",
+ *   "Nothing was copied, since too many messages are selected.");
+ * ```
+ */
+export declare class VirtualCopyMessages {
+  /**
+   * Said while rows between the selection's ends are still being read.
+   */
+  public readonly loading: string;
+
+  /**
+   * Said when a row between them couldn't be read, or the list's owner gives
+   * no texts.
+   */
+  public readonly failed: string;
+
+  /**
+   * Said when more than 2,000 rows between them would have to be read.
+   */
+  public readonly tooMany: string;
+
+  /**
+   * Creates the sentences; each one not given is the kit's own, which says
+   * "rows".
+   *
+   * @param loading Said while rows are still being read.
+   * @param failed Said when a row couldn't be read.
+   * @param tooMany Said when too many rows would have to be read.
+   */
+  public constructor(loading?: string, failed?: string, tooMany?: string);
+}
+
+/**
  * Marks the `ng-template` that draws each loaded row of a
  * {@link VirtualListComponent}, as `<ng-template [nolVirtualRow]="source"
  * let-item>`. Binding the list's source lets the template checker type the
@@ -18850,6 +18940,15 @@ export declare class VirtualRowDirective<T> {
    * bound.
    */
   public readonly light: InputSignal<((context: IVirtualRowContext<T>) => VirtualRowLight | null) | null>;
+
+  /**
+   * Gives a row's whole text for a copy, as `[nolVirtualRowCopied]="copyLine"`,
+   * from the row's item, or null for an item that doesn't hold its text now,
+   * which the list then reads from its source. The list calls it for the rows
+   * between the two a selection starts and ends in, when it doesn't draw them
+   * all. When not bound, such a selection copies nothing and the list says so.
+   */
+  public readonly copied: InputSignal<((item: T) => VirtualRowCopy | null) | null>;
 
   /**
    * Tells Angular's template checker that the template's context is an
