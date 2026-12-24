@@ -1,0 +1,191 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { Component, PLATFORM_ID, type WritableSignal, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { MarkdownViewComponent } from "../../../../src/app/components/markdown-view/markdown-view.component";
+import { ClockTokens } from "../../../../src/app/models/clock-tokens";
+import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
+import { DomFixture } from "../../../fixtures/dom.fixture";
+import { TestTimeSource } from "../../../fixtures/test-time-source";
+
+@Component({
+  imports: [MarkdownViewComponent],
+  template: `<nol-markdown-view [text]="text()" [streaming]="streaming()" [gradual]="gradual()" />`,
+  styles: ":host { display: block; height: 10rem; overflow: auto; }"
+})
+class MarkdownGradualHostComponent {
+  public readonly text: WritableSignal<string> = signal(String.empty);
+  public readonly streaming: WritableSignal<boolean> = signal(false);
+  public readonly gradual: WritableSignal<boolean> = signal(true);
+}
+
+describe("MarkdownViewComponent, drawn a piece at a time", () => {
+  let fixture: ComponentFixture<MarkdownGradualHostComponent>;
+  let time: TestTimeSource;
+
+  beforeEach(() => {
+    time = new TestTimeSource();
+    TestBed.configureTestingModule({ providers: [provideMarkdown(), { provide: ClockTokens.timeSource, useValue: time }] });
+  });
+
+  afterEach(() => getSelection()?.removeAllRanges());
+
+  const paragraphs = (count: number, name: string = "Paragraph"): string => Array.from({ length: count }, (_, index) => `${name} ${index} with **bold** text.`).join("\n\n");
+  const host = (): HTMLElement => DomFixture.host(fixture);
+  const shown = (): HTMLElement[] => [...host().querySelectorAll<HTMLElement>(".nol-markdown-block-run > *")];
+  const textsOf = (blocks: readonly HTMLElement[]): (string | null)[] => blocks.map(t => t.textContent);
+  const paragraphTexts = (count: number, name: string = "Paragraph"): string[] => Array.from({ length: count }, (_, index) => `${name} ${index} with bold text.`);
+
+  async function changeAsync(change: (component: MarkdownGradualHostComponent) => void): Promise<void> {
+    change(fixture.componentInstance);
+    await fixture.whenStable();
+  }
+
+  async function renderAsync(text: string, change: (component: MarkdownGradualHostComponent) => void = () => undefined): Promise<void> {
+    fixture = TestBed.createComponent(MarkdownGradualHostComponent);
+    fixture.componentInstance.text.set(text);
+    await changeAsync(change);
+  }
+
+  async function frameAsync(): Promise<number> {
+    time.runFrames();
+    await fixture.whenStable();
+    return shown().length;
+  }
+
+  async function restAsync(): Promise<number[]> {
+    const counts: number[] = [];
+    while (time.frameCount > 0)
+      counts.push(await frameAsync());
+    return counts;
+  }
+
+  it("shows the first piece at once, more than the view's box holds, then one more every frame until the whole text shows in order", async () => {
+    await renderAsync(paragraphs(200));
+    const first = shown().length;
+    const isFilled = host().scrollHeight > host().clientHeight;
+    const rest = await restAsync();
+
+    expect([first, isFilled, rest, time.frameCount]).toEqual([80, true, [160, 200], 0]);
+    expect(textsOf(shown())).toEqual(paragraphTexts(200));
+  });
+
+  it("puts every block of its drawn text where a view that isn't gradual puts it", async () => {
+    const text = Array.from({ length: 60 }, (_, index) => `## Title ${index}\n\nText.\n\n- one\n- two\n\n> Quote\n\n| a |\n| --- |\n| 1 |\n\n\`\`\`\nline\n\`\`\``).join("\n\n");
+    const placesAsync = async (): Promise<number[][]> => {
+      await restAsync();
+      const top = DomFixture.one(host(), ".nol-markdown-view").getBoundingClientRect().top;
+      return shown().map(t => t.getBoundingClientRect()).map(t => [t.top - top, t.left, t.width, t.height]);
+    };
+    await renderAsync(text, t => t.gradual.set(false));
+    const whole = await placesAsync();
+    await renderAsync(text);
+
+    expect(whole.length).toBe(420);
+    expect(await placesAsync()).toEqual(whole);
+  });
+
+  it("keeps each block it has drawn when a piece is added", async () => {
+    await renderAsync(paragraphs(200));
+    const first = shown();
+    await restAsync();
+
+    expect(shown().slice(0, first.length).every((t, i) => t === first[i])).toBe(true);
+  });
+
+  const wholes: readonly (readonly [string, (component: MarkdownGradualHostComponent) => void])[] = [
+    ["not asked to draw it in pieces", t => t.gradual.set(false)],
+    ["its text streams", t => t.streaming.set(true)]
+  ];
+  for (const [when, change] of wholes)
+    it(`draws a long text whole at once when ${when}`, async () => {
+      await renderAsync(paragraphs(200), change);
+
+      expect([shown().length, time.frameCount]).toEqual([200, 0]);
+    });
+
+  it("draws a long text whole outside a browser, as when a page is prerendered", async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: "server" }] });
+    await renderAsync(paragraphs(200));
+
+    expect([shown().length, time.frameCount]).toEqual([200, 0]);
+  });
+
+  it("keeps a text whole that streamed to its end", async () => {
+    await renderAsync(paragraphs(200), t => t.streaming.set(true));
+    await changeAsync(t => t.streaming.set(false));
+
+    expect([shown().length, time.frameCount]).toEqual([200, 0]);
+  });
+
+  it("stops drawing when it closes halfway", async () => {
+    await renderAsync(paragraphs(400));
+    await frameAsync();
+    const waiting = time.frameCount;
+    fixture.destroy();
+
+    expect([waiting, time.frameCount]).toEqual([1, 0]);
+  });
+
+  it("shows only the new text when its text is replaced halfway, from the new one's first piece on", async () => {
+    await renderAsync(paragraphs(400));
+    await frameAsync();
+    await changeAsync(t => t.text.set(paragraphs(200, "Other")));
+    const first = textsOf(shown());
+    const rest = await restAsync();
+
+    expect([first, rest]).toEqual([paragraphTexts(80, "Other"), [160, 200]]);
+    expect(textsOf(shown())).toEqual(paragraphTexts(200, "Other"));
+  });
+
+  it("keeps what it shows when its text grows halfway", async () => {
+    await renderAsync(paragraphs(300));
+    await frameAsync();
+    await changeAsync(t => t.text.set(paragraphs(350)));
+
+    expect([shown().length, await restAsync()]).toEqual([160, [240, 320, 350]]);
+  });
+
+  it("keeps the selection and the scroll position while the rest is added", async () => {
+    await renderAsync(paragraphs(400));
+    const [start, end] = [DomFixture.at(shown(), 20), DomFixture.at(shown(), 24)];
+    host().scrollTop = start.offsetTop;
+    getSelection()?.setBaseAndExtent(start, 0, end, end.childNodes.length);
+    const before = [getSelection()?.toString(), host().scrollTop, start.getBoundingClientRect().top];
+    const steps: unknown[] = [];
+    while (time.frameCount > 0) {
+      await frameAsync();
+      steps.push([getSelection()?.toString(), host().scrollTop, start.getBoundingClientRect().top]);
+    }
+
+    expect(before[0]).toContain("Paragraph 22 with bold text.");
+    expect(before[1]).toBeGreaterThan(0);
+    expect(steps).toEqual([before, before, before, before]);
+  });
+
+  const larges: readonly (readonly [string, string, string, number])[] = [
+    ["code block", ["```", ...Array.from({ length: 600 }, (_, index) => `line ${index}`), "```"].join("\n"), ".nol-code-line", 600],
+    ["table", ["| a | b |", "| --- | --- |", ...Array.from({ length: 200 }, (_, index) => `| ${index} | cell |`)].join("\n"), "tbody tr", 200],
+    ["list", Array.from({ length: 300 }, (_, index) => `- item ${index}`).join("\n"), "li", 300]
+  ];
+  for (const [name, text, part, count] of larges)
+    it(`draws a ${name} larger than a piece whole, in a frame of its own`, async () => {
+      await renderAsync(`Before.\n\n${text}\n\nAfter.`);
+      const parts = [host().querySelectorAll(part).length];
+      const counts = [shown().length];
+      while (time.frameCount > 0) {
+        counts.push(await frameAsync());
+        parts.push(host().querySelectorAll(part).length);
+      }
+
+      expect(parts).toEqual([0, count, count]);
+      expect(counts.length).toBe(3);
+    });
+});

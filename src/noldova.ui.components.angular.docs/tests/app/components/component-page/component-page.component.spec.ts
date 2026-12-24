@@ -562,7 +562,7 @@ describe("ComponentPageComponent", () => {
         "nol-markdown-view nol-code-block [role=\"toolbar\"][aria-label=\"Code block actions\"]", "nol-markdown-view a.nol-markdown-link[href=\"https://example.com/notes\"]",
         "nol-markdown-view .nol-markdown-mention"],
       keys: ["Tab", "Enter"],
-      inputs: ["text", "streaming", "entering", "paced", "revealBurst", "mentions", "mentionNames", "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates",
+      inputs: ["text", "streaming", "entering", "paced", "revealBurst", "gradual", "mentions", "mentionNames", "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates",
         "shellRunOutputs", "math"],
       outputs: ["linkActivate", "linkOpen", "linkMenu", "fileActivate", "filePathsChange", "shellRun"]
     },

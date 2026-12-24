@@ -8,8 +8,8 @@
 
 import { isPlatformBrowser } from "@angular/common";
 import {
-  Component, DOCUMENT, DestroyRef, ElementRef, PLATFORM_ID, type ResourceRef, type Signal, ViewEncapsulation, afterRenderEffect, computed, contentChild, effect, inject, input,
-  output, resource, untracked
+  Component, DOCUMENT, DestroyRef, ElementRef, PLATFORM_ID, type ResourceRef, type Signal, ViewEncapsulation, type WritableSignal, afterRenderEffect, computed, contentChild, effect, inject, input,
+  linkedSignal, output, resource, untracked
 } from "@angular/core";
 import type { MarkdownIt } from "markdown-it";
 
@@ -19,6 +19,8 @@ import { MarkdownNodeKind } from "../../enums/markdown-node-kind.js";
 import type { ShellRunState } from "../../enums/shell-run-state.js";
 import type { ILinkReferenceSource } from "../../interfaces/i-link-reference-source.js";
 import type { IMarkdownParser } from "../../interfaces/i-markdown.parser.js";
+import type { ITimeSource } from "../../interfaces/i-time-source.js";
+import { ClockTokens } from "../../models/clock-tokens.js";
 import type { LinkMenuEvent } from "../../models/link-menu-event.js";
 import type { LinkOpenEvent } from "../../models/link-open-event.js";
 import { MarkdownNode } from "../../models/markdown.node.js";
@@ -28,6 +30,7 @@ import { MarkdownLink } from "../../models/markdown-link.js";
 import { MarkdownLinkSchemes } from "../../models/markdown-link-schemes.js";
 import { MarkdownImages } from "../../models/markdown-images.js";
 import { MarkdownMentions } from "../../models/markdown-mentions.js";
+import { MarkdownPieces } from "../../models/markdown-pieces.js";
 import { MarkdownReveal } from "../../models/markdown-reveal.js";
 import { MarkdownShellRunner } from "../../models/markdown-shell-runner.js";
 import { MarkdownViewTokens } from "../../models/markdown-view-tokens.js";
@@ -60,14 +63,17 @@ import { MarkdownViewNodesComponent } from "./markdown-view-nodes.component.js";
     return new MarkdownShellRunner(computed(() => view.shellRuns() && !view.streaming()), t => view.shellRun.emit(t), inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
   } }, { provide: ShellRunBlocks, useFactory: (): ShellRunBlocks => inject(ShellRunBlocks, { skipSelf: true, optional: true }) ?? new ShellRunBlocks() }],
   host: {
-    "class": "nol-markdown-view"
+    "class": "nol-markdown-view",
+    "[class.nol-markdown-gradual]": "gradual()"
   }
 })
 export class MarkdownViewComponent {
   private readonly markdown: IMarkdownParser | null = inject(MarkdownViewTokens.parser);
   private readonly reader: MarkdownReader = new MarkdownReader();
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly reveal: MarkdownReveal | null = isPlatformBrowser(inject(PLATFORM_ID)) ? new MarkdownReveal(this.host, inject(MediaTokens.queries), inject(DOCUMENT)) : null;
+  private readonly isInBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
+  private readonly reveal: MarkdownReveal | null = this.isInBrowser ? new MarkdownReveal(this.host, inject(MediaTokens.queries), inject(DOCUMENT)) : null;
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
   private readonly outerImages: MarkdownImages = inject(MarkdownViewTokens.images, { skipSelf: true });
@@ -86,12 +92,17 @@ export class MarkdownViewComponent {
     return Object.isNull(parser) ? [MarkdownNode.textOf(MarkdownNodeKind.Plain, this.text())] : this.reader.read(parser, this.text(), this.streaming(), this.linkSchemes(), this.math(), this.fileLinks(),
       this.references());
   });
+  protected readonly pieces: WritableSignal<MarkdownPieces> = linkedSignal<readonly MarkdownNode[], MarkdownPieces>({
+    source: () => this.nodes(),
+    computation: (nodes, previous) => this.gradual() && !this.streaming() && this.isInBrowser ? MarkdownPieces.first(nodes, this.text(), previous?.value ?? null) : MarkdownPieces.whole(nodes, this.text())
+  });
 
   public readonly text = input.required<string>();
   public readonly streaming = input<boolean>(false);
   public readonly entering = input<boolean>(false);
   public readonly paced = input<boolean>(false);
   public readonly revealBurst = input<number>(0);
+  public readonly gradual = input<boolean>(false);
   public readonly mentions = input<readonly MentionCandidate[]>([]);
   public readonly mentionNames = input<boolean>(true);
   public readonly linkActivate = output<string>();
@@ -111,6 +122,10 @@ export class MarkdownViewComponent {
 
   public constructor() {
     afterRenderEffect(() => this.reveal?.follow(this.streaming(), this.entering(), this.paced(), this.revealBurst()));
+    afterRenderEffect(onCleanup => {
+      if (!this.pieces().isWhole)
+        onCleanup(this.timeSource.frame(() => this.pieces.update(t => t.next())));
+    });
     let drawn = String.empty;
     effect(() => {
       const text = this.text();

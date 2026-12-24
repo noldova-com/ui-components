@@ -50,16 +50,19 @@ describe("ShellRunBlocks", () => {
     const blocks = new ShellRunBlocks();
     const items = Array.from({ length: 200 }, () => document.createElement("pre"));
     area.append(...items);
-    const compared = vi.spyOn(Element.prototype, "compareDocumentPosition");
     const indexes = items.map(t => blocks.indexOf(t));
+    const compared = vi.spyOn(Element.prototype, "compareDocumentPosition");
+    try {
+      items.forEach(t => blocks.add(t));
+      const found = indexes.map(t => t());
+      const count = compared.mock.calls.length;
 
-    items.forEach(t => blocks.add(t));
-    const found = indexes.map(t => t());
-    const count = compared.mock.calls.length;
-    compared.mockRestore();
-
-    expect(found).toEqual(items.map((_, index) => index));
-    expect(count).toBeLessThan(items.length * 2);
+      expect(found).toEqual(items.map((_, index) => index));
+      expect(count).toBeLessThan(items.length * 2);
+    }
+    finally {
+      compared.mockRestore();
+    }
   });
 
   it("gives each index the state it was given, else Idle, and its output template only when the index is named and a template given", () => {
