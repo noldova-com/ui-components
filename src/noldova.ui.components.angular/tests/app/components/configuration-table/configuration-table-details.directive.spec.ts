@@ -154,6 +154,15 @@ describe("ConfigurationTableDetailsDirective", () => {
     expect(fills(".open")).toEqual(["none", clear]);
   });
 
+  it("names no cell after a :has(), which would make the browser style every table cell of the window again with each change under any :has()", async () => {
+    await renderAsync();
+    const selectorsOf = (rules: CSSRuleList): string[] => [...rules].flatMap(t => t instanceof CSSStyleRule ? [t.selectorText] : t instanceof CSSMediaRule ? selectorsOf(t.cssRules) : []);
+    const selectors = [...document.styleSheets].flatMap(t => selectorsOf(t.cssRules)).filter(t => t.includes("nol-configuration-table-grid"));
+
+    expect(selectors.filter(t => t.includes(":has(")).length).toBeGreaterThan(0);
+    expect(selectors.filter(t => /:has\(.*\b(td|th)\b/s.test(t))).toEqual([]);
+  });
+
   it("wraps the details inside the table's width, three quarters of a rem from the band's top and bottom, and never widens the table", async () => {
     await renderAsync();
     const table = find("table").getBoundingClientRect();
