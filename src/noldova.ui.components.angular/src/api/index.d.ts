@@ -9883,8 +9883,9 @@ export declare class MessageCode extends MessageBlock {
  * `provideMarkdown()` from `@noldova/ui.components.angular/markdown` to its providers;
  * without it, and after the parser couldn't load, each text block shows as it
  * was written, plain, with its Markdown marks, and while the parser loads it
- * shows plain without them. Markdown text is parsed with raw HTML left as
- * text, and drawn as elements, never as HTML: an image is
+ * shows plain without those of bold text, of code in a line and of headings.
+ * Markdown text is parsed with raw HTML left as text, and drawn as elements,
+ * never as HTML: an image is
  * drawn by the app's {@link MessageImageDirective} template, or else shows
  * its alt text, and only http, https and mailto addresses and those with a
  * scheme the app names in {@link MessageComponent.linkSchemes} become links,

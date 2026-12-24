@@ -8,56 +8,23 @@
 
 import "@noldova/context.core";
 
-import { Resources } from "../../resources.js";
 import { MarkdownPlainTextResources } from "./markdown-plain-text.resources.js";
 
-// A Markdown text as a reader takes it in, without its marks, for the moment before the parser that draws it is there. It reads each line once and by itself,
-// so it's right for what most texts hold and no parser: a mark it doesn't know stays as written.
+// A Markdown text for the moment before its parser is there, without the marks that are sure to be some: those of bold text, of code in a line and of headings.
+// It's no parser: where a sign could be the text's own, all of that part stays as written, and so does everything from the first fence on.
 export class MarkdownPlainText {
   public static of(text: string): string {
-    const lines: string[] = [];
-    let fence: string | null = null;
-    for (const line of text.split(Resources.markdownLineBreak)) {
-      const [, mark = String.empty, rest = String.empty] = MarkdownPlainTextResources.markdownFenceLine.exec(line) ?? [];
-      if (!Object.isNull(fence)) {
-        if (mark.startsWith(fence) && String.isNullOrWhitespace(rest))
-          fence = null;
-        else
-          lines.push(line);
-      }
-      else if (mark.length > 0)
-        fence = mark;
-      else if (!MarkdownPlainTextResources.markdownRuleLine.test(line) && !MarkdownPlainText.isTableRule(line))
-        lines.push(MarkdownPlainText.lineWithout(line));
-    }
-    return lines.join(Resources.markdownLineBreak);
+    const fence = text.search(MarkdownPlainTextResources.markdownFence);
+    const end = fence < 0 ? text.length : fence;
+    return text.slice(0, end).split(MarkdownPlainTextResources.markdownParagraphBreak).map(t => MarkdownPlainText.withoutMarks(t))
+      .join(MarkdownPlainTextResources.markdownParagraphBreak) + text.slice(end);
   }
 
-  private static isTableRule(line: string): boolean {
-    return MarkdownPlainTextResources.markdownTableRuleLine.test(line) && line.includes(MarkdownPlainTextResources.markdownTableEdge)
-      && line.includes(MarkdownPlainTextResources.markdownTableRule);
-  }
-
-  private static lineWithout(line: string): string {
-    return MarkdownPlainText.inlineWithout(line
-      .replace(MarkdownPlainTextResources.markdownQuoteStart, String.empty)
-      .replace(MarkdownPlainTextResources.markdownHeadingStart, String.empty)
-      .replace(MarkdownPlainTextResources.markdownBulletStart, MarkdownPlainTextResources.markdownBullet));
-  }
-
-  private static inlineWithout(text: string): string {
-    return Array.from(MarkdownPlainText.partsOf(text)).join(String.empty);
-  }
-
-  private static *partsOf(text: string): Generator<string> {
-    let end = 0;
-    for (const mark of text.matchAll(MarkdownPlainTextResources.markdownInlineMarks)) {
-      const [whole, escaped, , code, label, starred, lined] = mark;
-      const marked = label ?? starred ?? lined;
-      yield text.slice(end, mark.index);
-      yield escaped ?? code ?? (Object.isUndefined(marked) ? String.empty : MarkdownPlainText.inlineWithout(marked));
-      end = mark.index + whole.length;
-    }
-    yield text.slice(end);
+  private static withoutMarks(paragraph: string): string {
+    const ticks = paragraph.split(MarkdownPlainTextResources.markdownTick).length - 1;
+    if (ticks % 2 !== 0 || MarkdownPlainTextResources.markdownUnsure.test(paragraph))
+      return paragraph;
+    return paragraph.replace(MarkdownPlainTextResources.markdownSureMarks, (_, code: string | undefined, bold: string = String.empty) =>
+      code ?? bold.replaceAll(MarkdownPlainTextResources.markdownTick, String.empty));
   }
 }

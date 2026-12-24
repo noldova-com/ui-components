@@ -7,22 +7,12 @@
  */
 
 export class MarkdownPlainTextResources {
-  public static readonly markdownFenceLine: RegExp = /^ {0,3}(`{3,}(?!`)(?!.*`)|~{3,})(.*)$/u;
-  public static readonly markdownRuleLine: RegExp = /^ {0,3}([-*_])(?: *\1){2,} *$/u;
-  public static readonly markdownTableRuleLine: RegExp = /^[ :|-]+$/u;
-  public static readonly markdownTableEdge: string = "|";
-  public static readonly markdownTableRule: string = "-";
-  public static readonly markdownQuoteStart: RegExp = /^ {0,3}>(?: ?>)* ?/u;
-  public static readonly markdownHeadingStart: RegExp = /^ {0,3}#{1,6} +/u;
-  public static readonly markdownBulletStart: RegExp = /^( *)[-*+] +/u;
-  public static readonly markdownBullet: string = "$1• ";
-  // Each mark within a line, the first that starts at a place taken: an escaped sign, a code span, a link or an image, a pair of single marks, and double marks.
-  public static readonly markdownInlineMarks: RegExp = new RegExp([
-    String.raw`\\([!-/:-@[-\x60{-~])`,
-    String.raw`(?<!\x60)(\x60+)(?!\x60)([^\x60]+)\2(?!\x60)`,
-    String.raw`!?\[([^[\]]*)\]\([^()\s]*(?: "[^"]*")?\)`,
-    String.raw`(?<![\w*])\*(?![\s*])([^*]*(?<!\s))\*(?![\w*])`,
-    String.raw`(?<![\w_])_(?![\s_])([^_]*(?<!\s))_(?![\w_])`,
-    String.raw`\*\*|~~|(?<!\w)__(?=\S)|(?<=\S)__(?!\w)`
-  ].join("|"), "gu");
+  public static readonly markdownFence: RegExp = /`{3}|~{3}/u;
+  public static readonly markdownParagraphBreak: string = "\n\n";
+  public static readonly markdownTick: string = "`";
+  // An escape, a code span of more than one tick, and an indented line, which can be code.
+  public static readonly markdownUnsure: RegExp = /\\|``|^(?: {4}|\t)/mu;
+  // Code in a line, a heading's start, and bold text that starts with a word, code or a bracket, with no `*` within it and no word or path right around it.
+  public static readonly markdownSureMarks: RegExp =
+    /`([^`]+)`|^#{1,6} +(?=\S)|(?<![\w*/])\*\*(?=[\p{L}\p{N}`("[])((?:[^*`]|`[^*`]+`)+)(?<![\s/])\*\*(?![\w*/])/gmu;
 }

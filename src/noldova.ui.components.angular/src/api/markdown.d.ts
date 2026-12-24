@@ -21,7 +21,8 @@ import type { ILinkReferenceSource, LinkMenuEvent, LinkOpenEvent, MarkdownLinkSc
  * HTML. The parser, `markdown-it`, loads on first use, from its own lazy
  * chunk of the app's build, or as the app starts with
  * {@link IMarkdownOptions.preload}; until it has loaded, text shows plain,
- * without its Markdown marks. KaTeX, which draws math, loads on the first
+ * without its marks for bold text, code in a line and headings. KaTeX, which
+ * draws math, loads on the first
  * formula a view shows, and its styles and fonts come with the kit's
  * stylesheet.
  *
@@ -61,7 +62,8 @@ export interface IMarkdownOptions {
  * its text blocks, for an app that lays out its own message from the kit's
  * parts. The app adds {@link provideMarkdown} once; without it, and after the
  * parser couldn't load, the text shows as it was written, plain, with its
- * Markdown marks, and while the parser loads it shows plain without them.
+ * Markdown marks, and while the parser loads it shows plain without those of
+ * bold text, of code in a line and of headings.
  *
  * The text is parsed as CommonMark with tables, strikethrough, autolinks and
  * read-only task lists, with raw HTML left as text, and drawn as elements,
