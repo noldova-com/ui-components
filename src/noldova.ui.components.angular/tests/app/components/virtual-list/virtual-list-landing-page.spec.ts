@@ -162,6 +162,28 @@ describe("VirtualListComponent whose next page lands after the view moved", () =
             });
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    for (const [size, landed] of [["shorter", 20], ["taller", 200]] as const)
+      for (const [origin, knows] of arrivals)
+        it(`shows the first row at the view's top in a list of kind ${kind} when a page of rows ${size} than their estimates, ${origin}, lands after a jump from the end to the start`, async () => {
+          await openAsync(kind, 200, landed, true, "item 150", 100);
+
+          await landAsync(-viewport.scrollTop, null, size, knows);
+
+          expect(viewport.scrollTop).toBe(0);
+          expect(Math.abs(placeOf(`${size} 0`))).toBeLessThan(1);
+        });
+
+  it("shows a feed's first row at the view's top when its page of rows taller than their estimates lands after the Home key", async () => {
+    await openAsync(VirtualListKind.Feed, 200, 200, true, "item 150", 100);
+
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    await landAsync(0, null, "taller", () => false);
+
+    expect(viewport.scrollTop).toBe(0);
+    expect(Math.abs(placeOf("taller 0"))).toBeLessThan(1);
+  });
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
     it(`keeps the rows in view in place in a list of kind ${kind} when one grows while rows drawn far ahead wait for their items`, async () => {
       const time = new TestTimeSource();
       TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
