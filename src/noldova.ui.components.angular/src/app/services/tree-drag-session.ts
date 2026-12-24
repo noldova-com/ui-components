@@ -15,6 +15,7 @@ import { Resources } from "../../resources.js";
 import { TreeDropPlace } from "../enums/tree-drop-place.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { DragGesture } from "../models/drag-gesture.js";
+import { ElementZoom } from "../models/element-zoom.js";
 import type { TreeDragHooks } from "../models/tree-drag-hooks.js";
 import { TreeDrop } from "../models/tree-drop.js";
 import { TreeGhost } from "../models/tree-ghost.js";
@@ -121,7 +122,7 @@ export class TreeDragSession {
   }
 
   private rezoom(): void {
-    if (this.host.currentCSSZoom !== this.zoom)
+    if (ElementZoom.of(this.host) !== this.zoom)
       this.redraw?.();
   }
 
@@ -144,7 +145,7 @@ export class TreeDragSession {
   }
 
   private refresh(dragged: TreeNode): void {
-    const zoom = this.host.currentCSSZoom;
+    const zoom = ElementZoom.of(this.host);
     const isRezoomed = zoom !== this.zoom;
     this.zoom = zoom;
     const row = this.rowAtPointer();

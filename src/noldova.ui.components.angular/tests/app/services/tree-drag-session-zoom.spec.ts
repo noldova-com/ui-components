@@ -13,6 +13,7 @@ import { DragGesture } from "../../../src/app/models/drag-gesture";
 import { TreeNode } from "../../../src/app/models/tree.node";
 import { Resources } from "../../../src/resources";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
+import { CssZoomFixture } from "../../fixtures/css-zoom.fixture";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { MovableTreeHostComponent } from "../../fixtures/movable-tree-host.component";
 import { TestTimeSource } from "../../fixtures/test-time-source";
@@ -90,6 +91,25 @@ describe("TreeDragSession at a zoom", () => {
 
       expect([shown.top + shown.height / 2, shown.left, shown.right].map((t, i) => Math.round(Math.abs(t - (expected[i] ?? 0))))).toEqual([0, 0, 0]);
     });
+
+  it("draws the ghost and the drop line at the same place and size in a browser without currentCSSZoom", async () => {
+    const source = await renderOnSourceAsync();
+    const drawnAsync = async (): Promise<readonly number[]> => {
+      await dragAsync("Row 1", "Row 2", 0.9, false);
+      source.advance(Resources.treeZoomInterval);
+      await fixture.whenStable();
+      const boxes = [DomFixture.present(ghost()), tree.shownLine()].map(t => t.getBoundingClientRect());
+      escape();
+      await fixture.whenStable();
+      return boxes.flatMap(t => [t.left, t.top, t.width, t.height]);
+    };
+    host.nodes.set(Array.from({ length: 5 }, (_, index) => new TreeNode(`row${index}`, `Row ${index}`)));
+    await fixture.whenStable();
+    const drawn = await drawnAsync();
+    CssZoomFixture.withhold();
+
+    expect(await drawnAsync()).toEqual(drawn);
+  });
 
   for (const zoom of [1.1, 0.9])
     it(`keeps the ghost at its place beside the pointer, scaled with the area, at a zoom of ${zoom}`, async () => {
