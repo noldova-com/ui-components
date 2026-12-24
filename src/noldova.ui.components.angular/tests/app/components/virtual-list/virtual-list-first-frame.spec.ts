@@ -24,6 +24,7 @@ import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
 const estimate = 160;
+const lastFlipping = "2 999";
 
 // A chat's feed: each item's text starts with its row's height in pixels, or, while it flips, each row takes 2 px and 160 px in turn each time it is checked.
 @Component({
@@ -43,15 +44,33 @@ class ChatHostComponent {
   public readonly source = signal<VirtualListSource<string>>(new ArrayVirtualListSource<string>([], t => t, estimate));
   public readonly positions: VirtualListPosition[] = [];
   public isFlipping: boolean = false;
+  // Which of a frame's draws are the first with rows that stay as they are, or null when none is.
+  public heldFrom: number | null = null;
+  // How often the list drew its rows in this frame's measure, counted by its last row, which a list at its end draws each time, after the others; null
+  // outside the measure.
+  public draws: number | null = null;
   private readonly flipped: Set<string> = new Set();
 
   public heightOf(item: string): number {
     if (!this.isFlipping)
       return Number(item.split(" ")[0]);
+    if (!Object.isNull(this.heldFrom))
+      return this.heldHeightOf(item, this.heldFrom);
     if (this.flipped.delete(item))
       return estimate;
     this.flipped.add(item);
     return 2;
+  }
+
+  // Each row takes 2 px until the list measures it, then 160 px and 2 px in turn as the measure draws the rows again and again, and 160 px from the held
+  // draw on.
+  private heldHeightOf(item: string, heldFrom: number): number {
+    if (Object.isNull(this.draws))
+      return 2;
+    const draw = this.draws + 1;
+    if (item === lastFlipping)
+      this.draws = draw;
+    return draw >= heldFrom || draw % 2 === 1 ? estimate : 2;
   }
 }
 
@@ -218,6 +237,36 @@ class FeedOpening {
     await vi.waitFor(() => expect(warn.mock.calls.some(t => t[0] === message)).toBe(true), HangLimitFixture.wait);
     created.destroy();
   }
+
+  // Opens a feed whose rows change with each draw of the list's measure, up to the one before the last it takes in a frame, and returns once it took
+  // them all. A ResizeObserver made before the list's starts the count in each frame, and one made after it ends it.
+  public async openHeldAsync(): Promise<void> {
+    const passes = VirtualListResources.virtualListMeasurePasses;
+    const drawn: number[] = [];
+    let host: ChatHostComponent | null = null;
+    const starter = new FrameTickerFixture(() => {
+      if (!Object.isNull(host))
+        host.draws = 0;
+    });
+    const created = TestBed.createComponent(ChatHostComponent);
+    const opened = created.componentInstance;
+    const ender = new FrameTickerFixture(() => {
+      drawn.push(opened.draws ?? 0);
+      opened.draws = null;
+    });
+    try {
+      host = opened;
+      opened.isFlipping = true;
+      opened.heldFrom = passes - 1;
+      opened.source.set(new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `2 ${t}`), t => t, estimate));
+      await vi.waitFor(() => expect(drawn).toContain(passes), HangLimitFixture.wait);
+    }
+    finally {
+      starter.stop();
+      ender.stop();
+      created.destroy();
+    }
+  }
 }
 
 describe("VirtualListComponent's first painted frame, as a chat's feed opens", () => {
@@ -264,6 +313,14 @@ describe("VirtualListComponent's first painted frame, as a chat's feed opens", (
     await opening.openFlippingAsync(warn, message);
 
     expect(opening.loopErrors()).toEqual([]);
+  });
+
+  it("gives no pass warning when its rows stop changing in the last measure it takes in one frame", async () => {
+    const warn = vi.spyOn(console, "warn");
+
+    await opening.openHeldAsync();
+
+    expect([warn.mock.calls, opening.loopErrors()]).toEqual([[], []]);
   });
 
   it("reports its position once, at its end, when its first measure moves its scroll", async () => {

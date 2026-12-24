@@ -46,6 +46,7 @@ import { VirtualListRow } from "../../models/virtual-list-row.js";
 import type { VirtualListSource } from "../../models/virtual-list-source.js";
 import { VirtualListState } from "../../models/virtual-list-state.js";
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
+import { VirtualOpeningMargin } from "../../models/virtual-opening-margin.js";
 import type { VirtualRowLight } from "../../models/virtual-row-light.js";
 import { VirtualRowEnd } from "../../models/virtual-row-end.js";
 import { VirtualRowEnds } from "../../models/virtual-row-ends.js";
@@ -193,12 +194,14 @@ export class VirtualListComponent<T> {
   private rowInjectors: ReadonlyMap<string, Injector> = new Map<string, Injector>();
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
+  private readonly opening: VirtualOpeningMargin = new VirtualOpeningMargin(this.timeSource, () => this.viewFirst(), () => this.relayout(), () => this.drawGrown());
   private readonly pace: VirtualListPace = new VirtualListPace();
   private readonly ahead: VirtualListReadAhead = new VirtualListReadAhead();
   private readonly readDistance: Signal<number> = computed(() => this.ahead.distance(this.readAhead(), this.readAheadMost()));
   private readonly rest: VirtualListRest = new VirtualListRest(this.timeSource, VirtualListResources.virtualListAheadRestMilliseconds,
     () => this.isMovedOn(), () => this.restAhead());
-  protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
+  protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(this.marginBefore(), this.opening.of(this.overscanAfter(), !this.isLatestAtStart())),
+    { equal: (a, b) => a.equals(b) });
   // A held drag's rows' offset below the whole pixels of their padding.
   protected readonly heldTop: Signal<number | null> = computed(() => {
     if (Object.isNull(this.laidHeight()))
@@ -274,6 +277,7 @@ export class VirtualListComponent<T> {
   public readonly busy = input<boolean>(false);
   public readonly readAhead = input<number>(VirtualListResources.virtualListReadAhead);
   public readonly readAheadMost = input<number>(0);
+  public readonly viewFirst = input<boolean>(false);
   public readonly latest = input<VirtualListEdge>(VirtualListEdge.End);
   public readonly isInset = input<boolean>(false);
   public readonly activated = output<VirtualListChoice<T>>();
@@ -291,12 +295,15 @@ export class VirtualListComponent<T> {
       this.inputs.abort();
       this.endClickHold?.();
       this.rest.end();
+      this.opening.end();
       this.lightRows.end();
     });
     afterNextRender(() => {
       this.document.addEventListener(Resources.selectionChangeEvent, () => this.fillSelected(), { signal: this.inputs.signal });
       for (const type of VirtualListResources.virtualListInputEvents)
         this.viewport().nativeElement.addEventListener(type, () => {
+          this.drawOpening();
+          this.opening.fill();
           this.hasPersonInput = true;
         }, { capture: true, passive: true, signal: this.inputs.signal });
       this.viewport().nativeElement.addEventListener(Resources.rowAnsweredEvent, event => this.answered(event), { signal: this.inputs.signal });
@@ -319,7 +326,8 @@ export class VirtualListComponent<T> {
       });
     });
     effect(() => {
-      const wanted = this.renderRange(this.readDistance());
+      const read = this.readDistance();
+      const wanted = this.renderRange(this.overscanBefore() + read, this.overscanAfter() + read);
       const drawn = this.range();
       const focus = this.focusIndex();
       const part = this.partIndex();
@@ -402,6 +410,7 @@ export class VirtualListComponent<T> {
   }
 
   public focusRow(index: number): void {
+    this.drawOpening();
     this.ask(() => this.focusRow(index));
     const count = this.state().source.length();
     if (count === 0)
@@ -410,6 +419,7 @@ export class VirtualListComponent<T> {
   }
 
   public reveal(index: number, align: VirtualListAlign, part: number | Element | null = null): void {
+    this.drawOpening();
     this.ask(() => this.reveal(index, align, part));
     const count = this.state().source.length();
     if (count === 0)
@@ -459,12 +469,18 @@ export class VirtualListComponent<T> {
       return;
     }
     this.isClampHeld = false;
+    // Rows just drawn above the view of a list that follows its end, laid out shorter than their estimates: their measure, in this frame, puts the view
+    // back at the end, so the place the browser cut the scroll to is none its reader was at.
+    if (this.isClampFollowed && moved === 0 && this.isMeasureDue())
+      return;
     if (this.isUnprompted(moved)) {
       this.correct();
       return;
     }
-    if (moved !== 0)
+    if (moved !== 0) {
+      this.opening.fill();
       this.takeMove();
+    }
     const held = this.heldHeight();
     if (!Object.isNull(held)) {
       if (moved !== 0)
@@ -730,6 +746,45 @@ export class VirtualListComponent<T> {
     return true;
   }
 
+  // What a person or the app does while a list that opened with its view still draws the rows outside it finds them all there, drawn and measured within
+  // the event, before the browser acts on it, as in a list that drew them at once. Before the first measure no place depends on them yet.
+  private drawOpening(): void {
+    untracked(() => {
+      if (this.opening.isWhole || !this.isOpenTold)
+        return;
+      this.opening.fill();
+      this.drawGrown();
+    });
+  }
+
+  // The rows the opening lets through are drawn, measured and placed at once: with the space above them laid out for rows not drawn yet, the rows in view
+  // would move until those are there.
+  private drawGrown(): void {
+    this.changeDetector.detectChanges();
+    this.settle();
+    this.measure(this.slotBoxes());
+    this.settle();
+  }
+
+  private isMeasureDue(): boolean {
+    const { cache, ledger } = this.state();
+    return this.rows().some(t => !Object.isUndefined(cache.itemAt(t.index)) && !ledger.isMeasured(t.index, t.index + 1));
+  }
+
+  // A place the list opens at counts from its row's top, and a row taller than its estimate can seem to end above the view until it's measured. It's drawn
+  // with the first rows, since the rows in view would move once it came.
+  private marginBefore(): number {
+    this.layout();
+    const margin = this.opening.of(this.overscanBefore(), this.isLatestAtStart());
+    return this.opening.isWhole || this.isFollowing() ? margin : Math.max(margin, this.scrollTop() - this.state().ledger.offsetOf(this.anchor.index));
+  }
+
+  // The source has changed already, so the rows it changed and the rest of the opening are drawn in one render.
+  private fillOpened(): void {
+    if (this.isOpenTold)
+      this.opening.fill();
+  }
+
   private fillPressed(event: PointerEvent, signal: AbortSignal): void {
     const { target } = event;
     const isOnLight = target instanceof Element && this.rows().some(t => t.light?.element.contains(target));
@@ -816,6 +871,7 @@ export class VirtualListComponent<T> {
 
   private inserted(at: number, count: number): void {
     const { ledger } = this.state();
+    this.fillOpened();
     ledger.insert(at, count);
     this.remeasured.set(new Set<number>());
     const isAtLatest = at === (this.isLatestAtStart() ? 0 : ledger.count - count);
@@ -848,6 +904,7 @@ export class VirtualListComponent<T> {
 
   private removed(at: number, count: number): void {
     const { source, ledger } = this.state();
+    this.fillOpened();
     ledger.remove(at, count);
     this.remeasured.set(new Set<number>());
     const isAtLatest = at === (this.isLatestAtStart() ? 0 : ledger.count);
@@ -878,6 +935,7 @@ export class VirtualListComponent<T> {
   private reset(): void {
     const { source, ledger } = this.state();
     this.lightRows.end();
+    this.opening.restart();
     this.ahead.restart();
     const position = this.isFeed() ? this.position() : null;
     const anchor = Object.isNull(position)
@@ -972,11 +1030,11 @@ export class VirtualListComponent<T> {
     this.pendFocus();
   }
 
-  private renderRange(margin: number): VirtualRange {
+  private renderRange(before: number, after: number): VirtualRange {
     this.layout();
     const { cache, ledger } = this.state();
     const hides = this.hides();
-    return ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), this.overscanBefore() + margin, this.overscanAfter() + margin, index => {
+    return ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), before, after, index => {
       const item = cache.itemAt(index);
       return Object.isUndefined(item) ? null : hides(item);
     });
@@ -1447,10 +1505,13 @@ export class VirtualListComponent<T> {
   // in view would move when one of them grows.
   private checkSettled(): void {
     const { cache } = this.state();
-    if (this.isRenderDue || !Object.isNull(this.pendingTop) || this.decoding > 0)
+    if (this.isRenderDue || !Object.isNull(this.pendingTop))
       return;
-    const waiting = this.rows().map(t => t.index).filter(t => Object.isUndefined(cache.itemAt(t)) && !cache.isFailed(t) && !this.isUnreadStop(t));
-    if (waiting.length > 0 && !this.areOnlyAhead(waiting))
+    const rows = this.rows();
+    const waiting = rows.map(t => t.index).filter(t => Object.isUndefined(cache.itemAt(t)) && !cache.isFailed(t) && !this.isUnreadStop(t));
+    if (rows.length > 0 && waiting.length === 0)
+      this.opening.start();
+    if (this.decoding > 0 || waiting.length > 0 && !this.areOnlyAhead(waiting))
       return;
     cache.placeAll();
     const top = this.scrollTop();
@@ -1490,7 +1551,7 @@ export class VirtualListComponent<T> {
   // once and measures its rows within this frame, the new ones and any the render resized, until no measure moves it. When the first measure
   // of a row with its item finds the scroll moved since the source was set, by it or by the browser, the list tells its place, since a reader may load
   // more when it opens near an edge; that and a clamp in any pass make one report, after the last pass.
-  private measure(entries: readonly ResizeObserverEntry[]): void {
+  private measure(entries: readonly IMeasuredBox[]): void {
     this.hearMove();
     const top = this.scrollTop();
     this.isClampToTell = false;
@@ -1505,9 +1566,11 @@ export class VirtualListComponent<T> {
       this.tell();
   }
 
-  private renderMeasured(entries: readonly ResizeObserverEntry[]): void {
+  private renderMeasured(entries: readonly IMeasuredBox[]): void {
     let measured: readonly IMeasuredBox[] = entries;
     for (let pass = 0; pass < VirtualListResources.virtualListMeasurePasses; pass++) {
+      if (pass === VirtualListResources.virtualListOpeningPasses)
+        this.opening.fill();
       if (!this.applyMeasures(measured) || this.isRangeRendered()) {
         if (pass > 0 || this.isRangeRendered())
           this.writePending();
@@ -1516,11 +1579,15 @@ export class VirtualListComponent<T> {
       this.changeDetector.detectChanges();
       this.padRows();
       this.settleDrawn();
-      measured = this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
+      measured = this.slotBoxes();
       this.unobserveRendered(VirtualListComponent.heightOf(this.viewport().nativeElement) !== this.viewHeight());
     }
     if (this.applyMeasures(measured))
       console.warn(VirtualListResources.formatVirtualListMeasurePassesWarning(VirtualListResources.virtualListMeasurePasses));
+  }
+
+  private slotBoxes(): readonly IMeasuredBox[] {
+    return this.slots().map(t => ({ target: t.nativeElement, contentRect: t.nativeElement.getBoundingClientRect() }));
   }
 
   // What a part's measure shows can change what the part has to measure, as a tool call's header does that takes less room once it folded its parts, so

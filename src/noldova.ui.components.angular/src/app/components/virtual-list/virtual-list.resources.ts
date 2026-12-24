@@ -12,6 +12,10 @@ import { Resources } from "../../../resources.js";
 export class VirtualListResources {
   public static readonly virtualListInputEvents: readonly string[] = ["wheel", "keydown", "pointerdown", "touchstart"];
   public static readonly virtualListOverscan: number = 600;
+  // A list that shows its view first draws its overscan after the first frame, this much more in each one. Rows far lower than their estimate leave the
+  // view short in each measure of the first frame, so after this many the whole overscan is drawn.
+  public static readonly virtualListOpeningStep: number = 150;
+  public static readonly virtualListOpeningPasses: number = 4;
   public static readonly virtualListReadAhead: number = 1600;
   // Where its owner allows it, a list reads as far ahead as its reader's scroll passes in this time.
   public static readonly virtualListReadAheadMilliseconds: number = 800;
