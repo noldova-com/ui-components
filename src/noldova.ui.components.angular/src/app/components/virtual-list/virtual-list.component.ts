@@ -1355,9 +1355,18 @@ export class VirtualListComponent<T> {
     const anchor = ledger.anchorAt(top);
     const end = top + this.viewHeight();
     let index = anchor.index;
+    let unmeasured: number | null = null;
+    // A row read ahead and never drawn stands at its estimate, so a long step holds the first measured row in view, one its reader may be looking at.
+    // At the start it holds the first loaded row, measured or not, since rows that grow above a lower one would move the list off its start.
     for (; index < ledger.count && ledger.offsetOf(index) < end; index++)
-      if (cache.isPlaced(index))
-        return index === anchor.index ? anchor : new VirtualListAnchor(index, top - ledger.offsetOf(index));
+      if (cache.isPlaced(index)) {
+        if (top < 1 || ledger.isMeasured(index, index + 1))
+          return new VirtualListAnchor(index, top - ledger.offsetOf(index));
+        if (Object.isNull(unmeasured))
+          unmeasured = index;
+      }
+    if (!Object.isNull(unmeasured))
+      return new VirtualListAnchor(unmeasured, top - ledger.offsetOf(unmeasured));
     // No row above the first can move it, so a jump to the start stays there while its rows come, whatever loaded rows it left far below.
     if (top < 1)
       return anchor;
@@ -1511,6 +1520,14 @@ export class VirtualListComponent<T> {
       this.onScroll();
   }
 
+  // Whether the view is at the list's end over rows not all measured yet. Until they are, the list keeps that end rather than a row in view, since taller
+  // rows under a held one would leave the view short of it. Once they are, a last row that grows, as when it is opened, moves nothing in view.
+  private isAtUnmeasuredEnd(): boolean {
+    const { ledger } = this.state();
+    const top = this.scrollTop();
+    return !this.isPlaced && top >= 1 && this.endTop() - top < 1 && !ledger.isMeasured(ledger.indexAt(top), ledger.count);
+  }
+
   // Whether the measures moved the rows.
   private applyMeasures(entries: readonly IMeasuredBox[]): boolean {
     const { ledger, cache } = this.state();
@@ -1532,6 +1549,7 @@ export class VirtualListComponent<T> {
       this.scrollTop.set(at);
       this.tell();
     }
+    const isEndHeld = this.isAtUnmeasuredEnd();
     const clicked = this.clicked;
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
@@ -1564,6 +1582,8 @@ export class VirtualListComponent<T> {
       this.latestDistance = 0;
     const part = this.keepPart();
     this.keepAlign();
+    if (isEndHeld)
+      this.anchor = this.anchorAt(this.endTop());
     let top = this.targetTop();
     if (!Object.isNull(kept)) {
       top = Math.max(0, ledger.topOf(kept));

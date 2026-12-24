@@ -31,6 +31,27 @@ class KnownReference implements ILinkReferenceSource {
   }
 }
 
+// A kind of block, with an @ where its picture stands.
+class BlockCase {
+  public readonly name: string;
+  public readonly text: string;
+
+  public constructor(name: string, text: string) {
+    this.name = name;
+    this.text = text;
+  }
+}
+
+class ShownCase {
+  public readonly text: string;
+  public readonly draws: boolean;
+
+  public constructor(text: string, draws: boolean) {
+    this.text = text;
+    this.draws = draws;
+  }
+}
+
 @Component({
   imports: [MessageComponent, MessageImageDirective],
   template: `
@@ -82,18 +103,18 @@ describe("MessageComponent's trimmed blocks with a picture", () => {
 
   const picture = "![p](p.png)";
   const kinds = [
-    ["a paragraph", "a @ b"],
-    ["a heading", "## a @ b"],
-    ["a bullet list", "- a\n- b\n  - c **@**"],
-    ["a numbered list", "1. a\n2. @"],
-    ["a quote", "> a\n>\n> > @"]
-  ] as const;
+    new BlockCase("a paragraph", "a @ b"),
+    new BlockCase("a heading", "## a @ b"),
+    new BlockCase("a bullet list", "- a\n- b\n  - c **@**"),
+    new BlockCase("a numbered list", "1. a\n2. @"),
+    new BlockCase("a quote", "> a\n>\n> > @")
+  ];
 
-  for (const [name, block] of kinds)
-    it(`trims ${name} as a message's first, last and only block, but never one that shows a picture`, async () => {
+  for (const kind of kinds)
+    it(`trims ${kind.name} as a message's first, last and only block, but never one that shows a picture`, async () => {
       const seen: (readonly string[])[] = [];
       for (const mark of ["x", picture]) {
-        const text = block.replace("@", mark);
+        const text = kind.text.replace("@", mark);
         await renderAsync(text);
         seen.push(trims());
         await showAsync(`${text}\n\n---\n\n${text}`);
@@ -115,13 +136,13 @@ describe("MessageComponent's trimmed blocks with a picture", () => {
 
   it("trims a block whose picture shows as text alone: in a link shown as a reference, in a mention, or with no template of the app's", async () => {
     const shown = [
-      [`[${picture}](https://example.com/41)`, true],
-      [`[${picture}](https://example.com/42)`, true],
-      [`[${picture}](mention:ada)`, true],
-      [picture, false]
-    ] as const;
+      new ShownCase(`[${picture}](https://example.com/41)`, true),
+      new ShownCase(`[${picture}](https://example.com/42)`, true),
+      new ShownCase(`[${picture}](mention:ada)`, true),
+      new ShownCase(picture, false)
+    ];
     const seen: unknown[] = [];
-    for (const [text, draws] of shown) {
+    for (const { text, draws } of shown) {
       await renderAsync(`a ${text}`, draws);
       seen.push([trims(), pictures()]);
     }
