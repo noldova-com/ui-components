@@ -14,12 +14,19 @@ export class VirtualListPace {
   private steps: readonly VirtualListStep[] = [];
   private lastMoved: number = 0;
   private lastAt: number = 0;
+  private lastMilliseconds: number = 0;
 
   // The pixels a millisecond of the latest steps, or null for a step alone.
   public get speed(): number | null {
     const milliseconds = this.steps.reduce((sum, t) => sum + t.milliseconds, 0);
     return this.steps.length < VirtualListResources.virtualListSpeedSteps || milliseconds === 0 ? null
       : this.steps.reduce((sum, t) => sum + t.distance, 0) / milliseconds;
+  }
+
+  // The pixels a millisecond of the latest step alone, or null for one that came at the moment of the step before. A longer wait before it was a rest,
+  // which is no part of the step.
+  public get latestSpeed(): number | null {
+    return this.lastMilliseconds === 0 ? null : Math.abs(this.lastMoved) / Math.min(this.lastMilliseconds, VirtualListResources.virtualListLightRestMilliseconds);
   }
 
   // Takes a scroll step and the time it came, and gives how far ahead to draw. A long step alone is a jump, whose direction tells nothing of the next;
@@ -29,6 +36,7 @@ export class VirtualListPace {
     const isGoingOn = Math.sign(moved) === Math.sign(this.lastMoved);
     this.lastMoved = moved;
     this.lastAt = at;
+    this.lastMilliseconds = milliseconds;
     this.steps = isGoingOn ? [...this.steps, new VirtualListStep(Math.abs(moved), milliseconds)].slice(-VirtualListResources.virtualListPaceSteps) : [];
     const next = Math.abs(moved) > VirtualListResources.virtualListLongestStep ? 0 : Math.abs(moved);
     return Math.min(VirtualListResources.virtualListFarthestAhead, Math.max(next, this.nextByPace()) * VirtualListResources.virtualListStepsAhead);

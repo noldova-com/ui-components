@@ -87,6 +87,16 @@ class LightRowsHostComponent {
   }
 }
 
+class ListJump {
+  public readonly name: string;
+  public readonly jump: () => void;
+
+  public constructor(name: string, jump: () => void) {
+    this.name = name;
+    this.jump = jump;
+  }
+}
+
 describe("VirtualListComponent drawing light rows in a fast scroll", () => {
   let created: ComponentFixture<LightRowsHostComponent>;
   let drawn: VirtualListDrawnFixture;
@@ -112,6 +122,29 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
   async function frameAsync(): Promise<void> {
     time.runFrames();
     await settleAsync();
+  }
+
+  function pressScrollbar(): void {
+    const box = viewport().getBoundingClientRect();
+    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: box.left + viewport().clientWidth + 1, clientY: box.top + 8, buttons: 1 }));
+  }
+
+  function letGo(): void {
+    document.dispatchEvent(new PointerEvent("pointerup"));
+  }
+
+  async function dragAsync(distance: number, steps: number): Promise<void> {
+    for (let step = 0; step < steps; step++) {
+      time.advance(16);
+      viewport().scrollTop += distance;
+      viewport().dispatchEvent(new Event("scroll"));
+      await settleAsync();
+    }
+  }
+
+  function press(key: string): void {
+    viewport().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    viewport().dispatchEvent(new Event("scroll"));
   }
 
   // The wait, and the three frames that show the view in one place.
@@ -259,22 +292,65 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
   });
 
   it("draws the rows of a fast drag of the scrollbar's thumb light, and full once the thumb rested, while it is still held", async () => {
-    const box = viewport().getBoundingClientRect();
-    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: box.left + viewport().clientWidth + 1, clientY: box.top + 8, buttons: 1 }));
-    for (let step = 0; step < 4; step++) {
-      time.advance(16);
-      viewport().scrollTop += 1200;
-      viewport().dispatchEvent(new Event("scroll"));
-      await settleAsync();
-    }
+    pressScrollbar();
+    await dragAsync(1200, 4);
     const dragged = inView().filter(t => !Object.isNull(t.querySelector(".light"))).length;
     rest();
     await fillAsync();
     const rested = light();
-    document.dispatchEvent(new PointerEvent("pointerup"));
+    letGo();
 
     expect(dragged).toBeGreaterThan(0);
     expect(rested).toEqual([]);
+  });
+
+  it("draws light from the first fast step after the thumb rested, while it is still held", async () => {
+    pressScrollbar();
+    await dragAsync(1200, 1);
+    const first = light();
+    await dragAsync(1200, 3);
+    rest();
+    await fillAsync();
+    const rested = light();
+    await dragAsync(5000, 1);
+    const again = light().length;
+    letGo();
+
+    expect([first, rested]).toEqual([[], []]);
+    expect(again).toBeGreaterThan(0);
+  });
+
+  it.each([
+    new ListJump("the End key", () => press("End")),
+    new ListJump("the Home key", () => press("Home")),
+    new ListJump("Page Down", () => press("PageDown")),
+    new ListJump("a press on the scrollbar's track", () => {
+      pressScrollbar();
+      viewport().scrollTop += 5000;
+      viewport().dispatchEvent(new Event("scroll"));
+      letGo();
+    }),
+    new ListJump("a jump to the last row", () => created.componentInstance.list().reveal(1_999, VirtualListAlign.End)),
+    new ListJump("a jump to a row", () => created.componentInstance.list().reveal(1_200, VirtualListAlign.Center)),
+    new ListJump("one hard turn of a mouse wheel", () => {
+      drawn.step(5000);
+    })
+  ])("draws no row light for $name, also after a fast drag of the scrollbar", async ({ jump }) => {
+    pressScrollbar();
+    await dragAsync(1200, 4);
+    const dragged = light().length;
+    letGo();
+    rest();
+    await fillAsync();
+    const before = places();
+    time.advance(200);
+    jump();
+    const atOnce = light();
+    await settleAsync();
+
+    expect(dragged).toBeGreaterThan(0);
+    expect(places()).not.toEqual(before);
+    expect([atOnce, light()]).toEqual([[], []]);
   });
 
   it("waits again when the rest ends after the view moved and before the list hears of it", async () => {

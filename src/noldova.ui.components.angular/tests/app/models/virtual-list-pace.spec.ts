@@ -29,6 +29,15 @@ describe("VirtualListPace", () => {
     expect([pace.take(4000, 5000), pace.take(4000, 5040), pace.take(9000, 5100)]).toEqual([0, 3600, 3600]);
   });
 
+  it("tells the latest step's speed alone, without the rest before it, and none for a step that came at the moment of the one before", () => {
+    const speedAfter = (moved: number, at: number): number | null => {
+      pace.take(moved, at);
+      return pace.latestSpeed;
+    };
+
+    expect([speedAfter(400, 5000), speedAfter(-300, 5020), speedAfter(500, 5020), speedAfter(2000, 9000)]).toEqual([4, 15, null, 20]);
+  });
+
   it("takes a long step as a jump again once the scroll turned round or rested, and not for a slow step", () => {
     const turned = [pace.take(4000, 5000), pace.take(4000, 5040), pace.take(-4000, 5080)];
     const slow = pace.take(-4000, 6080);

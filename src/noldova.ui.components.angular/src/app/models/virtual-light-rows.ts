@@ -28,6 +28,8 @@ export class VirtualLightRows {
   private readonly version: WritableSignal<number> = signal(0);
   private readonly left: Map<string, VirtualLightRowEnd> = new Map<string, VirtualLightRowEnd>();
   private isFast: boolean = false;
+  // Whether the scrollbar is held and its drag was fast since the press.
+  private isFastDrag: boolean = false;
   private endFill: (() => void) | null = null;
 
   public constructor(timeSource: ITimeSource, nearestFirst: (keys: readonly string[]) => readonly string[], isMovedOn: () => boolean) {
@@ -55,6 +57,22 @@ export class VirtualLightRows {
       this.isFast = true;
     else if (speed < VirtualListResources.virtualListLightUntil)
       this.slow();
+  }
+
+  // Takes a press on the scrollbar. The steps before it are no part of its drag.
+  public startDrag(): void {
+    this.isFastDrag = false;
+    this.pace.rest();
+  }
+
+  // Takes a step of a held scrollbar. Once its drag was fast, one fast step after a turn or a rest is enough: until then it can be a press on the track,
+  // which is a jump.
+  public drag(moved: number): void {
+    this.scroll(moved);
+    const { latestSpeed } = this.pace;
+    if (this.isFastDrag && Object.isNull(this.pace.speed) && !Object.isNull(latestSpeed) && latestSpeed > VirtualListResources.virtualListLightFrom)
+      this.isFast = true;
+    this.isFastDrag ||= this.isFast;
   }
 
   public slow(): void {

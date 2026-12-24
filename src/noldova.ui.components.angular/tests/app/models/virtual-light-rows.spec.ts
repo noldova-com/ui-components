@@ -22,6 +22,11 @@ describe("VirtualLightRows", () => {
     }
   }
 
+  function drag(moved: number, milliseconds: number): void {
+    time.advance(milliseconds);
+    rows.drag(moved);
+  }
+
   function light(end: string | null = null): VirtualRowLight {
     return new VirtualRowLight(document.createElement("div"), end);
   }
@@ -53,6 +58,52 @@ describe("VirtualLightRows", () => {
     scroll(2_000, 1);
 
     expect([!Object.isNull(before), rows.draw("b", 1, null, true, light)]).toEqual([true, null]);
+  });
+
+  it("draws light from one fast step of a held scrollbar once its drag was fast, and from no step slower than 10px a millisecond", () => {
+    const isLight = (key: string): boolean => !Object.isNull(rows.draw(key, 0, null, true, light));
+    rows.startDrag();
+    const shown: boolean[] = [];
+    for (const moved of [2_000, 2_000, 2_000]) {
+      drag(moved, 10);
+      shown.push(isLight(`start ${shown.length}`));
+    }
+    rows.slow();
+    drag(-100, 10);
+    shown.push(isLight("turned slowly"));
+    drag(101, 10);
+    shown.push(isLight("turned fast"));
+    rows.slow();
+    drag(-200, 0);
+    shown.push(isLight("at once"));
+    drag(1_001, 5_000);
+    shown.push(isLight("rested"));
+
+    expect(shown).toEqual([false, false, true, false, true, false, true]);
+  });
+
+  it("asks a newly pressed scrollbar for a fast drag again", () => {
+    rows.startDrag();
+    for (let step = 0; step < 3; step++)
+      drag(2_000, 10);
+    rows.slow();
+    rows.startDrag();
+    drag(-2_000, 10);
+
+    expect(rows.draw("a", 0, null, true, light)).toBeNull();
+  });
+
+  it("counts no step before the press as part of a drag, so a jump the same way after a fast scroll draws nothing light, nor does the next", () => {
+    scroll(2_000, 3);
+    rows.slow();
+    rows.startDrag();
+    const shown: (VirtualRowLight | null)[] = [];
+    for (const key of ["first", "second"]) {
+      drag(2_000, 10);
+      shown.push(rows.draw(key, 0, null, true, light));
+    }
+
+    expect(shown).toEqual([null, null]);
   });
 
   it("starts a new scroll after its end, however long ago the last step was", () => {

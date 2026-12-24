@@ -553,6 +553,7 @@ export class VirtualListComponent<T> {
     this.shift.set(this.scrollTop() - this.domTop);
     this.isHeldLaid.set(false);
     this.heldHeight.set(viewport.scrollHeight);
+    this.lightRows.startDrag();
   }
 
   protected enterFeed(event: FocusEvent): void {
@@ -693,8 +694,12 @@ export class VirtualListComponent<T> {
   }
 
   private paceLight(moved: number): void {
-    if (!Object.isNull(this.rowTemplate().light()))
+    if (Object.isNull(this.rowTemplate().light()))
+      return;
+    if (Object.isNull(this.heldHeight()))
       this.lightRows.scroll(moved);
+    else
+      this.lightRows.drag(moved);
   }
 
   private lightKeys(isWanted: (row: VirtualListRow<T>) => boolean): readonly string[] {
