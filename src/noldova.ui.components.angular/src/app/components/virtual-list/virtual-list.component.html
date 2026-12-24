@@ -43,6 +43,10 @@ LICENSE file in the root directory of this source tree.
     <nol-field-message>{{ partResources.virtualListFailed }}</nol-field-message>
     <button #retryButton type="button" nol-button [variant]="variants.Secondary" (click)="retry($event)">{{ partResources.virtualListRetry }}</button>
   </div>
+} @else if (selection.notice(); as notice) {
+  <div class="nol-virtual-list-failure">
+    <nol-field-message [kind]="messageKinds.Warning">{{ notice }}</nol-field-message>
+  </div>
 }
 @if (isFeed()) {
   <button #jumpButton type="button" nol-icon-button class="nol-virtual-list-jump" [class.nol-virtual-list-jump-shown]="!isFollowing() && !isJumpHeld()" [class.nol-virtual-list-jump-start]="isLatestAtStart()"
