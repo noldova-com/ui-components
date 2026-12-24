@@ -28,6 +28,7 @@ import type { ILinkReferenceSource } from "../../interfaces/i-link-reference-sou
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ByteSize } from "../../models/byte-size.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { IconName } from "../../models/icon-name.js";
 import type { LinkMenuEvent } from "../../models/link-menu-event.js";
 import type { LinkOpenEvent } from "../../models/link-open-event.js";
@@ -53,6 +54,7 @@ import { MessageText } from "../../models/message-text.js";
 import { MessageTime } from "../../models/message-time.js";
 import { TimeFormatTokens } from "../../models/time-format-tokens.js";
 import type { TimeFormats } from "../../models/time-formats.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import type { ClockTicker } from "../../services/clock-ticker.js";
@@ -120,6 +122,7 @@ export class MessageComponent {
   private readonly errors: ErrorHandler = inject(ErrorHandler);
   private readonly clock: ClockTicker = inject(SharedClock).every(Resources.messageClockInterval);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
+  private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
   private readonly slots: Signal<readonly MessageSlotDirective[]> = contentChildren(MessageSlotDirective);
   private readonly slotTemplates: Signal<ReadonlyMap<string, TemplateRef<unknown>>> = computed(() =>
     new Map([...this.slots()].reverse().map(t => [t.id(), t.template])));
@@ -136,6 +139,7 @@ export class MessageComponent {
   private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
   private readonly isCopyWaitingSignal: WritableSignal<boolean> = signal(false);
   private cancelCopy: (() => void) | null = null;
+  private isMarkingDue: boolean = false;
   private isDestroyed: boolean = false;
   private shownStatus: MessageStatus | null = null;
   private isMenuKeyed: boolean = false;
@@ -272,12 +276,21 @@ export class MessageComponent {
     afterEveryRender({ write: () => this.holdFlashDelay() });
     afterEveryRender({ write: () => this.markShownNeighbours() });
     afterNextRender(() => {
-      this.holder = new MessageHolder(this.host);
+      this.hold();
       this.firstTextCount = this.blocks().filter(t => t instanceof MessageText).length;
     });
     const swallowKeyedMenuBeforeLinks = (event: MouseEvent): void => this.swallowKeyedMenu(event);
     this.host.addEventListener(MessageResources.contextMenuEvent, swallowKeyedMenuBeforeLinks, { capture: true });
     destroyRef.onDestroy(() => this.host.removeEventListener(MessageResources.contextMenuEvent, swallowKeyedMenuBeforeLinks, { capture: true }));
+  }
+
+  // A virtual list draws rows, measures them and shows them before any work after the render, so it asks for the marks first: a style that reads
+  // them would otherwise give the row another height for a frame. The slots have their settings by now, which an effect may still miss.
+  protected ngAfterContentChecked(): void {
+    if (Object.isNull(this.drawnMeasures) || this.isMarkingDue)
+      return;
+    this.isMarkingDue = true;
+    this.drawnMeasures.add(() => () => this.markDrawn());
   }
 
   protected isAttachment(block: MessageBlock): block is MessageAttachment {
@@ -453,6 +466,19 @@ export class MessageComponent {
 
   private meetsInProse(before: MessageShownPart, after: MessageShownPart): boolean {
     return (this.isLine(before.part) || this.isLine(after.part) || after.afterLine) && this.endsInProse(before) && this.startsInProse(after);
+  }
+
+  private markDrawn(): boolean {
+    this.isMarkingDue = false;
+    if (this.isDestroyed)
+      return false;
+    this.hold();
+    this.markShownNeighbours();
+    return false;
+  }
+
+  private hold(): void {
+    this.holder ??= new MessageHolder(this.host);
   }
 
   private markShownNeighbours(): void {
