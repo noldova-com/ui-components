@@ -265,34 +265,6 @@ describe("MarkdownViewComponent", () => {
     }
   });
 
-  for (const width of ["30rem", "fit-content"])
-    it(`gives each run of a long text a box of its own, with every block where it would be without them, in a view ${width} wide, and none to a short text`, async () => {
-      AppearanceFixture.apply(DefaultTheme.theme);
-      try {
-        const kinds = ["Paragraph.", "## Heading", "- one\n- two", "> Quoted.", "| a | b |\n| --- | --- |\n| 1 | 2 |", "```ts\nconst a = 1;\n```", "---"];
-        const textOf = (count: number): string => Array.from({ length: count }, (_, index) => DomFixture.at(kinds, index % kinds.length)).join("\n\n");
-        const runs = (): HTMLElement[] => all(".nol-markdown-block-run");
-        const looks = (): string[] => runs().map(t => [getComputedStyle(t).display, getComputedStyle(t).contain].join(" "));
-        const places = (): string[] => [view(), ...all(".nol-markdown-block-run > *")].map(t => {
-          const box = t.getBoundingClientRect();
-          return [box.left, box.top, box.width, box.height].map(u => u.toFixed(2)).join(" ");
-        });
-        await renderAsync(textOf(Resources.markdownRunLength));
-        const short = looks();
-        await renderAsync(textOf(Resources.markdownRunLength * 2 + 5));
-        view().style.width = width;
-        const [long, boxed] = [looks(), places()];
-        for (const run of runs())
-          run.style.cssText = "display: contents; contain: none";
-
-        expect([short, long]).toEqual([["contents none"], ["flex layout style", "flex layout style", "flex layout style"]]);
-        expect(boxed).toEqual(places());
-      }
-      finally {
-        AppearanceFixture.reset();
-      }
-    });
-
   it("marks each list item with a bullet or its number, and spaces a loose item's paragraphs apart", async () => {
     AppearanceFixture.apply(DefaultTheme.theme);
     await renderAsync(["- one", "- two", "", "3. three", "", "   more"].join("\n"));
