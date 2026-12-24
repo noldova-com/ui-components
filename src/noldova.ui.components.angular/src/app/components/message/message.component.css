@@ -251,7 +251,8 @@
 }
 
 /* A change in one part of a flex column lays out every part again, which takes most of a frame in a message of several hundred parts. Blocks keep
- * the layout of the others. A single part stays in the column, where an app can center it or align it. */
+ * the layout of the others. The margins of two blocks merge, which adds up a negative one and a positive one as the column does: a part ends in no
+ * margin or in a line's trim, and the text gap after it is larger than that. A single part stays in the column, where an app can center or align it. */
 .nol-message-guttered .nol-message-several-parts {
   display: flow-root;
 }

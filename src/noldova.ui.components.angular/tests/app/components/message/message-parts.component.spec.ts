@@ -21,6 +21,7 @@ import { MessageCode } from "../../../../src/app/models/message-code";
 import { MessageSlot } from "../../../../src/app/models/message-slot";
 import { MessageText } from "../../../../src/app/models/message-text";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
+import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 
 @Component({
@@ -68,6 +69,10 @@ class PartsFixture {
 
   public get display(): string {
     return getComputedStyle(this.content).display;
+  }
+
+  public get textGap(): number {
+    return Number.parseFloat(getComputedStyle(this.content).getPropertyValue("--nol-message-text-gap"));
   }
 
   private get content(): HTMLElement {
@@ -118,7 +123,12 @@ class PartsFixture {
 }
 
 describe("MessageComponent's parts", () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideMarkdown()] }));
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideMarkdown()] });
+    AppearanceFixture.apply();
+  });
+
+  afterEach(() => AppearanceFixture.reset());
 
   for (const kind of PartsFixture.kinds)
     for (const continuation of [false, true])
@@ -127,10 +137,12 @@ describe("MessageComponent's parts", () => {
         await shown.changeAsync(t => t.continuation.set(continuation));
 
         expect(shown.display).toBe("flow-root");
+        expect(shown.textGap).toBeGreaterThan(0);
         expect(shown.places()).toEqual(shown.placesInColumn());
       });
 
-  it("stay where a flex column puts them while one of them shows and hides, as a block and as a line", async () => {
+  it.each(AppearanceFixture.themes)("stay where a flex column puts them while one of them shows and hides, as a block and as a line, in $name", async theme => {
+    AppearanceFixture.apply(theme);
     const shown = await PartsFixture.renderAsync(["live-line", "text", "live", "line", "live-line", "text", "live", "live-line"]);
     for (const isLive of [false, true, false, true]) {
       await shown.changeAsync(t => t.isLive.set(isLive));
