@@ -227,7 +227,8 @@ describe("ToolCallComponent", () => {
       await ended.untilAsync(() => expect(hasEnded).toBe(true));
     }
     catch (error) {
-      throw new Error(`${scrollFailure(key, before, area.scrollTop, seen)} The key: ${trace.length === 0 ? "no keydown reached the window" : trace.join(", ")}.`, { cause: error });
+      const failure = `${scrollFailure(key, before, area.scrollTop, seen)} The key: ${trace.length === 0 ? "no keydown reached the window" : trace.join(", ")}.`;
+      throw new Error(`${failure} Afterwards: ${await scrolledAfterwardsAsync(area, key)}.`, { cause: error });
     }
     finally {
       window.removeEventListener("keydown", reached, true);
@@ -238,6 +239,24 @@ describe("ToolCallComponent", () => {
       area.removeEventListener("scrollend", end);
     }
     return area.scrollTop - before;
+  }
+
+  // What still scrolls an output that a key didn't, for the failure message: the same key again, a smooth scroll and an instant one. It tells one lost
+  // key from an output the engine can't scroll smoothly, or not at all (#885). The test has failed by then, whatever these do.
+  async function scrolledAfterwardsAsync(area: HTMLElement, key: string): Promise<string> {
+    const tries: readonly [string, () => Promise<void> | void][] = [
+      ["the same key again", () => userEvent.keyboard(key)],
+      ["a smooth scroll", () => area.scrollBy({ top: area.scrollTop > 0 ? -40 : 40, behavior: "smooth" })],
+      ["an instant scroll", () => area.scrollBy({ top: area.scrollTop > 0 ? -40 : 40, behavior: "instant" })]
+    ];
+    const results: string[] = [];
+    for (const [name, scroll] of tries) {
+      const from = area.scrollTop;
+      await scroll();
+      await RenderedFrameFixture.animationFramesAsync(60);
+      results.push(`${name} moved it by ${Math.round(area.scrollTop - from)}`);
+    }
+    return results.join(", ");
   }
 
   function scrollFailure(key: string, before: number, after: number, seen: readonly number[]): string {
