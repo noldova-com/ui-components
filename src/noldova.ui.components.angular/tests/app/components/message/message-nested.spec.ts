@@ -135,6 +135,13 @@ describe("MessageComponent inside another message's slot", () => {
     await created.whenStable();
   }
 
+  function nest(element: HTMLElement, place: HTMLElement, depth: number): void {
+    let around = place;
+    for (let index = 0; index < depth; index++)
+      around = around.appendChild(document.createElement("div"));
+    around.append(element);
+  }
+
   const outerText = ".outer > .nol-message-main > .nol-message-content > .nol-message-part:last-child";
   const innerText = ".inner .nol-message-content";
   const cases = [
@@ -227,6 +234,23 @@ describe("MessageComponent inside another message's slot", () => {
       expect(seen).toEqual([["0", "0"], ["0", "0"], ["1", "0"], ["0", "1"], ["0", "0"], ["0", "1"], ["1", "0"], ["0", "1"]]);
     });
   }
+
+  for (const depth of [0, 1, 2])
+    it(`tells a message ${depth} elements deep in its slot from the one around it, and finds an open menu ${Math.min(depth, 1)} deep in its place`, async () => {
+      await renderAsync(DomFixture.present(cases[0]));
+      nest(find(".inner"), DomFixture.present(find(".line").closest<HTMLElement>(".nol-message-part")), depth);
+      nest(find(".outer-menu"), DomFixture.present(find(".outer-menu").parentElement), Math.min(depth, 1));
+      await userEvent.hover(find(innerText));
+      const hovered = await restingAsync("0", "1");
+      await leaveAsync();
+      find(".inner-menu").focus();
+      const focused = await restingAsync("0", "1");
+      find(".elsewhere").focus();
+      await setAsync(t => t.open.set("outer"));
+      const open = await restingAsync("1", "0");
+
+      expect([hovered, focused, open]).toEqual([["0", "1"], ["0", "1"], ["1", "0"]]);
+    });
 
   for (const name of ["outer", "inner"])
     it(`gives a hovered icon its own color in the footer that actionsShown keeps in sight, for the ${name === "outer" ? "message in the gutter" : "person's bubble"}`, async () => {
