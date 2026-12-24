@@ -84,6 +84,7 @@ export class VirtualListComponent<T> {
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
   private readonly imageLoads: IImageLoads = inject(DocumentTokens.imageLoads);
+  private readonly element: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly viewport: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("viewport");
   private readonly list: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("list");
   private readonly slots: Signal<readonly ElementRef<HTMLElement>[]> = viewChildren<ElementRef<HTMLElement>>("slot");
@@ -98,7 +99,8 @@ export class VirtualListComponent<T> {
   private readonly follower: IVirtualListObserver = {
     onInserted: (at, count) => this.inserted(at, count),
     onRemoved: (at, count) => this.removed(at, count),
-    onUpdated: (at, count) => this.updated(at, count)
+    onUpdated: (at, count) => this.updated(at, count),
+    onSwapped: at => this.selection.updated(at, 1)
   };
   private readonly layout: WritableSignal<number> = signal(0);
   private readonly scrollTop: WritableSignal<number> = signal(0);
@@ -164,10 +166,12 @@ export class VirtualListComponent<T> {
   // Whether text in the list's rows is selected.
   private isTextSelected: boolean = false;
   private readonly copiedRows: IVirtualCopiedRows<T> = {
-    slotOf: node => this.slots().find(t => t.nativeElement.contains(node))?.nativeElement ?? null,
+    host: () => this.element.nativeElement,
+    list: () => this.selectableList(),
+    slots: () => this.slots().map(t => t.nativeElement),
     isDrawn: index => !Object.isUndefined(this.state().cache.itemAt(index)) && this.rows().some(t => t.index === index),
     isHidden: item => this.hides()(item),
-    itemAt: index => this.state().cache.itemAt(index),
+    itemAt: index => this.state().cache.freshAt(index),
     source: () => this.source(),
     copied: () => this.rowTemplate().copied(),
     messages: () => this.copyMessages(),
@@ -327,7 +331,10 @@ export class VirtualListComponent<T> {
           this.opening.fill();
           this.hasPersonInput = true;
         }, { capture: true, passive: true, signal: this.inputs.signal });
+      // On the view first, before what is around the list answers, and on the page for a selection that starts outside the list.
       this.viewport().nativeElement.addEventListener(VirtualListResources.virtualListCopyEvent, event => this.selection.copy(event, this.document.getSelection()),
+        { signal: this.inputs.signal });
+      this.document.addEventListener(VirtualListResources.virtualListCopyEvent, event => this.selection.copy(event, this.document.getSelection()),
         { signal: this.inputs.signal });
       this.viewport().nativeElement.addEventListener(Resources.rowAnsweredEvent, event => this.answered(event), { signal: this.inputs.signal });
       VirtualListReturn.define(customElements);
@@ -420,7 +427,10 @@ export class VirtualListComponent<T> {
       if (this.isFocusWaiting())
         this.announcer.announce(VirtualListResources.virtualListLoading, AnnouncementPoliteness.Polite);
     });
-    afterEveryRender({ write: () => this.settle() });
+    afterEveryRender({ write: () => {
+      this.selection.rendered();
+      this.settle();
+    } });
   }
 
   public focus(): void {
@@ -826,6 +836,12 @@ export class VirtualListComponent<T> {
     if (this.isTextSelected)
       this.fillNow(this.lightRows.keys);
     this.selection.follow(selection);
+  }
+
+  // The rows' element, unless it isn't drawn or its text can't be selected, so that a selection around it holds none of it.
+  private selectableList(): HTMLElement | null {
+    const list = this.list().nativeElement;
+    return ElementVisibility.isDrawn(list, true) && getComputedStyle(list).userSelect !== VirtualListResources.virtualListUnselectable ? list : null;
   }
 
   // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.

@@ -18,6 +18,7 @@ import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { VirtualCopyMessages } from "../../../../src/app/models/virtual-copy-messages";
 import { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import { VirtualRowCopy } from "../../../../src/app/models/virtual-row-copy";
+import { CopyAnswer } from "../../../fixtures/copy-answer.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { GatedVirtualListSource } from "../../../fixtures/gated-virtual-list-source.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
@@ -104,14 +105,28 @@ describe("VirtualListComponent with text selected across its rows", () => {
     return event;
   }
 
-  function answerOf(event: ClipboardEvent): readonly [boolean, string, string] {
-    const data = DomFixture.present(event.clipboardData);
-    return [event.defaultPrevented, data.getData("text/plain"), data.getData("text/markdown")];
+  function answerOf(event: ClipboardEvent): CopyAnswer {
+    return CopyAnswer.of(event);
   }
 
-  function expected(first: number, last: number, left: readonly number[] = []): readonly [boolean, string, string] {
-    const between = Array.from({ length: last - first - 1 }, (_, t) => first + 1 + t).filter(t => !left.includes(t));
-    return [true, [`ow ${first}`, ...between.map(t => `row ${t}`), "row"].join("\n"), [`ow ${first}`, ...between.map(t => `**row ${t}**`), "row"].join("\n\n")];
+  // The rows from the first to the last, with the parts of the text at both ends, and the text of the rows that changed.
+  function copied(start: string, first: number, last: number, end: string, changed: ReadonlyMap<number, string> = new Map<number, string>()): CopyAnswer {
+    const rows = Array.from({ length: last - first + 1 }, (_, t) => changed.get(first + t) ?? `row ${first + t}`).filter(t => t.length > 0);
+    return new CopyAnswer(true, [start, ...rows, end].join("\n"), [start, ...rows.map(t => `**${t}**`), end].join("\n\n"));
+  }
+
+  function expected(first: number, last: number, changed: ReadonlyMap<number, string> = new Map<number, string>()): CopyAnswer {
+    return copied(`ow ${first}`, first + 1, last - 1, "row", changed);
+  }
+
+  function lineOf(name: string): Node {
+    return DomFixture.present(DomFixture.one(DomFixture.host(created), name).firstChild);
+  }
+
+  async function showRowsAsync(count: number): Promise<void> {
+    source = new GatedVirtualListSource(count);
+    page.source.set(source);
+    await settleAsync();
   }
 
   function notice(): string | null {
@@ -136,7 +151,7 @@ describe("VirtualListComponent with text selected across its rows", () => {
 
   afterEach(() => chosen().removeAllRanges());
 
-  it.each([false, true])("keeps the selection and only its two end rows more, in the rows' order, wherever the list scrolls (backward: %s)", async isBackward => {
+  it.each([false, true])("keeps the selection and only its two end rows more, in order, wherever the list scrolls (backward: %s)", async isBackward => {
     await scrollAsync(400);
     const [start, end] = [textOf(11), textOf(15)];
     chosen().setBaseAndExtent(isBackward ? end : start, 1, isBackward ? start : end, 2);
@@ -198,18 +213,18 @@ describe("VirtualListComponent with text selected across its rows", () => {
     await restAsync();
 
     expect(source.reads.length).toBe(before);
-    expect(answerOf(copy())).toEqual([false, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
   });
 
   it("copies nothing while rows are still loading, says so where it is seen, and copies them all once they came", async () => {
     await selectAsync(5, 1_000);
     source.isHeld = true;
 
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
     await settleAsync();
     expect(notice()).toBe(loading);
 
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
     source.letGo();
     await settleAsync();
     expect(notice()).toBeNull();
@@ -232,20 +247,22 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(page.failures).toEqual([]);
   });
 
-  it("says that rows couldn't be loaded, tells its owner why, and reads them again for the next copy", async () => {
+  it("tells its owner why rows couldn't be loaded, and reads them again for the next copy", async () => {
     await selectAsync(5, 1_000);
     source.isFailing = true;
     await restAsync();
 
     expect(page.failures).toEqual([new Error("The rows can't be read.")]);
     source.isFailing = false;
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    source.isHeld = true;
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
     await settleAsync();
-    expect(notice()).toBe(failed);
+    expect(notice()).toBe(loading);
 
-    expect(answerOf(copy())).toEqual(expected(5, 1_000));
+    source.letGo();
     await settleAsync();
     expect(notice()).toBeNull();
+    expect(answerOf(copy())).toEqual(expected(5, 1_000));
   });
 
   it("changes the loading sentence to the failed one when the read a copy waits for fails", async () => {
@@ -267,7 +284,7 @@ describe("VirtualListComponent with text selected across its rows", () => {
     const before = source.reads.length;
     await restAsync();
 
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
     await settleAsync();
     expect([source.reads.length, notice()]).toEqual([before, tooMany]);
 
@@ -276,12 +293,14 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(notice()).toBeNull();
   });
 
-  it("copies nothing and says so when its owner gives no texts", async () => {
+  it.each([false, true])("copies nothing and says so when its owner gives no texts (a selection around the list: %s)", async isAround => {
     page.copied.set(null);
     await selectAsync(5, 300);
+    if (isAround)
+      chosen().setBaseAndExtent(lineOf(".before"), 1, lineOf(".after"), 2);
     await restAsync();
 
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
     await settleAsync();
     expect(notice()).toBe(failed);
   });
@@ -303,7 +322,7 @@ describe("VirtualListComponent with text selected across its rows", () => {
     await selectAsync(5, 40);
     await restAsync();
 
-    expect(answerOf(copy())).toEqual(expected(5, 40, [20]));
+    expect(answerOf(copy())).toEqual(expected(5, 40, new Map<number, string>([[20, String.empty]])));
   });
 
   it("reads a row again whose item doesn't hold its text, and never leaves it out when the read gives none either", async () => {
@@ -313,7 +332,7 @@ describe("VirtualListComponent with text selected across its rows", () => {
     await restAsync();
     expect(source.reads.slice(before)).toEqual(["0-50"]);
 
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
     await settleAsync();
     expect(notice()).toBe(failed);
   });
@@ -350,27 +369,197 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(rowsDrawn()).not.toContain(300);
   });
 
-  it("holds the one end in the list of a selection that goes on outside it, and leaves its copy to the page", async () => {
-    const before = DomFixture.present(DomFixture.one(host, ".before").firstChild);
+  it("copies the page's text before the list and every row up to the one a selection ends in", async () => {
+    const before = lineOf(".before");
     chosen().setBaseAndExtent(before, 1, textOf(5), 2);
     await settleAsync();
     await scrollAsync(40_000);
+    await restAsync();
+
     expect(rowsDrawn()[0]).toBe(5);
-    expect(answerOf(copy(view))).toEqual([false, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(copied("efore", 0, 4, "ro"));
 
     chosen().setBaseAndExtent(before, 1, before, 3);
     await settleAsync();
     expect(rowsDrawn()).not.toContain(5);
-    expect(answerOf(copy(view))).toEqual([false, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
   });
 
-  it("holds the first row of a selection that goes on after the list, and leaves its copy to the page", async () => {
-    chosen().setBaseAndExtent(textOf(5), 1, DomFixture.present(DomFixture.one(host, ".after").firstChild), 2);
+  it("copies every row from the one a selection starts in and the page's text after the list, also rows added at its end", async () => {
+    await showRowsAsync(300);
+    chosen().setBaseAndExtent(lineOf(".after"), 2, textOf(5), 1);
     await settleAsync();
-    await scrollAsync(40_000);
+    source.reportInserted(300, 1);
+    await settleAsync();
+    await restAsync();
 
-    expect(rowsDrawn()[0]).toBe(5);
-    expect(answerOf(copy())).toEqual([false, String.empty, String.empty]);
+    expect(rowsDrawn()[0]).toBe(0);
+    expect(answerOf(copy())).toEqual(copied("ow 5", 6, 300, "af"));
+    expect([chosen().anchorNode, chosen().focusNode]).toEqual([lineOf(".after"), textOf(5)]);
+  });
+
+  it("copies every row of a selection around the whole list, and says when they are too many", async () => {
+    chosen().setBaseAndExtent(lineOf(".before"), 1, lineOf(".after"), 2);
+    await settleAsync();
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
+    await settleAsync();
+    expect(notice()).toBe(tooMany);
+
+    chosen().removeAllRanges();
+    await showRowsAsync(300);
+    chosen().setBaseAndExtent(lineOf(".before"), 1, lineOf(".after"), 2);
+    await settleAsync();
+    await restAsync();
+    expect(answerOf(copy())).toEqual(copied("efore", 0, 299, "af"));
+  });
+
+  it.each(["a hidden list", "text that can't be selected"])("leaves a selection around the list to the page with %s", async reason => {
+    if (reason === "a hidden list")
+      host.style.visibility = "hidden";
+    else
+      host.style.userSelect = "none";
+    await settleAsync();
+    chosen().setBaseAndExtent(lineOf(".before"), 1, lineOf(".after"), 2);
+    await settleAsync();
+    const before = source.reads.length;
+    await restAsync();
+
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
+    expect(source.reads.length).toBe(before);
+  });
+
+  it("copies nothing of two lists in one selection that both have rows not drawn, and says so in the second", async () => {
+    await showRowsAsync(300);
+    const second = TestBed.createComponent(SelectionHostComponent);
+    second.componentInstance.source.set(new GatedVirtualListSource(300));
+    second.autoDetectChanges();
+    const secondHost = DomFixture.host(second);
+    // A new fixture takes the one before it off the page.
+    secondHost.before(host);
+    await settleAsync();
+    chosen().setBaseAndExtent(lineOf(".before"), 1, DomFixture.present(DomFixture.one(secondHost, ".after").firstChild), 2);
+    await settleAsync();
+    await restAsync();
+
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
+    await settleAsync();
+    expect(notice()).toBeNull();
+    expect(DomFixture.maybe(secondHost, ".nol-virtual-list-failure")?.textContent.trim()).toBe(failed);
+  });
+
+  it("copies the new text of a row that changed while it wasn't drawn", async () => {
+    await selectAsync(5, 300);
+    await restAsync();
+
+    source.change(20, "changed 20");
+    source.change(210, "changed 210");
+    source.swap(120, "swapped 120");
+    source.swap(200, "swapped 200");
+    await settleAsync();
+    await restAsync();
+
+    expect(answerOf(copy())).toEqual(expected(5, 300,
+      new Map<number, string>([[20, "changed 20"], [120, "swapped 120"], [200, "swapped 200"], [210, "changed 210"]])));
+  });
+
+  it("leaves out a row that is removed after its text was read, and reads nothing again", async () => {
+    await selectAsync(5, 300);
+    await restAsync();
+    const before = source.reads.length;
+    source.reportRemoved(100, 1);
+    await settleAsync();
+
+    expect(answerOf(copy())).toEqual(expected(5, 300, new Map<number, string>([[100, String.empty]])));
+    expect(source.reads.slice(before)).not.toContain("100-150");
+  });
+
+  it("leaves a selection around a list with no rows to the page", async () => {
+    await showRowsAsync(0);
+    chosen().setBaseAndExtent(lineOf(".before"), 1, lineOf(".after"), 2);
+    await settleAsync();
+
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
+  });
+
+  it("goes on reading while a row changes, and reads only that row's page again at its end", async () => {
+    await selectAsync(5, 1_000);
+    source.isHeld = true;
+    copy();
+    await settleAsync();
+    const before = source.reads.length;
+    for (let answered = 0; answered < 30 && !source.reads.includes("500-550"); answered++) {
+      source.answerOne();
+      await settleAsync();
+    }
+    expect(source.reads).toContain("500-550");
+
+    source.change(420, "changed 420");
+    source.letGo();
+    await settleAsync();
+
+    const later = source.reads.slice(before);
+    expect(later.filter(t => t === "400-450").length).toBe(2);
+    expect(later.at(-1)).toBe("400-450");
+    expect(new Set<string>(later).size).toBe(later.length - 1);
+    expect(notice()).toBeNull();
+    expect(answerOf(copy())).toEqual(expected(5, 1_000, new Map<number, string>([[420, "changed 420"]])));
+  });
+
+  it("starts to read though a row changes all the time", async () => {
+    await selectAsync(5, 1_000);
+    for (let change = 0; change < 3; change++) {
+      source.change(500, `changed ${change}`);
+      time.advance(100);
+    }
+    await settleAsync();
+
+    expect(source.reads).toContain("500-550");
+  });
+
+  it("holds the right rows of a selection made before the list drew the rows' new places", async () => {
+    await scrollAsync(400);
+    source.removeFirst(3);
+    chosen().setBaseAndExtent(textOf(11), 1, textOf(15), 2);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
+    await settleAsync();
+
+    await scrollAsync(60_000);
+
+    expect(rowsDrawn().slice(0, 2)).toEqual([8, 12]);
+  });
+
+  it("copies nothing and says so when a selection starts in a row that was just removed", async () => {
+    await scrollAsync(400);
+    source.removeFirst(12);
+    source.reportInserted(0, 1);
+    chosen().setBaseAndExtent(textOf(11), 1, textOf(15), 2);
+
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
+    await settleAsync();
+  });
+
+  it.each([true, false])("copies nothing and says so once an end's row is removed among rows that aren't drawn (the first: %s)", async isFirst => {
+    await selectAsync(5, 300);
+    if (!isFirst)
+      await scrollAsync(0);
+    source.reportRemoved(isFirst ? 5 : 300, 1);
+    await settleAsync();
+
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
+    await settleAsync();
+    expect(notice()).toBe(failed);
+  });
+
+  it("goes on from the row beside an end's removed row while the rows there are drawn", async () => {
+    chosen().setBaseAndExtent(textOf(0), 1, textOf(5), 2);
+    await settleAsync();
+    source.reportRemoved(5, 1);
+    source.reportRemoved(0, 1);
+    await settleAsync();
+
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
+    await scrollAsync(60_000);
+    expect(rowsDrawn().slice(0, 2)).toEqual([0, 3]);
   });
 
   it("leaves a copy alone that something in a row answered, one with no clipboard and one with nothing selected", async () => {
@@ -378,13 +567,13 @@ describe("VirtualListComponent with text selected across its rows", () => {
     await restAsync();
     const row = DomFixture.one(view, "[data-nol-row='5'] .message");
     row.addEventListener("copy", event => event.preventDefault(), { once: true });
-    expect(answerOf(copy())).toEqual([true, String.empty, String.empty]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true));
 
     const bare = new ClipboardEvent("copy", { bubbles: true, cancelable: true });
     row.dispatchEvent(bare);
     expect(bare.defaultPrevented).toBe(false);
 
     chosen().removeAllRanges();
-    expect(answerOf(copy(row))).toEqual([false, String.empty, String.empty]);
+    expect(answerOf(copy(row))).toEqual(new CopyAnswer(false));
   });
 });

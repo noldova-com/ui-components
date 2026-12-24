@@ -22,4 +22,18 @@ describe("VirtualRowSpan", () => {
   it.each([8, 10, 18, 20])("is gone once 3 rows removed at %i take one of its ends", at => {
     expect(span.afterRemove(at, 3)).toBeNull();
   });
+
+  it("has the rows between its ends whole, and those up to the list's edge on a side where it goes on outside", () => {
+    const [toRow, fromRow] = [new VirtualRowSpan(null, 20), new VirtualRowSpan(10, null)];
+
+    expect([span.start, span.endIn(100)]).toEqual([11, 20]);
+    expect([toRow.start, toRow.endIn(100)]).toEqual([0, 20]);
+    expect([fromRow.start, fromRow.endIn(100)]).toEqual([11, 100]);
+    expect([span.endsBefore(20), span.endsBefore(21), fromRow.endsBefore(1_000)]).toEqual([false, true, false]);
+  });
+
+  it("stays open on its side as rows are added and removed", () => {
+    expect(new VirtualRowSpan(null, 20).afterInsert(0, 3)).toEqual(new VirtualRowSpan(null, 23));
+    expect(new VirtualRowSpan(10, null).afterRemove(0, 3)).toEqual(new VirtualRowSpan(7, null));
+  });
 });

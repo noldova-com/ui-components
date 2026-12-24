@@ -6,28 +6,48 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-// The rows a selection starts and ends in, by their places in the list.
-export class VirtualRowSpan {
-  public readonly first: number;
-  public readonly last: number;
+import "@noldova/context.core";
 
-  public constructor(first: number, last: number) {
+// The rows a selection starts and ends in, by their places in the list, or null on a side where it goes on outside the list.
+export class VirtualRowSpan {
+  public readonly first: number | null;
+  public readonly last: number | null;
+
+  public constructor(first: number | null, last: number | null) {
     this.first = first;
     this.last = last;
   }
 
+  // The first of the rows that are selected whole.
+  public get start(): number {
+    return Object.isNull(this.first) ? 0 : this.first + 1;
+  }
+
+  // The place after the last of the rows that are selected whole, in a list of this many rows.
+  public endIn(count: number): number {
+    return this.last ?? count;
+  }
+
+  public endsBefore(index: number): boolean {
+    return !Object.isNull(this.last) && this.last < index;
+  }
+
   public afterInsert(at: number, count: number): VirtualRowSpan {
-    return new VirtualRowSpan(this.first >= at ? this.first + count : this.first, this.last >= at ? this.last + count : this.last);
+    return new VirtualRowSpan(VirtualRowSpan.move(this.first, at, count), VirtualRowSpan.move(this.last, at, count));
   }
 
   // Null once a row the selection starts or ends in is gone.
   public afterRemove(at: number, count: number): VirtualRowSpan | null {
     if (VirtualRowSpan.isWithin(this.first, at, count) || VirtualRowSpan.isWithin(this.last, at, count))
       return null;
-    return new VirtualRowSpan(this.first >= at ? this.first - count : this.first, this.last >= at ? this.last - count : this.last);
+    return new VirtualRowSpan(VirtualRowSpan.move(this.first, at, -count), VirtualRowSpan.move(this.last, at, -count));
   }
 
-  private static isWithin(index: number, at: number, count: number): boolean {
-    return index >= at && index < at + count;
+  private static move(index: number | null, at: number, by: number): number | null {
+    return Object.isNull(index) || index < at ? index : index + by;
+  }
+
+  private static isWithin(index: number | null, at: number, count: number): boolean {
+    return !Object.isNull(index) && index >= at && index < at + count;
   }
 }

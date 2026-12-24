@@ -53,6 +53,11 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     return this.items.get(index);
   }
 
+  // The item of a row that hasn't changed since it came.
+  public freshAt(index: number): T | undefined {
+    return this.stale.has(index) ? undefined : this.items.get(index);
+  }
+
   public isFailed(index: number): boolean {
     return this.failed.has(Math.floor(index / VirtualListCacheResources.virtualListPageSize));
   }
