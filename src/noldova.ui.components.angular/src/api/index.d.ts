@@ -5122,9 +5122,12 @@ export declare class DefaultTheme {
  * marked `nolDialogAction="cancel"`, which cancels or closes, then those
  * marked `nolDialogAction` alone, as written, and last the one marked
  * `nolDialogAction="main"`, also a danger one such as Delete. The mark is
- * plain text in the template, since a bound one isn't read. A dialog that
- * marks none as cancel or main shows its actions as written. The control
- * that first takes the focus stays the choice of {@link DialogService.open}.
+ * plain text in the template, since a bound one isn't read. Marked actions
+ * aren't put in a group projected with `ngProjectAs="[nolDialogAction]"`:
+ * a group keeps its own order and stands after the main action. A dialog
+ * that marks none as cancel or main shows its actions as written. The
+ * control that first takes the focus stays the choice of
+ * {@link DialogService.open}.
  *
  * @example
  * ```ts

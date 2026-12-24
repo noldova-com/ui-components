@@ -182,6 +182,22 @@ class MarkedActionsDialogHostComponent {
   public readonly isSaveShown = signal(true);
 }
 
+@Component({
+  imports: [DialogComponent, ButtonComponent],
+  template: `
+    <nol-dialog title="Create a branch">
+      <p class="nol-dialog-probe">The branch starts at the newest commit.</p>
+      <ng-container ngProjectAs="[nolDialogAction]">
+        <button nol-button nolDialogAction [variant]="secondary" data-cancel>Cancel</button>
+        <button nol-button nolDialogAction>Create branch</button>
+      </ng-container>
+    </nol-dialog>
+  `
+})
+class GroupedActionsDialogHostComponent {
+  protected readonly secondary: ButtonVariant = ButtonVariant.Secondary;
+}
+
 class ActionKeyOutcome {
   public readonly focused: string | undefined;
   public readonly isPrevented: boolean;
@@ -930,6 +946,15 @@ describe("DialogComponent", () => {
     await openSaveAsync();
 
     expect([...document.querySelectorAll(".nol-dialog-actions > [nolDialogAction]")].map(t => t.textContent?.trim())).toEqual(["Save", "Don't save", "Cancel"]);
+  });
+
+  it("shows actions projected as a group in the row of actions, not in its body, in the order they are written", async () => {
+    reference = TestBed.inject(DialogService).open(GroupedActionsDialogHostComponent, "[data-cancel]");
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-cancel")).toBe(true));
+
+    expect([...document.querySelectorAll(".nol-dialog-actions > [nolDialogAction]")].map(t => t.textContent?.trim())).toEqual(["Cancel", "Create branch"]);
+    expect(document.querySelector(".nol-dialog-body button")).toBeNull();
+    expect(await pressAsync("ArrowRight")).toEqual(["Create branch"]);
   });
 
   it("leaves Left and Right to a focused field or list in it, while Tab, Shift+Tab, Enter and Escape go as before among its actions", async () => {
