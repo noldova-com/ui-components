@@ -4,6 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.113
+
+- `@noldova/ui.components.angular` (breaking): `ConfigurationTableRowActionsDirective` is now `ConfigurationTableRowActionsComponent`. To migrate, change the name where you import it; templates stay as they are (#823, #770).
+  - The buttons now stand in an element of their own inside the actions cell. An app whose styles reach them as the cell's direct children goes through `.nol-configuration-table-row-actions-group`.
+- `@noldova/ui.components.angular`: a configuration table draws no lines, and the background of a hovered or open row has round corners and the same gap to the next row as in every list (#823, #760).
+- `@noldova/ui.components.angular`: the text and the buttons of a configuration table's row stand on one middle, in both densities and at any text size. In the compact density, a row whose text wraps is 0.1875rem higher (#823, #770).
+- `@noldova/ui.components.angular`: a tree's dragged row and its drop line show at their place in browsers without `Element.currentCSSZoom`, such as Chrome 112 and Safari 16.5 (#824, #772).
+- `@noldova/ui.components.angular`: a text with many code blocks opens faster, since its code blocks are put in order once and not again for each one (#826, #825).
+
 ## 0.0.112
 
 - `@noldova/ui.components.angular`: a virtual list can read further ahead the faster its reader scrolls, with the new input `readAheadMost`, so a fast scroll meets rows that are already read. It's off unless an app sets it (#820, #791).
