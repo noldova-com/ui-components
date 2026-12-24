@@ -272,12 +272,14 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
     });
 
     it("keeps the selection in the last blocks, and their places from the end, while the rest comes in above, a heading first in a piece too", async () => {
-      await renderAsync(Array.from({ length: 450 }, (_, index) => index % 100 === 0 ? `## Title ${index}` : `Paragraph ${index}.`).join("\n\n"), t => t.fromEnd.set(true));
+      const text = Array.from({ length: 450 }, (_, index) => index % 100 === 0 ? `## Title ${index}` : `Paragraph ${index}.`).join("\n\n");
+      await renderAsync(text, t => t.fromEnd.set(true));
       const [start, end] = [DomFixture.at(shown(), 201), DomFixture.at(shown(), 203)];
       const title = DomFixture.at(shown(), 0);
       getSelection()?.setBaseAndExtent(start, 0, end, end.childNodes.length);
       const bottom = (): number => DomFixture.one(host(), ".nol-markdown-view").getBoundingClientRect().bottom;
-      const read = (): unknown[] => [getSelection()?.toString(), ...[title, start, end].map(t => Math.round((bottom() - t.getBoundingClientRect().bottom) * 100))];
+      const placeOf = (block: HTMLElement): number => Math.round((bottom() - block.getBoundingClientRect().bottom) * 100);
+      const read = (): unknown[] => [getSelection()?.toString(), ...[title, start, end].map(placeOf)];
       const before = read();
       const steps: unknown[] = [];
       while (time.frameCount > 0) {
