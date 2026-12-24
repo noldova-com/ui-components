@@ -48,6 +48,14 @@ describe("MarkdownPieces", () => {
     expect(large.map(t => lengthsOf([paragraph, t, paragraph]))).toEqual([[1, 2, 3], [1, 2, 3], [1, 2, 3]]);
   });
 
+  it("doesn't take the short frames of small pieces between large blocks as a reason for larger ones", () => {
+    const large = MarkdownNode.code("line\n".repeat(1_500), null);
+    const mixed = [...Array.from({ length: 6 }, () => [paragraph, large]).flat(), ...paragraphs(500)];
+    const times = Array.from({ length: 12 }, (_, index) => index % 2 === 0 ? 1 : 150);
+
+    expect(lengthsOf(mixed, times)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 112, 212, 312, 412, 512]);
+  });
+
   it("gives the very nodes it was made of once they all show, and only then", () => {
     const nodes = paragraphs(150);
     const first = MarkdownPieces.first(nodes, "text", null);
@@ -59,5 +67,11 @@ describe("MarkdownPieces", () => {
     const second = MarkdownPieces.first(paragraphs(350), "text", null).next(50);
 
     expect([MarkdownPieces.first(paragraphs(400), "text and more", second).shown.length, MarkdownPieces.first(paragraphs(400), "other", second).shown.length]).toEqual([200, 100]);
+  });
+
+  it("goes on with pieces as large as the last one for a text that grew, and with the first size for one that was replaced", () => {
+    const second = MarkdownPieces.first(paragraphs(1_000), "text", null).next(25);
+
+    expect([second, ...["text and more", "other"].map(t => MarkdownPieces.first(paragraphs(1_200), t, second).next(50))].map(t => t.shown.length)).toEqual([300, 500, 200]);
   });
 });

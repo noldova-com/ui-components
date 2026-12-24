@@ -18,13 +18,15 @@ export class MarkdownPieces {
   private readonly text: string;
   private readonly end: number;
   private readonly weight: number;
+  private readonly drawn: number;
   public readonly shown: readonly MarkdownNode[];
 
-  private constructor(nodes: readonly MarkdownNode[], text: string, end: number, weight: number = MarkdownPiecesResources.markdownPieceWeight) {
+  private constructor(nodes: readonly MarkdownNode[], text: string, end: number, weight: number = MarkdownPiecesResources.markdownPieceWeight, drawn: number = weight) {
     this.nodes = nodes;
     this.text = text;
     this.end = end;
     this.weight = weight;
+    this.drawn = drawn;
     this.shown = this.isWhole ? nodes : nodes.slice(0, end);
   }
 
@@ -37,16 +39,23 @@ export class MarkdownPieces {
   }
 
   public static first(nodes: readonly MarkdownNode[], text: string, previous: MarkdownPieces | null): MarkdownPieces {
-    const drawn = !Object.isNull(previous) && text.startsWith(previous.text) ? previous.end : 0;
-    return new MarkdownPieces(nodes, text, Math.max(drawn, MarkdownPieces.endOf(nodes, 0, MarkdownPiecesResources.markdownPieceWeight)));
+    const end = MarkdownPieces.endOf(nodes, 0, MarkdownPiecesResources.markdownPieceWeight);
+    return !Object.isNull(previous) && text.startsWith(previous.text) ? new MarkdownPieces(nodes, text, Math.max(previous.end, end), previous.weight, previous.drawn)
+      : new MarkdownPieces(nodes, text, end, MarkdownPiecesResources.markdownPieceWeight, MarkdownPieces.weightIn(nodes, 0, end));
   }
 
   // The next piece is larger while the last one, given in milliseconds, left time over, and never smaller: a frame also costs time that grows with
-  // what is already drawn, so smaller pieces would only pay it more often.
+  // what is already drawn, so smaller pieces would only pay it more often. It grows from what the last one really drew: a piece that ended early,
+  // before a large block, says nothing about the time a full one takes.
   public next(took: number): MarkdownPieces {
     const growth = Math.min(Math.max(MarkdownPiecesResources.markdownPieceTime / took, 1), MarkdownPiecesResources.markdownPieceGrowth);
-    const weight = this.weight * growth;
-    return new MarkdownPieces(this.nodes, this.text, MarkdownPieces.endOf(this.nodes, this.end, weight), weight);
+    const weight = Math.max(this.weight, Math.min(this.weight, this.drawn) * growth);
+    const end = MarkdownPieces.endOf(this.nodes, this.end, weight);
+    return new MarkdownPieces(this.nodes, this.text, end, weight, MarkdownPieces.weightIn(this.nodes, this.end, end));
+  }
+
+  private static weightIn(nodes: readonly MarkdownNode[], start: number, end: number): number {
+    return nodes.slice(start, end).reduce((sum, t) => sum + MarkdownPieces.weightOf(t), 0);
   }
 
   private static endOf(nodes: readonly MarkdownNode[], start: number, room: number): number {
