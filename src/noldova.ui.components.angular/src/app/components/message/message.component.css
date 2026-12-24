@@ -250,6 +250,13 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* A change in one part of a flex column lays out every part again, which takes most of a frame in a message of several hundred parts. Blocks keep
+ * the layout of the others. The margins of two blocks merge, which adds up a negative one and a positive one as the column does: a part ends in no
+ * margin or in a line's trim, and the text gap after it is larger than that. A single part stays in the column, where an app can center or align it. */
+.nol-message-guttered .nol-message-several-parts {
+  display: flow-root;
+}
+
 /* A line part's rows sit on the label's line. Next to text or another line it gives back that line's half-leading, so the text gap is the gap seen. */
 .nol-message-guttered .nol-message-part-line {
   --nol-message-line-trim: calc((1cap - var(--nol-line-label)) / 2);
