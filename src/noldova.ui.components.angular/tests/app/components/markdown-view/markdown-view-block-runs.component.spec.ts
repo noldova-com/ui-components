@@ -70,13 +70,14 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
     await fixture.whenStable();
   }
 
+  // A code block draws a second element, for its command's output, so it has a box when it's the only block too.
   for (const width of ["30rem", "fit-content"])
-    it(`gives each run of two or more blocks a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {
+    it(`gives each run of two or more elements a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {
       for (const count of [1, kinds.length, length * 2 + 5])
         for (let shift = 0; shift < kinds.length; shift++) {
           await renderAsync(textOf(count, shift), width);
 
-          expect(looks()).toEqual(count === 1 ? ["contents none"] : count <= length ? ["flex none"] : ["flex layout", "flex layout", "flex layout"]);
+          expect(looks()).toEqual(count === 1 && !DomFixture.at(kinds, shift).startsWith("```") ? ["contents none"] : count <= length ? ["flex none"] : ["flex layout", "flex layout", "flex layout"]);
           expect(places()).toEqual(withoutBoxes(places));
           fixture.destroy();
         }
@@ -130,7 +131,10 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
     const short = looks();
     const [before, first] = [places(), blocks()];
     host().scrollTop = 200;
+    // The words written after the browser tells of a selection show at once, without a reveal that hides them first.
+    const selected = new Promise(resolve => document.addEventListener(Resources.selectionChangeEvent, resolve, { once: true }));
     getSelection()?.setBaseAndExtent(DomFixture.at(first, 7), 0, DomFixture.at(first, 14), 1);
+    await selected;
     const read = (): unknown[] => [DomFixture.selection().toString(), host().scrollTop];
     const held = read();
     fixture.componentInstance.text.set(textOf(length + 2));
