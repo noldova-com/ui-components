@@ -4,6 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.120
+
+Every line is about `@noldova/ui.components.angular`.
+
+**To do when you move to it:** a virtual list needs its rows' texts for a copy that spans rows that aren't drawn. Give each row's text through `[nolVirtualRowCopied]`. Without it, such a copy takes nothing, and the list says so; before, it left the undrawn rows out without a word.
+
+- A selection in a virtual list stays when its rows are scrolled away, and Copy gives the text of every selected row, as plain text and Markdown, also of rows that aren't drawn or loaded yet. When a copy can't be whole, nothing is copied and the list says why. An app gives its own words for that with `copyMessages` (#886, #881).
+- Two fast clicks on a checkbox or a switch end where they began, also while the window is slow to draw. Code that reads the native box's `checked` right after a click, before the next render, now reads the new state (#889, #888).
+
 ## 0.0.119
 
 It has no breaking change.
