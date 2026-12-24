@@ -156,6 +156,14 @@ export class MessageComponent {
   protected readonly isBubble: Signal<boolean> = computed(() => this.layout() === MessageLayout.Bubble || (this.isColumn() && this.author().kind === MessageAuthorKind.Person));
   protected readonly isGutter: Signal<boolean> = computed(() => this.layout() === MessageLayout.Gutter);
   protected readonly isColumn: Signal<boolean> = computed(() => this.layout() === MessageLayout.Column);
+  protected readonly canCollapse: Signal<boolean> = computed(() => !this.isColumn() && !this.isGutter());
+  protected readonly isFromEnd: Signal<boolean> = computed(() => this.fromEnd() && !this.isBubble() && !this.canCollapse());
+  // Stays set once the message was asked to start from its end, so a text that is partly drawn goes on a piece at a time.
+  protected readonly hasBegunFromEnd: Signal<boolean> = linkedSignal<boolean, boolean>({
+    source: () => this.fromEnd(),
+    computation: (isAsked, previous) => isAsked || (previous?.value ?? false)
+  });
+  protected readonly isGradual: Signal<boolean> = computed(() => this.hasBegunFromEnd() && !this.isBubble() && !this.canCollapse());
   protected readonly isInlineGutter: Signal<boolean> = computed(() => this.isGutter() && !this.hanging());
   protected readonly isRow: Signal<boolean> = computed(() => this.layout() === MessageLayout.Row);
   protected readonly footerTooltipSide: Signal<OverlaySide> = computed(() => this.isRow() ? OverlaySide.above : OverlaySide.below);
@@ -229,6 +237,7 @@ export class MessageComponent {
   public readonly shellRunOutputs = input<ReadonlySet<number>>(new Set());
   public readonly math = input<boolean>(true);
   public readonly revealBurst = input<number>(0);
+  public readonly fromEnd = input<boolean>(false);
   public readonly contextMenuRequest = output<MessageMenuRequest>();
 
   public constructor() {

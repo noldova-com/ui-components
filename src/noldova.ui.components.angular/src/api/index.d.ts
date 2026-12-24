@@ -10372,6 +10372,18 @@ export declare class MessageComponent {
   public readonly revealBurst: InputSignal<number>;
 
   /**
+   * Whether a long finished text of the message is drawn from its end, a piece
+   * in each frame, for a message whose end is what the reader sees first, as
+   * the latest one of a conversation; false when not bound. It means what the
+   * Markdown view's `gradual` and `fromEnd` inputs from
+   * `@noldova/ui.components.angular/markdown` mean together, for each of the
+   * message's text blocks, and a text that is partly drawn goes on as it
+   * began when this changes. A bubble, whose width comes from its text, and a
+   * message in a row, which can collapse, draw their text whole.
+   */
+  public readonly fromEnd: InputSignal<boolean>;
+
+  /**
    * Emits where to open the app's context menu for the message: at the
    * pointer on a right click, or below the focused part on the ContextMenu
    * key or Shift+F10. The browser's own menu doesn't open over a message,
@@ -18202,9 +18214,11 @@ export declare class VirtualListComponent<T> {
   /**
    * Whether the list still keeps a revealed row at its alignment as the rows
    * around it are measured: true from a reveal until the person moves the
-   * view or a hold or a later placement takes its place. A hold made while it
-   * is true replaces the reveal's alignment, so an owner that holds its
-   * reader's place as pages land skips the hold while it is true.
+   * view, resizes a row by a click or clicks in the revealed row while it is
+   * still filling in from its end, or a hold or a later placement takes its
+   * place. A hold made while it is true replaces the reveal's alignment, so an
+   * owner that holds its reader's place as pages land skips the hold while it
+   * is true.
    *
    * @returns Whether a revealed row is still being aligned.
    * @example

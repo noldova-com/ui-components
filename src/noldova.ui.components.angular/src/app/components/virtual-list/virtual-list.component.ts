@@ -113,6 +113,8 @@ export class VirtualListComponent<T> {
   private readonly hides: Signal<(item: T) => boolean> = computed(() => this.isFeed() ? this.rowTemplate().hidden() : () => false);
   private anchor: VirtualListAnchor = new VirtualListAnchor(0, 0);
   private clicked: VirtualListAnchor | null = null;
+  private pressed: Element | null = null;
+  private pressedTop: number = 0;
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
   private isPlaced: boolean = false;
@@ -420,7 +422,7 @@ export class VirtualListComponent<T> {
   }
 
   // Whether the list still keeps a revealed row at its alignment as the rows around it are measured: from the reveal until the reader moves the view,
-  // a hold or a later placement takes its place.
+  // resizes a row by a click or clicks in the revealed row while it is still filling in, or a hold or a later placement takes its place.
   public isAligning(): boolean {
     return !Object.isNull(this.align) && this.isPlaced;
   }
@@ -592,7 +594,8 @@ export class VirtualListComponent<T> {
     const { ledger, cache } = this.state();
     const item = cache.itemAt(index);
     if (this.isFeed()) {
-      if (target instanceof Element && !Object.isNull(target.closest(VirtualListResources.virtualListResizesRowSelector))) {
+      this.takePlaceAt(index);
+      if (target instanceof Element && this.takePress(index, target)) {
         this.clicked = new VirtualListAnchor(index, this.scrollTop() - ledger.offsetOf(index));
         this.holdClick(!Object.isNull(target.closest(VirtualListResources.virtualListResizesRowLaterSelector)));
       }
@@ -1049,13 +1052,15 @@ export class VirtualListComponent<T> {
   }
 
   // A distance within the follow's reach counts once the rows up to the end are measured: one told from estimates would stay once they shrink, and leave
-  // a feed that follows short of its end. A reader at the very end is there whatever the rows measure.
+  // a feed that follows short of its end. So does a place held in a row that is still filling in. A reader at the very end is there whatever the rows measure.
   private isDistanceKnown(top: number): boolean {
     if (!this.isPlaced && this.distanceOf(top) < 1)
       return true;
     const { ledger } = this.state();
     const index = ledger.indexAt(top);
     const held = this.isPlaced ? this.anchor.index : index;
+    if (this.isPlaced && this.isFillingAt(held))
+      return false;
     return this.isLatestAtStart() ? ledger.isMeasured(0, Math.max(index, held)) : ledger.isMeasured(Math.min(index, held), ledger.count);
   }
 
@@ -1175,6 +1180,40 @@ export class VirtualListComponent<T> {
 
   private slotOf(index: number): HTMLElement | undefined {
     return this.slots().find(t => t.nativeElement.getAttribute(Resources.virtualListRowAttribute) === String(index))?.nativeElement;
+  }
+
+  private isFillingAt(index: number): boolean {
+    const slot = this.slotOf(index);
+    return !Object.isUndefined(slot) && VirtualListComponent.isFilling(slot);
+  }
+
+  // Whether the press is on a control that resizes its row, whose place in the row is kept to tell what comes in above it.
+  private takePress(index: number, target: Element): boolean {
+    const control = target.closest(VirtualListResources.virtualListResizesRowSelector);
+    if (Object.isNull(control))
+      return false;
+    this.pressed = control;
+    this.pressedTop = this.topInRow(index, control, 0);
+    return true;
+  }
+
+  // A press in a row that is still filling in tells the reader is there, so a place the list was given in it, as a saved one, gives way to what is in
+  // view. A held part keeps its own place.
+  private takePlaceAt(index: number): void {
+    if (!this.isPlaced || !Object.isNull(this.part) || !this.isFillingAt(index))
+      return;
+    this.isPlaced = false;
+    this.isPlacing = false;
+    this.anchor = this.anchorAt(this.scrollTop());
+  }
+
+  private topInRow(index: number, part: Element, goneTop: number): number {
+    const box = this.partBox(index, part);
+    return Object.isNull(box) ? goneTop : box[0];
+  }
+
+  private static isFilling(row: Element): boolean {
+    return !Object.isNull(row.querySelector(VirtualListResources.virtualListFillsAboveSelector));
   }
 
   private partBox(index: number, part: number | Element): readonly [number, number] | null {
@@ -1536,7 +1575,8 @@ export class VirtualListComponent<T> {
     return !this.isPlaced && top >= 1 && this.endTop() - top < 1 && !ledger.isMeasured(ledger.indexAt(top), ledger.count);
   }
 
-  // Whether the measures moved the rows.
+  // Whether the measures moved the rows. A row whose text is drawn from its end grows above what is read of it, so the view keeps its place from that
+  // row's end, but a place the list was given, as a saved one, counts from the row's top.
   private applyMeasures(entries: readonly IMeasuredBox[]): boolean {
     const { ledger, cache } = this.state();
     const viewport = this.viewport().nativeElement;
@@ -1561,6 +1601,8 @@ export class VirtualListComponent<T> {
     const clicked = this.clicked;
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
+    const seenEnd = this.targetTop() + this.viewHeight();
+    let filled = 0;
     for (const { target, contentRect } of entries) {
       if (target === viewport) {
         this.viewHeight.set(contentRect.height);
@@ -1576,10 +1618,18 @@ export class VirtualListComponent<T> {
       hasLanded ||= isItem && !cache.isPlaced(index);
       if (isItem && this.remeasured().has(index))
         this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
+      const height = ledger.heightOf(index);
+      const isSeen = index >= this.anchor.index && ledger.isMeasured(index, index + 1) && ledger.offsetOf(index) < seenEnd;
       if (isItem && ledger.measure(index, VirtualListComponent.heightOf(target))) {
         isChanged = true;
+        const isFilling = VirtualListComponent.isFilling(target);
+        if (isSeen && isFilling)
+          filled += ledger.heightOf(index) - height;
+        // What was pressed moves down in a row that fills in above it, by less than the row grew when the press grew it too.
         if (clicked?.index === index)
-          kept = clicked;
+          kept = isFilling && !Object.isNull(this.pressed)
+            ? new VirtualListAnchor(index, clicked.distance + this.topInRow(index, this.pressed, this.pressedTop) - this.pressedTop)
+            : clicked;
       }
     }
     if (hasLanded)
@@ -1588,6 +1638,8 @@ export class VirtualListComponent<T> {
       return false;
     if (this.latestDistance < 0)
       this.latestDistance = 0;
+    if (filled !== 0 && !this.isPlaced)
+      this.anchor = new VirtualListAnchor(this.anchor.index, this.anchor.distance + filled, this.anchor.key);
     const part = this.keepPart();
     this.keepAlign();
     if (isEndHeld)

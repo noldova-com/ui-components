@@ -46,6 +46,19 @@ describe("ShellRunBlocks", () => {
     expect([before, joined, indexes.map(t => t())]).toEqual([[-1, -1, -1], [0, 1, 2], [-1, 0, 1]]);
   });
 
+  it("counts the blocks a view hasn't drawn yet before those below its start, once the view says so and until none are left", () => {
+    const blocks = new ShellRunBlocks();
+    const [first, view, nested, last] = [find("p"), find("section"), find("i"), find("b")];
+    [first, nested, last].forEach(t => blocks.add(t));
+    const indexes = [first, nested, last].map(t => blocks.indexOf(t));
+    const found = [0, 3, 3, 1, 0].map(t => {
+      blocks.setUndrawn(view, t);
+      return indexes.map(u => u());
+    });
+
+    expect(found).toEqual([[0, 1, 2], [0, 4, 5], [0, 4, 5], [0, 2, 3], [0, 1, 2]]);
+  });
+
   it("puts blocks that join together in order once, not again for each of them", () => {
     const blocks = new ShellRunBlocks();
     const items = Array.from({ length: 200 }, () => document.createElement("pre"));

@@ -18,6 +18,7 @@ import type { MarkdownNode } from "../../models/markdown.node.js";
 import { MarkdownLink } from "../../models/markdown-link.js";
 import type { MarkdownMentions } from "../../models/markdown-mentions.js";
 import type { MarkdownShellRunner } from "../../models/markdown-shell-runner.js";
+import type { MarkdownRun } from "../../models/markdown-run.js";
 import { MarkdownRuns } from "../../models/markdown-runs.js";
 import { MarkdownViewTokens } from "../../models/markdown-view-tokens.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
@@ -56,13 +57,13 @@ export class MarkdownViewNodesComponent {
   protected readonly tableKinds: ReadonlySet<MarkdownNodeKind> = MarkdownViewNodesResources.markdownTableKinds;
   protected readonly taskLabels: readonly string[] = MarkdownViewNodesResources.markdownTaskLabels;
   protected readonly checkId: string = `${Resources.markdownTaskCheckIdPrefix}${MarkdownViewNodesComponent.count++}-`;
-  protected readonly runs: Signal<readonly (readonly MarkdownNode[])[] | null> = linkedSignal({
+  protected readonly runs: Signal<readonly MarkdownRun[] | null> = linkedSignal<readonly MarkdownNode[], readonly MarkdownRun[] | null>({
     source: () => this.nodes(),
-    computation: (nodes, previous?: { readonly source: readonly MarkdownNode[]; readonly value: readonly (readonly MarkdownNode[])[] | null }) =>
-      MarkdownRuns.of(nodes, previous?.value ?? null, this.top())
+    computation: (nodes, previous) => MarkdownRuns.of(nodes, previous?.value ?? null, this.top(), this.firstBlock())
   });
 
   public readonly nodes = input.required<readonly MarkdownNode[]>();
+  public readonly firstBlock = input<number>(0);
   public readonly top = input<boolean>(false);
   public readonly linkActivate = output<LinkOpenEvent>();
   public readonly linkMenu = output<LinkMenuEvent>();

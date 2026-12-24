@@ -11,19 +11,22 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MarkdownViewComponent } from "../../../../src/app/components/markdown-view/markdown-view.component";
 import { ClockTokens } from "../../../../src/app/models/clock-tokens";
+import { ShellRunBlocks } from "../../../../src/app/models/shell-run-blocks";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 @Component({
   imports: [MarkdownViewComponent],
-  template: `<nol-markdown-view [text]="text()" [streaming]="streaming()" [gradual]="gradual()" />`,
+  template: `<nol-markdown-view [text]="text()" [streaming]="streaming()" [gradual]="gradual()" [fromEnd]="fromEnd()" [shellRuns]="true" (shellRun)="runs.push($event.block)" />`,
   styles: ":host { display: block; height: 10rem; overflow: auto; }"
 })
 class MarkdownGradualHostComponent {
   public readonly text: WritableSignal<string> = signal(String.empty);
   public readonly streaming: WritableSignal<boolean> = signal(false);
   public readonly gradual: WritableSignal<boolean> = signal(true);
+  public readonly fromEnd: WritableSignal<boolean> = signal(false);
+  public readonly runs: number[] = [];
 }
 
 class WholeCase {
@@ -231,4 +234,91 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
       expect(parts).toEqual([0, large.partCount, large.partCount]);
       expect(counts.length).toBe(3);
     });
+
+  describe("from its end", () => {
+    const mark = (): boolean => DomFixture.one(host(), ".nol-markdown-view").hasAttribute("data-nol-fills-above");
+
+    it("shows the last blocks at once, then one piece more above them every frame, each block kept as it was drawn, until the whole text shows in order", async () => {
+      await renderAsync(paragraphs(450), t => t.fromEnd.set(true));
+      const first = shown();
+      const counts = [first.length];
+      const marks = [mark()];
+      while (time.frameCount > 0) {
+        time.jump(200);
+        counts.push(await frameAsync());
+        marks.push(mark());
+      }
+
+      expect([counts, marks]).toEqual([[150, 250, 350, 450, 450], [true, true, true, true, false]]);
+      expect(shown().slice(-150).every((t, i) => t === first[i])).toBe(true);
+      expect(textsOf(shown())).toEqual(paragraphTexts(450));
+    });
+
+    it("goes on as it began when it's no longer asked for halfway, and starts over from the end asked for once its text is replaced", async () => {
+      await renderAsync(paragraphs(450), t => t.fromEnd.set(true));
+      await changeAsync(t => t.fromEnd.set(false));
+      const kept = textsOf(shown());
+      await changeAsync(t => t.text.set(paragraphs(451)));
+      const grown = textsOf(shown());
+      await changeAsync(t => t.text.set(paragraphs(450, "Other")));
+
+      expect([kept, grown, textsOf(shown())]).toEqual([paragraphTexts(450).slice(300), paragraphTexts(451).slice(300), paragraphTexts(80, "Other")]);
+    });
+
+    it("goes on from its start when the end is asked for halfway, also as the text grows", async () => {
+      await renderAsync(paragraphs(450));
+      const first = textsOf(shown());
+      await changeAsync(t => t.fromEnd.set(true));
+      await changeAsync(t => t.text.set(paragraphs(451)));
+
+      expect([first, textsOf(shown())]).toEqual([paragraphTexts(450).slice(0, 80), paragraphTexts(451).slice(0, 80)]);
+    });
+
+    it("draws a short text whole at once, with nothing to fill in", async () => {
+      await renderAsync(paragraphs(20), t => t.fromEnd.set(true));
+
+      expect([shown().length, time.frameCount, mark()]).toEqual([20, 0, false]);
+    });
+
+    it("keeps the selection in the last blocks, and their places from the end, while the rest comes in above, a heading first in a piece too", async () => {
+      const text = Array.from({ length: 450 }, (_, index) => index % 100 === 0 ? `## Title ${index}` : `Paragraph ${index}.`).join("\n\n");
+      await renderAsync(text, t => t.fromEnd.set(true));
+      const [start, end] = [DomFixture.at(shown(), 201), DomFixture.at(shown(), 203)];
+      const title = DomFixture.at(shown(), 0);
+      getSelection()?.setBaseAndExtent(start, 0, end, end.childNodes.length);
+      const bottom = (): number => DomFixture.one(host(), ".nol-markdown-view").getBoundingClientRect().bottom;
+      const placeOf = (block: HTMLElement): number => Math.round((bottom() - block.getBoundingClientRect().bottom) * 100);
+      const read = (): unknown[] => [getSelection()?.toString(), ...[title, start, end].map(placeOf)];
+      const before = read();
+      const steps: unknown[] = [];
+      while (time.frameCount > 0) {
+        await frameAsync();
+        steps.push(read());
+      }
+
+      expect([before[0], title.textContent]).toEqual([expect.stringContaining("Paragraph 402."), "Title 200"]);
+      expect(steps.length).toBeGreaterThan(1);
+      expect(steps.every(t => JSON.stringify(t) === JSON.stringify(before))).toBe(true);
+    });
+
+    it("no longer counts the code blocks it hasn't drawn once it goes away halfway", async () => {
+      const blocks = new ShellRunBlocks();
+      const counted = vi.spyOn(blocks, "setUndrawn");
+      TestBed.configureTestingModule({ providers: [{ provide: ShellRunBlocks, useValue: blocks }] });
+      await renderAsync(["```sh\nfirst\n```", paragraphs(450)].join("\n\n"), t => t.fromEnd.set(true));
+      fixture.destroy();
+
+      expect(counted.mock.calls.map(([, count]) => count).slice(-2)).toEqual([1, 0]);
+    });
+
+    it("gives a code block the index it has in the whole text, before and after the blocks above it are drawn", async () => {
+      await renderAsync(["```sh\nfirst\n```", paragraphs(450), "```sh\nlast\n```"].join("\n\n"), t => t.fromEnd.set(true));
+      const runLast = (): void => DomFixture.present([...host().querySelectorAll<HTMLElement>("button[aria-label^='Run']")].at(-1)).click();
+      runLast();
+      await restAsync();
+      runLast();
+
+      expect(fixture.componentInstance.runs).toEqual([1, 1]);
+    });
+  });
 });

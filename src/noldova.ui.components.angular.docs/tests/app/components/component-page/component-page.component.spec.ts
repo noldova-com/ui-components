@@ -523,7 +523,7 @@ describe("ComponentPageComponent", () => {
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Escape", "Shift+F10", "Context Menu"],
       inputs: ["author", "authorDescription", "time", "blocks", "status", "error", "key", "continuation", "selected", "selectionLook", "header", "footer", "actionsTop",
         "actionsEnd", "actionsShown", "flashStart", "labelId", "collapsedHeight", "layout", "hanging", "timeFormat", "twentyFourHour", "timeTooltipSide", "mentions", "mentionNames", "copyText", "copyable", "copySource",
-        "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates", "shellRunOutputs", "math", "revealBurst"],
+        "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates", "shellRunOutputs", "math", "revealBurst", "fromEnd"],
       outputs: ["copied", "retry", "attachmentOpen", "linkActivate", "linkOpen", "linkMenu", "fileActivate", "filePathsChange", "shellRun", "contextMenuRequest"]
     },
     MarkdownDocumentComponent: {
@@ -562,8 +562,8 @@ describe("ComponentPageComponent", () => {
         "nol-markdown-view nol-code-block [role=\"toolbar\"][aria-label=\"Code block actions\"]", "nol-markdown-view a.nol-markdown-link[href=\"https://example.com/notes\"]",
         "nol-markdown-view .nol-markdown-mention"],
       keys: ["Tab", "Enter"],
-      inputs: ["text", "streaming", "entering", "paced", "revealBurst", "gradual", "mentions", "mentionNames", "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates",
-        "shellRunOutputs", "math"],
+      inputs: ["text", "streaming", "entering", "paced", "revealBurst", "gradual", "fromEnd", "mentions", "mentionNames", "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns",
+        "shellRunStates", "shellRunOutputs", "math"],
       outputs: ["linkActivate", "linkOpen", "linkMenu", "fileActivate", "filePathsChange", "shellRun"]
     },
     SiteStripComponent: {

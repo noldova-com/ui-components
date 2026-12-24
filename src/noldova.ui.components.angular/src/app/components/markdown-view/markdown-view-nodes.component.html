@@ -8,9 +8,9 @@ LICENSE file in the root directory of this source tree.
 
 <ng-content />
 @if (runs(); as shownRuns) {
-  @for (run of shownRuns; track $index) {
-    @if (top()) {<div class="nol-markdown-block-run" nol-markdown-nodes [nodes]="run" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></div>}
-    @else {<span class="nol-markdown-run" nol-markdown-nodes [nodes]="run" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></span>}
+  @for (run of shownRuns; track run.place) {
+    @if (top()) {<div class="nol-markdown-block-run" nol-markdown-nodes [nodes]="run.nodes" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></div>}
+    @else {<span class="nol-markdown-run" nol-markdown-nodes [nodes]="run.nodes" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></span>}
   }
 }
 @else {
