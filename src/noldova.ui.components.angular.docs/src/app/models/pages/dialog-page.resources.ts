@@ -23,6 +23,7 @@ export class DialogPageResources {
     "The dialog has the dialog role and aria-modal=\"true\", and is named by its title through aria-labelledby; while it is open, the page behind it is inert.",
     "An element marked nolDialogDescription, such as the line that says what an answer does, describes the dialog through aria-describedby, so a screen reader reads it with the title as the dialog opens.",
     "The dialog first focuses Close, or the control its owner names, such as Cancel before a change that can't be undone; its focus ring shows only when a key opened the dialog.",
+    "The button marked nolDialogAction=\"cancel\" comes first and the one marked nolDialogAction=\"main\" last, whatever order the template writes them in; that is their order in the page, so Tab and screen readers follow what is shown.",
     "Close, Maximize and Restore are icon buttons named by their labels, each with a tooltip; the buttons that open these dialogs are marked aria-haspopup=\"dialog\"."
   ];
 }
