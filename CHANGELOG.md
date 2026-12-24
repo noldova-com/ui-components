@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.112
+
+- `@noldova/ui.components.angular`: a virtual list can read further ahead the faster its reader scrolls, with the new input `readAheadMost`, so a fast scroll meets rows that are already read. It's off unless an app sets it (#820, #791).
+- `@noldova/ui.components.angular`: a virtual list reaches its end for a script's scroll in a frame that also measures a row, and a hovered icon in a message footer that is always shown has its own color again (#820, #819).
+- `@noldova/ui.components.angular`: a completion list's cut label or description shows its tooltip beside the list under the pointer, and no longer over another row, where it took that row's press (#818, #802).
+
 ## 0.0.111
 
 - `@noldova/ui.components.angular`: `MarkdownSelection.textOf(range)` gives the Markdown of the text a person selected, over one block or several, and text that isn't rendered Markdown as it is shown (#809, #808).
