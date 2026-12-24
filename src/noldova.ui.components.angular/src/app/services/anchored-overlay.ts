@@ -59,10 +59,10 @@ export class AnchoredOverlay {
   private direction: string | null = null;
   private isReset: boolean = false;
   // The focused element inside the pane, which focus and each placement bring into view; null once the reader has scrolled it away. Opening
-  // measures nothing for it.
+  // measures nothing for it unless the pane is cut.
   private shownFocus: Element | null = null;
-  // The parts around that element, their sizes and where they were scrolled to, as it was last noted; empty until the pane's first layout or a
-  // focus tells.
+  // The parts around that element, their sizes and where they were scrolled to, as it was last noted; empty until a cut pane opens, the pane's
+  // first layout or a focus tells.
   private shownIn: readonly ScrolledBox[] = [];
 
   public constructor(injector: Injector, panelClass: string) {
@@ -204,6 +204,10 @@ export class AnchoredOverlay {
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
     this.shownFocus = this.focusInside();
+    // A context menu's row has the focus before its pane is placed, so no focus event tells of it. A cut pane scrolls, and notes where it stands at
+    // once: the browser first tells of its size only after the frame's callbacks, and the reader may have scrolled by then.
+    if (!Object.isNull(this.placementValue) && !Object.isNull(this.placementValue.maxHeight))
+      this.showFocus();
   }
 
   public reposition(): void {
@@ -234,10 +238,7 @@ export class AnchoredOverlay {
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
-    if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement) {
-      this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
-      this.shownIn = this.boxesAround(this.shownFocus);
-    }
+    this.showFocus();
     this.placementValue = placement;
     this.side.set(placement.side);
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
@@ -255,6 +256,13 @@ export class AnchoredOverlay {
 
   public dispose(): void {
     this.overlay.dispose();
+  }
+
+  private showFocus(): void {
+    if (Object.isNull(this.shownFocus) || this.shownFocus !== document.activeElement)
+      return;
+    this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
+    this.shownIn = this.boxesAround(this.shownFocus);
   }
 
   private focusInside(): Element | null {
