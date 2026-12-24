@@ -43,6 +43,7 @@ A piece ends where a block ends, so a code block, a list or a table never shows 
 Text that replaces another starts over with its own first piece, text that only grows keeps what shows, and a streaming text shows as without `gradual`.
 A view with `gradual` on takes its width from what holds it and never from its text, so it needs a holder that has a width of its own.
 While a selection reaches into a view that is revealing, it shows all that has arrived at once, so the selection draws and copies only text the reader sees.
+Plain text copied from a selection has one blank line after each paragraph and heading, as from most web pages, and a text of one paragraph is copied without one.
 Nesting deeper than 24 elements, 8 lists or 8 quotes is drawn at the deepest level, and text past 200,000 characters, from the line break before it, shows plain.
 `MarkdownLightText`, from the same entry point, draws a finished text for a row that passes by in a fast scroll: plain elements at the size and place the view gives them, for an element with the class `nol-markdown-view`, without the colors of code, and with links that do nothing when clicked.
 It draws nothing, so the app shows the view itself, for a text with an image, math, a file link, a reference, shell code that can be run or code that shows a run's output (`shellRunOutputs`), before the parser has loaded, and for code before the page has shown its first code block, whose letter spacing it takes.
