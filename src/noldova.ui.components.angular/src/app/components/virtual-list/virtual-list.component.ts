@@ -1355,9 +1355,17 @@ export class VirtualListComponent<T> {
     const anchor = ledger.anchorAt(top);
     const end = top + this.viewHeight();
     let index = anchor.index;
+    let unmeasured: number | null = null;
+    // A row read ahead and never drawn stands at its estimate, so a long step holds the first measured row in view, one its reader may be looking at.
     for (; index < ledger.count && ledger.offsetOf(index) < end; index++)
-      if (cache.isPlaced(index))
-        return index === anchor.index ? anchor : new VirtualListAnchor(index, top - ledger.offsetOf(index));
+      if (cache.isPlaced(index)) {
+        if (ledger.isMeasured(index, index + 1))
+          return new VirtualListAnchor(index, top - ledger.offsetOf(index));
+        if (Object.isNull(unmeasured))
+          unmeasured = index;
+      }
+    if (!Object.isNull(unmeasured))
+      return new VirtualListAnchor(unmeasured, top - ledger.offsetOf(unmeasured));
     // No row above the first can move it, so a jump to the start stays there while its rows come, whatever loaded rows it left far below.
     if (top < 1)
       return anchor;
