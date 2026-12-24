@@ -1358,6 +1358,9 @@ export class VirtualListComponent<T> {
     for (; index < ledger.count && ledger.offsetOf(index) < end; index++)
       if (cache.isPlaced(index))
         return index === anchor.index ? anchor : new VirtualListAnchor(index, top - ledger.offsetOf(index));
+    // No row above the first can move it, so a jump to the start stays there while its rows come, whatever loaded rows it left far below.
+    if (top < 1)
+      return anchor;
     const after = cache.firstPlacedFrom(index);
     const before = cache.lastPlacedBefore(anchor.index);
     const isAfterNearer = !Object.isNull(after) && (Object.isNull(before) || ledger.offsetOf(after) - end <= top - ledger.offsetOf(before + 1));
