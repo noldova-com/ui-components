@@ -10,6 +10,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { ConfigurationTableDensity } from "../../../../src/app/enums/configuration-table-density";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import type { Theme } from "../../../../src/app/models/theme";
@@ -21,7 +22,7 @@ import { ConfigurationTableTextActionsHostComponent } from "../../../fixtures/co
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 
-describe("ConfigurationTableRowActionsDirective", () => {
+describe("ConfigurationTableRowActionsComponent", () => {
   let fixture: ComponentFixture<ConfigurationTableSharesHostComponent>;
 
   async function renderAsync(width: string = "40rem", theme: Theme = DefaultTheme.theme, mode: ThemeMode = ThemeMode.Light): Promise<void> {
@@ -70,18 +71,6 @@ describe("ConfigurationTableRowActionsDirective", () => {
           }
         });
 
-  it("centres a row's buttons on the first line of its text", async () => {
-    await renderAsync();
-
-    for (const row of ["build", "archive"]) {
-      const range = document.createRange();
-      range.selectNodeContents(find(`.${row} td`));
-      const line = range.getClientRects()[0] as DOMRect;
-      for (const button of buttons(row))
-        expect(Math.abs((button.top + button.bottom) / 2 - (line.top + line.bottom) / 2)).toBeLessThanOrEqual(1.5);
-    }
-  });
-
   it("scrolls sideways inside the table once it can shrink no further, with every button whole and reachable by keyboard, and the heading's row and explanation in place", async () => {
     await renderAsync("19rem");
     const host = box("nol-configuration-table");
@@ -104,7 +93,7 @@ describe("ConfigurationTableRowActionsDirective", () => {
   });
 });
 
-describe("ConfigurationTableRowActionsDirective with text buttons", () => {
+describe("ConfigurationTableRowActionsComponent with text buttons", () => {
   let fixture: ComponentFixture<ConfigurationTableTextActionsHostComponent>;
 
   async function renderAsync(width: string, theme: Theme = DefaultTheme.theme, mode: ThemeMode = ThemeMode.Light, forced: boolean = false): Promise<void> {
@@ -156,7 +145,7 @@ describe("ConfigurationTableRowActionsDirective with text buttons", () => {
   it("keeps its text buttons half a rem apart when the page loaded the button's styles after the table's", async () => {
     await renderAsync("50rem");
     const button = ComponentStyleFixture.of(find("button"));
-    const table = DomFixture.present([...document.head.querySelectorAll("style")].find(t => t.textContent?.includes(".nol-configuration-table-row-actions > :where(:not(:first-child))")));
+    const table = DomFixture.present([...document.head.querySelectorAll("style")].find(t => t.textContent?.includes(".nol-configuration-table-row-actions-group > :where(:not(:first-child))")));
     const [parent, next] = [button.parentNode as Node, button.nextSibling];
     table.after(button);
     onTestFinished(() => void parent.insertBefore(button, next?.parentNode === parent ? next : null));
@@ -173,7 +162,7 @@ describe("ConfigurationTableRowActionsDirective with text buttons", () => {
   });
 });
 
-describe("ConfigurationTableRowActionsDirective with text and icon buttons", () => {
+describe("ConfigurationTableRowActionsComponent with text and icon buttons", () => {
   afterEach(() => AppearanceFixture.reset());
 
   for (const theme of AppearanceFixture.themes)
@@ -188,7 +177,7 @@ describe("ConfigurationTableRowActionsDirective with text and icon buttons", () 
         const space = AppearanceFixture.measureLook("space-2");
 
         for (const row of ["mixed", "texts", "icons"]) {
-          const buttons = [...element.querySelectorAll<HTMLElement>(`.${row} .nol-configuration-table-row-actions > button`)];
+          const buttons = [...element.querySelectorAll<HTMLElement>(`.${row} .nol-configuration-table-row-actions-group > button`)];
           const boxes = buttons.map(t => t.getBoundingClientRect());
           AppearanceFixture.expectPixels(boxes.at(-1)?.right ?? 0, table.right);
           expect(new Set(boxes.map(t => Math.round(t.top + t.height / 2))).size).toBe(1);
@@ -197,6 +186,38 @@ describe("ConfigurationTableRowActionsDirective with text and icon buttons", () 
             AppearanceFixture.expectPixels((boxes[index]?.left ?? 0) - (boxes[index - 1]?.right ?? 0), icons ? 0 : space);
           }
         }
-        expect(["mixed", "texts", "icons"].map(t => element.querySelectorAll(`.${t} .nol-configuration-table-row-actions > button`).length)).toEqual([3, 2, 2]);
+        expect(["mixed", "texts", "icons"].map(t => element.querySelectorAll(`.${t} .nol-configuration-table-row-actions-group > button`).length)).toEqual([3, 2, 2]);
       });
+
+  for (const theme of AppearanceFixture.themes)
+    for (const mode of AppearanceFixture.modes)
+      for (const density of [ConfigurationTableDensity.Normal, ConfigurationTableDensity.Compact])
+        for (const size of [null, "1.25rem"])
+          it(`puts text buttons, icon buttons and a mix of both on the middle of the row's first line, also where the text wraps, in the ${density} density with ${size ?? "the theme's"} text, in the ${theme.id} theme in ${mode} mode`, async () => {
+            AppearanceFixture.apply(theme, mode);
+            const fixture = TestBed.createComponent(ConfigurationTableMixedActionsHostComponent);
+            fixture.componentInstance.density.set(density);
+            const element = DomFixture.host(fixture);
+            element.style.cssText = Object.isNull(size) ? String.empty : `font-size: ${size}; line-height: 1.4`;
+            await fixture.whenStable();
+            await document.fonts.ready;
+
+            for (const status of ["Failed", "Signed out a while ago, and asked to sign in again before the next message goes out"]) {
+              fixture.componentInstance.status.set(status);
+              await fixture.whenStable();
+              for (const row of ["mixed", "texts", "icons"]) {
+                const buttons = [...element.querySelectorAll<HTMLElement>(`.${row} button`)].map(t => t.getBoundingClientRect());
+                const lines = [...element.querySelectorAll<HTMLElement>(`.${row} td:not(.nol-configuration-table-row-actions)`)].map(t => {
+                  const range = document.createRange();
+                  range.selectNodeContents(t);
+                  return [...range.getClientRects()];
+                });
+
+                expect(lines.at(-1)?.length === 1).toBe(status === "Failed");
+                for (const [line] of lines)
+                  for (const button of buttons)
+                    expect(Math.abs((button.top + button.bottom) / 2 - ((line?.top ?? 0) + (line?.bottom ?? 0)) / 2)).toBeLessThanOrEqual(0.55);
+              }
+            }
+          });
 });

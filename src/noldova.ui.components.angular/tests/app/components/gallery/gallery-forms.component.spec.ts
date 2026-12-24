@@ -196,8 +196,8 @@ describe("GalleryFormsComponent", () => {
 
     expect(holders.map(t => [Number.parseFloat(getComputedStyle(t).paddingInlineStart), Number.parseFloat(getComputedStyle(t).paddingInlineEnd), t.scrollWidth <= t.clientWidth]))
       .toEqual([[room, room, true], [room, room, true], [room, room, true]]);
-    expect(forms.bandStart(DomFixture.present(row.firstElementChild), "::before")).toBeGreaterThanOrEqual(holder.left - 0.5);
-    expect(forms.bandEnd(DomFixture.present(row.lastElementChild), "::after")).toBeLessThanOrEqual(holder.right + 0.5);
+    expect(forms.bandStart(row)).toBeGreaterThanOrEqual(holder.left - 0.5);
+    expect(forms.bandEnd(row)).toBeLessThanOrEqual(holder.right + 0.5);
   });
 
   it("shows the invalid field with its dashed CanvasText border, twice as wide, under forced colors", async () => {

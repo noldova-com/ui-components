@@ -10,17 +10,18 @@ import { Component, signal } from "@angular/core";
 
 import { ButtonComponent } from "../../src/app/components/button/button.component";
 import { ConfigurationTableFillDirective } from "../../src/app/components/configuration-table/configuration-table-fill.directive";
-import { ConfigurationTableRowActionsDirective } from "../../src/app/components/configuration-table/configuration-table-row-actions.directive";
+import { ConfigurationTableRowActionsComponent } from "../../src/app/components/configuration-table/configuration-table-row-actions.component";
 import { ConfigurationTableComponent } from "../../src/app/components/configuration-table/configuration-table.component";
 import { ConfigurationTableDirective } from "../../src/app/components/configuration-table/configuration-table.directive";
 import { IconButtonComponent } from "../../src/app/components/icon-button/icon-button.component";
 import { ButtonVariant } from "../../src/app/enums/button-variant";
+import { ConfigurationTableDensity } from "../../src/app/enums/configuration-table-density";
 
 @Component({
-  imports: [ButtonComponent, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsDirective,
+  imports: [ButtonComponent, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsComponent,
     IconButtonComponent],
   template: `
-    <nol-configuration-table [style.width]="width()" heading="Providers">
+    <nol-configuration-table [style.width]="width()" heading="Providers" [density]="density()">
       <table nolConfigurationTable>
         <thead>
           <tr>
@@ -32,7 +33,7 @@ import { ButtonVariant } from "../../src/app/enums/button-variant";
         <tbody>
           <tr class="mixed">
             <td>Work</td>
-            <td nolConfigurationTableFill>Signed out</td>
+            <td nolConfigurationTableFill>{{ status() }}</td>
             <td nolConfigurationTableRowActions>
               <button type="button" nol-button [variant]="text">Sign in</button>
               <button type="button" nol-icon-button icon="edit" label="Edit Work"></button>
@@ -41,7 +42,7 @@ import { ButtonVariant } from "../../src/app/enums/button-variant";
           </tr>
           <tr class="texts">
             <td>Home</td>
-            <td nolConfigurationTableFill>Failed</td>
+            <td nolConfigurationTableFill>{{ status() }}</td>
             <td nolConfigurationTableRowActions>
               <button type="button" nol-button [variant]="text">Retry</button>
               <button type="button" nol-button [variant]="text">Remove</button>
@@ -49,7 +50,7 @@ import { ButtonVariant } from "../../src/app/enums/button-variant";
           </tr>
           <tr class="icons">
             <td>Lab</td>
-            <td nolConfigurationTableFill>Connected</td>
+            <td nolConfigurationTableFill>{{ status() }}</td>
             <td nolConfigurationTableRowActions>
               <button type="button" nol-icon-button icon="edit" label="Edit Lab"></button>
               <button type="button" nol-icon-button icon="close" label="Remove Lab" [danger]="true"></button>
@@ -64,4 +65,6 @@ export class ConfigurationTableMixedActionsHostComponent {
   protected readonly text = ButtonVariant.Text;
 
   public readonly width = signal("40rem");
+  public readonly density = signal(ConfigurationTableDensity.Normal);
+  public readonly status = signal("Connected");
 }

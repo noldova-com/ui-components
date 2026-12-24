@@ -11,7 +11,6 @@
   --nol-configuration-table-row-room: var(--nol-space-2);
   --nol-configuration-table-cell-padding: var(--nol-space-2);
   --nol-configuration-table-header-cell-padding: var(--nol-space-2);
-  --nol-configuration-table-cell-alignment: baseline;
   --nol-configuration-table-explanation-color: var(--nol-text);
   --nol-configuration-table-header-row-gap: var(--nol-space-2);
 
@@ -24,7 +23,6 @@
 .nol-configuration-table-compact {
   --nol-configuration-table-cell-padding: calc(var(--nol-space-1) * 1.5);
   --nol-configuration-table-header-cell-padding: var(--nol-space-1) calc(var(--nol-space-1) * 1.5);
-  --nol-configuration-table-cell-alignment: top;
   --nol-configuration-table-explanation-color: var(--nol-text-muted);
   --nol-configuration-table-header-row-gap: var(--nol-space-1);
 
@@ -85,8 +83,9 @@
   border-collapse: collapse;
 }
 
-.nol-configuration-table-grid > tbody > tr > :is(th, td):is(:first-child, :last-child) {
+.nol-configuration-table-grid > tbody > tr {
   position: relative;
+  isolation: isolate;
 }
 
 .nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"]) {
@@ -98,80 +97,35 @@
   --nol-configuration-table-band: var(--nol-selected);
 }
 
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td),
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):first-child::before,
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):last-child::after {
+/* One band behind the whole row, inset by half the gap between two rows' fills, so neighboring bands keep that gap. */
+.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):first-child::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(var(--nol-row-gap) / 2);
+  inset-inline: calc(var(--nol-configuration-table-row-room) * -1);
+  box-sizing: border-box;
+  border-radius: var(--nol-radius-medium);
   background-color: var(--nol-configuration-table-band);
 }
 
-/* The band's ends carry the lines above and below the row to the band's own edges, so no corner is cut. */
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):first-child::before,
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):last-child::after {
-  content: "";
-  position: absolute;
-  inset-block: calc(var(--nol-border-width) * -1);
-  box-sizing: border-box;
-  width: var(--nol-configuration-table-row-room);
-  border-block: var(--nol-border-width) solid var(--nol-card-border);
+.nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td):first-child::before {
+  inset-block-end: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):first-child::before {
-  inset-inline-end: 100%;
-}
-
-.nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):last-child::after {
-  inset-inline-start: 100%;
-}
-
-.nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td):first-child::before,
-.nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td):last-child::after {
-  border-block-end-color: var(--nol-selected);
-}
-
-.nol-configuration-table-grid > tbody > tr.nol-configuration-table-details > :is(th, td):first-child::before,
-.nol-configuration-table-grid > tbody > tr.nol-configuration-table-details > :is(th, td):last-child::after {
-  border-block-start-color: var(--nol-selected);
-}
-
-/* Without a heading row nothing draws a line above the first row; forced colors draw the band's own. */
-@media (forced-colors: none) {
-  .nol-configuration-table-grid:not(:has(> thead)) > tbody:first-of-type > tr:first-child > :is(th, td):first-child::before,
-  .nol-configuration-table-grid:not(:has(> thead)) > tbody:first-of-type > tr:first-child > :is(th, td):last-child::after {
-    inset-block-start: 0;
-    border-block-start: 0;
-  }
-}
-
-.nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td) {
-  border-bottom-color: var(--nol-selected);
+.nol-configuration-table-grid > tbody > tr.nol-configuration-table-details > :is(th, td):first-child::before {
+  inset-block-start: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 @media (forced-colors: active) {
-  .nol-configuration-table-grid > tbody > tr {
-    position: relative;
-  }
-
-  .nol-configuration-table-grid > tbody > tr > :is(th, td):is(:first-child, :last-child) {
-    position: static;
-  }
-
-  .nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td) {
-    background-color: transparent;
-  }
-
   .nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):first-child::before {
-    inset-block: 0;
-    inset-inline: calc(var(--nol-configuration-table-row-room) * -1);
-    width: auto;
-    border: 0;
     outline: var(--nol-border-width) dashed Highlight;
     outline-offset: calc(var(--nol-border-width) * -1);
     background-color: transparent;
-    pointer-events: none;
-  }
-
-  .nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"], .nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):last-child::after {
-    content: none;
   }
 
   .nol-configuration-table-grid > tbody > tr:is(.nol-configuration-table-details, :has(+ .nol-configuration-table-details)) > :is(th, td):first-child::before {
@@ -179,12 +133,7 @@
     outline: none;
   }
 
-  .nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td) {
-    border-bottom-color: Canvas;
-  }
-
   .nol-configuration-table-grid > tbody > tr:has(+ .nol-configuration-table-details) > :is(th, td):first-child::before {
-    inset-block-end: calc(var(--nol-border-width) * -1);
     border-block-end: 0;
   }
 
@@ -195,10 +144,17 @@
 
 .nol-configuration-table-grid > :is(thead, tbody, tfoot) > tr > :is(th, td) {
   padding: var(--nol-configuration-table-cell-padding);
-  border-bottom: var(--nol-border-width) solid var(--nol-card-border);
+  border-bottom: var(--nol-border-width) solid transparent;
   text-align: start;
-  vertical-align: var(--nol-configuration-table-cell-alignment);
+  vertical-align: baseline;
   white-space: nowrap;
+}
+
+/* Forced colors would paint a transparent line in the text's color. */
+@media (forced-colors: active) {
+  .nol-configuration-table-grid > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    border-bottom-color: Canvas;
+  }
 }
 
 .nol-configuration-table-grid > :is(thead, tbody, tfoot) > tr > :is(th, td):first-child {
@@ -250,22 +206,30 @@
   font-weight: var(--nol-weight-emphasis);
 }
 
-.nol-configuration-table-grid > :is(thead, tbody, tfoot) > tr > .nol-configuration-table-row-actions {
-  text-align: end;
+.nol-configuration-table-row-actions-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: max-content;
 }
 
-.nol-configuration-table-row-actions > * {
-  vertical-align: middle;
+/* An empty line of the row's own text: the row lines up on it, and the buttons are centered on it. */
+.nol-configuration-table-row-actions-group::before {
+  content: "\200B";
 }
 
-.nol-configuration-table-row-actions > :where(:not(:first-child)) {
+.nol-configuration-table-row-actions-group > * {
+  flex: none;
+}
+
+.nol-configuration-table-row-actions-group > :where(:not(:first-child)) {
   margin-inline-start: var(--nol-space-2);
 }
 
-.nol-configuration-table-row-actions > .nol-icon-button + .nol-icon-button {
+.nol-configuration-table-row-actions-group > .nol-icon-button + .nol-icon-button {
   margin-inline-start: 0;
 }
 
-.nol-configuration-table-row-actions > .nol-button.nol-button-text {
+.nol-configuration-table-row-actions-group > .nol-button.nol-button-text {
   min-width: 4rem;
 }

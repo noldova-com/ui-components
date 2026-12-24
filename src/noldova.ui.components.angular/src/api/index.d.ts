@@ -324,12 +324,10 @@ export declare enum ConfigurationTableDensity {
    * explanation and the table 0.25rem apart, as are actions that wrap under
    * an explanation with no heading, the explanation in
    * `text-muted`, the header's cells padded 0.25rem above and below and
-   * 0.375rem at their sides, the body's cells 0.375rem on every side, and
-   * every cell at the top of its row. The outer side of each row's first and
-   * last cells keeps no padding. A row's text and its buttons both start at
-   * the row's top, so the text no longer sits level with the buttons'
-   * labels; the columns, the hovered row's band and the lines are the
-   * normal look's.
+   * 0.375rem at their sides, the body's cells 0.375rem on every side. The
+   * outer side of each row's first and last cells keeps no padding. The
+   * cells line up on their first line, the columns and the hovered row's
+   * band as in the normal look.
    */
   Compact = "Compact"
 }
@@ -4395,13 +4393,12 @@ export declare class ConfigurationTableActionDirective {
  * heading's row, the explanation and the table stand 0.75rem apart, and a
  * part that is missing leaves no gap. Cells line up on their
  * first line's baseline and have 0.5rem padding, except on the outer side of
- * each row's first and last cells, and a line runs under the header and
- * every row. Every column keeps to one line except the one marked with
+ * each row's first and last cells, and no lines are drawn. Every column keeps to one line except the one marked with
  * {@link ConfigurationTableFillDirective}, which takes the rest of the width,
  * stays at least a text field wide and wraps. Columns marked with
  * {@link ConfigurationTableShareDirective} share the width instead, the
  * free-text column taking its share with no minimum, and a
- * column marked with {@link ConfigurationTableRowActionsDirective} holds each
+ * column marked with {@link ConfigurationTableRowActionsComponent} holds each
  * row's buttons at its end. Once it can shrink no further, the table runs
  * past the component's end, keeping room at its edges for a focus outline and
  * a hovered row's band, and the area that holds it scrolls sideways; the
@@ -4411,7 +4408,7 @@ export declare class ConfigurationTableActionDirective {
  * in the hover color behind its cells, reaching 0.5rem past both ends of the
  * table while the text stays on the heading's line, so the owner leaves at
  * least 0.5rem beside the component; under forced colors a dashed `Highlight`
- * line runs just inside the row's edges instead, with no band.
+ * line runs just inside the band's edges instead, with no fill.
  * A row opened by details under it, marked
  * {@link ConfigurationTableDetailsDirective}, shares one band with them in
  * the selected color, the pointer on them or not.
@@ -4655,9 +4652,9 @@ export declare class ConfigurationTableFillDirective {
 /**
  * Marks the actions column of a {@link ConfigurationTableDirective} table, on
  * its header and each of its cells, `nolConfigurationTableRowActions`. The
- * header shows no text and takes its accessible name from the directive's
+ * header shows no text and takes its accessible name from the attribute's
  * value, such as Actions; each cell holds its row's buttons, such as
- * {@link IconButtonComponent}s, as its direct children, on one line at the
+ * {@link IconButtonComponent}s, as its content, on one line at the
  * cell's end and centered on the first line of the row's text, so every row's
  * last button ends on the table's end. Neighboring icon buttons touch, their
  * full targets kept, so their icons sit as one group; other buttons stay
@@ -4666,11 +4663,11 @@ export declare class ConfigurationTableFillDirective {
  * @example
  * ```ts
  * import { Component } from "@angular/core";
- * import { ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableRowActionsDirective, IconButtonComponent } from "@noldova/ui.components.angular";
+ * import { ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableRowActionsComponent, IconButtonComponent } from "@noldova/ui.components.angular";
  *
  * @Component({
  *   selector: "nol-bookmarks",
- *   imports: [ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableRowActionsDirective, IconButtonComponent],
+ *   imports: [ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableRowActionsComponent, IconButtonComponent],
  *   template: `
  *     <nol-configuration-table heading="Bookmarks">
  *       <table nolConfigurationTable>
@@ -4686,7 +4683,7 @@ export declare class ConfigurationTableFillDirective {
  * }
  * ```
  */
-export declare class ConfigurationTableRowActionsDirective {
+export declare class ConfigurationTableRowActionsComponent {
   /**
    * The actions column's accessible name, set on its header, its
    * `nolConfigurationTableRowActions` input, such as Actions; none on the

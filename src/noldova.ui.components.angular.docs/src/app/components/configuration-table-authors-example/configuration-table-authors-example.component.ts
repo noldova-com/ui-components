@@ -8,12 +8,12 @@
 
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { ButtonComponent, ButtonVariant, ConfigurationTableActionDirective, ConfigurationTableComponent, ConfigurationTableDirective,
-  ConfigurationTableFillDirective, ConfigurationTableRowActionsDirective, IconButtonComponent } from "@noldova/ui.components.angular";
+  ConfigurationTableFillDirective, ConfigurationTableRowActionsComponent, IconButtonComponent } from "@noldova/ui.components.angular";
 
 @Component({
   selector: "nol-docs-configuration-table-authors-example",
   imports: [ButtonComponent, ConfigurationTableActionDirective, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective,
-    ConfigurationTableRowActionsDirective, IconButtonComponent],
+    ConfigurationTableRowActionsComponent, IconButtonComponent],
   templateUrl: "./configuration-table-authors-example.component.html",
   styleUrl: "./configuration-table-authors-example.component.css"
 })

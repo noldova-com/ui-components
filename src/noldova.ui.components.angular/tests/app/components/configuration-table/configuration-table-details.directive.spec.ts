@@ -54,23 +54,22 @@ describe("ConfigurationTableDetailsDirective", () => {
   }
 
   const find = (selector: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), selector);
+  const clear = "rgba(0, 0, 0, 0)";
   const cells = (row: string): HTMLElement[] => [...find(row).children] as HTMLElement[];
-  const strip = (cell: HTMLElement, pseudo: string): number[] => {
-    const box = cell.getBoundingClientRect();
-    const style = getComputedStyle(cell, pseudo);
+  const band = (row: string): number[] => {
+    const box = find(row).getBoundingClientRect();
+    const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
     const left = box.left + Number.parseFloat(style.left);
     const top = box.top + Number.parseFloat(style.top);
     return [left, left + Number.parseFloat(style.width), top, top + Number.parseFloat(style.height)];
   };
-  const band = (row: string): number[] => {
-    const all = cells(row);
-    const [left = 0, , top = 0, bottom = 0] = strip(all[0] as HTMLElement, "::before");
-    return [left, strip(all.at(-1) as HTMLElement, "::after")[1] ?? 0, top, bottom];
+  const fills = (row: string): string[] => {
+    const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
+    return [style.content === "none" ? "none" : style.backgroundColor, ...new Set(cells(row).map(t => getComputedStyle(t).backgroundColor))];
   };
-  const colors = (row: string): string[] => {
-    const all = cells(row);
-    return [...new Set([...all.map(t => getComputedStyle(t).backgroundColor), getComputedStyle(all[0] as HTMLElement, "::before").backgroundColor,
-      getComputedStyle(all.at(-1) as HTMLElement, "::after").backgroundColor])];
+  const corners = (row: string): number[] => {
+    const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
+    return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map(t => Number.parseFloat(t));
   };
 
   const pixelsAsync = async (element: HTMLElement): Promise<ImageData> => {
@@ -95,6 +94,8 @@ describe("ConfigurationTableDetailsDirective", () => {
       it(`shows an open row and its details as one band in the selected color, half a rem past both ends of the table, the pointer on either or not, in the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
         const selected = AppearanceFixture.readColor(theme, mode, "selected");
+        const corner = AppearanceFixture.measureLook("radius-medium");
+        const gap = AppearanceFixture.measureLook("row-gap");
         const table = find("table").getBoundingClientRect();
         const room = AppearanceFixture.measureLook("space-2");
 
@@ -106,55 +107,51 @@ describe("ConfigurationTableDetailsDirective", () => {
           const open = band(".open");
           const details = band(".details");
 
-          expect([colors(".open"), colors(".details"), getComputedStyle(cells(".open")[0] as HTMLElement).borderBottomColor]).toEqual([[selected], [selected], selected]);
+          expect([fills(".open"), fills(".details")]).toEqual([[selected, clear], [selected, clear]]);
+          for (const [index, size] of [corner, corner, 0, 0, 0, 0, corner, corner].entries())
+            AppearanceFixture.expectPixels([...corners(".open"), ...corners(".details")][index] ?? -1, size);
           for (const [left = 0, right = 0] of [open, details]) {
             AppearanceFixture.expectPixels(left, table.left - room);
             AppearanceFixture.expectPixels(right, table.right + room);
           }
-          expect(open[3]).toBeGreaterThanOrEqual((details[2] ?? 0) - 0.5);
-          expect([colors(".above"), colors(".below")]).toEqual([["rgba(0, 0, 0, 0)"], ["rgba(0, 0, 0, 0)"]]);
+          AppearanceFixture.expectPixels(open[2] ?? 0, find(".open").getBoundingClientRect().top + gap / 2);
+          AppearanceFixture.expectPixels(open[3] ?? 0, details[2] ?? 0);
+          AppearanceFixture.expectPixels(details[3] ?? 0, find(".details").getBoundingClientRect().bottom - gap / 2);
+          expect([fills(".above"), fills(".below")]).toEqual([["none", clear], ["none", clear]]);
         }
       });
 
   for (const mode of AppearanceFixture.modes)
-    for (const headed of [true, false])
-      it(`ends the band square at its four corners, the lines above and below it as long as the band, with${headed ? "" : "out"} a heading row, the pointer on any row, in ${mode} mode`, async () => {
-        await renderAsync(DefaultTheme.theme, mode);
-        const host = DomFixture.host(fixture);
-        if (!headed)
-          find("thead").remove();
-        const table = find("table").getBoundingClientRect();
-        const origin = host.getBoundingClientRect();
-        const room = AppearanceFixture.measureLook("space-2");
+    it(`paints the band without a break from the open row to its details and leaves the gap between two rows' fills free beside a hovered row, in ${mode} mode`, async () => {
+      await renderAsync(DefaultTheme.theme, mode);
+      const host = DomFixture.host(fixture);
+      find(".above").setAttribute("data-nol-state", "Hover");
+      await fixture.whenStable();
+      const origin = host.getBoundingClientRect();
+      const [left = 0, right = 0, openTop = 0, openBottom = 0] = band(".open");
+      const aboveBottom = band(".above")[3] ?? 0;
+      const image = await pixelsAsync(host);
+      const scale = image.width / origin.width;
+      const colorAt = (x: number, y: number): string => {
+        const at = (Math.floor((y - origin.top) * scale) * image.width + Math.floor((x - origin.left) * scale)) * 4;
+        return [...image.data.slice(at, at + 3)].join(" ");
+      };
+      const columns = [left + 1, left + 4, right - 4, right - 1];
+      const inside = colorAt(left + 4, (openTop + openBottom) / 2);
+      const outside = colorAt(left - 4, (openTop + openBottom) / 2);
 
-        for (const [hovered, rows] of [[null, [".open", ".details"]], [".above", [".above"]], [".details", [".open", ".details"]], [".below", [".below"]]] as const) {
-          if (!Object.isNull(hovered)) {
-            await PointerFixture.hoverAsync(find(`${hovered} td`), { isForced: true });
-            expect(find(hovered).matches(":hover")).toBe(true);
-          }
-          const image = await pixelsAsync(host);
-          const scale = image.width / origin.width;
-          const colorAt = (x: number, y: number): string => {
-            const at = (y * image.width + Math.round((x - origin.left) * scale)) * 4;
-            return [...image.data.slice(at, at + 3)].join(" ");
-          };
-          const uneven = [find(rows[0]).getBoundingClientRect().top, find(rows.at(-1) as string).getBoundingClientRect().bottom].flatMap(edge => {
-            const middle = Math.round((edge - origin.top) * scale);
-            return [-2, -1, 0, 1, 2].map(t => middle + t)
-              .filter(t => new Set([table.left - room / 2, table.left + room, table.right - room, table.right + room / 2].map(u => colorAt(u, t))).size > 1);
-          });
-
-          expect(uneven.length, `Rows of pixels that differ across the band's edges with the pointer on ${hovered ?? "nothing"}`).toBe(0);
-        }
-      });
+      expect(inside).not.toBe(outside);
+      expect(columns.flatMap(x => [-2, -1, 0, 1, 2].map(y => colorAt(x, openBottom + y))).filter(t => t !== inside)).toEqual([]);
+      AppearanceFixture.expectPixels(openTop - aboveBottom, AppearanceFixture.measureLook("row-gap"));
+      expect(colorAt((left + right) / 2, (openTop + aboveBottom) / 2)).toBe(outside);
+    });
 
   it("gives the row its own look back once its details are gone", async () => {
     await renderAsync();
     fixture.componentInstance.isOpen.set(false);
     await fixture.whenStable();
 
-    expect(colors(".open")).toEqual(["rgba(0, 0, 0, 0)"]);
-    expect(getComputedStyle(cells(".open")[0] as HTMLElement).borderBottomColor).toBe(getComputedStyle(cells(".above")[0] as HTMLElement).borderBottomColor);
+    expect(fills(".open")).toEqual(["none", clear]);
   });
 
   it("wraps the details inside the table's width, three quarters of a rem from the band's top and bottom, and never widens the table", async () => {

@@ -27,7 +27,7 @@ export { CompletionListComponent } from "../app/components/completion-list/compl
 export { ConfigurationTableActionDirective } from "../app/components/configuration-table/configuration-table-action.directive.js";
 export { ConfigurationTableDetailsDirective } from "../app/components/configuration-table/configuration-table-details.directive.js";
 export { ConfigurationTableFillDirective } from "../app/components/configuration-table/configuration-table-fill.directive.js";
-export { ConfigurationTableRowActionsDirective } from "../app/components/configuration-table/configuration-table-row-actions.directive.js";
+export { ConfigurationTableRowActionsComponent } from "../app/components/configuration-table/configuration-table-row-actions.component.js";
 export { ConfigurationTableShareDirective } from "../app/components/configuration-table/configuration-table-share.directive.js";
 export { ConfigurationTableComponent } from "../app/components/configuration-table/configuration-table.component.js";
 export { ConfigurationTableDirective } from "../app/components/configuration-table/configuration-table.directive.js";

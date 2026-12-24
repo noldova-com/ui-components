@@ -11,14 +11,14 @@ import { Component, signal } from "@angular/core";
 import { ButtonComponent } from "../../src/app/components/button/button.component";
 import { ConfigurationTableActionDirective } from "../../src/app/components/configuration-table/configuration-table-action.directive";
 import { ConfigurationTableFillDirective } from "../../src/app/components/configuration-table/configuration-table-fill.directive";
-import { ConfigurationTableRowActionsDirective } from "../../src/app/components/configuration-table/configuration-table-row-actions.directive";
+import { ConfigurationTableRowActionsComponent } from "../../src/app/components/configuration-table/configuration-table-row-actions.component";
 import { ConfigurationTableShareDirective } from "../../src/app/components/configuration-table/configuration-table-share.directive";
 import { ConfigurationTableComponent } from "../../src/app/components/configuration-table/configuration-table.component";
 import { ConfigurationTableDirective } from "../../src/app/components/configuration-table/configuration-table.directive";
 import { IconButtonComponent } from "../../src/app/components/icon-button/icon-button.component";
 
 @Component({
-  imports: [ButtonComponent, ConfigurationTableActionDirective, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsDirective,
+  imports: [ButtonComponent, ConfigurationTableActionDirective, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsComponent,
     ConfigurationTableShareDirective, IconButtonComponent],
   template: `
     <nol-configuration-table [style.width]="width()" heading="Servers" explanation="Each server is reached through its own address.">
