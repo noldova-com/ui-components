@@ -329,7 +329,9 @@ A row whose text wraps keeps everything beside the text, such as its icon, its t
 An open section or group header keeps the gap to its first row.
 An icon button beside buttons or fields takes `buttonHeight`, so the whole row of controls has one height.
 The heights of single controls, such as `--nol-tree-row-height`, `--nol-menu-item-height`, `--nol-field-height` and `--nol-button-height`, take their value from `--nol-row-height`, so an app or a theme that sets one changes that control alone.
+Every list of the kit keeps this one gap between two neighboring fills.
 The tree's rows, a virtual list's options and choice rows have the gap between rows, where a click picks none; menu items and select, mention, completion and quick input options are each that much taller, with their fill inset by half the gap above and below, so the rows meet and a click between two fills still reaches one.
+The [configuration table's](kit/configuration-table.md) rows meet the same way.
 A link, a button or a row that a window draws itself takes the kit's focus ring, one border wide in the accent color, just inside its edge.
 A control without padding has the ring outside its letters instead, one border width clear of them: a plain `<a>`, a Markdown link and a link reference chip by themselves, and any other such control, such as a button in a line of text, with the class `nol-text-control`.
 

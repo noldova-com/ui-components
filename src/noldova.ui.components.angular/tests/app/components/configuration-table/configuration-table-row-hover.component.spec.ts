@@ -31,23 +31,18 @@ describe("ConfigurationTableComponent's row hover", () => {
 
   const find = (selector: string): HTMLElement => DomFixture.one(DomFixture.host(fixture), selector);
   const cells = (row: HTMLElement): HTMLElement[] => [...row.children] as HTMLElement[];
-  const strip = (cell: HTMLElement, pseudo: string): number[] => {
-    const box = cell.getBoundingClientRect();
-    const style = getComputedStyle(cell, pseudo);
+  const edges = (row: HTMLElement): number[] => {
+    const box = row.getBoundingClientRect();
+    const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
     const left = box.left + Number.parseFloat(style.left);
     const top = box.top + Number.parseFloat(style.top);
     return [left, left + Number.parseFloat(style.width), top, top + Number.parseFloat(style.height)];
   };
-  const edges = (row: HTMLElement): number[] => {
-    const all = cells(row);
-    const [left = 0, , top = 0, bottom = 0] = strip(all[0] as HTMLElement, "::before");
-    return [left, strip(all.at(-1) as HTMLElement, "::after")[1] ?? 0, top, bottom];
+  const fill = (row: HTMLElement): string => {
+    const style = getComputedStyle(cells(row)[0] as HTMLElement, "::before");
+    return style.content === "none" ? "none" : style.backgroundColor;
   };
-  const colors = (row: HTMLElement): string[] => {
-    const all = cells(row);
-    return [...all.map(t => getComputedStyle(t).backgroundColor), getComputedStyle(all[0] as HTMLElement, "::before").backgroundColor,
-      getComputedStyle(all.at(-1) as HTMLElement, "::after").backgroundColor];
-  };
+  const cellFills = (row: HTMLElement): string[] => [...new Set(cells(row).map(t => getComputedStyle(t).backgroundColor))];
   const text = (cell: HTMLElement): DOMRect => {
     const range = document.createRange();
     range.selectNodeContents(cell);
@@ -76,7 +71,7 @@ describe("ConfigurationTableComponent's row hover", () => {
   ] as const)
     for (const mode of AppearanceFixture.modes)
       for (const theme of AppearanceFixture.themes)
-        it(`paints the hovered row in the hover color from half a rem before the table to half a rem after it, from the line above it down to its own line, with its text still on the heading's line, in a table ${name} in the ${theme.id} theme in ${mode} mode`, async () => {
+        it(`paints the hovered row in the hover color from half a rem before the table to half a rem after it, with rounded corners and half the gap between two rows' fills left above and below it, with its text still on the heading's line, in a table ${name} in the ${theme.id} theme in ${mode} mode`, async () => {
           await renderAsync(host, theme, mode);
           const hovered = find(row);
           const table = find("table").getBoundingClientRect();
@@ -85,23 +80,28 @@ describe("ConfigurationTableComponent's row hover", () => {
           await PointerFixture.hoverAsync(cell, { isForced: true });
           expect(cell.matches(":hover")).toBe(true);
 
-          expect(new Set(colors(hovered))).toEqual(new Set([AppearanceFixture.readColor(theme, mode, "hover")]));
+          expect([fill(hovered), cellFills(hovered)]).toEqual([AppearanceFixture.readColor(theme, mode, "hover"), ["rgba(0, 0, 0, 0)"]]);
+          const gap = AppearanceFixture.measureLook("row-gap");
+          const corner = AppearanceFixture.measureLook("radius-medium");
+          const style = getComputedStyle(cells(hovered)[0] as HTMLElement, "::before");
+          for (const size of [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius])
+            AppearanceFixture.expectPixels(Number.parseFloat(size), corner);
           const [left = 0, right = 0, top = 0, bottom = 0] = edges(hovered);
           AppearanceFixture.expectPixels(left, table.left - room);
           AppearanceFixture.expectPixels(right, table.right + room);
-          AppearanceFixture.expectPixels(top, hovered.getBoundingClientRect().top - AppearanceFixture.measureLook("border-width"));
-          AppearanceFixture.expectPixels(bottom, hovered.getBoundingClientRect().bottom);
+          AppearanceFixture.expectPixels(top, hovered.getBoundingClientRect().top + gap / 2);
+          AppearanceFixture.expectPixels(bottom, hovered.getBoundingClientRect().bottom - gap / 2);
           AppearanceFixture.expectPixels(cells(hovered)[0]?.getBoundingClientRect().left ?? 0, table.left);
           AppearanceFixture.expectPixels(cells(hovered).at(-1)?.getBoundingClientRect().right ?? 0, table.right);
           AppearanceFixture.expectPixels(text(cells(hovered)[0] as HTMLElement).left, find(".nol-configuration-table-heading").getBoundingClientRect().left);
-          expect(new Set([...colors(find(other)), ...colors(find("thead tr"))])).toEqual(new Set(["rgba(0, 0, 0, 0)"]));
+          expect([find(other), find("thead tr")].map(t => [fill(t), cellFills(t)])).toEqual([["none", ["rgba(0, 0, 0, 0)"]], ["none", ["rgba(0, 0, 0, 0)"]]]);
         });
 
   for (const [name, host, row] of [
     ["without shares", ConfigurationTableHostComponent, ".short"],
     ["with shares", ConfigurationTableSharesHostComponent, ".build"]
   ] as const)
-    it(`paints the band's ends over what lies around the table, as part of the row's end cells, in a table ${name}`, async () => {
+    it(`keeps the pointer on the row over the band's ends, past both sides of the table, in a table ${name}`, async () => {
       await renderAsync(host);
       DomFixture.host(fixture).style.cssText = "display: block; padding: 1rem";
       await fixture.whenStable();
@@ -114,7 +114,7 @@ describe("ConfigurationTableComponent's row hover", () => {
       const middle = (line.top + line.bottom) / 2;
 
       expect(document.elementFromPoint(find("table").getBoundingClientRect().left - room / 2, middle)).toBe(cell);
-      expect(document.elementFromPoint(find("table").getBoundingClientRect().right + room / 2, middle)).toBe(cells(hovered).at(-1));
+      expect(document.elementFromPoint(find("table").getBoundingClientRect().right + room / 2, middle)).toBe(cell);
       expect(document.elementFromPoint((line.left + line.right) / 2, middle)).toBe(cell);
     });
 
@@ -166,6 +166,7 @@ describe("ConfigurationTableComponent's row hover", () => {
       await fixture.whenStable();
       const first = cells(hovered)[0] as HTMLElement;
       const style = getComputedStyle(first, "::before");
+      const gap = AppearanceFixture.measureLook("row-gap");
       const channels = (color: string): number[] => (ForcedColorsFixture.resolve(color).match(/[\d.]+/gu) ?? []).map(Number);
       const [red = 0, green = 0, blue = 0, alpha = 1] = channels("Highlight");
       const paint = [red, green, blue];
@@ -175,8 +176,7 @@ describe("ConfigurationTableComponent's row hover", () => {
       const room = AppearanceFixture.measureLook("space-2");
       const origin = owner.getBoundingClientRect();
       const row = hovered.getBoundingClientRect();
-      const band = [row.left + Number.parseFloat(style.left), row.left + Number.parseFloat(style.left) + Number.parseFloat(style.width), row.top + Number.parseFloat(style.top),
-        row.top + Number.parseFloat(style.top) + Number.parseFloat(style.height)];
+      const band = edges(hovered);
       const image = await pixelsAsync(owner);
       const [scaleX, scaleY] = [image.width / origin.width, image.height / origin.height];
       const [left, right, top, bottom] = [((band[0] ?? 0) - origin.left) * scaleX, ((band[1] ?? 0) - origin.left) * scaleX, ((band[2] ?? 0) - origin.top) * scaleY,
@@ -197,13 +197,13 @@ describe("ConfigurationTableComponent's row hover", () => {
         .toEqual(["dashed", ForcedColorsFixture.resolve("Highlight"), AppearanceFixture.measureLook("border-width"), -AppearanceFixture.measureLook("border-width"), "none"]);
       AppearanceFixture.expectPixels(band[0] ?? 0, table.left - room);
       AppearanceFixture.expectPixels(band[1] ?? 0, table.right + room);
-      AppearanceFixture.expectPixels(band[2] ?? 0, row.top);
-      AppearanceFixture.expectPixels(band[3] ?? 0, row.bottom);
+      AppearanceFixture.expectPixels(band[2] ?? 0, row.top + gap / 2);
+      AppearanceFixture.expectPixels(band[3] ?? 0, row.bottom - gap / 2);
       expect(text(first).left - (band[0] ?? 0)).toBeGreaterThanOrEqual(room);
       AppearanceFixture.expectPixels(text(first).left, find(".nol-configuration-table-heading").getBoundingClientRect().left);
       expect(sides.map(t => t > 0.2 && t < 0.8), `Highlight's share of each side, top, bottom, left and right: ${sides.join(", ")}`).toEqual([true, true, true, true]);
-      expect([...colors(hovered).slice(0, -2), style.backgroundColor, getComputedStyle(cells(hovered).at(-1) as HTMLElement, "::after").content])
-        .toEqual([...colors(find(".long")).slice(0, -2), colors(find(".long"))[0], "none"]);
-      expect(getComputedStyle(find(".long td"), "::before").content).toBe("none");
+      expect(style.backgroundColor.endsWith(", 0)")).toBe(true);
+      expect(cellFills(hovered)).toEqual(cellFills(find(".long")));
+      expect(fill(find(".long"))).toBe("none");
     });
 });

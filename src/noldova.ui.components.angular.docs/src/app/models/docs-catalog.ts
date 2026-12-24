@@ -166,6 +166,7 @@ export class DocsCatalog {
   public static readonly excludedComponents: ReadonlySet<string> = new Set([
     "CanvasMapComponent",
     "ColorPickerComponent",
+    "ConfigurationTableRowActionsComponent",
     "DiffViewComponent",
     "DockingGuideComponent",
     "DockingPlateComponent",

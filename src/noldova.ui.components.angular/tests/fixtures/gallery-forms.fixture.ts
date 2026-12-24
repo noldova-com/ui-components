@@ -46,12 +46,12 @@ export class GalleryFormsFixture {
     return box.top + box.height / 2;
   }
 
-  public bandStart(cell: Element, pseudo: string): number {
-    return cell.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(cell, pseudo).left);
+  public bandStart(row: Element): number {
+    return row.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(DomFixture.present(row.firstElementChild), "::before").left);
   }
 
-  public bandEnd(cell: Element, pseudo: string): number {
-    return this.bandStart(cell, pseudo) + Number.parseFloat(getComputedStyle(cell, pseudo).width);
+  public bandEnd(row: Element): number {
+    return this.bandStart(row) + Number.parseFloat(getComputedStyle(DomFixture.present(row.firstElementChild), "::before").width);
   }
 
   public inside(element: Element, frame: DOMRect): boolean {

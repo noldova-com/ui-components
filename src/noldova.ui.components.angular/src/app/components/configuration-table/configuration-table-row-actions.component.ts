@@ -6,17 +6,19 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Directive, type Signal, computed, input } from "@angular/core";
+import { Component, type Signal, ViewEncapsulation, computed, input } from "@angular/core";
 import "@noldova/context.core";
 
-@Directive({
+@Component({
   selector: "th[nolConfigurationTableRowActions], td[nolConfigurationTableRowActions]",
+  templateUrl: "./configuration-table-row-actions.component.html",
+  encapsulation: ViewEncapsulation.None,
   host: {
     "class": "nol-configuration-table-row-actions",
     "[attr.aria-label]": "label()"
   }
 })
-export class ConfigurationTableRowActionsDirective {
+export class ConfigurationTableRowActionsComponent {
   protected readonly label: Signal<string | null> = computed(() => String.isNullOrEmpty(this.name()) ? null : this.name());
   public readonly name = input<string>(String.empty, { alias: "nolConfigurationTableRowActions" });
 }

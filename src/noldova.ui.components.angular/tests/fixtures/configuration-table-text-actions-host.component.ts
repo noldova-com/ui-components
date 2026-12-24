@@ -10,13 +10,13 @@ import { Component, signal } from "@angular/core";
 
 import { ButtonComponent } from "../../src/app/components/button/button.component";
 import { ConfigurationTableFillDirective } from "../../src/app/components/configuration-table/configuration-table-fill.directive";
-import { ConfigurationTableRowActionsDirective } from "../../src/app/components/configuration-table/configuration-table-row-actions.directive";
+import { ConfigurationTableRowActionsComponent } from "../../src/app/components/configuration-table/configuration-table-row-actions.component";
 import { ConfigurationTableComponent } from "../../src/app/components/configuration-table/configuration-table.component";
 import { ConfigurationTableDirective } from "../../src/app/components/configuration-table/configuration-table.directive";
 import { ButtonVariant } from "../../src/app/enums/button-variant";
 
 @Component({
-  imports: [ButtonComponent, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsDirective],
+  imports: [ButtonComponent, ConfigurationTableComponent, ConfigurationTableDirective, ConfigurationTableFillDirective, ConfigurationTableRowActionsComponent],
   template: `
     <nol-configuration-table [style.width]="width()" heading="Teammates">
       <table nolConfigurationTable>

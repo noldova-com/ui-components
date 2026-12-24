@@ -71,7 +71,8 @@ describe("ConfigurationTableComponent", () => {
       const edges = contentEdges(cell);
       const outer = cell.getBoundingClientRect();
       const isHeader = cell.parentElement?.parentElement?.tagName === "THEAD";
-      AppearanceFixture.expectPixels(edges.top - outer.top, isHeader ? space : space * 1.5 + line / 2);
+      if (isHeader ? (cell.textContent ?? "").trim() !== "" : cell.matches(".short td:last-child"))
+        AppearanceFixture.expectPixels(edges.top - outer.top, isHeader ? space : space * 1.5 + line / 2);
       AppearanceFixture.expectPixels(edges.left - outer.left, cell.previousElementSibling === null ? 0 : space * 1.5);
       AppearanceFixture.expectPixels(outer.right - edges.right, cell.nextElementSibling === null ? 0 : space * 1.5);
     }
@@ -156,7 +157,7 @@ describe("ConfigurationTableComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`takes its cell padding, separators and text from the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`draws no line and takes its cell padding and text from the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
 
         for (const cell of cells()) {
@@ -166,7 +167,7 @@ describe("ConfigurationTableComponent", () => {
             AppearanceFixture.expectLook(style.getPropertyValue(`padding-${side}`), theme, "space-2", `padding-${side}`);
           AppearanceFixture.expectLook(style.borderBottomWidth, theme, "border-width", "border-bottom-width");
           expect([style.borderBottomStyle, style.borderBottomColor, style.borderTopStyle, style.textAlign, style.verticalAlign])
-            .toEqual(["solid", AppearanceFixture.readColor(theme, mode, "card-border"), "none", "start", "baseline"]);
+            .toEqual(["solid", "rgba(0, 0, 0, 0)", "none", "start", "baseline"]);
         }
         expect([...fixture.nativeElement.querySelectorAll("th")].map((t: HTMLElement) => getComputedStyle(t).fontWeight)).toEqual(["500", "500", "500", "500"]);
         expect(getComputedStyle(find("td")).fontWeight).toBe("400");
@@ -186,7 +187,7 @@ describe("ConfigurationTableComponent", () => {
 
         expectCompactGeometry();
         expect(getComputedStyle(find(".nol-configuration-table-explanation")).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
-        expect(cells().map(t => getComputedStyle(t).verticalAlign)).toEqual(cells().map(() => "top"));
+        expect(cells().map(t => getComputedStyle(t).verticalAlign)).toEqual(cells().map(() => "baseline"));
         AppearanceFixture.expectPixels(box(".short .remove").top - box(".short td").top, AppearanceFixture.measureLook("space-1") * 1.5 + AppearanceFixture.measureLook("border-width") / 2);
       });
 
@@ -230,7 +231,7 @@ describe("ConfigurationTableComponent", () => {
       AppearanceFixture.expectPixels(contentEdges(cell).left - cell.getBoundingClientRect().left, space);
   });
 
-  it("puts the first cell's text and the last cell's button on the ends of the lines, with no outer padding", async () => {
+  it("puts the first cell's text and the last cell's button on the ends of the table, with no outer padding", async () => {
     await renderAsync();
     const name = document.createRange();
     name.selectNodeContents(find(".short td"));
@@ -254,12 +255,24 @@ describe("ConfigurationTableComponent", () => {
     AppearanceFixture.expectPixels(box(".short .nol-configuration-table-fill").width + others, box("table").width);
   });
 
-  it("lines each cell's first line up with the label of the button in its row", async () => {
-    await renderAsync();
-    const label = baseline(find(".remove [data-truncates]"));
+  for (const density of [ConfigurationTableDensity.Normal, ConfigurationTableDensity.Compact])
+    it(`lines each cell's first line up with the label of the button in its row, in the ${density} density`, async () => {
+      await renderAsync();
+      await changeAsync(t => t.density.set(density));
 
-    expect([...fixture.nativeElement.querySelectorAll(".short td:not(:last-child)")].map(t => Math.round(baseline(t) - label))).toEqual([0, 0, 0]);
-  });
+      for (const row of [".short", ".long"]) {
+        const label = baseline(find(`${row} button [data-truncates]`));
+        expect([...fixture.nativeElement.querySelectorAll(`${row} td:not(:last-child)`)].map(t => Math.round(baseline(t) - label))).toEqual([0, 0, 0]);
+      }
+    });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`paints its lines in the page's own color under forced colors in ${mode} mode`, async () => {
+      await renderAsync(undefined, mode);
+      await ForcedColorsFixture.activateAsync();
+
+      expect([...new Set(cells().map(t => getComputedStyle(t).borderBottomColor))]).toEqual([ForcedColorsFixture.resolve("Canvas")]);
+    });
 
   it("grows a row to hold text that wraps, without scrolling sideways", async () => {
     await renderAsync();
