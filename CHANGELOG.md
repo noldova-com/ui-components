@@ -4,6 +4,11 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.115
+
+- `@noldova/ui.components.angular`: the end of a long text shows much sooner in a `nol-markdown-view` with `gradual` on (#840, #839).
+- `@noldova/ui.components.angular`: a fast scroll up through a virtual list no longer makes the rows in view jump after a slow frame, and a jump to a feed's end shows its last row, also when the rows there are taller than estimated (#842, #841).
+
 ## 0.0.114
 
 - `@noldova/ui.components.angular`: `nol-markdown-view` has a new input, `gradual`: a long finished text shows its first part at once and the rest over the next frames, so the page keeps answering. It's off unless an app sets it (#830, #829).
