@@ -6,11 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type Signal, computed, input, output } from "@angular/core";
+import { Component, Injector, type Signal, computed, inject, input, output } from "@angular/core";
 
 import "@noldova/context.core";
 
 import { DomResources } from "../../../dom-resources.js";
+import { OwnedCheck } from "../../models/owned-check.js";
 import { SwitchResources } from "./switch.resources.js";
 
 @Component({
@@ -23,6 +24,8 @@ import { SwitchResources } from "./switch.resources.js";
 })
 export class SwitchComponent {
   private static count: number = 0;
+
+  private readonly injector: Injector = inject(Injector);
 
   protected readonly domResources: typeof DomResources = DomResources;
   protected readonly reasonId: string = `${SwitchResources.switchReasonIdPrefix}${SwitchComponent.count++}`;
@@ -43,7 +46,6 @@ export class SwitchComponent {
   }
 
   protected askOwnerToToggle(track: HTMLInputElement): void {
-    this.checkedChange.emit(track.checked);
-    track.checked = this.checked();
+    OwnedCheck.ask(track, this.checked, this.checkedChange, this.injector);
   }
 }

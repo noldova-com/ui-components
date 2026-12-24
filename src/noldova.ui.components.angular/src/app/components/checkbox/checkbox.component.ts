@@ -6,9 +6,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, input, output } from "@angular/core";
+import { Component, Injector, inject, input, output } from "@angular/core";
 
 import { DomResources } from "../../../dom-resources.js";
+import { OwnedCheck } from "../../models/owned-check.js";
 
 @Component({
   selector: "nol-checkbox",
@@ -19,6 +20,7 @@ import { DomResources } from "../../../dom-resources.js";
   }
 })
 export class CheckboxComponent {
+  private readonly injector: Injector = inject(Injector);
   protected readonly domResources: typeof DomResources = DomResources;
 
   public readonly checked = input<boolean>(false);
@@ -32,9 +34,7 @@ export class CheckboxComponent {
   }
 
   protected toggle(event: Event): void {
-    if (!(event.target instanceof HTMLInputElement))
-      return;
-    this.checkedChange.emit(event.target.checked);
-    event.target.checked = this.checked();
+    if (event.target instanceof HTMLInputElement)
+      OwnedCheck.ask(event.target, this.checked, this.checkedChange, this.injector);
   }
 }

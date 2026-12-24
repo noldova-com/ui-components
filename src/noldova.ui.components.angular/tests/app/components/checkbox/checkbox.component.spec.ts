@@ -99,6 +99,32 @@ describe("CheckboxComponent", () => {
     expect(getComputedStyle(fixture.nativeElement.querySelector("nol-checkbox.bare .nol-checkbox-text")).display).toBe("none");
   });
 
+  for (const clicks of [2, 3])
+    it(`ends ${clicks} clicks no render comes between where they lead, for an owner that takes each change and one that takes none`, () => {
+      render();
+      const isOdd = clicks % 2 === 1;
+
+      for (let click = 0; click < clicks; click++)
+        for (const name of ["owned", "labelled"])
+          box(name).click();
+      fixture.detectChanges();
+
+      expect([fixture.componentInstance.owned(), box("owned").checked]).toEqual([isOdd, isOdd]);
+      expect(fixture.componentInstance.changes).toEqual([true, false, true].slice(0, clicks));
+      expect(box("labelled").checked).toBe(false);
+    });
+
+  it("reports a change on which its owner removes it", () => {
+    render();
+    const checkbox = fixture.debugElement.query(By.css("nol-checkbox.owned")).componentInstance as CheckboxComponent;
+    checkbox.checkedChange.subscribe(() => fixture.destroy());
+
+    box("owned").click();
+
+    expect(fixture.componentInstance.owned()).toBe(true);
+    expect(fixture.componentRef.hostView.destroyed).toBe(true);
+  });
+
   it("is named by its label input when it shows no text, and by its text alone when it has no label input", () => {
     render();
 
