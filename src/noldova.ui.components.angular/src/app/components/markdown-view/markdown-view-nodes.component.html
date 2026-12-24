@@ -86,20 +86,20 @@ LICENSE file in the root directory of this source tree.
     @else {
       @switch (node.kind) {
         @case (kinds.Paragraph) {
-          <p class="nol-markdown-paragraph" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></p>
+          <p class="nol-markdown-paragraph" [class.nol-markdown-pictured]="isPictured(node)" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></p>
         }
         @case (kinds.Heading) {
-          <p class="nol-markdown-heading" role="heading" [attr.aria-level]="node.value" [attr.data-level]="node.value" nol-markdown-nodes [nodes]="node.children"
-            (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></p>
+          <p class="nol-markdown-heading" role="heading" [attr.aria-level]="node.value" [attr.data-level]="node.value" [class.nol-markdown-pictured]="isPictured(node)" nol-markdown-nodes
+            [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></p>
         }
         @case (kinds.Quote) {
-          <blockquote class="nol-markdown-quote" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></blockquote>
+          <blockquote class="nol-markdown-quote" [class.nol-markdown-pictured]="isPictured(node)" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></blockquote>
         }
         @case (kinds.BulletList) {
-          <ul class="nol-markdown-list" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></ul>
+          <ul class="nol-markdown-list" [class.nol-markdown-pictured]="isPictured(node)" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></ul>
         }
         @case (kinds.OrderedList) {
-          <ol class="nol-markdown-list" [start]="node.value" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></ol>
+          <ol class="nol-markdown-list" [class.nol-markdown-pictured]="isPictured(node)" [start]="node.value" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></ol>
         }
         @case (kinds.ListItem) {
           <li class="nol-markdown-item" nol-markdown-nodes [nodes]="node.children" (linkActivate)="linkActivate.emit($event)" (linkMenu)="linkMenu.emit($event)"></li>
