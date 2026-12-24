@@ -10,7 +10,7 @@ LICENSE file in the root directory of this source tree.
   [attr.aria-label]="isFeed() ? label() : null" [attr.aria-busy]="isFeed() ? isBusy() : null" [attr.tabindex]="isFeed() ? 0 : null" (scroll)="onScroll()" (scrollend)="endScroll()"
   (pointerdown)="point($event)" (pointermove)="movePointer($event)" (focusin)="enterFeed($event)" (keydown)="pressInFeed($event)">
   <div #list class="nol-virtual-list-rows" [attr.role]="isFeed() ? null : 'listbox'" [attr.aria-label]="isFeed() ? null : label()" [attr.aria-busy]="isFeed() ? null : isBusy()"
-    [class.nol-virtual-list-rows-held]="heldHeight() !== null" [style.height.px]="heldHeight()"
+    [class.nol-virtual-list-rows-held]="laidHeight() !== null" [style.height.px]="laidHeight()"
     [style.padding-bottom.px]="bottomPadding()" [style.--nol-virtual-list-rows-end]="endPart() + 'px'" (focusout)="leave($event)">
     @for (row of rows(); track row.track) {
       <div #slot class="nol-virtual-list-slot" [attr.data-nol-row]="row.index" [class.nol-virtual-list-slot-outside]="row.top !== null" [class.nol-virtual-list-slot-hidden]="row.isHidden" [style.top.px]="row.top === null ? heldTop() : row.top - shift() + overhang()"

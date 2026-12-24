@@ -2254,6 +2254,89 @@ describe("VirtualListComponent", () => {
         AppearanceFixture.expectPixels(releasedOffset, offset);
       });
 
+    it("changes nothing in the page as the thumb is pressed, and holds the scroll height from the thumb's first move", async () => {
+      await renderFeedAsync(numbered(1000), new VirtualListPosition(300, null, 0));
+      const rows = DomFixture.one(element(), ".nol-virtual-list-rows");
+      const changes: string[] = [];
+      const observer = new MutationObserver(t => changes.push(...t.map(u => String(u.attributeName))));
+      observer.observe(rows, { subtree: true, childList: true, attributes: true, characterData: true });
+
+      const thumb = grabThumb();
+      for (let frame = 0; frame < 3; frame++)
+        await frameAsync();
+      const pressed = [...changes];
+      observer.disconnect();
+      await dragAsync(thumb, viewport().scrollTop + 7);
+
+      expect([pressed, rows.classList.contains("nol-virtual-list-rows-held")]).toEqual([[], true]);
+      document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    });
+
+    it("keeps the row at the top and the scroll height, and writes no scrollTop, when a row above the view and one in it grow while the thumb is pressed and not yet moved", async () => {
+      await renderFeedAsync(numbered(1000), new VirtualListPosition(300, null, 0));
+      const height = viewport().scrollHeight;
+      const thumb = grabThumb();
+      await frameAsync();
+      const [index, offset] = slotAtTop();
+
+      for (const row of [298, 302])
+        DomFixture.one(element(), `[data-nol-row='${row}'] .message`).style.height = "180px";
+      for (let frame = 0; frame < 3; frame++)
+        await frameAsync();
+      const [shown, shownOffset] = slotAtTop();
+      const kept = [thumb.writes(), viewport().scrollHeight, shown];
+      document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await settleAsync();
+      const [released, releasedOffset] = slotAtTop();
+
+      expect([...kept, released]).toEqual([0, height, index, index]);
+      AppearanceFixture.expectPixels(shownOffset, offset);
+      AppearanceFixture.expectPixels(releasedOffset, offset);
+    });
+
+    it("stays at a feed's end and follows it, writing no scrollTop, when the last row gets shorter while the thumb is pressed and not yet moved, and after it's let go", async () => {
+      await renderFeedAsync(numbered(1000), null);
+      const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+      message.style.height = "400px";
+      await settleAsync();
+      const height = viewport().scrollHeight;
+      const last = DomFixture.one(element(), "[data-nol-row='999']");
+      const endGap = (): number => Math.round(viewport().getBoundingClientRect().bottom - last.getBoundingClientRect().bottom);
+      const thumb = grabThumb();
+      await frameAsync();
+      const readings = [endGap()];
+
+      for (const shorter of ["340px", "160px"]) {
+        message.style.height = shorter;
+        for (let frame = 0; frame < 4; frame++)
+          await frameAsync();
+        readings.push(endGap(), viewport().scrollHeight - height);
+      }
+      const writes = thumb.writes();
+      document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await settleAsync();
+
+      expect([readings, writes, endGap(), Math.round(fromEnd()), isJumpShown()]).toEqual([[0, 0, 0, 0, 0], 0, 0, 0, false]);
+    });
+
+    it("keeps the scroll height, and writes no scrollTop, when the app reveals a measured row far away while the thumb is pressed and not yet moved", async () => {
+      await renderFeedAsync(numbered(1000), new VirtualListPosition(0, null, 0));
+      feed.list().reveal(999, VirtualListAlign.End);
+      await settleAsync();
+      const height = viewport().scrollHeight;
+      const thumb = grabThumb();
+      await frameAsync();
+
+      feed.list().reveal(0, VirtualListAlign.Start);
+      for (let frame = 0; frame < 4; frame++)
+        await frameAsync();
+      const held = [thumb.writes(), viewport().scrollHeight, slotAtTop()[0]];
+      document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await settleAsync();
+
+      expect([held, viewport().scrollHeight, slotAtTop()[0]]).toEqual([[0, height, 0], height, 0]);
+    });
+
     it("keeps the row at the top at its exact place, between two pixels, as the thumb is pressed, and as it is released after each move", async () => {
       await renderFeedAsync(numbered(1000), new VirtualListPosition(300, null, 0));
       DomFixture.one(element(), "[data-nol-row='295'] .message").style.height = "100.375px";

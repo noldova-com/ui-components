@@ -170,6 +170,10 @@ export class VirtualListComponent<T> {
   protected readonly isFollowing: WritableSignal<boolean> = signal(false);
   protected readonly isJumpHeld: WritableSignal<boolean> = signal(false);
   protected readonly heldHeight: WritableSignal<number | null> = signal(null);
+  // Whether the rows were laid out inside the held height, from the thumb's first scroll or the rows' first change, never from the press itself: after a
+  // move the browser lost, a page changed at the next press can make it lose that press too, however far the thumb is then dragged.
+  private readonly isHeldLaid: WritableSignal<boolean> = signal(false);
+  protected readonly laidHeight: Signal<number | null> = computed(() => this.isHeldLaid() ? this.heldHeight() : null);
   protected readonly shift: WritableSignal<number> = signal(0);
   protected readonly overhang: WritableSignal<number> = signal(0);
   protected readonly isPointerFocused: WritableSignal<boolean> = signal(false);
@@ -195,14 +199,14 @@ export class VirtualListComponent<T> {
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
   // A held drag's rows' offset below the whole pixels of their padding.
   protected readonly heldTop: Signal<number | null> = computed(() => {
-    if (Object.isNull(this.heldHeight()))
+    if (Object.isNull(this.laidHeight()))
       return null;
     const top = this.range().top - this.shift();
     return top - VirtualListComponent.wholePixelsOf(top);
   });
   // The space below the range, as whole pixels of padding and the part of a pixel left, which the rows' end takes, as the space above them does.
-  protected readonly bottomPadding: Signal<number> = computed(() => Object.isNull(this.heldHeight()) ? VirtualListComponent.wholePixelsOf(this.range().bottom) : 0);
-  protected readonly endPart: Signal<number> = computed(() => Object.isNull(this.heldHeight()) ? this.range().bottom - this.bottomPadding() : 0);
+  protected readonly bottomPadding: Signal<number> = computed(() => Object.isNull(this.laidHeight()) ? VirtualListComponent.wholePixelsOf(this.range().bottom) : 0);
+  protected readonly endPart: Signal<number> = computed(() => Object.isNull(this.laidHeight()) ? this.range().bottom - this.bottomPadding() : 0);
   protected readonly stop: Signal<number | null> = computed(() => {
     const count = this.state().source.length();
     const focus = this.focusIndex();
@@ -545,6 +549,7 @@ export class VirtualListComponent<T> {
     this.clampedTop = null;
     this.domTop = viewport.scrollTop;
     this.shift.set(this.scrollTop() - this.domTop);
+    this.isHeldLaid.set(false);
     this.heldHeight.set(viewport.scrollHeight);
   }
 
@@ -1255,8 +1260,10 @@ export class VirtualListComponent<T> {
     if (Object.isNull(this.heldHeight())) {
       this.pendingTop = top;
       this.shift.set(0);
-    } else
+    } else {
+      this.isHeldLaid.set(true);
       this.shift.set(top - this.domTop);
+    }
     if (!this.isPlaced)
       this.anchor = this.anchorAt(top);
     this.leaveAhead(top);
@@ -1379,6 +1386,7 @@ export class VirtualListComponent<T> {
   }
 
   private relayout(): void {
+    this.isHeldLaid.set(true);
     this.layout.update(t => t + 1);
     this.unsettle();
   }
@@ -1744,7 +1752,7 @@ export class VirtualListComponent<T> {
   // A held drag places the rows inside the held height: whole pixels of padding, and the part of a pixel left as each rendered row's own offset.
   private padRows(rowsTop: number = this.range().top): void {
     const top = rowsTop - this.shift();
-    this.padRowsWithoutBinding(Object.isNull(this.heldHeight()) ? top : VirtualListComponent.wholePixelsOf(top));
+    this.padRowsWithoutBinding(Object.isNull(this.laidHeight()) ? top : VirtualListComponent.wholePixelsOf(top));
   }
 
   // While a gesture scrolls, the shift takes on every measure, as setting the scroll position would stop a smooth scroll. Rows near the start that grow
@@ -1779,13 +1787,14 @@ export class VirtualListComponent<T> {
 
   // A view out of the document has no height to scroll and reads as clamped at 0, which isn't a clamp: the list keeps its place to restore when it's back.
   // While a place the list set waits to be written, that write answers the clamp, whose scroll event then moves nothing: a row the list was asked to show
-  // stays the one it holds.
+  // stays the one it holds. Rows that get shorter under a thumb pressed and not yet moved are clamped before they are laid out inside the held height:
+  // that isn't the thumb's move either, and their measure then puts the rows back in place.
   private keepClamp(viewport: HTMLElement): void {
     const top = viewport.scrollTop;
-    if (!viewport.isConnected || !Object.isNull(this.heldHeight()) || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
+    if (!viewport.isConnected || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
       return;
     this.domTop = top;
-    if (!Object.isNull(this.pendingTop))
+    if (!Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
       return;
     const isFollowing = this.isFeed() && this.isFollowing();
     this.isClampFollowed ||= isFollowing && !this.isLatestAtStart();
