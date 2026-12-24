@@ -23,7 +23,10 @@ Headings at the text's size with a 1.25 line height, and headings, bold text and
 ## Surface and behavior
 
 The kit's `nol-markdown-view`, from `@noldova/ui.components.angular/markdown`, which draws the Markdown of its `text` as the [message](message.md) draws its text blocks, with no surface of its own.
-It draws Markdown once the app adds `provideMarkdown()` from the same entry point, which loads `markdown-it` on first use; without it, and until the parser has loaded, the text shows as written, plain, keeping its line breaks and its Markdown marks, and a parser that fails to load is reported to the app's error handler and tried again when the text changes, with no new try for 10 seconds.
+It draws Markdown once the app adds `provideMarkdown()` from the same entry point, which loads `markdown-it` on first use, or as the app starts with `provideMarkdown({ preload: true })`.
+While the parser loads, the text shows plain, keeping its line breaks, without the marks that are sure to be some: those of bold text, of code in a line and of headings.
+All else stays as written, such as a path like `src/**/*.ts`, a table, and everything from the first fence on.
+Without `provideMarkdown()`, and after a load that failed, it shows as written, marks included; a parser that fails to load is reported to the app's error handler and tried again when the text changes, with no new try for 10 seconds.
 The text is parsed as CommonMark with tables, strikethrough, autolinks, task lists and math, and drawn from its tokens as elements, never as HTML: raw HTML stays text, and a single line break starts a new line as a hard break does.
 Headings, paragraphs, quotes, bulleted and numbered lists, a numbered list keeping its start, horizontal rules, emphasis, bold, strikethrough and inline code are drawn as their elements; a table's header and body cells keep the alignment its delimiter row gives, and start-aligned otherwise, at the top of their row.
 A list item that starts with `[ ]` or `[x]` is a task item, read-only, with the [plan](plan.md)'s marks in the muted text color (`CanvasText` under forced colors): a filled check circle when done and a dashed circle when not, named Done or Not done.

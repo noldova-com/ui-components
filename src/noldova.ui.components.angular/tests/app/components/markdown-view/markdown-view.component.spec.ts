@@ -739,14 +739,14 @@ describe("MarkdownViewComponent", () => {
     expect(kernings).toEqual(["auto", "none"]);
   });
 
-  it("shows its text plain while the parser loads", async () => {
+  it("shows its text plain and without its marks while the parser loads", async () => {
     vi.spyOn(TestBed.inject(MarkdownParser), "parserAsync").mockReturnValue(new Promise(() => undefined));
     fixture = TestBed.createComponent(MarkdownViewHostComponent);
     fixture.componentInstance.text.set("**Not** parsed\nyet");
 
     fixture.detectChanges();
 
-    expect([textsOf("p.nol-markdown-plain"), all("strong").length, getComputedStyle(all("p")[0] as HTMLElement).whiteSpace]).toEqual([["**Not** parsed\nyet"], 0, "pre-wrap"]);
+    expect([textsOf("p.nol-markdown-plain"), all("strong").length, getComputedStyle(all("p")[0] as HTMLElement).whiteSpace]).toEqual([["Not parsed\nyet"], 0, "pre-wrap"]);
   });
 
   it("shows a new view's text parsed in its first render once the parser has loaded", async () => {
@@ -759,7 +759,7 @@ describe("MarkdownViewComponent", () => {
     expect([textsOf("strong"), all("p.nol-markdown-plain").length]).toEqual([["Parsed"], 0]);
   });
 
-  it("keeps its text plain while the parser can't load, and tries again when its text changes", async () => {
+  it("shows its text plain, with its marks, once the parser couldn't load, and tries again when its text changes", async () => {
     const parserAsync = vi.spyOn(TestBed.inject(MarkdownParser), "parserAsync").mockResolvedValue(null);
 
     await renderAsync("**Plain**");
