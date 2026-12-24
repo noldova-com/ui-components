@@ -76,7 +76,7 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
         for (let shift = 0; shift < kinds.length; shift++) {
           await renderAsync(textOf(count, shift), width);
 
-          expect(looks()).toEqual(count === 1 ? ["contents none"] : Array.from({ length: Math.ceil(count / length) }, () => "flex none"));
+          expect(looks()).toEqual(count === 1 ? ["contents none"] : count <= length ? ["flex none"] : ["flex layout", "flex layout", "flex layout"]);
           expect(places()).toEqual(withoutBoxes(places));
           fixture.destroy();
         }
@@ -138,7 +138,7 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
     const after = read();
     host().scrollTop = 0;
 
-    expect([short, looks()]).toEqual([["flex none"], ["flex none", "flex none"]]);
+    expect([short, looks()]).toEqual([["flex none"], ["flex layout", "flex layout"]]);
     expect(after).toEqual(held);
     expect(blocks().slice(0, length).every((t, index) => t === first[index])).toBe(true);
     expect(places().slice(1, length + 1)).toEqual(before.slice(1));

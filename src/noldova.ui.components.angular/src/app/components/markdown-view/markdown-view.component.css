@@ -34,6 +34,10 @@
   gap: var(--nol-space-2);
 }
 
+.nol-markdown-blocks > .nol-markdown-block-run:not(:only-child) {
+  contain: layout;
+}
+
 .nol-markdown-gradual,
 .nol-markdown-gradual > .nol-markdown-blocks > .nol-markdown-block-run {
   contain: inline-size layout style;
