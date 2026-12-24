@@ -6,8 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ViewEncapsulation } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
+import { Component, ViewEncapsulation, type WritableSignal, signal } from "@angular/core";
+import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
@@ -42,7 +42,7 @@ class MarkedRow {
 @Component({
   imports: [MessageComponent, MessageSlotDirective],
   template: `
-    <nol-message class="outer" [layout]="layout" [author]="author" [time]="time" [blocks]="blocks">
+    <nol-message class="outer" [layout]="layout" [author]="author" [time]="time" [blocks]="blocks()">
       <ng-template nolMessageSlot="step" nolMessageSlotKind="step" [nolMessageSlotLine]="true"><p>Ran the tests</p></ng-template>
     </nol-message>
   `
@@ -51,7 +51,7 @@ class MarkedMessageComponent {
   public readonly layout: MessageLayout = MessageLayout.Gutter;
   public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal);
   public readonly time: Date = new Date(0);
-  public readonly blocks: readonly MessageBlock[] = new MarkedRow(0).blocks;
+  public readonly blocks: WritableSignal<readonly MessageBlock[]> = signal(new MarkedRow(0).blocks);
 }
 
 @Component({
@@ -102,16 +102,42 @@ describe("The marks on a message that a virtual list draws", () => {
     expect(["[data-nol-next=step]", "[data-nol-ends=step]", ".nol-message-holder"].map(t => root.querySelectorAll(t).length > 1)).toEqual([true, true, true]);
   });
 
-  it("stay as they are on a message that went before the list measured it", async () => {
+  it("stand each time the list measures a message with other parts, before any work after the render", () => {
     const measures = new DrawnMeasures();
-    TestBed.configureTestingModule({ providers: [{ provide: VirtualListTokens.drawnMeasures, useValue: measures }] });
-    const fixture = TestBed.createComponent(MarkedMessageComponent);
-    await fixture.whenStable();
-    const content = DomFixture.one(DomFixture.host(fixture), ".outer > .nol-message-main > .nol-message-content");
-    content.removeAttribute("data-nol-ends");
+    const fixture = drawMarked(measures);
+    const content = contentOf(fixture);
+
+    expect(content.dataset["nolEnds"]).toBeUndefined();
+    measures.measure();
+    expect(content.dataset["nolEnds"]).toBe("step");
+
+    fixture.componentInstance.blocks.set([new MessageSlot("step"), new MessageText("Done.")]);
+    fixture.changeDetectorRef.detectChanges();
+
+    expect(content.dataset["nolEnds"]).toBe("step");
+    measures.measure();
+    expect(content.dataset["nolEnds"]).toBe("text");
+  });
+
+  it("aren't written on a message that went before the list measured it", () => {
+    const measures = new DrawnMeasures();
+    const fixture = drawMarked(measures);
+    const content = contentOf(fixture);
     fixture.destroy();
 
     expect(measures.measure()).toBe(false);
     expect(content.hasAttribute("data-nol-ends")).toBe(false);
   });
+
+  // Only the view's own change detection runs, so no work after a render has marked the message.
+  function drawMarked(measures: DrawnMeasures): ComponentFixture<MarkedMessageComponent> {
+    TestBed.configureTestingModule({ providers: [{ provide: VirtualListTokens.drawnMeasures, useValue: measures }] });
+    const fixture = TestBed.createComponent(MarkedMessageComponent);
+    fixture.changeDetectorRef.detectChanges();
+    return fixture;
+  }
+
+  function contentOf(fixture: ComponentFixture<MarkedMessageComponent>): HTMLElement {
+    return DomFixture.one(DomFixture.host(fixture), ".outer > .nol-message-main > .nol-message-content");
+  }
 });
