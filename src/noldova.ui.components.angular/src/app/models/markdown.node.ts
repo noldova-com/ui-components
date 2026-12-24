@@ -9,6 +9,7 @@
 import "@noldova/context.core";
 
 import { MarkdownNodeKind } from "../enums/markdown-node-kind.js";
+import { MarkdownNodeResources } from "./markdown.node.resources.js";
 
 export class MarkdownNode {
   public readonly kind: MarkdownNodeKind;
@@ -20,6 +21,7 @@ export class MarkdownNode {
   public readonly align: string | null;
   public readonly title: string | null;
   public readonly hasImage: boolean;
+  public readonly isUnbroken: boolean;
 
   private constructor(kind: MarkdownNodeKind, children: readonly MarkdownNode[], text: string, value: number, href: string, language: string | null, align: string | null,
     title: string | null = null) {
@@ -32,6 +34,7 @@ export class MarkdownNode {
     this.align = align;
     this.title = title;
     this.hasImage = kind === MarkdownNodeKind.Image || children.some(t => t.hasImage);
+    this.isUnbroken = MarkdownNodeResources.markdownRunKinds.has(kind) && MarkdownNode.hasUnbrokenRun(text);
   }
 
   public static of(kind: MarkdownNodeKind, children: readonly MarkdownNode[]): MarkdownNode {
@@ -69,6 +72,25 @@ export class MarkdownNode {
   public static reuseAll(nodes: readonly MarkdownNode[], previous: readonly MarkdownNode[]): readonly MarkdownNode[] {
     const reused = nodes.map((t, i) => MarkdownNode.reuse(t, previous[i]));
     return reused.length === previous.length && reused.every((t, i) => t === previous[i]) ? previous : reused;
+  }
+
+  // Looks back from the end of each possible run, so it reads only a few characters of every run's length in a text of words.
+  private static hasUnbrokenRun(text: string): boolean {
+    const length = MarkdownNodeResources.markdownUnbrokenLength;
+    let start = 0;
+    while (start + length <= text.length) {
+      let at = start + length - 1;
+      while (at >= start && !MarkdownNode.breaksRun(text.charCodeAt(at)))
+        at--;
+      if (at < start)
+        return true;
+      start = at + 1;
+    }
+    return false;
+  }
+
+  private static breaksRun(code: number): boolean {
+    return code <= MarkdownNodeResources.markdownSpaceCode || code >= MarkdownNodeResources.markdownWideCode;
   }
 
   private static reuse(node: MarkdownNode, previous: MarkdownNode | undefined): MarkdownNode {

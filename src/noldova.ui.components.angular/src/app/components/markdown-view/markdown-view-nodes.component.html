@@ -120,7 +120,7 @@ LICENSE file in the root directory of this source tree.
           <hr class="nol-markdown-rule">
         }
         @case (kinds.Plain) {
-          <p class="nol-markdown-plain">{{ node.text }}</p>
+          <p class="nol-markdown-plain" [class.nol-markdown-unbroken]="node.isUnbroken">{{ node.text }}</p>
         }
       }
     }

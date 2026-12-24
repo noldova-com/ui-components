@@ -10,6 +10,7 @@ import { MarkdownNodeKind } from "../../../src/app/enums/markdown-node-kind";
 import { MarkdownNode } from "../../../src/app/models/markdown.node";
 
 describe("MarkdownNode", () => {
+  const isUnbroken = (text: string, kind: MarkdownNodeKind = MarkdownNodeKind.Text): boolean => MarkdownNode.textOf(kind, text).isUnbroken;
   const fieldsOf = (node: MarkdownNode): unknown[] => [node.kind, node.children, node.text, node.value, node.href, node.language, node.align];
   const textNode = (value: string): MarkdownNode => MarkdownNode.textOf(MarkdownNodeKind.Text, value);
   const strongNode = (value: string): MarkdownNode => MarkdownNode.of(MarkdownNodeKind.Strong, [textNode(value)]);
@@ -24,6 +25,23 @@ describe("MarkdownNode", () => {
       paragraph?.children[2] === after[0]?.children[2], fieldsOf(paragraph as MarkdownNode).slice(2), code === after[1], added === after[2],
       MarkdownNode.reuseAll(unchanged, before) === before, MarkdownNode.reuseAll(unchanged.slice(0, 1), before)[0] === before[0]])
       .toEqual([false, true, true, true, ["", 0, "", null, null], true, true, true, true]);
+  });
+
+  it("tells a text with 500 or more characters in a row without a space, wherever they stand, and no other", () => {
+    const run = "A".repeat(500);
+    const short = "A".repeat(499);
+
+    expect([run, `${run}A`, `words before ${run}`, `${run} words after`, `${short} ${run} ${short}`, `${"a word ".repeat(400)}${run}`].map(t => isUnbroken(t))).toEqual(Array(6).fill(true));
+    expect(["", short, `${short} ${short}`,
+      `${short}\n${short}`, `${short}\t${short}`, `${short}\u2009${short}`, "a word ".repeat(400), "\u4e2d".repeat(600)].map(t => isUnbroken(t)))
+      .toEqual(Array(8).fill(false));
+  });
+
+  it("tells it of a text, a picture's name and a plain rest, and not of code or of a node that only holds such a text", () => {
+    const run = "A".repeat(500);
+
+    expect([isUnbroken(run), MarkdownNode.image("a.png", run, null).isUnbroken, isUnbroken(run, MarkdownNodeKind.Plain), MarkdownNode.code(run, null).isUnbroken,
+      isUnbroken(run, MarkdownNodeKind.InlineCode), strongNode(run).isUnbroken]).toEqual([true, true, true, false, false, false]);
   });
 
   it("keeps what each kind of node carries, and gives the rest empty values", () => {

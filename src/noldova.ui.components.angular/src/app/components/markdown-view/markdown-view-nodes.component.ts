@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, type Signal, type TemplateRef, ViewEncapsulation, inject, input, linkedSignal, output } from "@angular/core";
+import { Component, type Signal, type TemplateRef, ViewEncapsulation, computed, inject, input, linkedSignal, output } from "@angular/core";
 
 import { MarkdownNodeKind } from "../../enums/markdown-node-kind.js";
 import type { ILinkReferenceSource } from "../../interfaces/i-link-reference-source.js";
@@ -37,6 +37,7 @@ import { MarkdownViewNodesResources } from "./markdown-view-nodes.resources.js";
   selector: "[nol-markdown-nodes]",
   imports: [CodeBlockComponent, FileBadgeComponent, InlineCodeComponent, LinkReferenceChipComponent, LinkReferenceWorkItemStateComponent, MarkdownMathComponent, ShellRunOutputComponent, TemplateViewDirective],
   templateUrl: "./markdown-view-nodes.component.html",
+  host: { "[class.nol-markdown-unbroken]": "isUnbroken()" },
   encapsulation: ViewEncapsulation.None
 })
 export class MarkdownViewNodesComponent {
@@ -61,6 +62,10 @@ export class MarkdownViewNodesComponent {
     source: () => this.nodes(),
     computation: (nodes, previous) => MarkdownRuns.of(nodes, previous?.value ?? null, this.top(), this.firstBlock())
   });
+
+  // Whether a text of its own has a long run without a space. The element that holds the text turns the kerning off, so the text stays one piece.
+  protected readonly isUnbroken: Signal<boolean> = computed(() =>
+    Object.isNull(this.runs()) && this.nodes().some(t => t.isUnbroken && this.textKinds.has(t.kind)));
 
   public readonly nodes = input.required<readonly MarkdownNode[]>();
   public readonly firstBlock = input<number>(0);

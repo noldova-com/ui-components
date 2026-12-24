@@ -208,6 +208,14 @@
   white-space: pre-wrap;
 }
 
+/*
+ * A line can't be cut cheaply between two letters that kern. In a long run where every pair does, such as the "AAAA" of a
+ * picture's empty part, the browser would shape the text again for each line, for seconds to minutes.
+ */
+.nol-markdown-unbroken {
+  font-kerning: none;
+}
+
 .nol-markdown-mention {
   color: var(--nol-mention);
   font-weight: var(--nol-weight-emphasis);

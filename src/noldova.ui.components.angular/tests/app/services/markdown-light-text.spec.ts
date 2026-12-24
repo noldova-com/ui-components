@@ -59,6 +59,7 @@ const TEXTS: readonly TextCase[] = [
   new TextCase("code with a line that scrolls", `\`\`\`text\n${WORDS.repeat(3)}\nshort\n\`\`\``),
   new TextCase("empty code", "Before.\n\n```ts\n```\n\nAfter."),
   new TextCase("code past its height", `\`\`\`text\n${Array.from({ length: 200 }, (_, t) => `line ${t}`).join("\n")}\n\`\`\``),
+  new TextCase("a long run without a space", `${WORDS} ${"A".repeat(3000)} ${WORDS}\n\n- **${"AV".repeat(400)}** ${WORDS}`),
   new TextCase("a paragraph of more than 100 parts", Array.from({ length: 120 }, (_, t) => `word${t} **strong${t}**`).join(" "))
 ];
 
@@ -342,6 +343,24 @@ describe("MarkdownLightText", () => {
 
     expect(DomFixture.one(light, ".nol-markdown-plain").textContent).toContain(`**${WORDS}**`);
     expect(placesIn(light)).toEqual(placesIn(full));
+  });
+
+  it("draws a long run without a space without kerning in the same elements as the full view, also in a plain rest", async () => {
+    const fixture = await createAsync();
+    const host = DomFixture.host(fixture);
+    const [full, light] = [DomFixture.one(host, ".full"), DomFixture.one(host, ".light")];
+    const run = "A".repeat(600);
+    const parts = Array.from({ length: 120 }, (_, t) => `word${t} **strong${t}**`).join(" ");
+    const before = `Words.\n\n${run}\n\n- **${run}**\n- item\n\n${parts} ${run}`;
+    const text = `${before}${" ".repeat(MarkdownReaderResources.markdownLengthLimit - before.length - 1)}\n${run}`;
+    fixture.componentInstance.text.set(text);
+    await settleAsync(fixture, full);
+    const unkernedIn = (root: HTMLElement): readonly string[] => [...root.querySelectorAll(".nol-markdown-unbroken")].map(t => t.localName);
+
+    DomFixture.one(light, ".nol-markdown-view").replaceChildren(drawn(text));
+
+    // Of a paragraph with more than 100 parts, only the group of parts with the run.
+    expect([unkernedIn(full), unkernedIn(light)]).toEqual([["p", "strong", "span", "p"], ["p", "strong", "span", "p"]]);
   });
 
   it("numbers a list from the number it starts with", async () => {
