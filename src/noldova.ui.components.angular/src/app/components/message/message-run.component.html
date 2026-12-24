@@ -13,7 +13,7 @@ LICENSE file in the root directory of this source tree.
     @for (block of blocks(); track keyOf(block, $index)) {
       @if (isText(block)) {
         <nol-markdown-view [class.nol-message-interim]="block.interim" [text]="block.text" [streaming]="streaming() && $last && !block.interim" [paced]="streaming()" [revealBurst]="revealBurst()" [entering]="entering().has(block)"
-          [gradual]="fromEnd()" [fromEnd]="fromEnd()"
+          [gradual]="gradual()" [fromEnd]="fromEnd()"
           [mentions]="mentions()" [mentionNames]="mentionNames()" [fileLinks]="fileLinks()" [folderLinks]="folderLinks()" [references]="references()" [linkSchemes]="linkSchemes()" [shellRuns]="shellRuns() && !streaming()" [math]="math()" (linkActivate)="linkActivate.emit($event)" (linkOpen)="linkOpen.emit($event)" (linkMenu)="linkMenu.emit($event)"
           (fileActivate)="fileActivate.emit($event)" (shellRun)="shellRun.emit($event)" />
       } @else if (isCode(block)) {

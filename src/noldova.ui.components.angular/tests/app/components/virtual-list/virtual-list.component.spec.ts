@@ -109,7 +109,7 @@ class SelectedTabHostComponent {}
     <button type="button" class="off" disabled>Off</button>
     <nol-virtual-list label="Messages" [attr.dir]="direction()" [kind]="kind()" [latest]="latest()" [source]="source()" [position]="position()" [busy]="busy()" (activated)="activations.push($event.index)" (positionChange)="positions.push($event)" (jumped)="onJumped($event)">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowDescribed]="true" [nolVirtualRowHidden]="hidden()" let-item let-labelId="labelId" let-descriptionId="descriptionId">
-        <div class="message" [class.long]="item.startsWith('long')" [class.tall]="item.startsWith('tall')" [class.plan]="item.startsWith('plan')" [attr.data-nol-fills-above]="item.startsWith('filling') ? '' : null"><span class="label" [id]="labelId">{{ item }}</span> <span [id]="descriptionId">sent</span> <button type="button" class="reply">Reply</button>@if (item.startsWith('picture')) {<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">}</div>
+        <div class="message" [class.long]="item.startsWith('long')" [class.tall]="item.startsWith('tall') || item === 'filling tall'" [class.plan]="item.startsWith('plan')" [attr.data-nol-fills-above]="item.startsWith('filling') ? '' : null"><span class="label" [id]="labelId">{{ item }}</span> <span [id]="descriptionId">sent</span> <button type="button" class="reply">Reply</button>@if (item.startsWith('picture')) {<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">}</div>
       </ng-template>
     </nol-virtual-list>
     <button type="button" class="outside">Outside</button>
@@ -260,6 +260,28 @@ class OutOfViewCase {
   public constructor(name: string, isAbove: boolean) {
     this.name = name;
     this.isAbove = isAbove;
+  }
+}
+
+class SavedPlaceCase {
+  public readonly name: string;
+  public readonly distance: number;
+
+  public constructor(name: string, distance: number) {
+    this.name = name;
+    this.distance = distance;
+  }
+}
+
+class PressCase {
+  public readonly name: string;
+  public readonly up: number;
+  public readonly own: number;
+
+  public constructor(name: string, up: number, own: number) {
+    this.name = name;
+    this.up = up;
+    this.own = own;
   }
 }
 
@@ -1535,6 +1557,7 @@ describe("VirtualListComponent", () => {
   for (const { name, isAbove } of [new OutOfViewCase("above", true), new OutOfViewCase("below", false)])
     it(`moves nothing in view while a row wholly ${name} the view fills in from its end`, async () => {
       await renderFeedAsync(numbered(1000), new VirtualListPosition(500, null, 0));
+      await scrollAsync(viewport().scrollTop - 10);
       const view = viewport().getBoundingClientRect();
       const outside = [...element().querySelectorAll<HTMLElement>("[data-nol-row] .message")].filter(t => {
         const box = t.getBoundingClientRect();
@@ -1549,6 +1572,129 @@ describe("VirtualListComponent", () => {
 
       expect(top()).toBe(before);
     });
+
+  for (const { name, distance } of [new SavedPlaceCase("inside its first piece", 400), new SavedPlaceCase("past its first piece", 3000)])
+    it(`opens at the place it was left at in a row that fills in from its end, ${name}, once the row is whole, and doesn't follow the end`, async () => {
+      const source = new ArrayVirtualListSource([...Array.from({ length: 999 }, (_, t) => `item ${t}`), "filling tall"], t => t, 30);
+      await renderFeedAsync(source, new VirtualListPosition(999, null, distance));
+      const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+      for (const height of [2500, 4000, 6000]) {
+        message.style.height = `${height}px`;
+        await settleAsync();
+      }
+      message.removeAttribute("data-nol-fills-above");
+      await settleAsync();
+
+      const passed = Math.round(viewport().getBoundingClientRect().top - message.getBoundingClientRect().top);
+      expect([passed, feed.positions.some(t => t.isFollowing)]).toEqual([distance, false]);
+    });
+
+  for (const { name, up, own } of [
+    new PressCase("at the end it follows, when the press changes nothing", 0, 0),
+    new PressCase("at the end it follows, when the press grows the row below it too", 0, 200),
+    new PressCase("scrolled up, when the press grows the row below it too", 50, 200)
+  ])
+    it(`keeps a pressed control where it is as the next piece comes in above it, ${name}`, async () => {
+      await renderFeedAsync(numbered(1000), null);
+      const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+      const control = DomFixture.one(message, ".reply");
+      message.setAttribute("data-nol-fills-above", String.empty);
+      message.style.position = "relative";
+      message.style.height = "1500px";
+      control.setAttribute("data-nol-resizes-row", String.empty);
+      control.style.position = "absolute";
+      control.style.bottom = "100px";
+      await settleAsync();
+      if (up > 0)
+        await scrollAsync(viewport().scrollTop - up);
+      const top = (): number => Math.round(control.getBoundingClientRect().top);
+      const before = top();
+      control.click();
+      message.style.height = `${1900 + own}px`;
+      control.style.bottom = `${100 + own}px`;
+      await settleAsync();
+      const pressed = top();
+      message.style.height = `${2300 + own}px`;
+      await settleAsync();
+
+      expect([pressed, top()]).toEqual([before, before]);
+    });
+
+  for (const { name, distance } of [new SavedPlaceCase("inside its first piece", 400), new SavedPlaceCase("past its first piece", 3000)])
+    it(`keeps what was pressed where it is for every later piece in a row opened at a saved place ${name}`, async () => {
+      const source = new ArrayVirtualListSource([...Array.from({ length: 999 }, (_, t) => `item ${t}`), "filling tall"], t => t, 30);
+      await renderFeedAsync(source, new VirtualListPosition(999, null, distance));
+      const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+      const pressed = DomFixture.one(message, ".reply");
+      message.style.position = "relative";
+      pressed.style.position = "absolute";
+      pressed.style.bottom = "400px";
+      const top = (): number => Math.round(pressed.getBoundingClientRect().top);
+      const before = top();
+      pressed.click();
+      const tops: number[] = [];
+      for (const height of [2500, 4000, 6000]) {
+        message.style.height = `${height}px`;
+        await settleAsync();
+        tops.push(top());
+      }
+
+      expect(tops).toEqual([before, before, before]);
+    });
+
+  it("keeps the view's distance from the row's top when a pressed control goes as its row grows", async () => {
+    await renderFeedAsync(new ArrayVirtualListSource([...Array.from({ length: 999 }, (_, t) => `item ${t}`), "filling tall"], t => t, 30), null);
+    await scrollAsync(viewport().scrollTop - 300);
+    const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+    const control = DomFixture.one(message, ".reply");
+    message.style.position = "relative";
+    control.setAttribute("data-nol-resizes-row", String.empty);
+    control.style.position = "absolute";
+    control.style.bottom = "400px";
+    const top = (): number => Math.round(message.getBoundingClientRect().top);
+    const before = top();
+    control.click();
+    control.remove();
+    message.style.height = "1200px";
+    await settleAsync();
+
+    expect(top()).toBe(before);
+  });
+
+  it("keeps a held part where it is when it's pressed in a row that fills in above it and grows below it", async () => {
+    await renderFeedAsync(new ArrayVirtualListSource([...Array.from({ length: 999 }, (_, t) => `item ${t}`), "filling tall"], t => t, 30), null);
+    await scrollAsync(viewport().scrollTop - 300);
+    const message = DomFixture.one(element(), "[data-nol-row='999'] .message");
+    const part = DomFixture.one(message, ".reply");
+    message.style.position = "relative";
+    part.style.position = "absolute";
+    part.style.bottom = "400px";
+    const top = (): number => Math.round(part.getBoundingClientRect().top);
+    const before = top();
+    feed.list().hold(999, part);
+    part.click();
+    message.style.height = "1600px";
+    part.style.bottom = "600px";
+    await settleAsync();
+
+    expect(top()).toBe(before);
+  });
+
+  it("keeps what is read in place when a row that fills in from its end comes below it, whatever its first measure says", async () => {
+    const source = numbered(1000);
+    await renderFeedAsync(source, null);
+    await scrollAsync(viewport().scrollTop - 400);
+    const top = viewport().getBoundingClientRect().top;
+    const row = DomFixture.present([...element().querySelectorAll<HTMLElement>("[data-nol-row]")].find(t => t.getBoundingClientRect().top >= top));
+    const read = Number(row.getAttribute("data-nol-row"));
+    const before = Math.round(row.getBoundingClientRect().top - top);
+    source.insert(read + 2, ["filling tall"]);
+    await settleAsync();
+
+    const after = Math.round(DomFixture.one(element(), `[data-nol-row='${read}']`).getBoundingClientRect().top - top);
+    const come = DomFixture.one(element(), `[data-nol-row='${read + 2}'] .message`).getBoundingClientRect().height;
+    expect([after, come]).toEqual([before, 1000]);
+  });
 
   it("opens at the row it was left at when the rows there are still filling in from their ends, whatever their first measures say", async () => {
     const source = new ArrayVirtualListSource(Array.from({ length: 1000 }, (_, t) => `filling ${t}`), t => t, 60);

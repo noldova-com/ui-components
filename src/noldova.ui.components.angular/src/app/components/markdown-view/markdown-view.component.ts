@@ -190,10 +190,11 @@ export class MarkdownViewComponent {
     return files;
   }
 
-  // Which end comes first is read as a text starts, so a view whose end goes out of sight halfway goes on as it began.
+  // Which end comes first is read as a text starts, so one that is partly drawn goes on from the end it began at.
   private piecesOf(nodes: readonly MarkdownNode[], previous: MarkdownPieces | null): MarkdownPieces {
-    const isStarted = !Object.isNull(previous) && previous.start > 0 && previous.isStartOf(this.text());
-    return isStarted || untracked(this.fromEnd) ? MarkdownPieces.last(nodes, this.text(), previous) : MarkdownPieces.first(nodes, this.text(), previous);
+    const isHalfway = !Object.isNull(previous) && !previous.isWhole && previous.isStartOf(this.text());
+    const isFromEnd = isHalfway ? previous.start > 0 : untracked(this.fromEnd);
+    return isFromEnd ? MarkdownPieces.last(nodes, this.text(), previous) : MarkdownPieces.first(nodes, this.text(), previous);
   }
 
   private drawNext(): void {

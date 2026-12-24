@@ -10377,7 +10377,8 @@ export declare class MessageComponent {
    * the latest one of a conversation; false when not bound. It means what the
    * Markdown view's `gradual` and `fromEnd` inputs from
    * `@noldova/ui.components.angular/markdown` mean together, for each of the
-   * message's text blocks. A bubble, whose width comes from its text, and a
+   * message's text blocks, and a text that is partly drawn goes on as it
+   * began when this changes. A bubble, whose width comes from its text, and a
    * message in a row, which can collapse, draw their text whole.
    */
   public readonly fromEnd: InputSignal<boolean>;

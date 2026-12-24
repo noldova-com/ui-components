@@ -57,10 +57,9 @@ export class MarkdownViewNodesComponent {
   protected readonly tableKinds: ReadonlySet<MarkdownNodeKind> = MarkdownViewNodesResources.markdownTableKinds;
   protected readonly taskLabels: readonly string[] = MarkdownViewNodesResources.markdownTaskLabels;
   protected readonly checkId: string = `${Resources.markdownTaskCheckIdPrefix}${MarkdownViewNodesComponent.count++}-`;
-  protected readonly runs: Signal<readonly MarkdownRun[] | null> = linkedSignal({
+  protected readonly runs: Signal<readonly MarkdownRun[] | null> = linkedSignal<readonly MarkdownNode[], readonly MarkdownRun[] | null>({
     source: () => this.nodes(),
-    computation: (nodes, previous?: { readonly source: readonly MarkdownNode[]; readonly value: readonly MarkdownRun[] | null }) =>
-      MarkdownRuns.of(nodes, previous?.value ?? null, this.top(), this.firstBlock())
+    computation: (nodes, previous) => MarkdownRuns.of(nodes, previous?.value ?? null, this.top(), this.firstBlock())
   });
 
   public readonly nodes = input.required<readonly MarkdownNode[]>();

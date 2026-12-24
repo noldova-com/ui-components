@@ -265,6 +265,15 @@ describe("MarkdownViewComponent, drawn a piece at a time", () => {
       expect([kept, grown, textsOf(shown())]).toEqual([paragraphTexts(450).slice(300), paragraphTexts(451).slice(300), paragraphTexts(80, "Other")]);
     });
 
+    it("goes on from its start when the end is asked for halfway, also as the text grows", async () => {
+      await renderAsync(paragraphs(450));
+      const first = textsOf(shown());
+      await changeAsync(t => t.fromEnd.set(true));
+      await changeAsync(t => t.text.set(paragraphs(451)));
+
+      expect([first, textsOf(shown())]).toEqual([paragraphTexts(450).slice(0, 80), paragraphTexts(451).slice(0, 80)]);
+    });
+
     it("draws a short text whole at once, with nothing to fill in", async () => {
       await renderAsync(paragraphs(20), t => t.fromEnd.set(true));
 

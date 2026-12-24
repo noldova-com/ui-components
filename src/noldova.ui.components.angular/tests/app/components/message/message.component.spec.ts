@@ -692,6 +692,29 @@ describe("MessageComponent", () => {
       }
     });
 
+  it("goes on a piece at a time when it's no longer asked to start from the end halfway", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      const texts = Array.from({ length: 450 }, (_, index) => `Paragraph ${index}.`);
+      const shown = (): (string | null)[] => all(".nol-markdown-paragraph").map(t => t.textContent);
+      await renderAsync(t => {
+        t.layout.set(MessageLayout.Gutter);
+        t.fromEnd.set(true);
+        t.blocks.set([new MessageText(texts.join("\n\n"))]);
+      });
+      await changeAsync(() => host.fromEnd.set(false));
+      const halfway = shown();
+      for (let frame = 0; frame < 10; frame++) {
+        vi.advanceTimersByTime(16);
+        await fixture.whenStable();
+      }
+
+      expect([halfway, shown()]).toEqual([texts.slice(200), texts]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps revealing text at the streaming pace when a step after it makes it interim partway through, until it has caught up", async () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     try {
