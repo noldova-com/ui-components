@@ -169,15 +169,71 @@ describe("A menu longer than its room", () => {
       }
     });
 
-  it("stays where the reader scrolled it when the window gets shorter", async () => {
+  for (const { kind, keys } of kinds)
+    it(`stays where the reader scrolled it when the window gets shorter, ${kind}`, async () => {
+      const [width, height] = [window.innerWidth, window.innerHeight];
+      AppearanceFixture.apply();
+      await createAsync();
+      await openAsync(kind, keys);
+      await focusedAsync();
+      const menu = DomFixture.one(document, "nol-menu.long");
+      menu.scrollTop = 300;
+      try {
+        await page.viewport(width, 240);
+        await focusedAsync();
+
+        expect(menu.scrollTop).toBe(300);
+      }
+      finally {
+        await page.viewport(width, height);
+      }
+    });
+
+  // In a frame with both, the browser tells of the window's new size before it tells of the scroll.
+  for (const { kind, keys } of kinds)
+    it(`stays where the reader scrolled it when the window's resize is told before that scroll, ${kind}`, async () => {
+      AppearanceFixture.apply();
+      await createAsync();
+      await openAsync(kind, keys);
+      await focusedAsync();
+      const menu = DomFixture.one(document, "nol-menu.long");
+      menu.scrollTop = 300;
+      window.dispatchEvent(new Event("resize"));
+      const atOnce = menu.scrollTop;
+      await focusedAsync();
+
+      expect([atOnce, menu.scrollTop]).toEqual([300, 300]);
+    });
+
+  it("keeps the row with the keyboard focus in view when the window's resize is told before a scroll that left the row there", async () => {
+    const [width, height] = [window.innerWidth, window.innerHeight];
+    AppearanceFixture.apply();
+    await createAsync();
+    await openAsync("menu", "{Enter}{ArrowDown>12/}");
+    await focusedAsync();
+    DomFixture.one(document, "nol-menu.long").scrollTop = 20;
+    window.dispatchEvent(new Event("resize"));
+    const before = await focusedAsync();
+    try {
+      await page.viewport(width, 240);
+
+      expect([before, await focusedAsync()]).toEqual(["row-12 in view", "row-12 in view"]);
+    }
+    finally {
+      await page.viewport(width, height);
+    }
+  });
+
+  // The browser focuses the row again as the reader comes back to the window from another.
+  it("stays where the reader scrolled it when the focus comes back to its row before the window gets shorter", async () => {
     const [width, height] = [window.innerWidth, window.innerHeight];
     AppearanceFixture.apply();
     await createAsync();
     await openAsync("menu", "{Enter}");
     const menu = DomFixture.one(document, "nol-menu.long");
     menu.scrollTop = 300;
-    // A reader's scroll is some frames old when the window shrinks; in one frame the browser would tell of the resize first.
     await focusedAsync();
+    DomFixture.one(menu, ":focus").dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     try {
       await page.viewport(width, 240);
       await focusedAsync();

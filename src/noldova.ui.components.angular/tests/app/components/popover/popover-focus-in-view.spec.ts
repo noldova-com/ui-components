@@ -106,6 +106,19 @@ describe("A popover whose window gets shorter", () => {
     expect([sideways, wide.scrollLeft, card().scrollTop]).toEqual([400, 400, 500]);
   });
 
+  it("stays where the reader scrolled it sideways when the window's resize is told before that scroll", async () => {
+    await openAsync(60, ".far");
+    const wide = DomFixture.one(card(), ".wide");
+    const atFarEnd = wide.scrollLeft;
+    wide.scrollLeft = 0;
+    window.dispatchEvent(new Event("resize"));
+    const atOnce = wide.scrollLeft;
+    await settledAsync();
+
+    expect(atFarEnd).toBeGreaterThan(0);
+    expect([atOnce, wide.scrollLeft]).toEqual([0, 0]);
+  });
+
   it("stays where the reader scrolled it back from a control at its far end", async () => {
     await openAsync(60, ".far");
     const wide = DomFixture.one(card(), ".wide");

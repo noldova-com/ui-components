@@ -57,9 +57,11 @@ export class AnchoredOverlay {
   private isChanged: boolean = false;
   private direction: string | null = null;
   private isReset: boolean = false;
-  // The focused element inside the pane, which focus and each placement bring into view; null once the reader has scrolled it away. Only a
-  // scroll is measured, so opening and placing force no layout for it.
+  // The focused element inside the pane, which focus and each placement bring into view; null once the reader has scrolled it away. Opening
+  // measures nothing for it.
   private shownFocus: Element | null = null;
+  // Where the parts around that element were scrolled to as it was last noted; null until the pane's first layout or a focus tells.
+  private shownAt: readonly number[] | null = null;
 
   public constructor(injector: Injector, panelClass: string) {
     this.injector = injector;
@@ -136,9 +138,8 @@ export class AnchoredOverlay {
     this.avoided = avoided;
     const reposition = (): void => this.reposition();
     const pane = this.element;
-    const focused = (): void => {
-      this.shownFocus = this.focusInside();
-    };
+    // The browser focuses the element again as the reader comes back to the window, wherever it is scrolled to.
+    const focused = (): void => this.noteScroll();
     const scrolled = (event: Event): void => {
       const target = event.target;
       if (target instanceof Node && pane.contains(target))
@@ -159,6 +160,8 @@ export class AnchoredOverlay {
     };
     let cancelFrame: (() => void) | null = null;
     const resize = this.observers.create(entries => {
+      if (!Object.isNull(this.shownFocus))
+        this.shownAt ??= this.scrollAround(this.shownFocus);
       if (entries.some(t => this.hasResizedTo(t.borderBoxSize[0])))
         cancelFrame ??= this.timeSource.frame(() => {
           cancelFrame = null;
@@ -199,11 +202,14 @@ export class AnchoredOverlay {
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
     this.shownFocus = this.focusInside();
+    this.shownAt = null;
   }
 
   public reposition(): void {
     if (Object.isNull(this.origin) || Object.isNull(this.anchoring))
       return;
+    if (this.hasScrolledUntold())
+      this.noteScroll();
     const element = this.element;
     const direction = this.origin.matches(DomResources.rightToLeftSelector) ? DomResources.rightToLeftDirection : DomResources.leftToRightDirection;
     if (direction !== this.direction) {
@@ -255,6 +261,21 @@ export class AnchoredOverlay {
   private noteScroll(): void {
     const focused = this.focusInside();
     this.shownFocus = !Object.isNull(focused) && this.isInView(focused) ? focused : null;
+    this.shownAt = Object.isNull(focused) ? null : this.scrollAround(focused);
+  }
+
+  // Whether the reader has scrolled the pane without its scroll event yet, which the browser sends only after the window's resize event of the
+  // same frame.
+  private hasScrolledUntold(): boolean {
+    const at = this.shownAt;
+    return !Object.isNull(at) && !Object.isNull(this.shownFocus) && this.scrollAround(this.shownFocus).some((t, index) => t !== at[index]);
+  }
+
+  private scrollAround(element: Element): readonly number[] {
+    const at: number[] = [];
+    for (let around = element.parentElement; !Object.isNull(around) && this.element.contains(around); around = around.parentElement)
+      at.push(around.scrollTop, around.scrollLeft);
+    return at;
   }
 
   private isInView(element: Element): boolean {
