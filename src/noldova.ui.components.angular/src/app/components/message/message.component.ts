@@ -468,6 +468,7 @@ export class MessageComponent {
       MessageComponent.mark(current.element, before, after, Object.isUndefined(next));
       before = after;
     });
+    content.classList.toggle(MessageResources.messageSeveralPartsClass, shown.length > 1);
   }
 
   private holdFlashDelay(): void {

@@ -36,6 +36,7 @@ export class MessageResources {
   public static readonly messagePartProseBeforeClass: string = "nol-message-part-prose-before";
   public static readonly messagePartProseAfterClass: string = "nol-message-part-prose-after";
   public static readonly messagePartLastShownClass: string = "nol-message-part-last-shown";
+  public static readonly messageSeveralPartsClass: string = "nol-message-several-parts";
   public static readonly messageRunContentSelector: string = ".nol-message-run-content";
   public static readonly messageCodeEdgeSelector: string = "nol-code-block, nol-shell-run-output";
   public static readonly menuKeyReleaseDelay: number = 0;
