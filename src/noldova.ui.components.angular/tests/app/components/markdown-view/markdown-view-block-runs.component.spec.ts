@@ -70,6 +70,19 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
     await fixture.whenStable();
   }
 
+  it("marks a run that ends in a paragraph, a list or a quote, and follows its last block as the text grows", async () => {
+    const isMarked = (): boolean => runs().at(-1)?.classList.contains("nol-markdown-ends-in-text") ?? false;
+    const seen: boolean[] = [];
+    await renderAsync(textOf(length));
+    for (const kind of [...kinds, "1. one\n2. two"]) {
+      fixture.componentInstance.text.set(`${textOf(length)}\n\n${kind}`);
+      await fixture.whenStable();
+      seen.push(isMarked());
+    }
+
+    expect(seen).toEqual([true, false, true, true, false, false, false, true]);
+  });
+
   // A code block draws a second element, for its command's output, so it has a box when it's the only block too.
   for (const width of ["30rem", "fit-content"])
     it(`gives each run of two or more elements a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {

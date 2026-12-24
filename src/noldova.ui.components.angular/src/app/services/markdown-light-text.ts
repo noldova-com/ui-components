@@ -69,6 +69,8 @@ export class MarkdownLightText {
       return this.addAll(parent, nodes, options);
     return runs.every(run => {
       const element = this.element(isTop ? MarkdownLightTextResources.markdownLightBlockRun : MarkdownLightTextResources.markdownLightRun);
+      if (isTop && run.endsInText)
+        element.classList.add(MarkdownLightTextResources.markdownLightEndsInTextClass);
       parent.append(element);
       return this.addAll(element, run.nodes, options);
     });
