@@ -8,6 +8,8 @@
 
 export class MarkdownPiecesResources {
   public static readonly markdownPieceWeight: number = 400;
+  public static readonly markdownPieceTime: number = 50;
+  public static readonly markdownPieceGrowth: number = 2;
   public static readonly markdownCodeWeight: number = 20;
   public static readonly markdownTextPerWeight: number = 100;
 }

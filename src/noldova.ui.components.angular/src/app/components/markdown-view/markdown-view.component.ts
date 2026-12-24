@@ -81,6 +81,7 @@ export class MarkdownViewComponent {
   private readonly messagePaths: MarkdownFilePaths | null = inject(MarkdownViewTokens.filePaths);
   private readonly filePaths: Signal<readonly string[]> = computed(() => this.fileLinks() ? [...MarkdownViewComponent.filesIn(this.nodes())] : [], { equal: MarkdownFilePaths.isSame });
   private isMathRequested: boolean = false;
+  private pieceAt: number = Number.NEGATIVE_INFINITY;
   private readonly loadedParser: MarkdownIt | undefined = this.markdown?.parser();
   private readonly parser: ResourceRef<MarkdownIt | null | undefined> = resource({
     params: () => Object.isUndefined(this.loadedParser) ? true : undefined,
@@ -124,7 +125,7 @@ export class MarkdownViewComponent {
     afterRenderEffect(() => this.reveal?.follow(this.streaming(), this.entering(), this.paced(), this.revealBurst()));
     afterRenderEffect(onCleanup => {
       if (!this.pieces().isWhole)
-        onCleanup(this.timeSource.frame(() => this.pieces.update(t => t.next())));
+        onCleanup(this.timeSource.frame(() => this.drawNext()));
     });
     let drawn = String.empty;
     effect(() => {
@@ -173,6 +174,13 @@ export class MarkdownViewComponent {
         files.add(file);
     }
     return files;
+  }
+
+  private drawNext(): void {
+    const now = this.timeSource.elapsed();
+    const took = now - this.pieceAt;
+    this.pieceAt = now;
+    this.pieces.update(t => t.next(took));
   }
 
   protected activate(open: LinkOpenEvent): void {
