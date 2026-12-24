@@ -191,6 +191,20 @@ export declare class MarkdownViewComponent {
   public readonly revealBurst: InputSignal<number>;
 
   /**
+   * Whether a long finished text is drawn a piece at a time, so that opening
+   * it doesn't hold the page; false when not bound. The first piece, more
+   * than a screen of usual text, shows at once, and each frame then adds one
+   * more below it until the whole text shows. A piece ends where a block
+   * ends, so a code block, a list or a table is never shown in part, and a
+   * single block larger than a piece is drawn whole, in a frame of its own,
+   * however long that takes. Text that replaces another starts over with its
+   * own first piece, and text that only grows keeps what shows. A streaming
+   * text, and a page rendered on a server, show whole. While it's on, the
+   * view takes its width from what holds it and never from its text.
+   */
+  public readonly gradual: InputSignal<boolean>;
+
+  /**
    * The people and agents whose mentions the view marks, the mention field's
    * candidates; none when not bound. Each `@name` of a candidate in the text,
    * its name compared without case after NFC normalization, shows in the
