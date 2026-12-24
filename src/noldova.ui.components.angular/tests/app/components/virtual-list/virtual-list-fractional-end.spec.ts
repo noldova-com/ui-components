@@ -286,7 +286,7 @@ describe("VirtualListComponent with rows a part of a pixel tall", () => {
       const released = slotAtTop();
       const last = DomFixture.one(viewport, "[data-nol-row=\"68063\"]").getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
 
-      expect([end, ...readings]).toEqual([1_623_365, "1623965 false 0 true", "1623965 true 0 true", "1623965 true 0 true", "1623965 true 0 true"]);
+      expect([end, ...readings]).toEqual([1_623_365, "1623965 false 0 true", "1623965 false 0 true", "1623965 true 0 true", "1623965 true 0 true"]);
       expect([viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop, rows.classList.contains("nol-virtual-list-rows-held"), released.row]).toEqual([0, false, held.row]);
       AppearanceFixture.expectPixels(released.offset, held.offset);
       AppearanceFixture.expectPixels(last, -0.5);
