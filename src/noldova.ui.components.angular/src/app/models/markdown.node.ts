@@ -21,7 +21,7 @@ export class MarkdownNode {
   public readonly align: string | null;
   public readonly title: string | null;
   public readonly hasImage: boolean;
-  public readonly isUnbroken: boolean;
+  private unbroken: boolean | null = null;
 
   private constructor(kind: MarkdownNodeKind, children: readonly MarkdownNode[], text: string, value: number, href: string, language: string | null, align: string | null,
     title: string | null = null) {
@@ -34,7 +34,12 @@ export class MarkdownNode {
     this.align = align;
     this.title = title;
     this.hasImage = kind === MarkdownNodeKind.Image || children.some(t => t.hasImage);
-    this.isUnbroken = MarkdownNodeResources.markdownRunKinds.has(kind) && MarkdownNode.hasUnbrokenRun(text);
+  }
+
+  // Looked for when first asked, since many nodes are made only to be joined with the one before.
+  public get isUnbroken(): boolean {
+    this.unbroken ??= MarkdownNodeResources.markdownRunKinds.has(this.kind) && MarkdownNode.hasUnbrokenRun(this.text);
+    return this.unbroken;
   }
 
   public static of(kind: MarkdownNodeKind, children: readonly MarkdownNode[]): MarkdownNode {
