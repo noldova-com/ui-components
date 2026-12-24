@@ -23,6 +23,7 @@ import type { OverlayPlacement } from "../models/overlay-placement.js";
 import type { OverlaySide } from "../models/overlay-side.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
 import { ResizeTokens } from "../models/resize-tokens.js";
+import { ScrolledBox } from "../models/scrolled-box.js";
 import { DomResources } from "../../dom-resources.js";
 import { AnchoredOverlayResources } from "./anchored-overlay.resources.js";
 import { OverlayBoundsService } from "./overlay-bounds.service.js";
@@ -60,8 +61,9 @@ export class AnchoredOverlay {
   // The focused element inside the pane, which focus and each placement bring into view; null once the reader has scrolled it away. Opening
   // measures nothing for it.
   private shownFocus: Element | null = null;
-  // Where the parts around that element were scrolled to as it was last noted; null until the pane's first layout or a focus tells.
-  private shownAt: readonly number[] | null = null;
+  // The parts around that element, their sizes and where they were scrolled to, as it was last noted; empty until the pane's first layout or a
+  // focus tells.
+  private shownIn: readonly ScrolledBox[] = [];
 
   public constructor(injector: Injector, panelClass: string) {
     this.injector = injector;
@@ -160,8 +162,8 @@ export class AnchoredOverlay {
     };
     let cancelFrame: (() => void) | null = null;
     const resize = this.observers.create(entries => {
-      if (!Object.isNull(this.shownFocus))
-        this.shownAt ??= this.scrollAround(this.shownFocus);
+      if (!Object.isNull(this.shownFocus) && this.shownIn.length === 0)
+        this.shownIn = this.boxesAround(this.shownFocus);
       if (entries.some(t => this.hasResizedTo(t.borderBoxSize[0])))
         cancelFrame ??= this.timeSource.frame(() => {
           cancelFrame = null;
@@ -202,14 +204,16 @@ export class AnchoredOverlay {
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
     this.reposition();
     this.shownFocus = this.focusInside();
-    this.shownAt = null;
+    this.shownIn = [];
   }
 
   public reposition(): void {
     if (Object.isNull(this.origin) || Object.isNull(this.anchoring))
       return;
-    if (this.hasScrolledUntold())
-      this.noteScroll();
+    // A scroll the browser hasn't told of yet, as it tells of the window's new size first in a frame with both. That size has already cut the
+    // pane or its content, so the scroll counts by the sizes from before.
+    if (this.shownIn.some(t => t.hasScrolled()))
+      this.noteScroll(this.shownIn);
     const element = this.element;
     const direction = this.origin.matches(DomResources.rightToLeftSelector) ? DomResources.rightToLeftDirection : DomResources.leftToRightDirection;
     if (direction !== this.direction) {
@@ -231,8 +235,10 @@ export class AnchoredOverlay {
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
-    if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement)
+    if (!Object.isNull(this.shownFocus) && this.shownFocus === document.activeElement) {
       this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
+      this.shownIn = this.boxesAround(this.shownFocus);
+    }
     this.placementValue = placement;
     this.side.set(placement.side);
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
@@ -258,33 +264,27 @@ export class AnchoredOverlay {
   }
 
   // Noted when the reader scrolls, since the window's resize event comes only after the pane and its content have been cut.
-  private noteScroll(): void {
+  private noteScroll(before: readonly ScrolledBox[] = []): void {
     const focused = this.focusInside();
-    this.shownFocus = !Object.isNull(focused) && this.isInView(focused) ? focused : null;
-    this.shownAt = Object.isNull(focused) ? null : this.scrollAround(focused);
+    this.shownFocus = !Object.isNull(focused) && this.isInView(focused, before) ? focused : null;
+    this.shownIn = Object.isNull(this.shownFocus) ? [] : this.boxesAround(this.shownFocus);
   }
 
-  // Whether the reader has scrolled the pane without its scroll event yet, which the browser sends only after the window's resize event of the
-  // same frame.
-  private hasScrolledUntold(): boolean {
-    const at = this.shownAt;
-    return !Object.isNull(at) && !Object.isNull(this.shownFocus) && this.scrollAround(this.shownFocus).some((t, index) => t !== at[index]);
-  }
-
-  private scrollAround(element: Element): readonly number[] {
-    const at: number[] = [];
+  private boxesAround(element: Element): readonly ScrolledBox[] {
+    const boxes: ScrolledBox[] = [];
     for (let around = element.parentElement; !Object.isNull(around) && this.element.contains(around); around = around.parentElement)
-      at.push(around.scrollTop, around.scrollLeft);
-    return at;
+      boxes.push(new ScrolledBox(around));
+    return boxes;
   }
 
-  private isInView(element: Element): boolean {
+  private isInView(element: Element, before: readonly ScrolledBox[]): boolean {
     const { top, right, bottom, left } = element.getBoundingClientRect();
     for (let around = element.parentElement; !Object.isNull(around) && this.element.contains(around); around = around.parentElement) {
       const box = around.getBoundingClientRect();
+      const noted = before.find(t => t.element === around) ?? box;
       const slack = AnchoredOverlay.SCROLL_ROUNDING;
-      if (around.scrollHeight > around.clientHeight && (top < box.top - slack || bottom > box.bottom + slack)
-        || around.scrollWidth > around.clientWidth && (left < box.left - slack || right > box.right + slack))
+      if (around.scrollHeight > around.clientHeight && (top < box.top - slack || bottom > box.top + noted.height + slack)
+        || around.scrollWidth > around.clientWidth && (left < box.left - slack || right > box.left + noted.width + slack))
         return false;
     }
     return true;

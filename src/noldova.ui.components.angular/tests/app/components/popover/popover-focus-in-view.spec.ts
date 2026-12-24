@@ -45,6 +45,11 @@ class HeightCase {
   }
 }
 
+class ScrollCase {
+  public constructor(public readonly top: number, public readonly isKept: boolean) {
+  }
+}
+
 describe("A popover whose window gets shorter", () => {
   const [width, height] = [window.innerWidth, window.innerHeight];
   let fixture: ComponentFixture<PopoverFocusHostComponent>;
@@ -117,6 +122,37 @@ describe("A popover whose window gets shorter", () => {
 
     expect(atFarEnd).toBeGreaterThan(0);
     expect([atOnce, wide.scrollLeft]).toEqual([0, 0]);
+  });
+
+  // A scroll in the resize event's own frame, which the browser tells of only after that event.
+  for (const { top, isKept } of [new ScrollCase(20, true), new ScrollCase(500, false)])
+    it(`${isKept ? "keeps the focused control in view" : "stays where the reader scrolled it"} when the window's resize is told before a scroll of ${top} px`, async () => {
+      const control = await openAsync(60, ".control-11");
+      const wasInView = isInView(control);
+      window.addEventListener("resize", () => {
+        card().scrollTop = top;
+      }, { capture: true, once: true });
+      await page.viewport(width, 240);
+      await settledAsync();
+
+      expect([wasInView, isInView(control), card().scrollTop === top]).toEqual([true, isKept, !isKept]);
+    });
+
+  it("stays where the reader scrolled it when the control left the view only by the height of a window made shorter before", async () => {
+    const control = await openAsync(60, ".control-40");
+    card().scrollTop += control.getBoundingClientRect().top - card().getBoundingClientRect().top - 40;
+    await settledAsync();
+    const near = card().scrollTop;
+    await page.viewport(width, 400);
+    await settledAsync();
+    const afterFirst = card().scrollTop;
+    window.addEventListener("resize", () => {
+      card().scrollTop = near - 410;
+    }, { capture: true, once: true });
+    await page.viewport(width, 300);
+    await settledAsync();
+
+    expect([afterFirst, card().scrollTop]).toEqual([near, near - 410]);
   });
 
   it("stays where the reader scrolled it back from a control at its far end", async () => {
