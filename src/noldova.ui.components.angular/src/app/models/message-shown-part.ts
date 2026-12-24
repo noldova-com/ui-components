@@ -7,15 +7,18 @@
  */
 
 import type { MessagePart } from "./message-part.js";
+import type { MessagePartEdges } from "./message-part-edges.js";
 
 export class MessageShownPart {
   public readonly element: Element;
   public readonly part: MessagePart;
+  public readonly edges: MessagePartEdges;
   public readonly afterLine: boolean;
 
-  public constructor(element: Element, part: MessagePart, afterLine: boolean) {
+  public constructor(element: Element, part: MessagePart, edges: MessagePartEdges, afterLine: boolean) {
     this.element = element;
     this.part = part;
+    this.edges = edges;
     this.afterLine = afterLine;
   }
 }

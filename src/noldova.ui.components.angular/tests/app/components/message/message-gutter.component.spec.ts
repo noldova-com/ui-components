@@ -112,6 +112,22 @@ class ManySlotsHostComponent {
   }
 }
 
+@Component({
+  imports: [MessageComponent, MessageSlotDirective],
+  template: `
+    <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="blocks" labelId="label">
+      <ng-template nolMessageSlot="steps" [nolMessageSlotLine]="isLine()"><p style="margin: 0">Worked for 2m</p></ng-template>
+    </nol-message>
+  `
+})
+class LineHostComponent {
+  public readonly layout: MessageLayout = MessageLayout.Gutter;
+  public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal);
+  public readonly time: Date = new Date(Date.now() - 120_000);
+  public readonly blocks: readonly MessageBlock[] = [new MessageText("Before"), new MessageSlot("steps"), new MessageText("After")];
+  public readonly isLine: WritableSignal<boolean> = signal(false);
+}
+
 class CapitalsBand {
   public readonly top: number;
   public readonly bottom: number;
@@ -545,6 +561,41 @@ describe("MessageComponent in a gutter", () => {
     await shown.fixture.whenStable();
 
     expect([marked, cleared, shown.all(".nol-message-part-prose-before, .nol-message-part-prose-after").length]).toEqual([3, 1, 0]);
+  });
+
+  it("reads what a part draws again only when that part's content changed, and marks its neighbours after it", async () => {
+    const shown = await GutterMessageFixture.renderAsync(t => t.blocks.set([new MessageText("Hello **there**"), new MessageSlot("steps"), new MessageText("After **the steps**"), new MessageSlot("note")]));
+    await expect.poll(() => shown.all(".nol-message-part strong").length).toBe(2);
+    await shown.changeAsync(t => t.selected.set(true));
+    const parts = shown.all(".nol-message-part");
+    const reads: number[] = [];
+    parts.forEach((part, index) => vi.spyOn(part, "querySelector").mockImplementation((selector: string): Element | null => {
+      reads.push(index);
+      return Element.prototype.querySelector.call(part, selector);
+    }));
+    const marksOf = (index: number): readonly boolean[] => ["before", "after"].map(t => parts[index]?.classList.contains(`nol-message-part-prose-${t}`) === true);
+    const between = marksOf(1);
+    await shown.changeAsync(t => t.selected.set(false));
+    const unchanged = [...reads];
+    const text = shown.all(".nol-message-run-content").at(-1);
+    text?.prepend(document.createElement("nol-code-block"));
+    await shown.changeAsync(t => t.selected.set(true));
+    const inCode = marksOf(1);
+    text?.firstElementChild?.remove();
+    await shown.changeAsync(t => t.selected.set(false));
+
+    expect([between, unchanged, inCode, marksOf(1), reads]).toEqual([[true, true], [], [true, false], [true, true], [2, 2]]);
+  });
+
+  it("marks the parts again when a slot becomes a line, with no part's elements changed", async () => {
+    const fixture = TestBed.createComponent(LineHostComponent);
+    await fixture.whenStable();
+    const marks = (): number => DomFixture.host(fixture).querySelectorAll(".nol-message-part-prose-before, .nol-message-part-prose-after").length;
+    const plain = marks();
+    fixture.componentInstance.isLine.set(true);
+    await fixture.whenStable();
+
+    expect([plain, marks()]).toEqual([0, 3]);
   });
 
   it("reads its slots' settings again only when its slots change, not for every part on each render", async () => {

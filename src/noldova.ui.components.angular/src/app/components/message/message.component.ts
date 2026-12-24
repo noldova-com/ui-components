@@ -45,6 +45,7 @@ import type { MessageAuthor } from "../../models/message-author.js";
 import type { MessageBlock } from "../../models/message-block.js";
 import { MessageMenuRequest } from "../../models/message-menu-request.js";
 import { MessagePart } from "../../models/message-part.js";
+import { MessagePartChanges } from "../../models/message-part-changes.js";
 import { MessageShownPart } from "../../models/message-shown-part.js";
 import { MessageSlot } from "../../models/message-slot.js";
 import { MessageText } from "../../models/message-text.js";
@@ -139,6 +140,7 @@ export class MessageComponent {
   private readonly flashAnimations: Set<CSSAnimation> = new Set();
   private flashDelay: number | null = null;
   private firstTextCount: number = Number.POSITIVE_INFINITY;
+  private partChanges: MessagePartChanges | null = null;
 
   protected readonly partResources: typeof MessageResources = MessageResources;
   protected readonly statuses: typeof MessageStatus = MessageStatus;
@@ -234,6 +236,7 @@ export class MessageComponent {
     destroyRef.onDestroy(this.clock.watch());
     destroyRef.onDestroy(() => {
       this.isDestroyed = true;
+      this.partChanges?.stop();
       this.clearCopyTimer();
     });
     inject(MarkdownViewTokens.images, { self: true }).take(computed(() => this.image()?.template ?? null));
@@ -416,30 +419,33 @@ export class MessageComponent {
     });
   }
 
-  private startsInProse(element: Element, part: MessagePart): boolean {
-    return part.isRun ? !part.blocks.slice(0, 1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, false)
-      : this.isLine(part) && !this.isAttached(part);
+  private startsInProse({ part, edges }: MessageShownPart): boolean {
+    return part.isRun ? !part.blocks.slice(0, 1).some(t => t.kind === MessageBlockKind.Code) && !edges.startsInCode : this.isLine(part) && !this.isAttached(part);
   }
 
-  private endsInProse(element: Element, part: MessagePart): boolean {
-    return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) && !MessageComponent.endsInCode(element, true) : this.isLine(part);
+  private endsInProse({ part, edges }: MessageShownPart): boolean {
+    return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) && !edges.endsInCode : this.isLine(part);
   }
 
   private meetsInProse(before: MessageShownPart, after: MessageShownPart): boolean {
-    return (this.isLine(before.part) || this.isLine(after.part) || after.afterLine) && this.endsInProse(before.element, before.part)
-      && this.startsInProse(after.element, after.part);
+    return (this.isLine(before.part) || this.isLine(after.part) || after.afterLine) && this.endsInProse(before) && this.startsInProse(after);
   }
 
   private markShownNeighbours(): void {
     if (!this.isGutter())
       return;
     const parts = this.parts();
-    const elements = [...this.content().nativeElement.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
+    const content = this.content().nativeElement;
+    const changes = this.partChanges ??= new MessagePartChanges(content);
+    if (!changes.isChanged([parts, this.lineSlots(), this.attachedGaps()]))
+      return;
+    const elements = [...content.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
     const shown: MessageShownPart[] = [];
     let afterLine = false;
     parts.forEach((part, index) => elements.slice(index, index + 1).forEach(element => {
-      if (MessageComponent.isShown(element)) {
-        shown.push(new MessageShownPart(element, part, afterLine));
+      const edges = changes.edgesOf(element);
+      if (edges.isShown) {
+        shown.push(new MessageShownPart(element, part, edges, afterLine));
         afterLine = false;
         return;
       }
@@ -518,17 +524,6 @@ export class MessageComponent {
   private clearCopyTimer(): void {
     this.cancelCopy?.();
     this.cancelCopy = null;
-  }
-
-  private static isShown(element: Element): boolean {
-    return [...element.childNodes].some(t => !(t instanceof Comment));
-  }
-
-  private static endsInCode(element: Element, atEnd: boolean): boolean {
-    let edge = element.querySelector(MessageResources.messageRunContentSelector);
-    while (!Object.isNull(edge) && !edge.matches(MessageResources.messageCodeEdgeSelector))
-      edge = atEnd ? edge.lastElementChild : edge.firstElementChild;
-    return !Object.isNull(edge);
   }
 
   private static mark(element: Element, proseBefore: boolean, proseAfter: boolean, lastShown: boolean): void {
