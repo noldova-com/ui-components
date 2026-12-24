@@ -27,6 +27,10 @@ export class DomResources {
 
   public static readonly keydownEvent: "keydown" = "keydown";
 
+  public static readonly beforeInputEvent: "beforeinput" = "beforeinput";
+
+  public static readonly inputEvent: "input" = "input";
+
   public static readonly pointerLeaveEvent: "pointerleave" = "pointerleave";
 
   public static readonly pointermoveEvent: "pointermove" = "pointermove";

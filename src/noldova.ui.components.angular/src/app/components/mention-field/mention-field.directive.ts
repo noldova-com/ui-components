@@ -17,6 +17,7 @@ import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import type { IEditCommands } from "../../interfaces/i-edit-commands.js";
 import { ComposingKey } from "../../models/composing-key.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
+import { FieldKerning } from "../../models/field-kerning.js";
 import { MentionBackdrop } from "../../models/mention-backdrop.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
 import { MentionChip } from "../../models/mention-chip.js";
@@ -43,6 +44,7 @@ import { MentionListComponent } from "./mention-list.component.js";
     "[attr.aria-controls]": "isOpen() ? listId : null",
     "[attr.aria-activedescendant]": "activeId()",
     "class": "nol-mention-field",
+    "(beforeinput)": "expect($event)",
     "(input)": "edit($event)",
     "(click)": "follow()",
     "(keyup)": "followKey($event)",
@@ -66,6 +68,7 @@ export class MentionFieldDirective {
   private readonly activeCandidate: WritableSignal<string | null> = signal(null);
   private readonly chips: WritableSignal<readonly MentionChip[]> = signal([]);
   private readonly history: Map<string, readonly MentionChip[]> = new Map();
+  private readonly kerning: FieldKerning = new FieldKerning(this.field);
   private opened: MentionOverlay | null = null;
   private heard: string | null = null;
   private shown: string = String.empty;
@@ -117,6 +120,11 @@ export class MentionFieldDirective {
       this.backdrop.dispose();
       this.hide();
     });
+  }
+
+  protected expect(event: InputEvent): void {
+    if (this.kerning.expect(event))
+      this.backdrop.place();
   }
 
   protected edit(event: Event): void {
@@ -272,6 +280,7 @@ export class MentionFieldDirective {
   }
 
   private update(text: string, chips: readonly MentionChip[]): void {
+    const hasChangedKerning = this.kerning.follow(text);
     this.shown = text;
     this.chips.set(chips);
     this.history.delete(text);
@@ -282,7 +291,10 @@ export class MentionFieldDirective {
       this.history.delete(oldest);
     }
     this.backdrop.render(text, chips);
-    this.backdrop.scroll();
+    if (hasChangedKerning)
+      this.backdrop.place();
+    else
+      this.backdrop.scroll();
   }
 
   private announce(completion: MentionCompletion | null): void {

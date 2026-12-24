@@ -6,7 +6,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, input } from "@angular/core";
+import { Component, ElementRef, Injector, afterEveryRender, afterNextRender, inject, input } from "@angular/core";
+
+import { DomResources } from "../../../dom-resources.js";
+import { FieldKerning } from "../../models/field-kerning.js";
 
 @Component({
   selector: "input[nol-text-field], textarea[nol-text-field]",
@@ -19,6 +22,25 @@ import { Component, input } from "@angular/core";
   }
 })
 export class TextFieldComponent {
+  private readonly injector: Injector = inject(Injector);
+
   public readonly large = input<boolean>(false);
   public readonly quiet = input<boolean>(false);
+
+  public constructor() {
+    const field = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterNextRender(() => {
+      if (field instanceof HTMLTextAreaElement)
+        this.followText(field);
+    });
+  }
+
+  // The app can set the text without an event, so each render looks too.
+  private followText(field: HTMLTextAreaElement): void {
+    const kerning = new FieldKerning(field);
+    const follow = (): void => void kerning.follow(field.value);
+    field.addEventListener(DomResources.beforeInputEvent, t => void kerning.expect(t));
+    field.addEventListener(DomResources.inputEvent, follow);
+    afterEveryRender({ write: follow }, { injector: this.injector });
+  }
 }
