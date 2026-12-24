@@ -26,7 +26,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 @Component({
   imports: [MessageComponent, MessageSlotDirective],
   template: `
-    <nol-message class="outer" [layout]="layout" [author]="author" [time]="time" [blocks]="blocks()" labelId="label">
+    <nol-message class="outer" [layout]="outerLayout()" [author]="author" [time]="time" [blocks]="blocks()" labelId="label">
       <ng-template nolMessageSlot="plain"><p>Worked for 2m.</p></ng-template>
       <ng-template nolMessageSlot="line" [nolMessageSlotLine]="isLine()"><p>Worked for 2m</p></ng-template>
       <ng-template nolMessageSlot="card" [nolMessageSlotKind]="kind()"><p>A plan</p></ng-template>
@@ -48,6 +48,7 @@ class KindsHostComponent {
   public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal);
   public readonly time: Date = new Date(Date.now() - 120_000);
   public readonly words: readonly MessageBlock[] = [new MessageText("Also check the tests.")];
+  public readonly outerLayout: WritableSignal<MessageLayout> = signal(MessageLayout.Gutter);
   public readonly blocks: WritableSignal<readonly MessageBlock[]> = signal([]);
   public readonly kind: WritableSignal<string | null> = signal("card");
   public readonly isLine: WritableSignal<boolean> = signal(true);
@@ -67,6 +68,12 @@ class KindsFixture {
     const content = DomFixture.one(DomFixture.host(this.fixture), ".outer > .nol-message-main > .nol-message-content");
     return [...[...content.children].map(t => ["data-nol-previous", "data-nol-part", "data-nol-next"].map(name => t.getAttribute(name) ?? "-").join(" ")),
       `${content.getAttribute("data-nol-ends") ?? "-"}${content.classList.contains("nol-message-ends-in-line") ? ", a line" : ""}`];
+  }
+
+  // How many of the classes that only a gutter's parts and their list have are set.
+  public get marks(): number {
+    return ["part-prose-before", "part-prose-after", "part-last-shown", "part-pictured-end", "several-parts", "ends-in-line"]
+      .reduce((count, t) => count + DomFixture.host(this.fixture).querySelectorAll(`.nol-message-${t}`).length, 0);
   }
 
   public get isHolder(): boolean {
@@ -144,6 +151,20 @@ describe("MessageComponent's part kinds", () => {
     expect(renamed).toEqual(["- text files", "text files line", "files line -", "line, a line"]);
     expect(unnamed).toEqual(["- text slot", "text slot line", "slot line -", "line, a line"]);
     expect(shown.written).toEqual(["- text slot", "text slot slot", "slot slot -", "slot"]);
+  });
+
+  it("go with the gutter, with every other mark of it, and come back with it", async () => {
+    const shown = await KindsFixture.renderAsync([text, slot("card"), slot("line")]);
+    const before = [shown.written, shown.marks];
+    await shown.changeAsync(t => t.outerLayout.set(MessageLayout.Row));
+    const gone = [shown.written, shown.marks];
+    await shown.changeAsync(t => t.blocks.set([text, slot("line"), slot("card")]));
+    const changed = [shown.written, shown.marks];
+    await shown.changeAsync(t => t.outerLayout.set(MessageLayout.Gutter));
+
+    expect(before).toEqual([["- text card", "text card line", "card line -", "line, a line"], 3]);
+    expect([gone, changed]).toEqual([[["- - -", "- - -", "- - -", "-"], 0], [["- - -", "- - -", "- - -", "-"], 0]]);
+    expect(shown.written).toEqual(["- text line", "text line card", "line card -", "card"]);
   });
 
   it("mark the message that holds others until the last of them goes, and none of those inside", async () => {

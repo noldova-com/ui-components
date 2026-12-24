@@ -456,8 +456,10 @@ export class MessageComponent {
   }
 
   private markShownNeighbours(): void {
-    if (!this.isGutter())
+    if (!this.isGutter()) {
+      this.clearShownNeighbours();
       return;
+    }
     const parts = this.parts();
     const content = this.content().nativeElement;
     const changes = this.partChanges ??= new MessagePartChanges(content);
@@ -474,9 +476,7 @@ export class MessageComponent {
         return;
       }
       afterLine = this.isLine(part);
-      MessageComponent.mark(element, false, false, false);
-      MessageComponent.writeKinds(element, null, null, null);
-      element.classList.remove(MessageResources.messagePartPicturedEndClass);
+      MessageComponent.clear(element);
     }));
     let before = false;
     let previousKind: string | null = null;
@@ -487,12 +487,25 @@ export class MessageComponent {
       const kind = this.kindOf(current.part);
       MessageComponent.writeKinds(current.element, kind, previousKind, Object.isUndefined(next) ? null : this.kindOf(next.part));
       previousKind = kind;
-      current.element.classList.toggle(MessageResources.messagePartPicturedEndClass, current.edges.endsInPicture);
+      current.element.classList.toggle(MessageResources.messagePartPicturedEndClass, current.part.isRun && current.edges.endsInPicture);
       before = after;
     });
     content.classList.toggle(MessageResources.messageSeveralPartsClass, shown.length > 1);
     content.classList.toggle(MessageResources.messageEndsInLineClass, shown.slice(-1).some(t => this.isLine(t.part)));
     MessageComponent.writeAttribute(content, MessageResources.messagePartsEndAttribute, previousKind);
+  }
+
+  // Another layout has none of these marks, so they go with the gutter, and are all written again when it comes back.
+  private clearShownNeighbours(): void {
+    if (Object.isNull(this.partChanges))
+      return;
+    this.partChanges.stop();
+    this.partChanges = null;
+    const content = this.content().nativeElement;
+    for (const element of content.children)
+      MessageComponent.clear(element);
+    content.classList.remove(MessageResources.messageSeveralPartsClass, MessageResources.messageEndsInLineClass);
+    MessageComponent.writeAttribute(content, MessageResources.messagePartsEndAttribute, null);
   }
 
   private holdFlashDelay(): void {
@@ -564,6 +577,12 @@ export class MessageComponent {
     element.classList.toggle(MessageResources.messagePartProseBeforeClass, proseBefore);
     element.classList.toggle(MessageResources.messagePartProseAfterClass, proseAfter);
     element.classList.toggle(MessageResources.messagePartLastShownClass, lastShown);
+  }
+
+  private static clear(element: Element): void {
+    MessageComponent.mark(element, false, false, false);
+    MessageComponent.writeKinds(element, null, null, null);
+    element.classList.remove(MessageResources.messagePartPicturedEndClass);
   }
 
   private static writeKinds(element: Element, kind: string | null, previous: string | null, next: string | null): void {

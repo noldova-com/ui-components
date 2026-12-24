@@ -10,6 +10,7 @@ import { Component, type Signal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageImageDirective } from "../../../../src/app/components/message/message-image.directive";
+import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind";
 import { MessageLayout } from "../../../../src/app/enums/message-layout";
@@ -18,6 +19,7 @@ import { LinkReference } from "../../../../src/app/models/link-reference";
 import { LinkReferenceImage } from "../../../../src/app/models/link-reference-image";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
+import { MessageSlot } from "../../../../src/app/models/message-slot";
 import { MessageText } from "../../../../src/app/models/message-text";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -67,6 +69,26 @@ class PicturedBlockHostComponent {
   public readonly references: ILinkReferenceSource = new KnownReference();
   public readonly blocks = signal<readonly MessageBlock[]>([]);
   public readonly draws = signal(true);
+}
+
+@Component({
+  imports: [MessageComponent, MessageImageDirective, MessageSlotDirective],
+  template: `
+    <nol-message [author]="author" [time]="time" [blocks]="blocks" [layout]="layout">
+      <ng-template nolMessageSlot="said">
+        <nol-message class="inner" [author]="author" [time]="time" [blocks]="words" [layout]="layout">
+          <ng-template nolMessageImage><b class="picture" style="display: inline-block; width: 3rem; height: 3rem"></b></ng-template>
+        </nol-message>
+      </ng-template>
+    </nol-message>
+  `
+})
+class HeldPictureHostComponent {
+  public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent);
+  public readonly time: Date = new Date(Date.now() - 60_000);
+  public readonly layout: MessageLayout = MessageLayout.Gutter;
+  public readonly blocks: readonly MessageBlock[] = [new MessageText("Look at this."), new MessageSlot("said")];
+  public readonly words: readonly MessageBlock[] = [new MessageText("The page: ![p](p.png)")];
 }
 
 describe("MessageComponent's trimmed blocks with a picture", () => {
@@ -140,6 +162,15 @@ describe("MessageComponent's trimmed blocks with a picture", () => {
     }
 
     expect(seen).toEqual(kinds.map(() => [false, true, false, true, false]));
+  });
+
+  it("doesn't mark the part of a slot that holds a message whose text ends in a picture", async () => {
+    const held = TestBed.createComponent(HeldPictureHostComponent);
+    await held.whenStable();
+    const marked = DomFixture.all(DomFixture.host(held), ".nol-message-part-pictured-end");
+
+    expect(DomFixture.all(DomFixture.host(held), ".picture").length).toBe(1);
+    expect(marked.map(t => DomFixture.present(t.closest(".nol-message")).classList.contains("inner"))).toEqual([true]);
   });
 
   it("stops trimming a block once a picture streams into it, and trims it again without one", async () => {

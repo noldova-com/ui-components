@@ -28,6 +28,7 @@ import { MessageText } from "../../../src/app/models/message-text";
 import { CodeAdvance } from "../../../src/app/services/code-advance";
 import { MarkdownLightText } from "../../../src/app/services/markdown-light-text";
 import { provideMarkdown } from "../../../src/app/services/provide-markdown";
+import { Resources } from "../../../src/resources";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { LayoutSettleFixture } from "../../fixtures/layout-settle.fixture";
@@ -194,6 +195,19 @@ describe("MarkdownLightText", () => {
           expect(placesIn(light), `${size} px of text in ${width} px`).toEqual(placesIn(full));
         }
     });
+
+  it("marks the runs of blocks that end in text as the full view does", async () => {
+    const fixture = await createAsync();
+    const host = DomFixture.host(fixture);
+    const runOf = (last: string): string => [...Array.from({ length: Resources.markdownRunLength - 1 }, (_, t) => `Text ${t}.`), last].join("\n\n");
+    const text = [runOf("Last."), runOf("## Last"), runOf("> Last."), runOf("---"), "- last"].join("\n\n");
+    fixture.componentInstance.text.set(text);
+    await settleAsync(fixture, DomFixture.one(host, ".full"));
+    DomFixture.one(host, ".light > .nol-markdown-view").replaceChildren(drawn(text));
+    const marksIn = (name: string): readonly boolean[] => DomFixture.all(host, `.${name} .nol-markdown-block-run`).map(t => t.classList.contains("nol-markdown-ends-in-text"));
+
+    expect([marksIn("full"), marksIn("light")]).toEqual([[true, false, true, false, true], [true, false, true, false, true]]);
+  });
 
   it("draws nothing before the parser has loaded", () => {
     expect(draw("a")).toBeNull();
