@@ -17979,6 +17979,16 @@ export declare class VirtualListComponent<T> {
   public readonly readAheadMost: InputSignal<number>;
 
   /**
+   * Whether the list's first frame draws only the rows in its view; false when
+   * not bound, which draws the rows within 600 pixels of the view with them.
+   * With it on, those come within the next four frames, so the rows its reader
+   * looks at are painted sooner, and none of them moves as the others come. A
+   * scroll, a key, a press or a reveal before that finds them all drawn. It
+   * counts once, as the list opens: a later source is drawn at once.
+   */
+  public readonly viewFirst: InputSignal<boolean>;
+
+  /**
    * Which end of a feed holds its latest rows: {@link VirtualListEdge.End},
    * the default, or {@link VirtualListEdge.Start} for a newest-first list.
    * The feed opens at it, follows it and jumps to it; a change while the

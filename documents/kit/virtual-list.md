@@ -49,6 +49,9 @@ While a person scrolls, other than by dragging the scrollbar's thumb, and the ne
 The next step is taken as the last one, or as what the scroll's pace over its last eight steps the same way covers in the slowest of them, whichever is longer, so one late frame shows less empty space, in a slower scroll too.
 A step longer than 3,000px that no step the same way came before since the scroll last rested is a jump and renders 600px as at rest.
 While rows rendered that far ahead wait for their items, the list already keeps the rows in view in place, so one that grows moves none above it.
+With `viewFirst`, a list that opens draws only the rows in its view in its first frame, so they're painted sooner, and those within 600px of the view in the next four frames, 150px more in each; no row in view moves as they come.
+A feed's first frame also draws the rows within 120px of its view on its latest row's side, so a feed opened that near its end follows it from the start.
+A scroll, a key, a press, a reveal, and rows added or removed before that draw them all at once, within the event, so what follows finds the same rows as in any list.
 It reads further ahead than it renders, by `readAhead` pixels, 1,600 unless the owner sets another distance, and an owner that sets `readAheadMost` lets it read as far as the scroll passes in 0.8 seconds, up to that distance: within one scroll that distance only grows, so a scroll that slows cancels no read, and a jump, a drag of the thumb and the list's own corrections count as no speed.
 After a fast scroll, a drag of the thumb, or a jump further than the list reads, puts that distance back to `readAhead` at once.
 As the scroll slows, the rows already rendered ahead stay until the view nears them, and those left go once it has ended and rested.
