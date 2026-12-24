@@ -4,6 +4,19 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.119
+
+It has no breaking change.
+Every line is about `@noldova/ui.components.angular`.
+
+- A virtual list has a new input, `viewFirst`. With it, the first frame draws only the rows in view, and the others follow over the next four frames, so a long list shows sooner. No row in view moves meanwhile, and any scroll, key or press draws the rest at once. It's off unless an app sets it (#876, #869).
+- `provideMarkdown({ preload: true })` loads the Markdown parser as the app starts, so the first text is drawn as Markdown at once. Until the parser is there, a text shows without the marks that are sure to be some, instead of with its raw signs (#873, #870).
+- A very long text without a space, such as a picture written into a text, no longer freezes the page. Such a text is drawn without kerning, in the Markdown view and in the fields a person types in (#871, #853, #874).
+- A long message is laid out faster while one of its parts changes (#868, #864).
+- Styles can read what a message's parts hold: `data-nol-part`, `data-nol-previous`, `data-nol-next` and `data-nol-ends`, from the new `nolMessageSlotKind` for an app's own slots. A style that asks this way is much faster in a long message than one with `:has()` (#872).
+- A message in a virtual list has these marks before the list measures its row, so a style that reads them moves no row a frame later (#879, #877).
+- A context menu stays where the reader scrolled it when the window changes size as the menu opens (#878, #855).
+
 ## 0.0.118
 
 It has no breaking change.
