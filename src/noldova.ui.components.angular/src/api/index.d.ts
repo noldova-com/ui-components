@@ -17926,6 +17926,21 @@ export declare class VirtualListComponent<T> {
   public readonly readAhead: InputSignal<number>;
 
   /**
+   * How far the list reads ahead at most in a fast scroll, in pixels, on each
+   * side of its view; 0 when not bound, which keeps to
+   * {@link VirtualListComponent.readAhead} at any speed, as any distance
+   * below that does. With more, the list reads as far as its reader's scroll
+   * passes in 0.8 seconds, from the one distance to the other, so a fast
+   * scroll meets rows already read and a slow one reads no more than it
+   * needs. The distance grows while a scroll goes on and stays until the
+   * next one's speed is known, so a scroll that slows cancels no read. A
+   * drag of the scrollbar's thumb, or a jump further than the list reads,
+   * puts it back to {@link VirtualListComponent.readAhead} at once. A jump, a
+   * drag and the list's own corrections of its scroll position tell no speed.
+   */
+  public readonly readAheadMost: InputSignal<number>;
+
+  /**
    * Which end of a feed holds its latest rows: {@link VirtualListEdge.End},
    * the default, or {@link VirtualListEdge.Start} for a newest-first list.
    * The feed opens at it, follows it and jumps to it; a change while the

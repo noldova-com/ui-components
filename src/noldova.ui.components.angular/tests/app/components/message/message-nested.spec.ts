@@ -17,6 +17,8 @@ import { MessageSlotDirective } from "../../../../src/app/components/message/mes
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind";
 import { MessageLayout } from "../../../../src/app/enums/message-layout";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageSlot } from "../../../../src/app/models/message-slot";
@@ -58,7 +60,7 @@ class PartsCase {
         }
         <ng-template nolMessageSlot="said">
           <div class="line">
-            <button type="button" class="beside">Show more</button>
+            <button type="button" class="beside" [attr.aria-expanded]="open() === 'step'">Show more</button>
             <nol-message class="inner" [author]="said()" [time]="time" [blocks]="words" [layout]="parts().insideLayout" [footer]="parts().hasFooter" [actionsShown]="shown() === 'inner'">
               <button type="button" nol-icon-button nolMessageAction class="inner-menu" icon="more_horiz" label="More" [attr.aria-expanded]="open() === 'inner'"></button>
               @if (parts().hasEnd) {
@@ -195,12 +197,15 @@ describe("MessageComponent inside another message's slot", () => {
       expect([outer, inner]).toEqual([["1", "0"], ["0", "1"]]);
     });
 
-    it(`hides ${parts.name} under the pointer while a virtual list scrolls, unless its own message has the focus, an open menu or actionsShown`, async () => {
+    it(`hides ${parts.name} under the pointer while a virtual list scrolls, also with a step opened in its message, unless that has the focus, an open menu or actionsShown`, async () => {
       await renderAsync(parts);
       await setAsync(t => t.isScrolling.set(true));
       const seen: (readonly string[])[] = [];
       await userEvent.hover(find(outerText));
       seen.push(await restingAsync("0", "0"));
+      await setAsync(t => t.open.set("step"));
+      seen.push(await restingAsync("0", "0"));
+      await setAsync(t => t.open.set(""));
       find(".outer-menu").focus();
       seen.push(await restingAsync("1", "0"));
       find(".inner-menu").focus();
@@ -219,7 +224,22 @@ describe("MessageComponent inside another message's slot", () => {
       seen.push(await restingAsync("0", "1"));
       await leaveAsync();
 
-      expect(seen).toEqual([["0", "0"], ["1", "0"], ["0", "1"], ["0", "0"], ["0", "1"], ["1", "0"], ["0", "1"]]);
+      expect(seen).toEqual([["0", "0"], ["0", "0"], ["1", "0"], ["0", "1"], ["0", "0"], ["0", "1"], ["1", "0"], ["0", "1"]]);
     });
   }
+
+  for (const name of ["outer", "inner"])
+    it(`gives a hovered icon its own color in the footer that actionsShown keeps in sight, for the ${name === "outer" ? "message in the gutter" : "person's bubble"}`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Dark);
+      await renderAsync(new PartsCase("a footer", MessageLayout.Gutter, MessageLayout.Column, MessageAuthorKind.Person, true, false, ".nol-message-footer"));
+      await setAsync(t => t.shown.set(name));
+      await userEvent.hover(find(`.${name}-menu`));
+      const icon = getComputedStyle(find(`.${name}-menu`));
+      const message = getComputedStyle(find(`.${name}`));
+      const color = icon.getPropertyValue("--nol-icon-color");
+      const [own, text] = [message.getPropertyValue("--nol-message-icon-color"), message.getPropertyValue("--nol-text")];
+      await leaveAsync();
+
+      expect([color, color === text]).toEqual([own, false]);
+    });
 });

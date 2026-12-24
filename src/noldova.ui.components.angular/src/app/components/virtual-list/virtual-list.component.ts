@@ -39,6 +39,7 @@ import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
 import { VirtualListPosition } from "../../models/virtual-list-position.js";
+import { VirtualListReadAhead } from "../../models/virtual-list-read-ahead.js";
 import { VirtualListRest } from "../../models/virtual-list-rest.js";
 import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
@@ -187,6 +188,8 @@ export class VirtualListComponent<T> {
   private readonly overscanBefore: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly overscanAfter: WritableSignal<number> = signal(VirtualListResources.virtualListOverscan);
   private readonly pace: VirtualListPace = new VirtualListPace();
+  private readonly ahead: VirtualListReadAhead = new VirtualListReadAhead();
+  private readonly readDistance: Signal<number> = computed(() => this.ahead.distance(this.readAhead(), this.readAheadMost()));
   private readonly rest: VirtualListRest = new VirtualListRest(this.timeSource, VirtualListResources.virtualListAheadRestMilliseconds,
     () => this.isMovedOn(), () => this.restAhead());
   protected readonly range: Signal<VirtualRange> = computed(() => this.renderRange(0), { equal: (a, b) => a.equals(b) });
@@ -264,6 +267,7 @@ export class VirtualListComponent<T> {
   public readonly position = input<VirtualListPosition | null>(null);
   public readonly busy = input<boolean>(false);
   public readonly readAhead = input<number>(VirtualListResources.virtualListReadAhead);
+  public readonly readAheadMost = input<number>(0);
   public readonly latest = input<VirtualListEdge>(VirtualListEdge.End);
   public readonly isInset = input<boolean>(false);
   public readonly activated = output<VirtualListChoice<T>>();
@@ -309,7 +313,7 @@ export class VirtualListComponent<T> {
       });
     });
     effect(() => {
-      const wanted = this.renderRange(Math.max(0, this.readAhead()));
+      const wanted = this.renderRange(this.readDistance());
       const drawn = this.range();
       const focus = this.focusIndex();
       const part = this.partIndex();
@@ -491,6 +495,8 @@ export class VirtualListComponent<T> {
     this.keepDistance(at);
     if (this.isGestureMoving)
       this.holdRowsHeight();
+    if (Object.isNull(this.pace.speed))
+      this.leaveAhead(at);
     this.scrollTop.set(at);
     this.tellScrolled();
   }
@@ -859,6 +865,7 @@ export class VirtualListComponent<T> {
   private reset(): void {
     const { source, ledger } = this.state();
     this.lightRows.end();
+    this.ahead.restart();
     const position = this.isFeed() ? this.position() : null;
     const anchor = Object.isNull(position)
       ? new VirtualListAnchor(0, 0)
@@ -967,9 +974,16 @@ export class VirtualListComponent<T> {
   private drawAhead(moved: number): void {
     const step = Math.abs(moved);
     const reach = this.pace.take(moved, this.timeSource.elapsed());
+    this.ahead.take(this.pace.speed);
     this.rest.wait();
     this.overscanBefore.update(t => moved < 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
     this.overscanAfter.update(t => moved > 0 ? Math.max(VirtualListResources.virtualListOverscan, reach, t - step) : VirtualListResources.virtualListOverscan);
+  }
+
+  // A place further off than the list reads is reached by a jump, whose reader scrolls no further there, so the last scroll's distance ends with it.
+  private leaveAhead(top: number): void {
+    if (Math.abs(top - this.scrollTop()) > this.readDistance())
+      this.ahead.restart();
   }
 
   // A gesture that pauses keeps the rows ahead for its next step; they go once it has ended and rested.
@@ -1211,6 +1225,7 @@ export class VirtualListComponent<T> {
     const step = moved > 0 ? moved * (end - from) / Math.max(held - this.viewHeight() - was, moved) : moved * (from - start) / Math.max(was, -moved);
     const target = Math.min(Math.max(start, from + step), end);
     this.paceLight(target - from);
+    this.ahead.restart();
     this.follow(target);
     this.scrollTo(target);
     this.tell();
@@ -1244,6 +1259,7 @@ export class VirtualListComponent<T> {
       this.shift.set(top - this.domTop);
     if (!this.isPlaced)
       this.anchor = this.anchorAt(top);
+    this.leaveAhead(top);
     this.scrollTop.set(top);
     this.rebaseClick(top);
   }
@@ -1500,9 +1516,13 @@ export class VirtualListComponent<T> {
       return false;
     this.keepClamp(viewport);
     const { start } = this.range();
+    let isChanged = false;
     if (this.isMovedOutside(viewport.scrollTop - this.domTop)) {
       this.domTop = viewport.scrollTop;
-      const at = this.domTop + this.shift();
+      const place = this.domTop + this.shift();
+      const at = this.endReached(viewport, place);
+      // The scroll's event finds the move taken, so the end is written here, also when no measure changes a row.
+      isChanged = at !== place;
       this.takeMove();
       this.follow(at, true);
       this.anchor = this.anchorAt(at);
@@ -1510,7 +1530,6 @@ export class VirtualListComponent<T> {
       this.tell();
     }
     const clicked = this.clicked;
-    let isChanged = false;
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
     for (const { target, contentRect } of entries) {

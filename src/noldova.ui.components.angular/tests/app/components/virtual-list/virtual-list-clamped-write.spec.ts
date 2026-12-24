@@ -67,6 +67,19 @@ class SizedRow {
   }
 }
 
+// Who scrolls to a list's end, and whether the list has drawn a row's new height by then.
+class EndScroll {
+  public readonly who: string;
+  public readonly isScript: boolean;
+  public readonly isAtRest: boolean;
+
+  public constructor(who: string, isScript: boolean, isAtRest: boolean) {
+    this.who = who;
+    this.isScript = isScript;
+    this.isAtRest = isAtRest;
+  }
+}
+
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
@@ -321,13 +334,11 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
     }
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
-    for (const [who, isAtRest, move] of [
-      ["a reader", true, (): void => scroll(viewport.scrollHeight, true)],
-      ["a reader, before the list has drawn a row's new height,", false, (): void => scroll(viewport.scrollHeight, true)],
-      ["a script", true, (): void => {
-        viewport.scrollTop = viewport.scrollHeight;
-      }]
-    ] as const)
+    for (const { who, isScript, isAtRest } of [
+      new EndScroll("a reader", false, true),
+      new EndScroll("a reader, before the list has drawn a row's new height,", false, false),
+      new EndScroll("a script", true, true)
+    ])
       it(`shows the last row whole in a list of kind ${kind} where ${who} scrolls to the end from between two pixels, and the rows end between two`, async () => {
         await renderAsync(kind, Array.from({ length: 20 }, (_, t) => t === 10 ? 60.25 : 60), 60);
         scroll(-viewport.scrollHeight, true);
@@ -340,10 +351,42 @@ describe("VirtualListComponent whose content gets shorter as it measures", () =>
           await RenderedFrameFixture.animationFramesAsync(4);
         const between = [viewport.scrollTop, placeOf(5)];
 
-        move();
+        if (isScript)
+          viewport.scrollTop = viewport.scrollHeight;
+        else
+          scroll(viewport.scrollHeight, true);
         await settledAsync("The list at its end");
 
         expect([between, viewport.scrollTop, fromEnd(), placeOf(19)]).toEqual([[300, 0], 601, 0, 539.625]);
+      });
+
+  for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
+    for (const side of ["height", "width"] as const)
+      it(`shows the last row whole in a list of kind ${kind} where a script scrolls to the end in the frame that measures a row's new ${side}`, async () => {
+        await renderAsync(kind, Array.from({ length: 20 }, (_, t) => t === 10 ? 60.25 : 60), 60);
+        scroll(-viewport.scrollHeight, true);
+        await settledAsync("The list at its start");
+        scroll(300, true);
+        await settledAsync("The list between its ends");
+        created.componentInstance.source().replace(2, [new SizedRow(2, 60.375)]);
+        await settledAsync("The list between two pixels");
+        await RenderedFrameFixture.animationFramesAsync(4);
+        const slot = DomFixture.one(viewport, "[data-nol-row=\"12\"]");
+        const row = DomFixture.one(slot, "[data-row]");
+
+        await new Promise<void>(resolve => {
+          requestAnimationFrame(() => {
+            if (side === "height")
+              row.style.height = "60.125px";
+            else
+              slot.style.width = "300px";
+            viewport.scrollTop = viewport.scrollHeight;
+            resolve();
+          });
+        });
+        await settledAsync("The list at its end");
+
+        expect([viewport.scrollTop, fromEnd(), placeOf(19)]).toEqual([601, 0, side === "height" ? 539.75 : 539.625]);
       });
 
   for (const kind of [VirtualListKind.Feed, VirtualListKind.Options])
