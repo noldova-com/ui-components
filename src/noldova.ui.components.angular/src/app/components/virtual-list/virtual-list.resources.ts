@@ -40,7 +40,6 @@ export class VirtualListResources {
   public static readonly virtualListClickReach: number = 4;
   public static readonly virtualListDragStartEvent: string = "dragstart";
   public static readonly virtualListCopyEvent: "copy" = "copy";
-  public static readonly virtualListUnselectable: string = "none";
   public static readonly virtualListMenuEvent: "contextmenu" = "contextmenu";
   public static readonly virtualListImageTag: "img" = "img";
   public static readonly virtualListLoading: string = "Loading…";

@@ -56,7 +56,7 @@ export class VirtualListSelection<T> {
       return;
     this.end();
     const edges = Object.isNull(range) ? null : this.edgesOf(range);
-    if (Object.isNull(range) || Object.isNull(edges))
+    if (Object.isNull(range) || Object.isNull(edges) || this.isBeside(range, edges))
       return;
     this.range = new StaticRange(range);
     this.held.set(edges.span);
@@ -112,7 +112,7 @@ export class VirtualListSelection<T> {
       return;
     this.follow(selection);
     const range = selection.getRangeAt(0);
-    const edges = this.edgesOf(range);
+    const edges = Object.isNull(this.range) ? null : this.edgesOf(range);
     if (Object.isNull(edges))
       return;
     const { span } = edges;
@@ -189,7 +189,7 @@ export class VirtualListSelection<T> {
     }
     const reading = new AbortController();
     this.reading = reading;
-    void this.readAsync(missing, reading.signal).then(t => this.finish(reading, t), (error: unknown) => {
+    void this.readAsync(missing, span, reading.signal).then(t => this.finish(reading, t), (error: unknown) => {
       if (reading.signal.aborted)
         return;
       this.finish(reading, false);
@@ -215,11 +215,11 @@ export class VirtualListSelection<T> {
   }
 
   // Reads the rows, and then those again that changed meanwhile, until each was read after its last change.
-  private async readAsync(missing: readonly number[], signal: AbortSignal): Promise<boolean> {
+  private async readAsync(missing: readonly number[], span: VirtualRowSpan, signal: AbortSignal): Promise<boolean> {
     let left = missing;
     while (left.length > 0) {
       this.changed.clear();
-      await this.readPagesAsync(left, signal);
+      await this.readPagesAsync(left, span, signal);
       if (signal.aborted || left.some(t => !this.changed.has(t) && Object.isNull(this.textAt(t))))
         return false;
       left = [...this.changed].filter(t => Object.isNull(this.textAt(t)));
@@ -227,8 +227,8 @@ export class VirtualListSelection<T> {
     return true;
   }
 
-  private async readPagesAsync(missing: readonly number[], signal: AbortSignal): Promise<void> {
-    const wanted = new Set<number>(missing);
+  // Keeps the text of every selected row a page brings, also of one that wasn't missing: it may have changed since the read began.
+  private async readPagesAsync(missing: readonly number[], span: VirtualRowSpan, signal: AbortSignal): Promise<void> {
     const source = this.rows.source();
     for (const page of new Set<number>(missing.map(t => Math.floor(t / VirtualListSelectionResources.pageSize)))) {
       const start = page * VirtualListSelectionResources.pageSize;
@@ -239,10 +239,11 @@ export class VirtualListSelection<T> {
       if (signal.aborted)
         return;
       const texts = new Map<number, VirtualRowCopy>(this.texts);
-      for (const [offset, item] of items.entries()) {
-        const text = wanted.has(start + offset) && !this.changed.has(start + offset) ? this.textOf(item) : null;
+      for (let index = Math.max(start, span.start); index < Math.min(end, span.endIn(source.length())); index++) {
+        const item = items[index - start];
+        const text = Object.isUndefined(item) || this.changed.has(index) ? null : this.textOf(item);
         if (!Object.isNull(text))
-          texts.set(start + offset, text);
+          texts.set(index, text);
       }
       this.texts = texts;
     }
@@ -329,6 +330,37 @@ export class VirtualListSelection<T> {
     const isEndSure = Object.isNull(last)
       || !Object.isNull(end) && (last.contains(range.endContainer) || this.isNext(slots[slots.indexOf(bottom) + 1], end + 1, count));
     return new VirtualSelectionEdges(first, last, isStartSure && isEndSure ? new VirtualRowSpan(start, end) : null);
+  }
+
+  // Whether the selection only touches the list from outside: it ends before anything of the first drawn row, as a triple-click on the line above the list
+  // leaves it, or starts after everything of the last one.
+  private isBeside(range: Range, edges: VirtualSelectionEdges): boolean {
+    const slots = this.rows.slots();
+    const part = range.cloneRange();
+    if (Object.isNull(edges.first) && !Object.isNull(edges.last) && edges.last === slots.at(0))
+      part.setStart(edges.last, 0);
+    else if (Object.isNull(edges.last) && !Object.isNull(edges.first) && edges.first === slots.at(-1))
+      part.setEnd(edges.first, edges.first.childNodes.length);
+    else
+      return false;
+    return VirtualListSelection.isBlank(part);
+  }
+
+  // Whether a part of a row holds no picture and no text a person can select.
+  private static isBlank(part: Range): boolean {
+    const nodes = document.createTreeWalker(part.commonAncestorContainer);
+    for (let node: Node | null = nodes.currentNode; !Object.isNull(node); node = nodes.nextNode()) {
+      if (!part.intersectsNode(node))
+        continue;
+      if (node instanceof HTMLImageElement)
+        return false;
+      if (!(node instanceof Text) || Object.isNull(node.parentElement))
+        continue;
+      const text = node.data.slice(node === part.startContainer ? part.startOffset : 0, node === part.endContainer ? part.endOffset : node.length);
+      if (text.trim().length > 0 && getComputedStyle(node.parentElement).userSelect !== VirtualListSelectionResources.unselectable)
+        return false;
+    }
+    return true;
   }
 
   // Whether the place beside the selection is the list's edge or the drawn slot beside it. An end in no row, as when its row was removed, is only sure

@@ -12,6 +12,7 @@ export class VirtualListSelectionResources {
   public static readonly rowBreak: string = "\n";
   public static readonly markdownRowBreak: string = "\n\n";
   public static readonly edgeBreaksPattern: RegExp = /^\n+|\n+$/gu;
+  public static readonly unselectable: string = "none";
   // A selection that is still being dragged reads nothing.
   public static readonly restMilliseconds: number = 200;
   public static readonly pageSize: number = 50;

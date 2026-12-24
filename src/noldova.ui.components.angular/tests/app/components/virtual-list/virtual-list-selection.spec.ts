@@ -385,6 +385,54 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(answerOf(copy())).toEqual(new CopyAnswer(false));
   });
 
+  it.each([true, false])("leaves a selection that only touches the scrolled list from outside to the page (from above: %s)", async isAbove => {
+    await scrollAsync(100_000);
+    const reads = source.reads.length;
+    const row = rowsDrawn().at(isAbove ? 0 : -1) ?? Number.NaN;
+    const message = DomFixture.one(view, `[data-nol-row='${row}'] .message`);
+    const label = document.createElement("span");
+    label.textContent = "label";
+    label.style.userSelect = "none";
+    message[isAbove ? "prepend" : "append"](label);
+    if (isAbove)
+      chosen().setBaseAndExtent(lineOf(".before"), 0, DomFixture.present(label.nextSibling), 0);
+    else
+      chosen().setBaseAndExtent(textOf(row), `row ${row}`.length, lineOf(".after"), 5);
+    await restAsync();
+
+    expect(row).toBeGreaterThan(2_000);
+    expect(answerOf(copy(DomFixture.one(DomFixture.host(created), ".before")))).toEqual(new CopyAnswer(false));
+    expect([source.reads.length, notice()]).toEqual([reads, null]);
+    await scrollAsync(0);
+    expect(rowsDrawn()).not.toContain(row);
+  });
+
+  it.each([true, false])("takes a selection from above that holds a part of the first drawn row as every row before it (picture: %s)", async isPicture => {
+    await scrollAsync(100_000);
+    const row = rowsDrawn()[0] ?? Number.NaN;
+    const message = DomFixture.one(view, `[data-nol-row='${row}'] .message`);
+    const text = textOf(row);
+    message.prepend(document.createElement("img"));
+    if (!isPicture)
+      message.prepend("a");
+    chosen().setBaseAndExtent(lineOf(".before"), 0, isPicture ? text : message, isPicture ? 0 : 1);
+    await settleAsync();
+
+    expect(answerOf(copy(DomFixture.one(DomFixture.host(created), ".before")))).toEqual(new CopyAnswer(true));
+    await settleAsync();
+    expect(notice()).toBe(tooMany);
+  });
+
+  it("copies every row before the one a selection ends at the very start of, also once only that row of them is drawn", async () => {
+    chosen().setBaseAndExtent(lineOf(".before"), 1, textOf(3), 0);
+    await settleAsync();
+    await scrollAsync(40_000);
+    await restAsync();
+
+    expect(rowsDrawn()[0]).toBe(3);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(true, "efore\nrow 0\nrow 1\nrow 2", "efore\n\n**row 0**\n\n**row 1**\n\n**row 2**"));
+  });
+
   it("copies every row from the one a selection starts in and the page's text after the list, also rows added at its end", async () => {
     await showRowsAsync(300);
     chosen().setBaseAndExtent(lineOf(".after"), 2, textOf(5), 1);
@@ -481,7 +529,7 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(answerOf(copy())).toEqual(new CopyAnswer(false));
   });
 
-  it("goes on reading while a row changes, and reads only that row's page again at its end", async () => {
+  it("goes on reading while rows change, also one whose page is just being read, and reads only their pages again at its end", async () => {
     await selectAsync(5, 1_000);
     source.isHeld = true;
     copy();
@@ -494,15 +542,37 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(source.reads).toContain("500-550");
 
     source.change(420, "changed 420");
+    source.change(510, "changed 510");
     source.letGo();
     await settleAsync();
 
     const later = source.reads.slice(before);
-    expect(later.filter(t => t === "400-450").length).toBe(2);
-    expect(later.at(-1)).toBe("400-450");
-    expect(new Set<string>(later).size).toBe(later.length - 1);
+    expect(later.slice(-2)).toEqual(["400-450", "500-550"]);
+    expect(later.slice(0, -2)).toEqual([...new Set<string>(later)]);
     expect(notice()).toBeNull();
-    expect(answerOf(copy())).toEqual(expected(5, 1_000, new Map<number, string>([[420, "changed 420"]])));
+    expect(answerOf(copy())).toEqual(expected(5, 1_000, new Map<number, string>([[420, "changed 420"], [510, "changed 510"]])));
+  });
+
+  // Removing a row moves the first row the list has loaded down there into the page before, which the list doesn't ask for itself.
+  it("keeps the new text of a row the list had loaded that changes before its page is read", async () => {
+    await selectAsync(5, 420);
+    const first = Math.min(...source.reads.map(t => Number.parseInt(t, 10)).filter(t => t > 200));
+    source.removeFirst(1);
+    await settleAsync();
+    const page = `${first - 50}-${first}`;
+    expect(source.reads).not.toContain(page);
+
+    source.isHeld = true;
+    copy();
+    source.change(first - 1, `changed ${first}`);
+    await settleAsync();
+    expect(source.reads).not.toContain(page);
+    source.letGo();
+    await settleAsync();
+
+    expect(source.reads.filter(t => t === page).length).toBe(1);
+    expect(notice()).toBeNull();
+    expect(answerOf(copy())).toEqual(expected(5, 420, new Map<number, string>([[first, `changed ${first}`]])));
   });
 
   it("starts to read though a row changes all the time", async () => {

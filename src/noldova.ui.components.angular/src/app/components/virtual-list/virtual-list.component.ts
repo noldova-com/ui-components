@@ -56,6 +56,7 @@ import { VirtualRowEnds } from "../../models/virtual-row-ends.js";
 import type { VirtualRange } from "../../models/virtual-range.js";
 import { Announcer } from "../../services/announcer.js";
 import { VirtualListSelection } from "../../services/virtual-list-selection.js";
+import { VirtualListSelectionResources } from "../../services/virtual-list-selection.resources.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { FieldMessageComponent } from "../field-message/field-message.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
@@ -841,7 +842,7 @@ export class VirtualListComponent<T> {
   // The rows' element, unless it isn't drawn or its text can't be selected, so that a selection around it holds none of it.
   private selectableList(): HTMLElement | null {
     const list = this.list().nativeElement;
-    return ElementVisibility.isDrawn(list, true) && getComputedStyle(list).userSelect !== VirtualListResources.virtualListUnselectable ? list : null;
+    return ElementVisibility.isDrawn(list, true) && getComputedStyle(list).userSelect !== VirtualListSelectionResources.unselectable ? list : null;
   }
 
   // A view out of the document reads 0 for as long as it is out, while the list keeps its place, which is no move.
