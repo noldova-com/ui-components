@@ -332,13 +332,24 @@
 }
 
 /* A message can stand inside another one, in its slot. Each shows its own footer, tools and actions alone, so these rules go from a message only to its
-   own parts, and the pointer or the focus on a message inside doesn't count for the one around it. */
+   own parts, and the pointer or the focus on a message inside doesn't count for the one around it. The browser looks through everything a :has() may
+   match again each time something is added there, so these name each place from the message down and never reach into its text. The
+   steps in :where() add no weight. */
 @media (hover: hover) {
   .nol-virtual-list-scrolling .nol-message:not(
-    :focus-within:not(:has(.nol-message:focus-within)),
+    :focus-within:not(:has(
+      > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > .nol-message:focus-within,
+      > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:focus-within,
+      > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > * > .nol-message:focus-within
+    )),
     .nol-message-actions-shown,
-    :has(> .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) [aria-expanded="true"]),
-    :has(> .nol-message-main > .nol-message-header > .nol-message-actions [aria-expanded="true"])
+    :has(
+      > .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) > [aria-expanded="true"],
+      > .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) > * > [aria-expanded="true"],
+      > .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) > * > * > [aria-expanded="true"],
+      > .nol-message-main > .nol-message-header > .nol-message-actions > [aria-expanded="true"],
+      > .nol-message-main > .nol-message-header > .nol-message-actions > * > [aria-expanded="true"]
+    )
   ) > .nol-message-main {
     > :is(.nol-message-footer, .nol-message-tools):not(:has(> .nol-message-footer-end > [data-nol-placement="End"])),
     > .nol-message-actions,
@@ -431,7 +442,7 @@
   opacity: 0;
 }
 
-.nol-message:has(.nol-message-tools) .nol-message-header {
+.nol-message:has(> :where(.nol-message-main) > .nol-message-tools) > :where(.nol-message-main) > .nol-message-header {
   padding-inline-end: calc(var(--nol-message-tools-width, 0px) + var(--nol-space-2));
 }
 
@@ -717,11 +728,30 @@
   opacity: 0;
 }
 
-.nol-message:is(:hover, [data-nol-state="Hover"], :has([data-nol-state="Hover"])):not(:has(.nol-message:is(:hover, [data-nol-state="Hover"]), .nol-message [data-nol-state="Hover"])),
-.nol-message:is(:focus-within, :has([data-nol-state="Focus"])):not(:has(.nol-message:focus-within, .nol-message [data-nol-state="Focus"])),
-.nol-message:has(> .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) [aria-expanded="true"]),
-.nol-message:has(> .nol-message-main > .nol-message-header > .nol-message-actions [aria-expanded="true"]),
-:is(:focus-within, [data-nol-state="Focus"]) > .nol-message:not(.nol-message *, :has(.nol-message:focus-within, .nol-message [data-nol-state="Focus"])),
+.nol-message:is(:hover, [data-nol-state="Hover"]):not(:has(
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > .nol-message:is(:hover, [data-nol-state="Hover"]),
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:is(:hover, [data-nol-state="Hover"]),
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > * > .nol-message:is(:hover, [data-nol-state="Hover"])
+)),
+.nol-message:where(nol-gallery-cell *):has([data-nol-state="Hover"]):not(:has(.nol-message:is(:hover, [data-nol-state="Hover"]), .nol-message [data-nol-state="Hover"])),
+.nol-message:focus-within:not(:has(
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > .nol-message:focus-within,
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:focus-within,
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > * > .nol-message:focus-within
+)),
+.nol-message:where(nol-gallery-cell *):has([data-nol-state="Focus"]):not(:has(.nol-message:focus-within, .nol-message [data-nol-state="Focus"])),
+.nol-message:has(
+  > .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) > [aria-expanded="true"],
+  > .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) > * > [aria-expanded="true"],
+  > .nol-message-main > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) > * > * > [aria-expanded="true"],
+  > .nol-message-main > .nol-message-header > .nol-message-actions > [aria-expanded="true"],
+  > .nol-message-main > .nol-message-header > .nol-message-actions > * > [aria-expanded="true"]
+),
+:is(:focus-within, [data-nol-state="Focus"]) > .nol-message:not(.nol-message *, :has(
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > .nol-message:focus-within,
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:focus-within,
+  > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > * > .nol-message:focus-within
+)),
 .nol-message-actions-shown {
   > .nol-message-main {
     > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools),
