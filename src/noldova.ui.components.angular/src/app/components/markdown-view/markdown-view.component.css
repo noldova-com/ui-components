@@ -23,9 +23,9 @@
 }
 
 /*
- * Each run of two or more blocks is a box of its own, so words added at the end of a long text lay out the last run alone,
- * and text copied from it has a blank line between its paragraphs. A single block has no box, which would add a line break
- * to its copied text.
+ * Each run of blocks is a box of its own, so words added at the end of a long text lay out the last run alone, and text
+ * copied from it has a blank line between its paragraphs. A run of one paragraph has no box, which would add a line break
+ * to the end of its copied text.
  */
 .nol-markdown-block-run:has(> :nth-child(2)),
 .nol-markdown-gradual > .nol-markdown-blocks > .nol-markdown-block-run {

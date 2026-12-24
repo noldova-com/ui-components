@@ -44,7 +44,7 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
   const length = Resources.markdownRunLength;
   const host = (): HTMLElement => DomFixture.host(fixture);
   const runs = (): HTMLElement[] => DomFixture.all(host(), ".nol-markdown-block-run");
-  const blocks = (): HTMLElement[] => DomFixture.all(host(), ".nol-markdown-block-run > *");
+  const blocks = (): HTMLElement[] => DomFixture.all(host(), ".nol-markdown-block-run > :not(nol-shell-run-output)");
   const textOf = (count: number, shift: number = 0): string => Array.from({ length: count }, (_, index) => DomFixture.at(kinds, (index + shift) % kinds.length)).join("\n\n");
   const looks = (): string[] => runs().map(t => [getComputedStyle(t).display, getComputedStyle(t).contain].join(" "));
   const places = (): string[] => [DomFixture.one(host(), ".nol-markdown-view"), ...blocks()].map(t => {
