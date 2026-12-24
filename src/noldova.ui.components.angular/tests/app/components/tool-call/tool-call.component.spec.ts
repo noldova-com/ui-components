@@ -227,7 +227,10 @@ describe("ToolCallComponent", () => {
       await ended.untilAsync(() => expect(hasEnded).toBe(true));
     }
     catch (error) {
-      throw new Error(`${scrollFailure(key, before, area.scrollTop, seen)} The key: ${trace.length === 0 ? "no keydown reached the window" : trace.join(", ")}.`, { cause: error });
+      const failure = `${scrollFailure(key, before, area.scrollTop, seen)} The key: ${trace.length === 0 ? "no keydown reached the window" : trace.join(", ")}.`;
+      // Said before the tries, since a page that no longer draws would hold them until the test's own limit, and the key's record would be lost.
+      console.error(failure);
+      throw new Error(`${failure} Afterwards: ${await scrolledAfterwardsAsync(area, key)}.`, { cause: error });
     }
     finally {
       window.removeEventListener("keydown", reached, true);
@@ -238,6 +241,28 @@ describe("ToolCallComponent", () => {
       area.removeEventListener("scrollend", end);
     }
     return area.scrollTop - before;
+  }
+
+  // What still scrolls an output that a key didn't, for the failure message: the same key again, a smooth scroll and an instant one. It tells one lost
+  // key from an output the engine can't scroll smoothly, or not at all (#885). The test has failed by then, whatever these do.
+  async function scrolledAfterwardsAsync(area: HTMLElement, key: string): Promise<string> {
+    const scrollBy = (behavior: ScrollBehavior): void => area.scrollBy({ top: area.scrollTop > 0 ? -40 : 40, behavior });
+    const again = await movedAsync(area, "the same key again", () => userEvent.keyboard(key));
+    const smooth = await movedAsync(area, "a smooth scroll", () => scrollBy("smooth"));
+    const instant = await movedAsync(area, "an instant scroll", () => scrollBy("instant"));
+    return `${again}, ${smooth}, ${instant}`;
+  }
+
+  async function movedAsync(area: HTMLElement, name: string, scroll: () => Promise<void> | void): Promise<string> {
+    const from = area.scrollTop;
+    try {
+      await scroll();
+      await RenderedFrameFixture.animationFramesAsync(60);
+      return `${name} moved it by ${Math.round(area.scrollTop - from)}`;
+    }
+    catch (error) {
+      return `${name} failed with ${String(error)}`;
+    }
   }
 
   function scrollFailure(key: string, before: number, after: number, seen: readonly number[]): string {
