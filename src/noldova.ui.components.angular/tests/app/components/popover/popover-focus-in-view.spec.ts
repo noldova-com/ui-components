@@ -53,8 +53,18 @@ class ScrollCase {
 describe("A popover whose window gets shorter", () => {
   const [width, height] = [window.innerWidth, window.innerHeight];
   let fixture: ComponentFixture<PopoverFocusHostComponent>;
+  let scrollAtResize: () => void;
+  const resized = (): void => scrollAtResize();
+
+  // The window calls its own listeners in the order they were added, so this one, added before the popover opens, scrolls before the popover is
+  // placed for the new height, as a reader's scroll in that frame does, and the browser tells of the scroll only afterwards.
+  beforeEach(() => {
+    scrollAtResize = () => undefined;
+    window.addEventListener("resize", resized);
+  });
 
   afterEach(async () => {
+    window.removeEventListener("resize", resized);
     fixture.destroy();
     AppearanceFixture.reset();
     await page.viewport(width, height);
@@ -124,14 +134,13 @@ describe("A popover whose window gets shorter", () => {
     expect([atOnce, wide.scrollLeft]).toEqual([0, 0]);
   });
 
-  // A scroll in the resize event's own frame, which the browser tells of only after that event.
   for (const { top, isKept } of [new ScrollCase(20, true), new ScrollCase(500, false)])
     it(`${isKept ? "keeps the control in view" : "stays where the reader scrolled it"} when a resize is told before a scroll of ${top} px`, async () => {
       const control = await openAsync(60, ".control-11");
       const wasInView = isInView(control);
-      window.addEventListener("resize", () => {
+      scrollAtResize = () => {
         card().scrollTop = top;
-      }, { capture: true, once: true });
+      };
       await page.viewport(width, 240);
       await settledAsync();
 
@@ -146,9 +155,9 @@ describe("A popover whose window gets shorter", () => {
     await page.viewport(width, 400);
     await settledAsync();
     const afterFirst = card().scrollTop;
-    window.addEventListener("resize", () => {
+    scrollAtResize = () => {
       card().scrollTop = near - 410;
-    }, { capture: true, once: true });
+    };
     await page.viewport(width, 300);
     await settledAsync();
 
