@@ -17,15 +17,18 @@
   overflow-wrap: anywhere;
 }
 
-.nol-markdown-blocks {
+.nol-markdown-blocks,
+.nol-markdown-block-run {
   display: contents;
 }
 
 /*
- * Each run of blocks is a box of its own, so words added at the end of a long text lay out the last run alone. A short
- * text's only run is one too, so that text copied from it has the same line breaks as from a long one.
+ * Each run of two or more blocks is a box of its own, so words added at the end of a long text lay out the last run alone,
+ * and text copied from it has a blank line between its paragraphs. A single block has no box, which would add a line break
+ * to its copied text.
  */
-.nol-markdown-block-run {
+.nol-markdown-block-run:has(> :nth-child(2)),
+.nol-markdown-gradual > .nol-markdown-blocks > .nol-markdown-block-run {
   display: flex;
   flex-direction: column;
   gap: var(--nol-space-2);

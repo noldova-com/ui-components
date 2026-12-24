@@ -71,12 +71,12 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
   }
 
   for (const width of ["30rem", "fit-content"])
-    it(`gives each run of a text a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {
+    it(`gives each run of two or more blocks a box of its own, with every block and the gap at each box's edge as they'd be without them, whichever kind of block meets the edge, in a view ${width} wide`, async () => {
       for (const count of [1, kinds.length, length * 2 + 5])
         for (let shift = 0; shift < kinds.length; shift++) {
           await renderAsync(textOf(count, shift), width);
 
-          expect(looks()).toEqual(Array.from({ length: Math.ceil(count / length) }, () => "flex none"));
+          expect(looks()).toEqual(count === 1 ? ["contents none"] : Array.from({ length: Math.ceil(count / length) }, () => "flex none"));
           expect(places()).toEqual(withoutBoxes(places));
           fixture.destroy();
         }
@@ -97,11 +97,16 @@ describe("MarkdownViewComponent's runs of a text's blocks", () => {
     expect(read(length - length % kinds.length)).toBe(short);
   });
 
-  it("copies a text of one paragraph without a line break at its end", async () => {
+  it("copies a text of one paragraph with no more line breaks at its end than without a box", async () => {
     await renderAsync("A paragraph.");
-    getSelection()?.selectAllChildren(DomFixture.one(host(), ".nol-markdown-paragraph"));
+    const read = (): string => {
+      getSelection()?.setBaseAndExtent(DomFixture.firstTextOf(host()), 0, document.body, document.body.childNodes.length);
+      return DomFixture.selection().toString();
+    };
+    const copied = read();
 
-    expect(DomFixture.selection().toString()).toBe("A paragraph.");
+    expect(copied).toMatch(/^A paragraph\.\n?$/);
+    expect(copied).toBe(withoutBoxes(read));
   });
 
   it("scrolls to a heading and to a word in a box further up as far as without the boxes", async () => {
