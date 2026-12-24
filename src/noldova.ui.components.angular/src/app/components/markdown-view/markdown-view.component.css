@@ -22,12 +22,20 @@
   display: contents;
 }
 
-/* Each run of a long text is a box of its own, so words added at the end lay out the last run alone. */
-.nol-markdown-blocks > .nol-markdown-block-run:not(:only-child) {
+/*
+ * Each run of blocks is a box of its own, so words added at the end of a long text lay out the last run alone, and text
+ * copied from it has a blank line between its paragraphs. A run of one paragraph has no box, which would add a line break
+ * to the end of its copied text.
+ */
+.nol-markdown-block-run:has(> :nth-child(2)),
+.nol-markdown-gradual > .nol-markdown-blocks > .nol-markdown-block-run {
   display: flex;
   flex-direction: column;
   gap: var(--nol-space-2);
-  contain: layout style;
+}
+
+.nol-markdown-blocks > .nol-markdown-block-run:not(:only-child) {
+  contain: layout;
 }
 
 .nol-markdown-gradual,
@@ -37,12 +45,6 @@
 
 .nol-markdown-gradual {
   display: block;
-}
-
-.nol-markdown-gradual > .nol-markdown-blocks > .nol-markdown-block-run {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nol-space-2);
 }
 
 .nol-markdown-gradual > .nol-markdown-blocks > .nol-markdown-block-run + .nol-markdown-block-run {
