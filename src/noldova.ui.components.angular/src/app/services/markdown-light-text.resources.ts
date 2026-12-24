@@ -23,6 +23,7 @@ export class MarkdownLightTextResources {
     new MarkdownLightElement("span", "nol-markdown-mention nol-markdown-mention-unavailable");
   public static readonly markdownLightPlainLink: MarkdownLightElement = new MarkdownLightElement("span");
   public static readonly markdownLightLinkTag: "a" = "a";
+  public static readonly markdownLightUnbrokenClass: string = "nol-markdown-unbroken";
   public static readonly markdownLightLinkClass: string = "nol-markdown-link";
   public static readonly markdownLightLinkEvents: readonly string[] = ["click", "auxclick"];
   public static readonly markdownLightHeadingRole: string = "heading";

@@ -66,12 +66,18 @@ export class MarkdownLightText {
   private fill(parent: Element, nodes: readonly MarkdownNode[], options: MarkdownLightTextOptions, isTop: boolean = false): boolean {
     const runs = MarkdownRuns.of(nodes, null, isTop);
     if (Object.isNull(runs))
-      return nodes.every(t => this.add(parent, t, options));
+      return this.addAll(parent, nodes, options);
     return runs.every(run => {
       const element = this.element(isTop ? MarkdownLightTextResources.markdownLightBlockRun : MarkdownLightTextResources.markdownLightRun);
       parent.append(element);
-      return run.nodes.every(t => this.add(element, t, options));
+      return this.addAll(element, run.nodes, options);
     });
+  }
+
+  private addAll(parent: Element, nodes: readonly MarkdownNode[], options: MarkdownLightTextOptions): boolean {
+    if (nodes.some(t => t.isUnbroken && Resources.markdownTextKinds.has(t.kind)))
+      parent.classList.add(MarkdownLightTextResources.markdownLightUnbrokenClass);
+    return nodes.every(t => this.add(parent, t, options));
   }
 
   private add(parent: Element, node: MarkdownNode, options: MarkdownLightTextOptions): boolean {
@@ -109,6 +115,7 @@ export class MarkdownLightText {
         break;
       case MarkdownNodeKind.Plain:
         element.textContent = node.text;
+        element.classList.toggle(MarkdownLightTextResources.markdownLightUnbrokenClass, node.isUnbroken);
         break;
       case MarkdownNodeKind.TableHeaderCell:
       case MarkdownNodeKind.TableCell:

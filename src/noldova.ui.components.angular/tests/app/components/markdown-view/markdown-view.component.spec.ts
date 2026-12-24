@@ -21,6 +21,7 @@ import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import type { LinkMenuEvent } from "../../../../src/app/models/link-menu-event";
 import type { LinkOpenEvent } from "../../../../src/app/models/link-open-event";
 import { MarkdownLinkSchemes } from "../../../../src/app/models/markdown-link-schemes";
+import { MarkdownReaderResources } from "../../../../src/app/models/markdown-reader.resources";
 import { MarkdownViewTokens } from "../../../../src/app/models/markdown-view-tokens";
 import { MediaTokens } from "../../../../src/app/models/media-tokens";
 import type { ShellRun } from "../../../../src/app/models/shell-run";
@@ -705,6 +706,37 @@ describe("MarkdownViewComponent", () => {
     AppearanceFixture.reset();
 
     expect([many - few, few > 0 && few < 250, gaps[1] === gaps[0], (gaps[0] ?? 0) > 0, textsOf("p").at(-1)]).toEqual([0, true, true, true, "Block 449 more"]);
+  });
+
+  it("draws only the element whose own text has a long run without a space without kerning, and keeps the text in one piece", async () => {
+    const run = "A".repeat(600);
+    const kerningOf = (element: HTMLElement): string => `${element.localName} ${getComputedStyle(element).fontKerning}`;
+
+    await renderAsync(`Words.\n\nBefore ${run} after.\n\n**${run}** beside\n\n- ${run}\n- item\n\n| ${run} | b |\n| --- | --- |\n| c | d |\n\n[${run}](https://example.com/)`);
+
+    expect(all("p, strong, li, th, td, a").map(kerningOf)).toEqual(["p auto", "p none", "p auto", "strong none", "li none", "li auto", "th none", "th auto", "td auto", "td auto", "p auto", "a none"]);
+    expect([textsOf("p")[1], [...(all("p")[1] as HTMLElement).childNodes].filter(t => t instanceof Text && t.data.length > 0).length]).toEqual([`Before ${run} after.`, 1]);
+    await changeAsync(() => host.text.set("Words again."));
+    expect(all("p").map(kerningOf)).toEqual(["p auto"]);
+  });
+
+  it("draws the plain rest of a very long text without kerning when it has a long run without a space, and copies exactly the text", async () => {
+    const run = "A".repeat(20_000);
+    const limit = MarkdownReaderResources.markdownLengthLimit;
+    const kernings: string[] = [];
+    for (const rest of ["some words ".repeat(100), run]) {
+      // Spaces at the end of a line reach the limit without the time thousands of words take.
+      await renderAsync(`Before.${" ".repeat(limit - 8)}\n${rest}`);
+      const plain = all("p.nol-markdown-plain")[0] as HTMLElement;
+      kernings.push(getComputedStyle(plain).fontKerning);
+      const selection = getSelection() as Selection;
+      selection.selectAllChildren(plain);
+      expect([plain.textContent, selection.toString().trimEnd()]).toEqual([rest, rest.trimEnd()]);
+      selection.removeAllRanges();
+      expect(getComputedStyle(all("p")[0] as HTMLElement).fontKerning).toBe("auto");
+    }
+
+    expect(kernings).toEqual(["auto", "none"]);
   });
 
   it("shows its text plain while the parser loads", async () => {
