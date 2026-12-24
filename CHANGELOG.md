@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.116
+
+It has no breaking change.
+
+- `@noldova/ui.components.angular`: a `nol-dialog` gives its buttons one order, whatever order the app writes: `nolDialogAction="cancel"` first, `nolDialogAction="main"` last and the others between. A dialog without these marks keeps its order (#846, #844).
+- `@noldova/ui.components.angular`: the settings table no longer makes the browser style every table cell on the page again when something else on the page changes (#848, #847).
+- `@noldova/ui.components.angular`: a press on the scrollbar's thumb changes nothing in a virtual list any more, so a drag right after a press the browser lost scrolls the list again (#849, #836).
+
 ## 0.0.115
 
 - `@noldova/ui.components.angular`: the end of a long text shows much sooner in a `nol-markdown-view` with `gradual` on (#840, #839).
