@@ -10737,6 +10737,23 @@ export declare class MessageSlotDirective {
   public readonly isLine: InputSignal<boolean>;
 
   /**
+   * What the slot holds, in a word of the app's own such as `card`, set with
+   * `nolMessageSlotKind`, for the app's styles. A guttered message writes the
+   * kinds of the parts it shows on them, so a style reads what stands next to
+   * a part instead of looking through the parts with `:has()`, which makes the
+   * browser style a long message again whenever one part changes: each part
+   * has its own kind as `data-nol-part`, the kind of the shown part before it
+   * as `data-nol-previous` and that of the one after it as `data-nol-next`,
+   * and `.nol-message-content` has the last shown part's kind as
+   * `data-nol-ends` and the class `nol-message-several-parts` while it shows
+   * more than one. A part that draws nothing has none of them and is passed
+   * over. The kit's own kinds are `text`, `attachment`, and for a slot without
+   * a kind `line` when {@link MessageSlotDirective.isLine} is set and `slot`
+   * when it isn't. Null when not bound.
+   */
+  public readonly kind: InputSignal<string | null>;
+
+  /**
    * The gap an attached slot is drawn after the part before it,
    * `nolMessageSlotAttachedGap`, as a CSS length such as
    * `var(--nol-space-2)`, in place of `space-1`; the kit sets it on the

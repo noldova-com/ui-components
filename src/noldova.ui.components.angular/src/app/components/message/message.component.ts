@@ -43,6 +43,7 @@ import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
 import { MessageAttachment } from "../../models/message-attachment.js";
 import type { MessageAuthor } from "../../models/message-author.js";
 import type { MessageBlock } from "../../models/message-block.js";
+import { MessageHolder } from "../../models/message-holder.js";
 import { MessageMenuRequest } from "../../models/message-menu-request.js";
 import { MessagePart } from "../../models/message-part.js";
 import { MessagePartChanges } from "../../models/message-part-changes.js";
@@ -95,6 +96,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[class.nol-message-selected]": "selected()",
     "[class.nol-message-raised-selection]": "isRaisedSelection()",
     "[class.nol-message-flashing]": "flashStart() !== null",
+    "[class.nol-message-with-tools]": "isRow() && hasFooterEnd()",
     "[class.nol-message-system]": "author().kind === authorKinds.System",
     "[style.--nol-message-collapsed-height]": "collapsedLength()",
     "[style.--nol-message-action-count]": "actionItems().length + (copyable() ? 1 : 0)",
@@ -122,6 +124,7 @@ export class MessageComponent {
   private readonly slotTemplates: Signal<ReadonlyMap<string, TemplateRef<unknown>>> = computed(() =>
     new Map([...this.slots()].reverse().map(t => [t.id(), t.template])));
   private readonly lineSlots: Signal<ReadonlySet<string>> = computed(() => new Set(this.slots().filter(t => t.isLine()).map(t => t.id())));
+  private readonly slotKinds: Signal<ReadonlyMap<string, string | null>> = computed(() => new Map([...this.slots()].reverse().map(t => [t.id(), t.kind()])));
   private readonly attachedGaps: Signal<ReadonlyMap<string, string | null>> = computed(() =>
     new Map([...this.slots()].filter(t => t.isAttached()).reverse().map(t => [t.id(), t.attachedGap()])));
   private readonly actions: Signal<readonly MessageActionDirective[]> = contentChildren(MessageActionDirective);
@@ -141,6 +144,7 @@ export class MessageComponent {
   private flashDelay: number | null = null;
   private firstTextCount: number = Number.POSITIVE_INFINITY;
   private partChanges: MessagePartChanges | null = null;
+  private holder: MessageHolder | null = null;
 
   protected readonly partResources: typeof MessageResources = MessageResources;
   protected readonly statuses: typeof MessageStatus = MessageStatus;
@@ -246,6 +250,7 @@ export class MessageComponent {
     destroyRef.onDestroy(() => {
       this.isDestroyed = true;
       this.partChanges?.stop();
+      this.holder?.leave();
       this.clearCopyTimer();
     });
     inject(MarkdownViewTokens.images, { self: true }).take(computed(() => this.image()?.template ?? null));
@@ -267,6 +272,7 @@ export class MessageComponent {
     afterEveryRender({ write: () => this.holdFlashDelay() });
     afterEveryRender({ write: () => this.markShownNeighbours() });
     afterNextRender(() => {
+      this.holder = new MessageHolder(this.host);
       this.firstTextCount = this.blocks().filter(t => t instanceof MessageText).length;
     });
     const swallowKeyedMenuBeforeLinks = (event: MouseEvent): void => this.swallowKeyedMenu(event);
@@ -436,6 +442,15 @@ export class MessageComponent {
     return part.isRun ? !part.blocks.slice(-1).some(t => t.kind === MessageBlockKind.Code) && !edges.endsInCode : this.isLine(part);
   }
 
+  private kindOf(part: MessagePart): string {
+    if (part.isRun)
+      return MessageResources.messageTextPartKind;
+    const block = part.blocks.at(0);
+    if (!(block instanceof MessageSlot))
+      return MessageResources.messageAttachmentPartKind;
+    return this.slotKinds().get(block.id) ?? (this.isLine(part) ? MessageResources.messageLinePartKind : MessageResources.messageSlotPartKind);
+  }
+
   private meetsInProse(before: MessageShownPart, after: MessageShownPart): boolean {
     return (this.isLine(before.part) || this.isLine(after.part) || after.afterLine) && this.endsInProse(before) && this.startsInProse(after);
   }
@@ -446,7 +461,7 @@ export class MessageComponent {
     const parts = this.parts();
     const content = this.content().nativeElement;
     const changes = this.partChanges ??= new MessagePartChanges(content);
-    if (!changes.isChanged([parts, this.lineSlots(), this.attachedGaps()]))
+    if (!changes.isChanged([parts, this.lineSlots(), this.slotKinds(), this.attachedGaps()]))
       return;
     const elements = [...content.children].filter(t => t.classList.contains(MessageResources.messagePartClass));
     const shown: MessageShownPart[] = [];
@@ -460,15 +475,20 @@ export class MessageComponent {
       }
       afterLine = this.isLine(part);
       MessageComponent.mark(element, false, false, false);
+      MessageComponent.writeKinds(element, null, null, null);
     }));
     let before = false;
+    const kinds = shown.map(t => this.kindOf(t.part));
     shown.forEach((current, index) => {
       const next = shown[index + 1];
       const after = !Object.isUndefined(next) && this.meetsInProse(current, next);
       MessageComponent.mark(current.element, before, after, Object.isUndefined(next));
+      MessageComponent.writeKinds(current.element, kinds[index] ?? null, kinds[index - 1] ?? null, kinds[index + 1] ?? null);
       before = after;
     });
     content.classList.toggle(MessageResources.messageSeveralPartsClass, shown.length > 1);
+    content.classList.toggle(MessageResources.messageEndsInLineClass, shown.slice(-1).some(t => this.isLine(t.part)));
+    MessageComponent.writeAttribute(content, MessageResources.messagePartsEndAttribute, kinds.at(-1) ?? null);
   }
 
   private holdFlashDelay(): void {
@@ -540,5 +560,18 @@ export class MessageComponent {
     element.classList.toggle(MessageResources.messagePartProseBeforeClass, proseBefore);
     element.classList.toggle(MessageResources.messagePartProseAfterClass, proseAfter);
     element.classList.toggle(MessageResources.messagePartLastShownClass, lastShown);
+  }
+
+  private static writeKinds(element: Element, kind: string | null, previous: string | null, next: string | null): void {
+    MessageComponent.writeAttribute(element, MessageResources.messagePartKindAttribute, kind);
+    MessageComponent.writeAttribute(element, MessageResources.messagePartPreviousAttribute, previous);
+    MessageComponent.writeAttribute(element, MessageResources.messagePartNextAttribute, next);
+  }
+
+  private static writeAttribute(element: Element, attribute: string, value: string | null): void {
+    if (Object.isNull(value))
+      element.removeAttribute(attribute);
+    else if (element.getAttribute(attribute) !== value)
+      element.setAttribute(attribute, value);
   }
 }

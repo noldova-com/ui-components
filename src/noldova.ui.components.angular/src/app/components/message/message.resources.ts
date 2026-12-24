@@ -32,6 +32,17 @@ export class MessageResources {
   public static readonly messageEmptyText: string = "No text";
   public static readonly messageActionsLabel: string = "Message actions";
   public static readonly messageToolsWidthProperty: string = "--nol-message-tools-width";
+  public static readonly messageSelector: string = ".nol-message";
+  public static readonly messageHolderClass: string = "nol-message-holder";
+  public static readonly messagePartKindAttribute: string = "data-nol-part";
+  public static readonly messagePartPreviousAttribute: string = "data-nol-previous";
+  public static readonly messagePartNextAttribute: string = "data-nol-next";
+  public static readonly messagePartsEndAttribute: string = "data-nol-ends";
+  public static readonly messageEndsInLineClass: string = "nol-message-ends-in-line";
+  public static readonly messageTextPartKind: string = "text";
+  public static readonly messageLinePartKind: string = "line";
+  public static readonly messageAttachmentPartKind: string = "attachment";
+  public static readonly messageSlotPartKind: string = "slot";
   public static readonly messagePartClass: string = "nol-message-part";
   public static readonly messagePartProseBeforeClass: string = "nol-message-part-prose-before";
   public static readonly messagePartProseAfterClass: string = "nol-message-part-prose-after";
