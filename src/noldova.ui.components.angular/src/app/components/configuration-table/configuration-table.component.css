@@ -132,9 +132,13 @@
 
 @media (forced-colors: active) {
   .nol-configuration-table-grid > tbody > tr {
-    --nol-configuration-table-band-outline: var(--nol-border-width) dashed Highlight;
+    --nol-configuration-table-band-outline: none;
     --nol-configuration-table-band-line: 0;
     --nol-configuration-table-band-end-line: 0;
+  }
+
+  .nol-configuration-table-grid > tbody > tr:is(:hover, [data-nol-state="Hover"]) {
+    --nol-configuration-table-band-outline: var(--nol-border-width) dashed Highlight;
   }
 
   .nol-configuration-table-grid > tbody > tr:is(.nol-configuration-table-details, :has(+ .nol-configuration-table-details)) {

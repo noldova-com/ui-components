@@ -43,6 +43,30 @@ class SharedDetailsHostComponent {
   public readonly token: string = "0123456789abcdef".repeat(16);
 }
 
+@Component({
+  imports: [ConfigurationTableComponent, ConfigurationTableDetailsDirective, ConfigurationTableDirective],
+  template: `
+    <nol-configuration-table style="width: 30rem" label="Templates">
+      <table nolConfigurationTable>
+        <tbody>
+          <tr class="open"><td>Weekly note</td><td>Mondays</td></tr>
+          <tr class="details" nolConfigurationTableDetails><td colspan="2">
+            <nol-configuration-table label="Parts">
+              <table nolConfigurationTable>
+                <tbody>
+                  <tr class="inner"><td>Goals</td><td>First</td></tr>
+                  <tr class="inner-other"><td>Days</td><td>Second</td></tr>
+                </tbody>
+              </table>
+            </nol-configuration-table>
+          </td></tr>
+        </tbody>
+      </table>
+    </nol-configuration-table>
+  `
+})
+class NestedTableHostComponent {}
+
 describe("ConfigurationTableDetailsDirective", () => {
   let fixture: ComponentFixture<ConfigurationTableDetailsHostComponent>;
 
@@ -152,6 +176,48 @@ describe("ConfigurationTableDetailsDirective", () => {
     await fixture.whenStable();
 
     expect(fills(".open")).toEqual(["none", clear]);
+  });
+
+  for (const isForced of [false, true])
+    it(`gives a table inside an open row's details no band of the row around it, and a hovered row there its own whole band${isForced ? ", under forced colors" : ""}`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+      if (isForced)
+        await ForcedColorsFixture.activateAsync();
+      const nested = TestBed.createComponent(NestedTableHostComponent);
+      await nested.whenStable();
+      const row = (name: string): HTMLElement => DomFixture.one(DomFixture.host(nested), name);
+      const bandOf = (name: string): CSSStyleDeclaration => getComputedStyle(DomFixture.one(row(name), "td"), "::before");
+      const before = [bandOf(".open").content, bandOf(".details").content, bandOf(".inner").content, bandOf(".inner-other").content];
+
+      row(".inner").setAttribute("data-nol-state", "Hover");
+      const own = bandOf(".inner");
+
+      expect(before).toEqual(['""', '""', "none", "none"]);
+      expect([own.content, bandOf(".inner-other").content, own.outlineStyle, own.borderTopStyle, own.borderBottomStyle])
+        .toEqual(['""', "none", isForced ? "dashed" : "none", "none", "none"]);
+      for (const corner of [own.borderTopLeftRadius, own.borderTopRightRadius, own.borderBottomRightRadius, own.borderBottomLeftRadius])
+        AppearanceFixture.expectPixels(Number.parseFloat(corner), AppearanceFixture.measureLook("radius-medium"));
+      for (const edge of [own.top, own.bottom])
+        AppearanceFixture.expectPixels(Number.parseFloat(edge), AppearanceFixture.measureLook("row-gap") / 2);
+      if (!isForced)
+        expect(own.backgroundColor).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "hover"));
+    });
+
+  it("draws no line under forced colors around a row that is neither hovered nor open, also when an app paints a band there itself", async () => {
+    await renderAsync();
+    await ForcedColorsFixture.activateAsync();
+    const own = document.head.appendChild(document.createElement("style"));
+    own.textContent = ".nol-configuration-table-grid > tbody > .above > td:first-child::before { content: \"\"; }";
+    const lines = (): string[] => {
+      const style = getComputedStyle(cells(".above")[0] as HTMLElement, "::before");
+      return [style.content, style.outlineStyle, style.borderTopStyle, style.borderBottomStyle];
+    };
+    const resting = lines();
+    find(".above").setAttribute("data-nol-state", "Hover");
+    const hovered = lines();
+    own.remove();
+
+    expect([resting, hovered]).toEqual([['""', "none", "none", "none"], ['""', "dashed", "none", "none"]]);
   });
 
   it("names no cell after a :has(), which would make the browser style every table cell of the window again with each change under any :has()", async () => {
