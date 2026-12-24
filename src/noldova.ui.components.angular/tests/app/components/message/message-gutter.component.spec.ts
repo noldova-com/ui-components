@@ -583,8 +583,13 @@ describe("MessageComponent in a gutter", () => {
     const inCode = marksOf(1);
     text?.firstElementChild?.remove();
     await shown.changeAsync(t => t.selected.set(false));
+    const few = reads.splice(0);
+    const afterFew = marksOf(1);
+    Array.from({ length: 20 }, () => text?.prepend(document.createElement("nol-code-block")));
+    await shown.changeAsync(t => t.selected.set(true));
 
-    expect([between, unchanged, inCode, marksOf(1), reads]).toEqual([[true, true], [], [true, false], [true, true], [2, 2]]);
+    expect([between, unchanged, inCode, afterFew, few]).toEqual([[true, true], [], [true, false], [true, true], [2, 2]]);
+    expect([marksOf(1), reads]).toEqual([[true, false], [0, 1, 2, 3]]);
   });
 
   it("marks the parts again when a slot becomes a line, with no part's elements changed", async () => {

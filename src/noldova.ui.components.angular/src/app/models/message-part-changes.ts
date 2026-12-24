@@ -41,8 +41,14 @@ export class MessagePartChanges {
   }
 
   private take(records: readonly MutationRecord[]): void {
-    for (const { target } of records) {
+    if (records.length > 0)
       this.read = null;
+    // More changes than parts, as when a long list opens: reading every part again costs less than finding the part of each change.
+    if (records.length > this.content.children.length) {
+      this.edges = new WeakMap<Element, MessagePartEdges>();
+      return;
+    }
+    for (const { target } of records) {
       let part: Node | null = target;
       while (!Object.isNull(part) && part.parentNode !== this.content)
         part = part.parentNode;
