@@ -87,6 +87,16 @@ class LightRowsHostComponent {
   }
 }
 
+class ListJump {
+  public readonly name: string;
+  public readonly jump: () => void;
+
+  public constructor(name: string, jump: () => void) {
+    this.name = name;
+    this.jump = jump;
+  }
+}
+
 describe("VirtualListComponent drawing light rows in a fast scroll", () => {
   let created: ComponentFixture<LightRowsHostComponent>;
   let drawn: VirtualListDrawnFixture;
@@ -311,21 +321,21 @@ describe("VirtualListComponent drawing light rows in a fast scroll", () => {
   });
 
   it.each([
-    ["the End key", (): void => press("End")],
-    ["the Home key", (): void => press("Home")],
-    ["Page Down", (): void => press("PageDown")],
-    ["a press on the scrollbar's track", (): void => {
+    new ListJump("the End key", () => press("End")),
+    new ListJump("the Home key", () => press("Home")),
+    new ListJump("Page Down", () => press("PageDown")),
+    new ListJump("a press on the scrollbar's track", () => {
       pressScrollbar();
       viewport().scrollTop += 5000;
       viewport().dispatchEvent(new Event("scroll"));
       letGo();
-    }],
-    ["a jump to the last row", (): void => created.componentInstance.list().reveal(1_999, VirtualListAlign.End)],
-    ["a jump to a row", (): void => created.componentInstance.list().reveal(1_200, VirtualListAlign.Center)],
-    ["one hard turn of a mouse wheel", (): void => {
+    }),
+    new ListJump("a jump to the last row", () => created.componentInstance.list().reveal(1_999, VirtualListAlign.End)),
+    new ListJump("a jump to a row", () => created.componentInstance.list().reveal(1_200, VirtualListAlign.Center)),
+    new ListJump("one hard turn of a mouse wheel", () => {
       drawn.step(5000);
-    }]
-  ])("draws no row light for %s, also after a fast drag of the scrollbar", async (_, jump) => {
+    })
+  ])("draws no row light for $name, also after a fast drag of the scrollbar", async ({ jump }) => {
     pressScrollbar();
     await dragAsync(1200, 4);
     const dragged = light().length;

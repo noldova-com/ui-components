@@ -93,6 +93,19 @@ describe("VirtualLightRows", () => {
     expect(rows.draw("a", 0, null, true, light)).toBeNull();
   });
 
+  it("counts no step before the press as part of a drag, so a jump the same way after a fast scroll draws nothing light, nor does the next", () => {
+    scroll(2_000, 3);
+    rows.slow();
+    rows.startDrag();
+    const shown: (VirtualRowLight | null)[] = [];
+    for (const key of ["first", "second"]) {
+      drag(2_000, 10);
+      shown.push(rows.draw(key, 0, null, true, light));
+    }
+
+    expect(shown).toEqual([null, null]);
+  });
+
   it("starts a new scroll after its end, however long ago the last step was", () => {
     scroll(200, 3);
     rows.end();

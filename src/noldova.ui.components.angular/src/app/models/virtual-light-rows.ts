@@ -59,8 +59,10 @@ export class VirtualLightRows {
       this.slow();
   }
 
+  // Takes a press on the scrollbar. The steps before it are no part of its drag.
   public startDrag(): void {
     this.isFastDrag = false;
+    this.pace.rest();
   }
 
   // Takes a step of a held scrollbar. Once its drag was fast, one fast step after a turn or a rest is enough: until then it can be a press on the track,
