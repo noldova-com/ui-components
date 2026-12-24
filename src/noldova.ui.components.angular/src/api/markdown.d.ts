@@ -19,10 +19,13 @@ import type { ILinkReferenceSource, LinkMenuEvent, LinkOpenEvent, MarkdownLinkSc
  * With them, text is parsed as CommonMark with tables, strikethrough,
  * autolinks, read-only task lists and math, and drawn as elements, never as
  * HTML. The parser, `markdown-it`, loads on first use, from its own lazy
- * chunk of the app's build; until it has loaded, text shows plain. KaTeX,
- * which draws math, loads in the same way on the first formula a view shows,
- * and its styles and fonts come with the kit's stylesheet.
+ * chunk of the app's build, or as the app starts with
+ * {@link IMarkdownOptions.preload}; until it has loaded, text shows plain,
+ * without its Markdown marks. KaTeX, which draws math, loads on the first
+ * formula a view shows, and its styles and fonts come with the kit's
+ * stylesheet.
  *
+ * @param options Whether to load the parser ahead; not when not given.
  * @returns The providers of the kit's Markdown parser, for
  * `bootstrapApplication` or another environment injector; not for a
  * component's own providers.
@@ -32,18 +35,33 @@ import type { ILinkReferenceSource, LinkMenuEvent, LinkOpenEvent, MarkdownLinkSc
  * import { provideMarkdown } from "@noldova/ui.components.angular/markdown";
  *
  * export const appConfig: ApplicationConfig = {
- *   providers: [provideMarkdown()]
+ *   providers: [provideMarkdown({ preload: true })]
  * };
  * ```
  */
-export declare function provideMarkdown(): EnvironmentProviders;
+export declare function provideMarkdown(options?: IMarkdownOptions): EnvironmentProviders;
+
+/**
+ * The options of {@link provideMarkdown}.
+ */
+export interface IMarkdownOptions {
+  /**
+   * Whether the parser starts to load once the app's injector is created,
+   * beside the app's other work at its start, so the first text the app
+   * shows is drawn as Markdown in its first frame; false when not given,
+   * which loads it on first use. A load that fails is reported to the app's
+   * `ErrorHandler` and tried again when a text needs it 10 seconds or more
+   * later.
+   */
+  readonly preload?: boolean;
+}
 
 /**
  * A text's Markdown, `nol-markdown-view`, drawn as the kit's message draws
  * its text blocks, for an app that lays out its own message from the kit's
- * parts. The app adds {@link provideMarkdown} once; without it, and until the
- * parser has loaded, the text shows as it was written, plain, with its
- * Markdown marks.
+ * parts. The app adds {@link provideMarkdown} once; without it, and after the
+ * parser couldn't load, the text shows as it was written, plain, with its
+ * Markdown marks, and while the parser loads it shows plain without them.
  *
  * The text is parsed as CommonMark with tables, strikethrough, autolinks and
  * read-only task lists, with raw HTML left as text, and drawn as elements,

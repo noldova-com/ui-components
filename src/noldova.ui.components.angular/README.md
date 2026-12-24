@@ -131,7 +131,8 @@ A grammar the worker fails to load is reported once, as a `CodeHighlightingExcep
 
 The message, `MessageComponent`, shows its text plain, as it was written, with its Markdown marks, unless the app turns on Markdown.
 An app that shows messages adds `provideMarkdown()` from `@noldova/ui.components.angular/markdown` to its application's providers once.
-The parser, `markdown-it`, then loads on first use, from its own lazy chunk of the app's build, and text shows plain until it has loaded.
+The parser, `markdown-it`, then loads on first use, from its own lazy chunk of the app's build, and text shows plain, without its Markdown marks, until it has loaded.
+An app whose first page shows messages adds `provideMarkdown({ preload: true })` instead, which loads it as the app starts, so the first message is drawn as Markdown at once.
 An app that never adds it ships no Markdown parser, even when it uses the message.
 An app that lays out its own message from the kit's parts draws its text with the markdown view, `MarkdownViewComponent` (`nol-markdown-view`) from the same entry point, which draws Markdown as the message does and takes the same provider.
 The Gallery, `GalleryComponent` from `@noldova/ui.components.angular/gallery`, draws its messages' Markdown without it, so an app that shows the Gallery ships the parser.

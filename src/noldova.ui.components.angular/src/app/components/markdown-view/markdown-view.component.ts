@@ -31,6 +31,7 @@ import { MarkdownLinkSchemes } from "../../models/markdown-link-schemes.js";
 import { MarkdownImages } from "../../models/markdown-images.js";
 import { MarkdownMentions } from "../../models/markdown-mentions.js";
 import { MarkdownPieces } from "../../models/markdown-pieces.js";
+import { MarkdownPlainText } from "../../models/markdown-plain-text.js";
 import { MarkdownReveal } from "../../models/markdown-reveal.js";
 import { MarkdownShellRunner } from "../../models/markdown-shell-runner.js";
 import { MarkdownViewTokens } from "../../models/markdown-view-tokens.js";
@@ -90,8 +91,10 @@ export class MarkdownViewComponent {
   });
 
   protected readonly nodes: Signal<readonly MarkdownNode[]> = computed(() => {
-    const parser = this.loadedParser ?? (this.parser.hasValue() ? this.parser.value() : null);
-    return Object.isNull(parser) ? [MarkdownNode.textOf(MarkdownNodeKind.Plain, this.text())] : this.reader.read(parser, this.text(), this.streaming(), this.linkSchemes(), this.math(), this.fileLinks(),
+    const parser = this.loadedParser ?? (this.parser.hasValue() ? this.parser.value() : undefined);
+    if (Object.isNull(parser) || Object.isUndefined(parser))
+      return [MarkdownNode.textOf(MarkdownNodeKind.Plain, Object.isNull(parser) || Object.isNull(this.markdown) ? this.text() : MarkdownPlainText.of(this.text()))];
+    return this.reader.read(parser, this.text(), this.streaming(), this.linkSchemes(), this.math(), this.fileLinks(),
       this.references());
   });
   protected readonly pieces: WritableSignal<MarkdownPieces> = linkedSignal<readonly MarkdownNode[], MarkdownPieces>({

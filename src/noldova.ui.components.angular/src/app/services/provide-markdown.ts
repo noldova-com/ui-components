@@ -6,11 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { type EnvironmentProviders, makeEnvironmentProviders } from "@angular/core";
+import { type EnvironmentProviders, inject, makeEnvironmentProviders, provideEnvironmentInitializer } from "@angular/core";
 
+import type { IMarkdownOptions } from "../interfaces/i-markdown-options.js";
 import { MarkdownViewTokens } from "../models/markdown-view-tokens.js";
 import { MarkdownParser } from "./markdown.parser.js";
 
-export function provideMarkdown(): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: MarkdownViewTokens.parser, useExisting: MarkdownParser }]);
+export function provideMarkdown(options: IMarkdownOptions = {}): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    { provide: MarkdownViewTokens.parser, useExisting: MarkdownParser },
+    options.preload ? provideEnvironmentInitializer(() => void inject(MarkdownParser).parserAsync()) : []
+  ]);
 }
