@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.114
+
+- `@noldova/ui.components.angular`: `nol-markdown-view` has a new input, `gradual`: a long finished text shows its first part at once and the rest over the next frames, so the page keeps answering. It's off unless an app sets it (#830, #829).
+- `@noldova/ui.components.angular`: long messages draw faster, since a message's styles no longer look through its text each time something is added to it (#832, #831).
+  - A message inside another one stands in its slot directly or at most two elements deep, and a control that keeps its row in sight while it is expanded stands in its place directly or in one element of the app's. An app that nests them deeper takes the elements between out.
+- `@noldova/ui.components.angular`: a jump to a long virtual list's start shows its first row, also when the rows there load taller than estimated (#834, #833).
+
 ## 0.0.113
 
 - `@noldova/ui.components.angular` (breaking): `ConfigurationTableRowActionsDirective` is now `ConfigurationTableRowActionsComponent`. To migrate, change the name where you import it; templates stay as they are (#823, #770).
