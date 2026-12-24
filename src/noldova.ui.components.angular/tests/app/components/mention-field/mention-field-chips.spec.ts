@@ -330,6 +330,92 @@ describe("MentionFieldDirective's chips", () => {
     expect([field().value, chips().length, host.value()]).toEqual(["@Ada said [@Ada](mention:p-1) **hi**", 0, "@Ada said \\[@Ada](mention:p-1) **hi**"]);
   });
 
+  const kerning = (): string[] => [field(), DomFixture.one(DomFixture.host(fixture), ".nol-mention-backdrop")].map(t => getComputedStyle(t).fontKerning);
+
+  async function pasteAsync(text: string): Promise<void> {
+    const source = DomFixture.oneOf(DomFixture.host(fixture), "textarea.source", HTMLTextAreaElement);
+    source.value = text;
+    source.focus();
+    source.select();
+    await userEvent.copy();
+    placeCaret(field().value.length);
+    await userEvent.paste();
+    await fixture.whenStable();
+  }
+
+  async function removeAsync(count: number): Promise<void> {
+    placeCaret(field().value.length - count, field().value.length);
+    await pressAsync("{Backspace}");
+  }
+
+  it("draws a pasted run of 500 characters without a space without kerning, already as the paste goes in, though the owner's font: inherit turns it on", async () => {
+    await renderAsync("AVA");
+    const before = kerning();
+    const during: string[] = [];
+    field().parentElement?.addEventListener("beforeinput", () => during.push(getComputedStyle(field()).fontKerning));
+
+    await pasteAsync(` ${"A".repeat(499)}`);
+    const almost = kerning();
+    await pasteAsync(` ${"A".repeat(500)}`);
+
+    expect([before, almost, kerning(), during]).toEqual([["auto", "auto"], ["auto", "auto"], ["none", "none"], ["auto", "none"]]);
+    expect([field().selectionStart, field().selectionEnd]).toEqual([field().value.length, field().value.length]);
+    await removeAsync(1);
+    expect(kerning()).toEqual(["none", "none"]);
+  });
+
+  it("takes the kerning back when the app cancels a paste of a long run, or the field's maximum length lets less than 500 characters of it in", async () => {
+    await renderAsync();
+    const cancel = (event: Event): void => event.preventDefault();
+    field().parentElement?.addEventListener("beforeinput", cancel);
+    await pasteAsync("A".repeat(600));
+    const cancelled = [String(field().value.length), ...kerning()];
+    field().parentElement?.removeEventListener("beforeinput", cancel);
+    field().maxLength = 300;
+    await pasteAsync("A".repeat(600));
+
+    expect([cancelled, [String(field().value.length), ...kerning()]]).toEqual([["0", "auto", "auto"], ["300", "auto", "auto"]]);
+  });
+
+  it("stays without kerning while the run shrinks and grows around 500 characters, and takes it back once the run is under 250 or the field is empty", async () => {
+    await renderAsync(`a ${"A".repeat(499)}`);
+    const seen = [kerning()];
+    placeCaret(field().value.length);
+    await pressAsync("A");
+    seen.push(kerning());
+    for (const count of [1, 249, 1]) {
+      await removeAsync(count);
+      seen.push(kerning());
+    }
+    host.value.set("A".repeat(600));
+    await fixture.whenStable();
+    seen.push(kerning());
+    host.value.set(String.empty);
+    await fixture.whenStable();
+    seen.push(kerning());
+
+    expect(seen.map(t => t.join(" "))).toEqual(["auto auto", "none none", "none none", "none none", "auto auto", "none none", "auto auto"]);
+  });
+
+  it("drops the kerning before an undo that may bring a long run back, and leaves it on for one in a field that never had such a run", async () => {
+    await renderAsync();
+    const during: string[] = [];
+    field().parentElement?.addEventListener("beforeinput", event => {
+      if (event instanceof InputEvent && event.inputType === "historyUndo")
+        during.push(getComputedStyle(field()).fontKerning);
+    });
+    field().focus();
+
+    await pressAsync("ab");
+    await pressAsync("{ControlOrMeta>}z{/ControlOrMeta}");
+    await pasteAsync("A".repeat(600));
+    await removeAsync(600);
+    const emptied = kerning();
+    await pressAsync("{ControlOrMeta>}z{/ControlOrMeta}");
+
+    expect([during, emptied, field().value.length, kerning()]).toEqual([["auto", "none"], ["auto", "auto"], 600, ["none", "none"]]);
+  });
+
   it("deletes a selection with Backspace as the field does, keeping the chips after it", async () => {
     await renderAsync("Hi [@Chat Bot](mention:agent%207)");
     placeCaret(0, 3);

@@ -15220,6 +15220,15 @@ export declare class TextFieldComponent {
    * `icon`; false when not bound.
    */
   public readonly quiet: InputSignal<boolean>;
+
+  /**
+   * Creates the field. Angular creates it from its selector. On several lines
+   * it follows its text, at each input and after each render, and draws it
+   * without kerning while it holds 500 or more characters in a row without a
+   * space, so typing stays fast there; the kerning comes back once no run of
+   * 250 is left.
+   */
+  public constructor();
 }
 
 /**

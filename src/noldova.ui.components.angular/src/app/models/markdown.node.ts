@@ -10,6 +10,7 @@ import "@noldova/context.core";
 
 import { MarkdownNodeKind } from "../enums/markdown-node-kind.js";
 import { MarkdownNodeResources } from "./markdown.node.resources.js";
+import { UnbrokenRun } from "./unbroken-run.js";
 
 export class MarkdownNode {
   public readonly kind: MarkdownNodeKind;
@@ -38,7 +39,7 @@ export class MarkdownNode {
 
   // Looked for when first asked, since many nodes are made only to be joined with the one before.
   public get isUnbroken(): boolean {
-    this.unbroken ??= MarkdownNodeResources.markdownRunKinds.has(this.kind) && MarkdownNode.hasUnbrokenRun(this.text);
+    this.unbroken ??= MarkdownNodeResources.markdownRunKinds.has(this.kind) && UnbrokenRun.isIn(this.text);
     return this.unbroken;
   }
 
@@ -77,25 +78,6 @@ export class MarkdownNode {
   public static reuseAll(nodes: readonly MarkdownNode[], previous: readonly MarkdownNode[]): readonly MarkdownNode[] {
     const reused = nodes.map((t, i) => MarkdownNode.reuse(t, previous[i]));
     return reused.length === previous.length && reused.every((t, i) => t === previous[i]) ? previous : reused;
-  }
-
-  // Looks back from the end of each possible run, so it reads only a few characters of every run's length in a text of words.
-  private static hasUnbrokenRun(text: string): boolean {
-    const length = MarkdownNodeResources.markdownUnbrokenLength;
-    let start = 0;
-    while (start + length <= text.length) {
-      let at = start + length - 1;
-      while (at >= start && !MarkdownNode.breaksRun(text.charCodeAt(at)))
-        at--;
-      if (at < start)
-        return true;
-      start = at + 1;
-    }
-    return false;
-  }
-
-  private static breaksRun(code: number): boolean {
-    return code <= MarkdownNodeResources.markdownSpaceCode || code >= MarkdownNodeResources.markdownWideCode;
   }
 
   private static reuse(node: MarkdownNode, previous: MarkdownNode | undefined): MarkdownNode {

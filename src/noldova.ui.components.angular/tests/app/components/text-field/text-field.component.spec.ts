@@ -6,8 +6,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { userEvent } from "vitest/browser";
 
 import { TextFieldComponent } from "../../../../src/app/components/text-field/text-field.component";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
@@ -26,13 +27,15 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
     <input class="ratio" nol-text-field type="number" aria-label="Ratio" aria-invalid="true" />
     <textarea class="role" nol-text-field rows="4" aria-label="Role" placeholder="What this teammate does"></textarea>
     <textarea class="brief" nol-text-field rows="4" aria-label="Brief" disabled></textarea>
-    <textarea class="notes" nol-text-field rows="4" aria-label="Notes" aria-invalid="true"></textarea>
+    <textarea class="notes" nol-text-field rows="4" aria-label="Notes" aria-invalid="true" [value]="notes()"></textarea>
     <input class="quiet" nol-text-field [quiet]="true" type="search" aria-label="Search the docs" placeholder="Search the docs" />
     <input class="quiet-invalid" nol-text-field [quiet]="true" type="search" aria-label="Missing search" aria-invalid="true" />
     <input class="quiet-locked" nol-text-field [quiet]="true" type="search" aria-label="Locked search" disabled />
   `
 })
-class TextFieldHostComponent {}
+class TextFieldHostComponent {
+  public readonly notes = input<string>(String.empty);
+}
 
 describe("TextFieldComponent", () => {
   let fixture: ComponentFixture<TextFieldHostComponent>;
@@ -55,6 +58,65 @@ describe("TextFieldComponent", () => {
     expect(field("search").classList.contains("nol-text-field")).toBe(true);
     expect(getComputedStyle(field("search")).borderTopColor).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "accent"));
     expect([getComputedStyle(field("size")).opacity, getComputedStyle(field("size")).cursor]).toEqual(["0.5", "default"]);
+  });
+
+  it("draws a run of 500 characters without a space without kerning on several lines, pasted, typed or set by the app, and on one line with it", async () => {
+    render();
+    const names = ["search", "role", "brief", "notes"];
+    const kerning = (): string[] => names.map(t => getComputedStyle(field(t)).fontKerning);
+    const before = kerning();
+    const during: string[] = [];
+    const [search, role, brief] = names.map(t => DomFixture.oneOf(DomFixture.host(fixture), `.${t}`, HTMLElement));
+    if (!(search instanceof HTMLInputElement) || !(role instanceof HTMLTextAreaElement) || !(brief instanceof HTMLTextAreaElement))
+      throw new Error("A field is missing.");
+    role.parentElement?.addEventListener("beforeinput", () => during.push(getComputedStyle(role).fontKerning));
+
+    search.value = brief.value = "A".repeat(600);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    const set = kerning();
+    search.select();
+    await userEvent.copy();
+    role.focus();
+    await userEvent.paste();
+    const pasted = kerning();
+    role.select();
+    await userEvent.keyboard("A");
+
+    expect([before, set, pasted, kerning()].map(t => t.join(" "))).toEqual(["auto auto auto auto", "auto auto none auto", "auto none none auto", "auto auto none auto"]);
+    expect(during).toEqual(["none", "none"]);
+  });
+
+  it("takes the kerning back when the app cancels a paste of a long run, or the field's maximum length lets less than 500 characters of it in", async () => {
+    render();
+    const search = DomFixture.oneOf(DomFixture.host(fixture), ".search", HTMLInputElement);
+    const role = DomFixture.oneOf(DomFixture.host(fixture), ".role", HTMLTextAreaElement);
+    search.value = "A".repeat(600);
+    search.select();
+    await userEvent.copy();
+    const cancel = (event: Event): void => event.preventDefault();
+    const seen: string[] = [];
+    role.parentElement?.addEventListener("beforeinput", cancel);
+    for (const length of [600, 300]) {
+      role.maxLength = length;
+      role.focus();
+      await userEvent.paste();
+      await fixture.whenStable();
+      seen.push(`${role.value.length} ${getComputedStyle(role).fontKerning}`);
+      role.parentElement?.removeEventListener("beforeinput", cancel);
+    }
+
+    expect(seen).toEqual(["0 auto", "300 auto"]);
+  });
+
+  it("draws a long run it starts with without kerning from its first render on", () => {
+    AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light);
+    fixture = TestBed.createComponent(TextFieldHostComponent);
+    fixture.componentRef.setInput("notes", "A".repeat(600));
+
+    fixture.detectChanges();
+
+    expect(getComputedStyle(field("notes")).fontKerning).toBe("none");
   });
 
   for (const panelSize of AppearanceFixture.panelSizes)

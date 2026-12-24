@@ -13,6 +13,8 @@ No margin of its own: its reset to none weighs nothing, so a rule that places it
 ## Text role
 
 Panel.
+While the field holds 500 or more characters in a row without a space, as the [Markdown view](markdown-view.md) counts them, a field on several lines draws its text without kerning, since the browser would measure such a run again for each line at every letter typed.
+The kerning comes back once no run of 250 is left, so a run that grows and shrinks around 500 moves no line; the caret and the selection stay on their text either way.
 
 ## Surface and behavior
 

@@ -26,6 +26,7 @@ The rows' fills keep the corners all rows have, `--nol-row-radius`, with each of
 ## Text role
 
 Panel; section labels in the label size, muted.
+While the field holds 500 or more characters in a row without a space, as the [Markdown view](markdown-view.md) counts them, the field and its copy draw their text without kerning, whatever font the owner gives the field, and with it again once no run of 250 is left, as a [text field](text-field.md) does.
 
 ## Surface and behavior
 
