@@ -4,6 +4,15 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.118
+
+It has no breaking change.
+
+- `@noldova/ui.components.angular`: `nol-markdown-view` has a new input, `fromEnd`. With `gradual` on, a long finished text shows its end at once and fills in above it over the next frames. `nol-message` has it too, for its texts. It's off unless an app sets it (#856, #838).
+- `@noldova/ui.components.angular`: while such a text fills in above what shows, a virtual list keeps what is read or pressed where it is (#856, #838).
+- `@noldova/ui.components.angular`: a long message no longer checks the gaps between all of its parts after every render, only when a part changed (#863, #859).
+- `@noldova/ui.components.angular`: a drag of a virtual list's scrollbar goes on drawing light rows after a pause or a turn, once it was fast. On a slower computer about half as many rows are built in full in a large list (#862, #858).
+
 ## 0.0.117
 
 It has no breaking change.
