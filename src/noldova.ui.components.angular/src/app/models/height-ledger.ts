@@ -20,6 +20,8 @@ export class HeightLedger {
   private measuredSum: number = 0;
   private measuredCount: number = 0;
   private shownCount: number = 0;
+  private leveled: number | null = null;
+  private leveledBy: number = 0;
 
   public constructor(count: number, estimate: number) {
     this.estimate = estimate;
@@ -41,7 +43,25 @@ export class HeightLedger {
   }
 
   public heightOf(index: number): number {
-    return this.measured[index] ?? this.estimate;
+    return this.measured[index] ?? (index === this.leveled ? this.estimate + this.leveledBy : this.estimate);
+  }
+
+  // Takes a row not measured yet for a part of a pixel more or less than the estimate, so that the total keeps the given part of a pixel. Without such a
+  // row the total stays as it is.
+  public level(index: number, part: number): void {
+    if (index < 0 || !Object.isUndefined(this.measured[index]))
+      return;
+    this.unlevel();
+    const by = part - HeightLedger.partOf(this.total);
+    this.leveled = index;
+    this.leveledBy = by - Math.round(by);
+    this.sum += this.leveledBy;
+    this.unsettle(index);
+  }
+
+  // How far a height is past the whole pixel nearest to it.
+  public static partOf(height: number): number {
+    return height - Math.round(height);
   }
 
   public indexAt(position: number): number {
@@ -129,11 +149,14 @@ export class HeightLedger {
     this.measuredCount += Object.isUndefined(was) ? 1 : 0;
     this.shownCount += Number(height > 0) - Number((was ?? 0) > 0);
     this.measured[index] = height;
+    if (index === this.leveled)
+      this.leveled = null;
     this.unsettle(index);
     return true;
   }
 
   public insert(at: number, count: number): void {
+    this.unlevel();
     const length = this.count;
     this.measured.length = length + count;
     this.measured.copyWithin(at + count, at, length);
@@ -143,6 +166,7 @@ export class HeightLedger {
   }
 
   public remove(at: number, count: number): void {
+    this.unlevel();
     for (const height of this.measured.splice(at, count)) {
       this.sum -= height ?? this.estimate;
       if (!Object.isUndefined(height)) {
@@ -152,6 +176,14 @@ export class HeightLedger {
       }
     }
     this.unsettle(at);
+  }
+
+  private unlevel(): void {
+    if (Object.isNull(this.leveled))
+      return;
+    this.sum -= this.leveledBy;
+    this.unsettle(this.leveled);
+    this.leveled = null;
   }
 
   private unsettle(index: number): void {
