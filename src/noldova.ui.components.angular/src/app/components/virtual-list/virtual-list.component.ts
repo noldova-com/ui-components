@@ -725,7 +725,7 @@ export class VirtualListComponent<T> {
   // The end of the row shown before a row. The rows hidden between them take no space, so the two stand right under each other.
   private endBefore(index: number): string | null {
     const { source, cache } = this.state();
-    const item = cache.itemAt(this.shownFrom(index - 1, -1));
+    const item = cache.itemAt(this.seenFrom(index - 1, -1));
     if (Object.isUndefined(item))
       return null;
     const key = source.keyOf(item);
@@ -861,7 +861,7 @@ export class VirtualListComponent<T> {
     const { source, ledger } = this.state();
     const count = source.length();
     const shown = new Set<number>(rows.map(t => t.index));
-    const next = rows.filter(t => changed.some(u => u === t.track)).map(t => untracked(() => this.shownFrom(t.index + 1, 1)))
+    const next = rows.filter(t => changed.some(u => u === t.track)).map(t => untracked(() => this.seenFrom(t.index + 1, 1)))
       .filter(t => !shown.has(t) && t < count && ledger.isMeasured(t, t + 1));
     if (next.length > 0)
       this.remeasured.update(t => new Set<number>([...t, ...next]));
@@ -1492,6 +1492,16 @@ export class VirtualListComponent<T> {
     let at = index;
     for (let item = cache.itemAt(at); !Object.isUndefined(item) && hides(item); item = cache.itemAt(at))
       at += step;
+    return at;
+  }
+
+  // As shownFrom, but past the hidden rows the list dropped from its items too: they can't be asked, but each was measured at 0. A row that is to be
+  // reached asks shownFrom instead, since a dropped row may be shown by now.
+  private seenFrom(index: number, step: number): number {
+    const { cache, ledger } = this.state();
+    let at = this.shownFrom(index, step);
+    while (at >= 0 && at < ledger.count && ledger.heightOf(at) === 0 && Object.isUndefined(cache.itemAt(at)))
+      at = this.shownFrom(at + step, step);
     return at;
   }
 

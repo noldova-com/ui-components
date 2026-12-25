@@ -244,6 +244,19 @@ describe("VirtualRowEndDirective", () => {
     expect(Math.round(after - before)).toBe(12);
   });
 
+  it.each([2, 60])("reads again and measures the next row shown after a focused row when the list dropped it and the %s hidden rows between them from its items", async count => {
+    host.hidden.set(items(count + 1).slice(1));
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(1000))));
+    host.list().focusRow(0);
+    await settleAsync();
+    await scrollAsync(10000);
+    const before = rowsHeight();
+    await markAsync([["i0", "folded"]]);
+    const after = rowsHeight();
+
+    expect(Math.round(after - before)).toBe(12);
+  });
+
   it("reads no more of a still source whose every row is marked than of one with no marks", async () => {
     const plain = new CountedSource(items(1000), t => t, 20);
     await changeAsync(() => host.source.set(plain));
