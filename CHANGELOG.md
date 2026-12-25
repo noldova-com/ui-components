@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.122
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A list that draws its view first keeps the rows in view at their exact place while it draws the rows above them (#901).
+- Revealing a row from a ResizeObserver no longer sets off a loop error in a list that draws its view first (#903).
+
 ## 0.0.121
 
 Every line is about `@noldova/ui.components.angular`.
