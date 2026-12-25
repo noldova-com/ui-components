@@ -152,6 +152,15 @@ describe("MessageComponent's parts", () => {
     }
   });
 
+  it("are named in each rule that asks for a part's place among the others, since a rule for any element there styles the whole message again with each new part", async () => {
+    await PartsFixture.renderAsync(["line", "text", "line"]);
+    const selectorsOf = (rules: CSSRuleList): string[] => [...rules].flatMap(t => t instanceof CSSStyleRule ? [t.selectorText] : t instanceof CSSGroupingRule ? selectorsOf(t.cssRules) : []);
+    const selectors = [...document.styleSheets].flatMap(t => selectorsOf(t.cssRules)).filter(t => t.includes("nol-message"));
+
+    expect(selectors.filter(t => t.includes("~")).length).toBeGreaterThan(0);
+    expect(selectors.filter(t => /[~+]\s*\*/.test(t)), "A rule that ends in ~ * or + * makes the browser style the whole message again with each part put before another: name the part's class instead of *.").toEqual([]);
+  });
+
   it("are a flex column while only one of them shows, and outside a gutter", async () => {
     const shown = await PartsFixture.renderAsync(["nothing", "text", "live"]);
     const displays = [shown.display];
