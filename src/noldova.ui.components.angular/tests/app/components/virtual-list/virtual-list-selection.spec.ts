@@ -325,6 +325,17 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(answerOf(copy())).toEqual(expected(5, 40, new Map<number, string>([[20, String.empty]])));
   });
 
+  it("leaves the copy to the page when only hidden rows lie between rows that are all drawn", async () => {
+    page.hidden = t => Number(t.slice(4)) > 12 && Number(t.slice(4)) < 200;
+    created.changeDetectorRef.markForCheck();
+    await scrollAsync(400);
+    chosen().setBaseAndExtent(textOf(11), 1, textOf(201), 2);
+    await settleAsync();
+
+    expect(rowsDrawn().filter(t => t > 12 && t < 200)).toEqual([]);
+    expect([answerOf(copy()), chosen().toString().split(/\n+/)]).toEqual([new CopyAnswer(false), ["ow 11", "row 12", "row 200", "ro"]]);
+  });
+
   it("reads a row again whose item doesn't hold its text, and never leaves it out when the read gives none either", async () => {
     page.copied.set(t => t === "row 20" ? null : new VirtualRowCopy(t));
     await selectAsync(5, 40);

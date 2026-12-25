@@ -2730,13 +2730,10 @@ describe("VirtualListComponent", () => {
       it(`leaves no space and no article for a row its template hides, so the rows around it stand one gap apart, and counts its place, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         await renderFeedAsync(numbered(1000), null, VirtualListEdge.End, "ltr", t => t === "item 998");
-        const slot = DomFixture.one(element(), "[data-nol-row='998']");
-        const row = DomFixture.one(slot, ".nol-virtual-list-row");
         const gap = (above: string, below: string): number => article(below).getBoundingClientRect().top - article(above).getBoundingClientRect().bottom;
 
-        expect([articles().map(t => t.querySelector(".label")?.textContent).includes("item 998"), row.getAttribute("role"), row.getAttribute("aria-hidden"), row.hasAttribute("tabindex"), row.childElementCount, article("item 999").getAttribute("aria-posinset")])
-          .toEqual([false, null, "true", false, 0, "1000"]);
-        AppearanceFixture.expectPixels(slot.getBoundingClientRect().height, 0);
+        expect([DomFixture.maybe(element(), "[data-nol-row='998']"), articles().map(t => t.querySelector(".label")?.textContent).includes("item 998"), article("item 999").getAttribute("aria-posinset")])
+          .toEqual([null, false, "1000"]);
         AppearanceFixture.expectPixels(gap("item 996", "item 997"), AppearanceFixture.measureLook("space-1"));
         AppearanceFixture.expectPixels(gap("item 997", "item 999"), AppearanceFixture.measureLook("space-1"));
       });
