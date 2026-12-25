@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.121
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A virtual list's row reads the end of the last row shown before it, past every hidden row between them, so its space above is right as soon as it shows. Its `previousEnd` was null after a hidden row; it is null now only when no row is shown before it, or that row marks no end (#894, #892).
+- When a row's end changes, the next row shown is measured again, also past hidden rows (#894).
+
 ## 0.0.120
 
 Every line is about `@noldova/ui.components.angular`.
