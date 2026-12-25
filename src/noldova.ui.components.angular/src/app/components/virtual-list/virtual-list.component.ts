@@ -174,6 +174,7 @@ export class VirtualListComponent<T> {
     list: () => this.selectableList(),
     slots: () => this.slots().map(t => t.nativeElement),
     isDrawn: index => !Object.isUndefined(this.state().cache.itemAt(index)) && this.places().some(t => t.index === index),
+    isLeftOut: index => this.undrawn().some(t => t.index === index),
     isHidden: item => this.hides()(item),
     itemAt: index => this.state().cache.freshAt(index),
     source: () => this.source(),
@@ -1323,10 +1324,6 @@ export class VirtualListComponent<T> {
     return this.slots().find(t => t.nativeElement.getAttribute(Resources.virtualListRowAttribute) === String(index))?.nativeElement;
   }
 
-  private isOnPage(index: number): boolean {
-    return !Object.isUndefined(this.slotOf(index)) || this.undrawn().some(t => t.index === index);
-  }
-
   private isFillingAt(index: number): boolean {
     const slot = this.slotOf(index);
     return !Object.isUndefined(slot) && VirtualListComponent.isFilling(slot);
@@ -1611,7 +1608,7 @@ export class VirtualListComponent<T> {
     const top = this.scrollTop();
     if (waiting.length === 0) {
       this.settled.set(this.lightRows.keys.length === 0);
-      this.isPlacing &&= this.isEndNear(top) || this.canBeEnd(top) && this.isOnPage(this.anchor.index);
+      this.isPlacing &&= this.isEndNear(top) || this.canBeEnd(top) && !Object.isUndefined(this.slotOf(this.anchor.index));
     }
     if (!this.isPlaced)
       this.anchor = this.anchorAt(top);

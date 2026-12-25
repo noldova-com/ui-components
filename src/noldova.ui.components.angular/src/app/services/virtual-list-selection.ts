@@ -326,9 +326,9 @@ export class VirtualListSelection<T> {
     const end = Object.isNull(last) ? null : this.placeOf(last);
     const count = this.rows.source().length();
     const isStartSure = Object.isNull(first)
-      || !Object.isNull(start) && (first.contains(range.startContainer) || this.isNext(slots[slots.indexOf(top) - 1], start - 1, -1));
+      || !Object.isNull(start) && (first.contains(range.startContainer) || this.isNext(slots[slots.indexOf(top) - 1], start - 1, -1, -1));
     const isEndSure = Object.isNull(last)
-      || !Object.isNull(end) && (last.contains(range.endContainer) || this.isNext(slots[slots.indexOf(bottom) + 1], end + 1, count));
+      || !Object.isNull(end) && (last.contains(range.endContainer) || this.isNext(slots[slots.indexOf(bottom) + 1], end + 1, 1, count));
     return new VirtualSelectionEdges(first, last, isStartSure && isEndSure ? new VirtualRowSpan(start, end) : null);
   }
 
@@ -363,10 +363,13 @@ export class VirtualListSelection<T> {
     return true;
   }
 
-  // Whether the place beside the selection is the list's edge or the drawn slot beside it. An end in no row, as when its row was removed, is only sure
-  // then: rows that aren't drawn could be selected there too.
-  private isNext(slot: HTMLElement | undefined, place: number, edge: number): boolean {
-    return place === edge || !Object.isUndefined(slot) && this.placeOf(slot) === place;
+  // Whether the place beside the selection is the list's edge or the drawn slot beside it, past the hidden rows of the range, which have no slot. An end
+  // in no row, as when its row was removed, is only sure then: rows outside the range could be selected there too.
+  private isNext(slot: HTMLElement | undefined, place: number, step: number, edge: number): boolean {
+    let next = place;
+    while (this.rows.isLeftOut(next))
+      next += step;
+    return next === edge || !Object.isUndefined(slot) && this.placeOf(slot) === next;
   }
 
   // The place of the row a slot shows, or null when the row was removed since.

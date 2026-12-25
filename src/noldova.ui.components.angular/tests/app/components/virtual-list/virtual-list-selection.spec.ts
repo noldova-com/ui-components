@@ -643,6 +643,32 @@ describe("VirtualListComponent with text selected across its rows", () => {
     expect(rowsDrawn().slice(0, 2)).toEqual([0, 3]);
   });
 
+  it("goes on from the shown row beside an end's removed row past the hidden rows between them", async () => {
+    page.hidden = t => ["row 1", "row 2", "row 6", "row 7"].includes(t);
+    await showRowsAsync(100);
+    chosen().setBaseAndExtent(textOf(3), 1, textOf(5), 2);
+    await settleAsync();
+    source.reportRemoved(5, 1);
+    source.reportRemoved(3, 1);
+    await settleAsync();
+
+    expect(rowsDrawn().slice(0, 3)).toEqual([0, 3, 6]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
+  });
+
+  it("goes on from the list's edges when only hidden rows lie between them and an end's removed row", async () => {
+    page.hidden = t => ["row 0", "row 1", "row 6", "row 7"].includes(t);
+    await showRowsAsync(8);
+    chosen().setBaseAndExtent(textOf(2), 1, textOf(5), 2);
+    await settleAsync();
+    source.reportRemoved(5, 1);
+    source.reportRemoved(2, 1);
+    await settleAsync();
+
+    expect(rowsDrawn()).toEqual([2, 3]);
+    expect(answerOf(copy())).toEqual(new CopyAnswer(false));
+  });
+
   it("leaves a copy alone that something in a row answered, one with no clipboard and one with nothing selected", async () => {
     await selectAsync(5, 300);
     await restAsync();
