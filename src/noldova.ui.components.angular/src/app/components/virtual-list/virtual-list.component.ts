@@ -788,12 +788,17 @@ export class VirtualListComponent<T> {
 
   // What a person or the app does while a list that opened with its view still draws the rows outside it finds them all there, drawn and measured within
   // the event, before the browser acts on it, as in a list that drew them at once. Before the first measure no place depends on them yet.
+  // An app may ask within a ResizeObserver's callback, as once a row it reveals has its size: the browser reports a loop error for each box as deep as
+  // the one that has it, or less deep, that is watched anew there or changed its size. So nothing is watched until the next render watches it again.
   private drawOpening(): void {
     untracked(() => {
       if (this.opening.isWhole || !this.isOpenTold)
         return;
       this.opening.fill();
       this.drawGrown();
+      this.unobserveRendered(true);
+      this.settler.unobserve(this.list().nativeElement);
+      this.relayout();
     });
   }
 
