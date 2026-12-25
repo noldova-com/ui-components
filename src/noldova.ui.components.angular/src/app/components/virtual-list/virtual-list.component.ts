@@ -268,8 +268,9 @@ export class VirtualListComponent<T> {
       const injector = Object.isUndefined(key) ? null : this.rowInjectors.get(key) ?? this.rowInjectorOf(key);
       if (!Object.isUndefined(key) && !Object.isNull(injector))
         injectors.set(key, injector);
-      return new VirtualListRow(this.id, index, item, key, top, ledger.heightOf(index), index === stop, index === selected, !Object.isUndefined(item) && hides(item),
-        this.endBefore(index), injector, t => this.drawLight(t, key, index === stop || index === part || index === selected));
+      const isHidden = !Object.isUndefined(item) && hides(item);
+      return new VirtualListRow(this.id, index, item, key, top, ledger.heightOf(index), index === stop, index === selected, isHidden,
+        isHidden ? null : this.endBefore(index), injector, t => this.drawLight(t, key, index === stop || index === part || index === selected));
     });
     this.rowInjectors = injectors;
     this.lightRows.keep(new Set<string>(injectors.keys()));
@@ -721,10 +722,11 @@ export class VirtualListComponent<T> {
     });
   }
 
+  // The end of the row shown before a row. The rows hidden between them take no space, so the two stand right under each other.
   private endBefore(index: number): string | null {
     const { source, cache } = this.state();
-    const item = index === 0 ? undefined : cache.itemAt(index - 1);
-    if (Object.isUndefined(item) || this.hides()(item))
+    const item = cache.itemAt(this.shownFrom(index - 1, -1));
+    if (Object.isUndefined(item))
       return null;
     const key = source.keyOf(item);
     const light = this.lightRows.endOf(key);
@@ -859,8 +861,8 @@ export class VirtualListComponent<T> {
     const { source, ledger } = this.state();
     const count = source.length();
     const shown = new Set<number>(rows.map(t => t.index));
-    const next = rows.filter(t => changed.some(u => u === t.track) && !shown.has(t.index + 1) && t.index + 1 < count
-      && ledger.isMeasured(t.index + 1, t.index + 2)).map(t => t.index + 1);
+    const next = rows.filter(t => changed.some(u => u === t.track)).map(t => untracked(() => this.shownFrom(t.index + 1, 1)))
+      .filter(t => !shown.has(t) && t < count && ledger.isMeasured(t, t + 1));
     if (next.length > 0)
       this.remeasured.update(t => new Set<number>([...t, ...next]));
   }
@@ -1479,15 +1481,17 @@ export class VirtualListComponent<T> {
   }
 
   private shownNear(index: number, count: number): number {
+    return Math.min(this.shownFrom(index, 1), count - 1);
+  }
+
+  // The first place from one on, that one included, whose row isn't hidden, going down or up. A row not loaded counts as shown, and so does the place
+  // past either end of the list.
+  private shownFrom(index: number, step: number): number {
     const { cache } = this.state();
     const hides = this.hides();
-    const isHidden = (at: number): boolean => {
-      const item = cache.itemAt(at);
-      return !Object.isUndefined(item) && hides(item);
-    };
     let at = index;
-    while (at < count - 1 && isHidden(at))
-      at++;
+    for (let item = cache.itemAt(at); !Object.isUndefined(item) && hides(item); item = cache.itemAt(at))
+      at += step;
     return at;
   }
 

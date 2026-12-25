@@ -2152,9 +2152,11 @@ export interface IVirtualRowContext<T> {
   readonly descriptionId: string;
 
   /**
-   * How the row before this one ends, as that row's template marks it with
-   * {@link VirtualRowEndDirective}, such as `"folded"`; null when the row
-   * before marks no end, is hidden, is not loaded, or this is the first row.
+   * How the row shown before this one ends, as that row's template marks it
+   * with {@link VirtualRowEndDirective}, such as `"folded"`; null when that
+   * row marks no end or is not loaded, or no row is shown before this one.
+   * Rows hidden between the two ({@link VirtualRowDirective.hidden}) are
+   * passed over, since they take no space.
    * The list keeps a row's last mark by its item's key while the row is not
    * rendered, and across a new source that holds the same key, so a row's
    * spacing doesn't change as the row before it scrolls out. When the mark changes the row is drawn again, and a change in
@@ -18730,6 +18732,8 @@ export declare abstract class VirtualListSource<T> {
  * mark clears or its element leaves a row that stays rendered, the value of
  * the one before it. A row scrolled out of the rendered rows keeps its end
  * for the row after it.
+ * Rows a feed hides are passed over: the row after them reads the end of the
+ * last one shown before them.
  * Outside a list's row it has no effect.
  *
  * @example
