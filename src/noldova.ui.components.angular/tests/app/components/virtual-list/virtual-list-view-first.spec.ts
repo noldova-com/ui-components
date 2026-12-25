@@ -177,6 +177,24 @@ describe("VirtualListComponent drawing its view first", () => {
     expect(firsts).toEqual([0, 0, 1, 1, 1, 1]);
   });
 
+  it("moves the rows in view by whole pixels as rows come and go at the end, after rows with parts of a pixel were drawn above them", async () => {
+    const seen: number[] = [];
+    for (const count of [2_000, 7, 8, 9, 10]) {
+      await openAsync((_, index) => `${50 + (index * 97 % 361) / 7} ${index}`, null, true, count);
+      await framesAsync();
+      const row = DomFixture.one(viewport(), `[data-nol-row="${count - 2}"]`);
+      const top = row.getBoundingClientRect().top;
+      host.source().insert(count, ["40 new"]);
+      await settleAsync();
+      seen.push(top - row.getBoundingClientRect().top);
+      host.source().remove(count, 1);
+      await settleAsync();
+      seen.push(top - row.getBoundingClientRect().top + 40);
+    }
+
+    expect(seen.map(t => t.toFixed(2))).toEqual(seen.map(() => "40.00"));
+  });
+
   it("starts over with each source it is given, at its end or a kept place, also while the last one still opened, after its reader scrolled it, and after a short one", async () => {
     const atEnd = ["1994-1999", "1991-1999", "1988-1999", "1985-1999", "1982-1999"];
     const atPlace = ["700-708", "697-709", "694-712", "691-715", "688-718"];

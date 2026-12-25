@@ -173,7 +173,7 @@ describe("HeightLedger", () => {
     expect([ledger.measure(0, 0), ledger.total, ledger.offsetOf(-1), ledger.offsetOf(9), ledger.heightOf(9)]).toEqual([true, 200, 0, 200, 100]);
   });
 
-  it("keeps the total's part of a pixel in a row not measured yet, until that row is measured or rows come or go", () => {
+  it("keeps the total's part of a pixel in a row not measured yet, until that row is measured, also as other rows come or go", () => {
     const ledger = new HeightLedger(5, 100);
     ledger.measure(4, 40.25);
     ledger.measure(3, 40.5);
@@ -190,7 +190,22 @@ describe("HeightLedger", () => {
     ledger.remove(5, 1);
 
     expect([kept, measured, moved, added, [ledger.total, ledger.offsetOf(1)]])
-      .toEqual([[380.25, 99.5, 299.5], [340.75, 260], [341, 100.25, 200.25], [440.75, 100], [340.75, 100]]);
+      .toEqual([[380.25, 99.5, 299.5], [340.75, 260], [341, 100.25, 200.25], [441, 100.25], [341, 100.25]]);
+  });
+
+  it("keeps the part with its row as rows come or go before it, and drops it with that row", () => {
+    const ledger = new HeightLedger(4, 100);
+    ledger.measure(3, 40.25);
+    ledger.level(2, 0);
+    const placesOf = (): readonly number[] => [ledger.total, ledger.heightOf(1), ledger.heightOf(2), ledger.heightOf(4)];
+    const kept = placesOf();
+    ledger.insert(2, 2);
+    const moved = placesOf();
+    ledger.remove(0, 2);
+    const back = placesOf();
+    ledger.remove(2, 1);
+
+    expect([kept, moved, back, placesOf()]).toEqual([[340, 100, 99.75, 100], [540, 100, 100, 99.75], [340, 100, 99.75, 100], [240.25, 100, 40.25, 100]]);
   });
 
   it("leaves the total as it is for a measured row", () => {
@@ -201,7 +216,7 @@ describe("HeightLedger", () => {
     expect([ledger.total, ledger.heightOf(0)]).toEqual([140.25, 40.25]);
   });
 
-  it("keeps the total's part of a pixel in a space above the first row, until it is leveled again or rows come or go", () => {
+  it("keeps the total's part of a pixel in a space above the first row, until it is leveled again or every row goes", () => {
     const ledger = new HeightLedger(2, 100);
     ledger.measure(0, 40.25);
     ledger.measure(1, 60);
@@ -213,9 +228,11 @@ describe("HeightLedger", () => {
     ledger.level(-1, -0.25);
     const again = placesOf();
     ledger.insert(2, 1);
+    const added = placesOf();
+    ledger.remove(0, 3);
 
-    expect([kept, measured, again, placesOf()])
-      .toEqual([[101, 0.75, 41, 40.25], [101.25, 0.75, 41.25, 40.5], [100.75, 0.25, 40.75, 40.5], [200.5, 0, 40.5, 40.5]]);
+    expect([kept, measured, again, added, [ledger.total, ledger.offsetOf(0)]])
+      .toEqual([[101, 0.75, 41, 40.25], [101.25, 0.75, 41.25, 40.5], [100.75, 0.25, 40.75, 40.5], [200.75, 0.25, 40.75, 40.5], [0, 0]]);
   });
 
   it("agrees with a plain list of heights through any mix of measures, inserts and removals", () => {
