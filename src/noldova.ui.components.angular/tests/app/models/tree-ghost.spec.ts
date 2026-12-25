@@ -25,7 +25,7 @@ describe("TreeGhost", () => {
   }
 
   afterEach(() => {
-    document.documentElement.dir = String.empty;
+    document.documentElement.removeAttribute("dir");
     AppearanceFixture.reset();
   });
 
