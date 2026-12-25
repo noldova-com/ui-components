@@ -209,7 +209,8 @@ describe("VirtualListComponent drawing its view first", () => {
     await openAsync(even, null, true, 3);
     const top = (): number => DomFixture.one(viewport(), '[data-nol-row="0"]').getBoundingClientRect().top - viewport().getBoundingClientRect().top;
     const opened = top();
-    host.source().replace(1, ["50.4 1"]);
+    // The row grows by itself, as when a picture in it loads, right before the frame, so that frame is the first to measure it.
+    DomFixture.at(DomFixture.all(viewport(), ".message"), 1).style.height = "50.4px";
     await growAsync();
 
     expect([drawn.rows(), top()]).toEqual(["0-2", opened]);
