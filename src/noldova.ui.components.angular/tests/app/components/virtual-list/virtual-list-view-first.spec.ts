@@ -289,6 +289,47 @@ describe("VirtualListComponent drawing its view first", () => {
     expect([revealed, wanted, inView().includes("400@"), time.frameCount]).toEqual(["400@0", "400@0", true, 0]);
   });
 
+  it("moves no row in view, then or in the next frames, when its reader's input draws the rows outside it at once, with rows that have parts of a pixel", async () => {
+    const seen: string[] = [];
+    for (const position of [null, new VirtualListPosition(400, null, 25)]) {
+      await openAsync((_, index) => `${40.3 + (index * 97) % 361} ${index}`, position);
+      const rows = [...viewport().querySelectorAll("[data-nol-row]")];
+      const places = (): string => rows.map(t => (t.getBoundingClientRect().top - viewport().getBoundingClientRect().top).toFixed(1)).join(" ");
+      const opened = places();
+      const count = rows.length;
+      viewport().dispatchEvent(new WheelEvent("wheel"));
+      seen.push(`${viewport().querySelectorAll("[data-nol-row]").length > count} ${places() === opened}`);
+      for (let frame = 0; frame < 3; frame++) {
+        await settleAsync();
+        seen.push(`true ${places() === opened}`);
+      }
+    }
+
+    expect(seen).toEqual(Array.from({ length: 8 }, () => "true true"));
+  });
+
+  it("sets off no ResizeObserver loop when an app reveals a row within its own observer, before the rows outside its view are drawn, and still follows its view's size", async () => {
+    const errors: string[] = [];
+    const listen = (event: ErrorEvent): void => void errors.push(event.message);
+    await openAsync(even);
+    window.addEventListener("error", listen);
+    const sizes = new ResizeObserver(() => {
+      sizes.disconnect();
+      host.list().reveal(400, VirtualListAlign.Start);
+    });
+    sizes.observe(DomFixture.one(viewport(), "[data-nol-row=\"1999\"] .message"));
+    await settleAsync();
+    await settleAsync();
+    window.removeEventListener("error", listen);
+    const revealed = inView();
+    DomFixture.one(DomFixture.host(created), "nol-virtual-list").style.height = "1500px";
+    await settleAsync();
+    await settleAsync();
+
+    expect([errors, revealed, drawn.step(0)]).toEqual([[], "400@0 401@50 402@100 403@150 404@200 405@250", 0]);
+    expect(inView().split(" ").at(-1)).toBe("429@1450");
+  });
+
   it("follows its latest row when rows come or go before the rows outside its view are drawn", async () => {
     await openAsync(uneven);
     host.source().insert(2_000, ["70 new", "90 newer"]);
