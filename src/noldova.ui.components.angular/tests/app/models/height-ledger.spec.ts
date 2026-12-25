@@ -193,13 +193,29 @@ describe("HeightLedger", () => {
       .toEqual([[380.25, 99.5, 299.5], [340.75, 260], [341, 100.25, 200.25], [440.75, 100], [340.75, 100]]);
   });
 
-  it("leaves the total as it is for a measured row and for none", () => {
+  it("leaves the total as it is for a measured row", () => {
     const ledger = new HeightLedger(2, 100);
     ledger.measure(0, 40.25);
     ledger.level(0, 0);
-    ledger.level(-1, 0);
 
     expect([ledger.total, ledger.heightOf(0)]).toEqual([140.25, 40.25]);
+  });
+
+  it("keeps the total's part of a pixel in a space above the first row, until it is leveled again or rows come or go", () => {
+    const ledger = new HeightLedger(2, 100);
+    ledger.measure(0, 40.25);
+    ledger.measure(1, 60);
+    const placesOf = (): readonly number[] => [ledger.total, ledger.offsetOf(0), ledger.offsetOf(1), ledger.heightOf(0)];
+    ledger.level(-1, 0);
+    const kept = placesOf();
+    ledger.measure(0, 40.5);
+    const measured = placesOf();
+    ledger.level(-1, -0.25);
+    const again = placesOf();
+    ledger.insert(2, 1);
+
+    expect([kept, measured, again, placesOf()])
+      .toEqual([[101, 0.75, 41, 40.25], [101.25, 0.75, 41.25, 40.5], [100.75, 0.25, 40.75, 40.5], [200.5, 0, 40.5, 40.5]]);
   });
 
   it("agrees with a plain list of heights through any mix of measures, inserts and removals", () => {

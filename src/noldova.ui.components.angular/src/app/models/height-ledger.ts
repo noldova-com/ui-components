@@ -22,6 +22,7 @@ export class HeightLedger {
   private shownCount: number = 0;
   private leveled: number | null = null;
   private leveledBy: number = 0;
+  private lead: number = 0;
 
   public constructor(count: number, estimate: number) {
     this.estimate = estimate;
@@ -46,13 +47,17 @@ export class HeightLedger {
     return this.measured[index] ?? (index === this.leveled ? this.estimate + this.leveledBy : this.estimate);
   }
 
-  // Takes a row not measured yet for a part of a pixel more or less than the estimate, so that the total keeps the given part of a pixel. Without such a
-  // row the total stays as it is.
+  // Takes a row not measured yet for a part of a pixel more or less than the estimate, so that the total keeps the given part of a pixel. Before the first
+  // row, a space of less than a pixel above it does the same. With a measured row the total stays as it is.
   public level(index: number, part: number): void {
-    if (index < 0 || !Object.isUndefined(this.measured[index]))
+    if (index >= 0 && !Object.isUndefined(this.measured[index]))
       return;
     this.unlevel();
     const by = part - HeightLedger.partOf(this.total);
+    if (index < 0) {
+      this.startAt(by - Math.floor(by));
+      return;
+    }
     this.leveled = index;
     this.leveledBy = by - Math.round(by);
     this.sum += this.leveledBy;
@@ -178,7 +183,16 @@ export class HeightLedger {
     this.unsettle(at);
   }
 
+  private startAt(lead: number): void {
+    this.sum += lead - this.lead;
+    this.lead = lead;
+    this.offsets.splice(0, this.offsets.length, lead);
+    this.end = lead;
+  }
+
   private unlevel(): void {
+    if (this.lead > 0)
+      this.startAt(0);
     if (Object.isNull(this.leveled))
       return;
     this.sum -= this.leveledBy;

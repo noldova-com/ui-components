@@ -1739,7 +1739,7 @@ export class VirtualListComponent<T> {
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
     const seenEnd = this.targetTop() + this.viewHeight();
-    const endPart = this.isGrowing && this.endTop() - this.scrollTop() < 1 ? HeightLedger.partOf(ledger.total) : null;
+    const endPart = this.isGrowing && this.endTop() > 0 && this.endTop() - this.scrollTop() < 1 ? HeightLedger.partOf(ledger.total) : null;
     let filled = 0;
     for (const { target, contentRect } of entries) {
       if (target === viewport) {

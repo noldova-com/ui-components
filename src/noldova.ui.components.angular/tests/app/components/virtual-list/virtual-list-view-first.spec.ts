@@ -157,20 +157,24 @@ describe("VirtualListComponent drawing its view first", () => {
     expect([atEnd[0]?.includes("1999@"), inMiddle[0]?.startsWith("400@-25 ")]).toEqual([true, true]);
   });
 
-  it("keeps the rows in view at their exact place as rows with parts of a pixel are drawn above them, at the end and in the middle", async () => {
+  it("keeps the rows in view at their exact place as rows with parts of a pixel are drawn above them, at the end, in the middle and up to the first row", async () => {
     const parts = (_: unknown, index: number): string => `${50 + (index * 97 % 361) / 7} ${index}`;
     const seen: number[] = [];
-    for (const position of [null, new VirtualListPosition(400, null, 25)]) {
-      await openAsync(parts, position);
+    const firsts: number[] = [];
+    for (const [count, position] of [2_000, 2_000, 7, 8, 9, 10].map((t, index): [number, VirtualListPosition | null] =>
+      [t, index === 1 ? new VirtualListPosition(400, null, 25) : null])) {
+      await openAsync(parts, position, true, count);
       const row = DomFixture.one(viewport(), `[data-nol-row="${Object.isNull(position) ? last() : 401}"]`);
       const top = row.getBoundingClientRect().top;
       for (let frame = 0; frame < 4; frame++) {
         await growAsync();
         seen.push(Math.abs(row.getBoundingClientRect().top - top));
       }
+      firsts.push(viewport().querySelectorAll('[data-nol-row="0"]').length);
     }
 
     expect(Math.max(...seen)).toBeLessThan(0.05);
+    expect(firsts).toEqual([0, 0, 1, 1, 1, 1]);
   });
 
   it("starts over with each source it is given, at its end or a kept place, also while the last one still opened, after its reader scrolled it, and after a short one", async () => {
