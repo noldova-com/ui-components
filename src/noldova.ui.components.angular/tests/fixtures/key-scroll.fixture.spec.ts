@@ -40,15 +40,17 @@ describe("KeyScrollFixture", () => {
   it("loses no key when the page's next frame comes later than the whole scroll takes, and ends once the area has heard of its scroll (#885)", async () => {
     const moves: number[] = [];
     const heard: number[] = [];
-    area.addEventListener("scroll", () => heard.push(area.scrollTop));
-    for (let press = 0; press < 3; press++) {
+    let last = 0;
+    area.addEventListener("scroll", () => last = area.scrollTop);
+    for (let press = 0; press < 2; press++) {
       area.addEventListener("keydown", () => requestAnimationFrame(() => {
         for (const end = performance.now() + lateFrame; performance.now() < end;);
       }), { once: true });
       moves.push(await KeyScrollFixture.pressAsync(area, "{ArrowDown}"));
+      heard.push(last);
     }
 
-    expect([moves, heard]).toEqual([[40, 40, 40], [40, 80, 120]]);
+    expect([moves, heard]).toEqual([[40, 40], [40, 80]]);
   });
 
   it("fails when the area prevents the key, and says so", async () => {

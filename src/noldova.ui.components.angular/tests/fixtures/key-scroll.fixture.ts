@@ -120,7 +120,7 @@ export class KeyScrollFixture {
       : KeyScrollFixture.pixels(this.seen);
     const focused = document.activeElement;
     return `${this.key} didn't scroll ${KeyScrollFixture.nameOf(this.area)} from ${KeyScrollFixture.pixels([this.before])} to a scroll end: `
-      + `it is at ${KeyScrollFixture.pixels([this.area.scrollTop])} after ${this.seen.length} scroll events${this.seen.length === 0 ? "" : `, ${read}`}, `
+      + `it is at ${KeyScrollFixture.pixels([this.area.scrollTop])} after ${this.seen.length} scroll events${this.seen.length === 0 ? String.empty : `, ${read}`}, `
       + `and scrolls ${this.area.scrollHeight} over ${this.area.clientHeight}; the page ${document.hasFocus() ? "has" : "doesn't have"} the focus, `
       + `on ${focused === this.area ? "the area" : KeyScrollFixture.nameOf(focused)}, ${document.hidden ? "hidden" : "shown"}, `
       + `and drew ${this.frames.frames} frames, the longest ${Math.round(this.longest)} ms. The key: ${this.trace.length === 0 ? "no keydown reached the window" : this.trace.join(", ")}.`;
@@ -143,7 +143,7 @@ export class KeyScrollFixture {
       return "the document";
     if (!(target instanceof Element))
       return String(target);
-    const classes = target.getAttribute("class")?.trim() ?? "";
-    return classes === "" ? target.tagName : `${target.tagName}.${classes.split(/\s+/u).join(".")}`;
+    const classes = target.getAttribute("class")?.trim() ?? String.empty;
+    return classes === String.empty ? target.tagName : `${target.tagName}.${classes.split(/\s+/u).join(".")}`;
   }
 }
