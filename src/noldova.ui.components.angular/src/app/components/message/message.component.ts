@@ -291,7 +291,7 @@ export class MessageComponent implements IMessagePartSettings {
     if (Object.isNull(this.drawnMeasures) || this.isMarkingDue)
       return;
     this.isMarkingDue = true;
-    this.drawnMeasures.add(() => () => this.markDrawn());
+    this.drawnMeasures.addWrite(() => this.markDrawn());
   }
 
   protected isLine(part: MessagePart): boolean {

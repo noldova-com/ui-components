@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ViewEncapsulation, type WritableSignal, signal } from "@angular/core";
+import { ApplicationRef, Component, ViewEncapsulation, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
@@ -26,6 +26,7 @@ import { VirtualListTokens } from "../../../../src/app/models/virtual-list-token
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { DrawnRowsFixture } from "../../../fixtures/drawn-rows.fixture";
+import { LayoutTraceFixture } from "../../../fixtures/layout-trace.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
 class MarkedRow {
@@ -127,6 +128,21 @@ describe("The marks on a message that a virtual list draws", () => {
 
     expect(measures.measure()).toBe(false);
     expect(content.hasAttribute("data-nol-ends")).toBe(false);
+  });
+
+  describe(LayoutTraceFixture.suite, () => {
+    it("are written on a new message of several parts before the list lays the page out for a cut scroll", async () => {
+      const fixture = TestBed.createComponent(MarkedRowsComponent);
+      await fixture.whenStable();
+      const passes = await LayoutTraceFixture.forcedPassesAsync(() => {
+        fixture.componentInstance.source.replace(1, [new MarkedRow(62)]);
+        TestBed.inject(ApplicationRef).tick();
+      });
+      const row = DomFixture.one(DomFixture.host(fixture), "[data-nol-row=\"1\"]");
+
+      expect(passes.filter(t => LayoutTraceFixture.functionsOf(t).includes("takeMeasuredClamp"))).toEqual([]);
+      expect([row.textContent.includes("Done."), row.querySelectorAll("[data-nol-ends]").length]).toEqual([true, 2]);
+    });
   });
 
   // Only the view's own change detection runs, so no work after a render has marked the message.

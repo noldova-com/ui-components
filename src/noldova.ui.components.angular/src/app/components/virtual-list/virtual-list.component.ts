@@ -1877,7 +1877,7 @@ export class VirtualListComponent<T> {
     this.padRows(rowsTop);
     this.hearMove();
     this.padRows(rowsTop);
-    if (this.drawnMeasures.isDue())
+    if (this.drawnMeasures.isReadDue())
       this.takeMeasuredClamp(viewport);
     this.drawnMeasures.measure();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
