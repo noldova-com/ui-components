@@ -173,7 +173,8 @@ export class VirtualListComponent<T> {
     host: () => this.element.nativeElement,
     list: () => this.selectableList(),
     slots: () => this.slots().map(t => t.nativeElement),
-    isDrawn: index => !Object.isUndefined(this.state().cache.itemAt(index)) && this.rows().some(t => t.index === index),
+    isDrawn: index => !Object.isUndefined(this.state().cache.itemAt(index)) && this.places().some(t => t.index === index),
+    isLeftOut: index => this.undrawn().some(t => t.index === index),
     isHidden: item => this.hides()(item),
     itemAt: index => this.state().cache.freshAt(index),
     source: () => this.source(),
@@ -244,7 +245,8 @@ export class VirtualListComponent<T> {
       return null;
     return Math.min(focus ?? this.restingStop(count), count - 1);
   });
-  protected readonly rows: Signal<readonly VirtualListRow<T>[]> = computed(() => {
+  // The rows of the range and those kept outside it, the hidden ones too.
+  private readonly places: Signal<readonly VirtualListRow<T>[]> = computed(() => {
     const { source, ledger, cache } = this.state();
     cache.revision();
     this.layout();
@@ -279,6 +281,16 @@ export class VirtualListComponent<T> {
     this.lightRows.keep(new Set<string>(injectors.keys()));
     this.rowEnds.render(new Set<string>(injectors.keys()));
     return rows;
+  });
+  // A hidden row takes no space, so the page needs no element for it. One the list acts on by its element keeps it: the row that holds the focus or a
+  // revealed part, and an end of the selection.
+  protected readonly rows: Signal<readonly VirtualListRow<T>[]> = computed(() => {
+    const kept = [this.partIndex(), ...this.selection.ends()];
+    return this.places().filter(t => !t.isHidden || t.isStop || kept.includes(t.index));
+  });
+  private readonly undrawn: Signal<readonly VirtualListRow<T>[]> = computed(() => {
+    const drawn = new Set(this.rows());
+    return this.places().filter(t => !drawn.has(t));
   });
   protected readonly gap: Signal<VirtualListGap | null> = computed(() => {
     const { cache } = this.state();
@@ -819,7 +831,7 @@ export class VirtualListComponent<T> {
 
   private isMeasureDue(): boolean {
     const { cache, ledger } = this.state();
-    return this.rows().some(t => !Object.isUndefined(cache.itemAt(t.index)) && !ledger.isMeasured(t.index, t.index + 1));
+    return this.places().some(t => !Object.isUndefined(cache.itemAt(t.index)) && !ledger.isMeasured(t.index, t.index + 1));
   }
 
   // A place the list opens at counts from its row's top, and a row taller than its estimate can seem to end above the view until it's measured. It's drawn
@@ -871,7 +883,7 @@ export class VirtualListComponent<T> {
   // holds a height it measured with the old gap, the list keeps its item, reading it again if it was dropped, and renders it where the ledger
   // puts it until it is measured again. A row never measured keeps the estimate, which no gap made, so a first mark reads nothing more.
   private remeasureAfter(changed: readonly string[]): void {
-    const rows = untracked(() => this.rows());
+    const rows = untracked(() => this.places());
     const { source, ledger } = this.state();
     const count = source.length();
     const shown = new Set<number>(rows.map(t => t.index));
@@ -879,6 +891,11 @@ export class VirtualListComponent<T> {
       .filter(t => !shown.has(t) && t < count && ledger.isMeasured(t, t + 1));
     if (next.length > 0)
       this.remeasured.update(t => new Set<number>([...t, ...next]));
+  }
+
+  private endRemeasure(index: number): void {
+    if (this.remeasured().has(index))
+      this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
   }
 
   private releaseJump(jump: VirtualListJump): void {
@@ -1581,7 +1598,7 @@ export class VirtualListComponent<T> {
     const { cache } = this.state();
     if (this.isRenderDue || !Object.isNull(this.pendingTop))
       return;
-    const rows = this.rows();
+    const rows = this.places();
     const waiting = rows.map(t => t.index).filter(t => Object.isUndefined(cache.itemAt(t)) && !cache.isFailed(t) && !this.isUnreadStop(t));
     if (rows.length > 0 && waiting.length === 0)
       this.opening.start();
@@ -1764,8 +1781,8 @@ export class VirtualListComponent<T> {
       const isItem = !Object.isUndefined(cache.itemAt(index)) && !(target instanceof HTMLElement && target.style.height !== String.empty);
       this.isRowMeasured ||= isItem;
       hasLanded ||= isItem && !cache.isPlaced(index);
-      if (isItem && this.remeasured().has(index))
-        this.remeasured.update(t => new Set<number>([...t].filter(u => u !== index)));
+      if (isItem)
+        this.endRemeasure(index);
       const height = ledger.heightOf(index);
       const isSeen = index >= this.anchor.index && ledger.isMeasured(index, index + 1) && ledger.offsetOf(index) < seenEnd;
       if (isItem && ledger.measure(index, VirtualListComponent.heightOf(target))) {
@@ -1779,6 +1796,13 @@ export class VirtualListComponent<T> {
             ? new VirtualListAnchor(index, clicked.distance + this.topInRow(index, this.pressed, this.pressedTop) - this.pressedTop)
             : clicked;
       }
+    }
+    // A row known to be hidden has no element to measure. One whose item isn't here is drawn, and never counted as hidden.
+    for (const { index } of this.undrawn()) {
+      this.isRowMeasured = true;
+      hasLanded ||= !cache.isPlaced(index);
+      this.endRemeasure(index);
+      isChanged = ledger.measure(index, 0) || isChanged;
     }
     if (hasLanded)
       cache.placeAll();
@@ -1881,6 +1905,11 @@ export class VirtualListComponent<T> {
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
       this.viewHeight.set(VirtualListComponent.heightOf(viewport));
       this.correct();
+    }
+    // The rows' box can keep its size as a row hides, as in a held drag, so it is watched anew to have the hidden row counted within this frame.
+    if (this.isHidingDue()) {
+      this.observer.unobserve(this.list().nativeElement);
+      this.observed.delete(this.list().nativeElement);
     }
     const isAdded = this.observe([viewport, this.list().nativeElement, ...this.slots().map(t => t.nativeElement)]);
     this.reserve();
@@ -2065,12 +2094,13 @@ export class VirtualListComponent<T> {
   }
 
   // Whether the page already shows the rows the range asks for, in their order and none outside it, with the range's space below them, so a render
-  // would move no row. A render checks the rows' contents too, whose pending work, such as a message revealing its text, would then resize them
-  // within the observer's callback, so the list renders there only when the range changed.
+  // would move no row. A hidden row the range just reached still counts with the estimate, so the range moves once more when it is counted at 0. A
+  // render checks the rows' contents too, whose pending work, such as a message revealing its text, would then resize them within the observer's
+  // callback, so the list renders there only when the range changed.
   private isRangeRendered(): boolean {
     const shown = this.slots().map(t => Number(t.nativeElement.getAttribute(Resources.virtualListRowAttribute)));
     const wanted = this.rows();
-    return Object.isNull(this.heldHeight()) && shown.length === wanted.length && wanted.every((t, index) => t.index === shown[index] && Object.isNull(t.top))
+    return Object.isNull(this.heldHeight()) && !this.isHidingDue() && shown.length === wanted.length && wanted.every((t, index) => t.index === shown[index] && Object.isNull(t.top))
       && this.list().nativeElement.style.paddingBottom === `${this.bottomPadding()}px` && this.list().nativeElement.style.getPropertyValue(VirtualListResources.virtualListRowsEndProperty) === `${this.endPart()}px`;
   }
 
@@ -2089,6 +2119,12 @@ export class VirtualListComponent<T> {
       }
     this.checker.unobserve(viewport);
     this.isCheckerReleased = true;
+  }
+
+  // Whether a hidden row the page has no element for still counts with a height.
+  private isHidingDue(): boolean {
+    const { ledger } = this.state();
+    return this.undrawn().some(t => ledger.heightOf(t.index) !== 0);
   }
 
   // Whether it took on an element it didn't observe.

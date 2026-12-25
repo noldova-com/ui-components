@@ -15,7 +15,10 @@ export interface IVirtualCopiedRows<T> {
   // The element that holds the rows, or null while a selection can't hold their text.
   list(): HTMLElement | null;
   slots(): readonly HTMLElement[];
+  // Whether the list holds the row's item in its range, drawn or hidden.
   isDrawn(index: number): boolean;
+  // Whether the row is a hidden one of the range, which has no slot.
+  isLeftOut(index: number): boolean;
   isHidden(item: T): boolean;
   // The row's item, when the list holds one that is up to date.
   itemAt(index: number): T | undefined;
