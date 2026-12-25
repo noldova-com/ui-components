@@ -173,6 +173,51 @@ describe("HeightLedger", () => {
     expect([ledger.measure(0, 0), ledger.total, ledger.offsetOf(-1), ledger.offsetOf(9), ledger.heightOf(9)]).toEqual([true, 200, 0, 200, 100]);
   });
 
+  it("keeps the total's part of a pixel in a row not measured yet, until that row is measured or rows come or go", () => {
+    const ledger = new HeightLedger(5, 100);
+    ledger.measure(4, 40.25);
+    ledger.measure(3, 40.5);
+    ledger.level(2, 0.25);
+    const kept = [ledger.total, ledger.heightOf(2), ledger.offsetOf(3)];
+    ledger.measure(2, 60);
+    const measured = [ledger.total, ledger.offsetOf(3)];
+    ledger.level(1, 0.25);
+    ledger.level(0, 0);
+    const moved = [ledger.total, ledger.offsetOf(1), ledger.offsetOf(2)];
+    ledger.insert(5, 1);
+    const added = [ledger.total, ledger.offsetOf(1)];
+    ledger.level(0, 0);
+    ledger.remove(5, 1);
+
+    expect([kept, measured, moved, added, [ledger.total, ledger.offsetOf(1)]])
+      .toEqual([[380.25, 99.5, 299.5], [340.75, 260], [341, 100.25, 200.25], [440.75, 100], [340.75, 100]]);
+  });
+
+  it("leaves the total as it is for a measured row", () => {
+    const ledger = new HeightLedger(2, 100);
+    ledger.measure(0, 40.25);
+    ledger.level(0, 0);
+
+    expect([ledger.total, ledger.heightOf(0)]).toEqual([140.25, 40.25]);
+  });
+
+  it("keeps the total's part of a pixel in a space above the first row, until it is leveled again or rows come or go", () => {
+    const ledger = new HeightLedger(2, 100);
+    ledger.measure(0, 40.25);
+    ledger.measure(1, 60);
+    const placesOf = (): readonly number[] => [ledger.total, ledger.offsetOf(0), ledger.offsetOf(1), ledger.heightOf(0)];
+    ledger.level(-1, 0);
+    const kept = placesOf();
+    ledger.measure(0, 40.5);
+    const measured = placesOf();
+    ledger.level(-1, -0.25);
+    const again = placesOf();
+    ledger.insert(2, 1);
+
+    expect([kept, measured, again, placesOf()])
+      .toEqual([[101, 0.75, 41, 40.25], [101.25, 0.75, 41.25, 40.5], [100.75, 0.25, 40.75, 40.5], [200.5, 0, 40.5, 40.5]]);
+  });
+
   it("agrees with a plain list of heights through any mix of measures, inserts and removals", () => {
     const ledger = new HeightLedger(40, 30);
     const heights = Array.from({ length: 40 }, () => 30);

@@ -32,6 +32,7 @@ import { DocumentTokens } from "../../models/document-tokens.js";
 import { DrawnMeasures } from "../../models/drawn-measures.js";
 import { ElementVisibility } from "../../models/element-visibility.js";
 import { ElementZoom } from "../../models/element-zoom.js";
+import { HeightLedger } from "../../models/height-ledger.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { VirtualCopyMessages } from "../../models/virtual-copy-messages.js";
 import { VirtualLightPress } from "../../models/virtual-light-press.js";
@@ -136,6 +137,8 @@ export class VirtualListComponent<T> {
   private isOpenMoved: boolean = false;
   // Whether the current measure measured a row with its item.
   private isRowMeasured: boolean = false;
+  // Whether rows the opening let through are being drawn.
+  private isGrowing: boolean = false;
   // Whether a pass of the current measure clamped the scroll, which the measure tells once after its last pass.
   private isClampToTell: boolean = false;
   // Whether a render within a measure stopped the clamp checker observing the view, which the next render observes again.
@@ -797,10 +800,12 @@ export class VirtualListComponent<T> {
   // The rows the opening lets through are drawn, measured and placed at once: with the space above them laid out for rows not drawn yet, the rows in view
   // would move until those are there.
   private drawGrown(): void {
+    this.isGrowing = true;
     this.changeDetector.detectChanges();
     this.settle();
     this.measure(this.slotBoxes());
     this.settle();
+    this.isGrowing = false;
   }
 
   private isMeasureDue(): boolean {
@@ -1734,6 +1739,7 @@ export class VirtualListComponent<T> {
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
     const seenEnd = this.targetTop() + this.viewHeight();
+    const endPart = this.isGrowing && this.endTop() > 0 && this.endTop() - this.scrollTop() < 1 ? HeightLedger.partOf(ledger.total) : null;
     let filled = 0;
     for (const { target, contentRect } of entries) {
       if (target === viewport) {
@@ -1768,6 +1774,9 @@ export class VirtualListComponent<T> {
       cache.placeAll();
     if (!isChanged)
       return false;
+    // The list's end is a whole pixel, so rows with parts of one drawn above the view would move those in it by the part the total gains or loses.
+    if (!Object.isNull(endPart))
+      ledger.level(start - 1, endPart);
     if (this.latestDistance < 0)
       this.latestDistance = 0;
     if (filled !== 0 && !this.isPlaced)
