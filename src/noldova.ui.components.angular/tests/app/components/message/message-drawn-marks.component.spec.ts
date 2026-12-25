@@ -98,10 +98,7 @@ describe("The marks on a message that a virtual list draws", () => {
 
     await fixture.whenStable();
 
-    await rows.expectSettledAsync(async () => {
-      await RenderedFrameFixture.nextAsync();
-      await fixture.whenStable();
-    });
+    await rows.expectSettledAsync(() => nextStableAsync(fixture));
     expect(["[data-nol-next=step]", "[data-nol-ends=step]", ".nol-message-holder"].map(t => root.querySelectorAll(t).length > 1)).toEqual([true, true, true]);
   });
 
@@ -135,8 +132,10 @@ describe("The marks on a message that a virtual list draws", () => {
   describe(LayoutTraceFixture.suite, () => {
     it("are written on a message that gets more parts before the list lays the page out for a cut scroll", async () => {
       const fixture = TestBed.createComponent(MarkedRowsComponent);
-      await fixture.whenStable();
-      const row = DomFixture.one(DomFixture.host(fixture), "[data-nol-row=\"1\"]");
+      const root = DomFixture.host(fixture);
+      // The first row fills the view at its estimated height, so the second is drawn only once a frame has measured the first.
+      await new DrawnRowsFixture(root).settleAsync(() => nextStableAsync(fixture));
+      const row = DomFixture.one(root, "[data-nol-row=\"1\"]");
       let drawn = String.empty;
       const passes = await LayoutTraceFixture.forcedPassesAsync(() => {
         fixture.componentInstance.grown.set("row 1");
@@ -147,6 +146,11 @@ describe("The marks on a message that a virtual list draws", () => {
       expect(drawn).toContain("Done.");
     });
   });
+
+  async function nextStableAsync(fixture: ComponentFixture<MarkedRowsComponent>): Promise<void> {
+    await RenderedFrameFixture.nextAsync();
+    await fixture.whenStable();
+  }
 
   // Only the view's own change detection runs, so no work after a render has marked the message.
   function drawMarked(measures: DrawnMeasures): ComponentFixture<MarkedMessageComponent> {
