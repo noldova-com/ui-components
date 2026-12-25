@@ -50,9 +50,9 @@ class RowEndHostComponent {
   public readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
   public readonly seconds: WritableSignal<ReadonlyMap<string, string>> = signal(new Map<string, string>());
   public readonly conditional: WritableSignal<string | null> = signal(null);
-  public readonly hidden: WritableSignal<string | null> = signal(null);
+  public readonly hidden: WritableSignal<readonly string[]> = signal([]);
   public readonly source: WritableSignal<ArrayVirtualListSource<string>> = signal(RowEndHostComponent.sourceOf(["a", "b", "c", "d", "e", "f"]));
-  protected readonly isHidden = (item: string): boolean => item === this.hidden();
+  protected readonly isHidden = (item: string): boolean => this.hidden().includes(item);
 
   public static sourceOf(items: readonly string[]): ArrayVirtualListSource<string> {
     return new ArrayVirtualListSource(items, t => t, 20);
@@ -117,14 +117,35 @@ describe("VirtualRowEndDirective", () => {
 
   const items = (count: number): string[] => Array.from({ length: count }, (_, t) => `i${t}`);
 
-  it("gives a row the end the row before it marks, and none to the first row or a row after an unmarked or hidden one", async () => {
+  it("gives a row the end the row before it marks, and none to the first row or a row after an unmarked one", async () => {
     await markAsync([["a", "folded"], ["c", "line"], ["d", "folded"], ["f", "folded"]]);
-    const marked = previousOf(["a", "b", "c", "d", "e", "f"]);
-    host.hidden.set("d");
-    await settleAsync();
 
-    expect(marked).toEqual([null, "folded", null, "line", "folded", null]);
-    expect(previousOf(["a", "b", "c", "e", "f"])).toEqual([null, "folded", null, null, null]);
+    expect(previousOf(["a", "b", "c", "d", "e", "f"])).toEqual([null, "folded", null, "line", "folded", null]);
+  });
+
+  it("passes over the rows hidden before a row, however many, to the end of the last one shown, and to none when no row is shown before it", async () => {
+    await markAsync([["a", "folded"], ["c", "line"], ["d", "folded"]]);
+    await changeAsync(() => host.hidden.set(["d"]));
+    const afterOne = previousOf(["a", "b", "c", "e", "f"]);
+    await changeAsync(() => host.hidden.set(["b", "c", "d"]));
+    const afterThree = previousOf(["a", "e", "f"]);
+    await changeAsync(() => host.hidden.set(["a", "b", "c", "d"]));
+    const afterAll = previousOf(["e", "f"]);
+    await changeAsync(() => host.hidden.set([]));
+
+    expect([afterOne, afterThree, afterAll]).toEqual([[null, "folded", null, "line", null], [null, "folded", null], [null, null]]);
+    expect(previousOf(["a", "b", "c", "d", "e", "f"])).toEqual([null, "folded", null, "line", "folded", null]);
+  });
+
+  it("gives a row the same end before and after rows that are hidden come between it and the row before it", async () => {
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(["a", "d", "e"])));
+    await markAsync([["a", "folded"]]);
+    const before = [previousOf(["d"]), [line("d").getBoundingClientRect().height]];
+    host.hidden.set(["b", "c"]);
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(["a", "b", "c", "d", "e"])));
+
+    expect([previousOf(["d"]), [line("d").getBoundingClientRect().height]]).toEqual(before);
+    expect(before[0]).toEqual(["folded"]);
   });
 
   it("measures the next row again when the row before changes its end, so the rows after it and the list's height follow, and again when the end is cleared", async () => {
@@ -198,7 +219,33 @@ describe("VirtualRowEndDirective", () => {
     expect(Math.round(after - before)).toBe(12);
   });
 
+  it("measures again the next row shown after a focused row and its hidden ones when the focused row's end changes after they left the rendered rows", async () => {
+    host.hidden.set(["i1", "i2"]);
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(200))));
+    host.list().focusRow(0);
+    await settleAsync();
+    await scrollAsync(2000);
+    const before = rowsHeight();
+    await markAsync([["i0", "folded"]]);
+    const after = rowsHeight();
+
+    expect(Math.round(after - before)).toBe(12);
+  });
+
   it("reads again and measures a focused row's next row that the list dropped from its items when the focused row's end changes", async () => {
+    await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(1000))));
+    host.list().focusRow(0);
+    await settleAsync();
+    await scrollAsync(10000);
+    const before = rowsHeight();
+    await markAsync([["i0", "folded"]]);
+    const after = rowsHeight();
+
+    expect(Math.round(after - before)).toBe(12);
+  });
+
+  it.each([2, 60])("reads again and measures the next row shown after a focused row when the list dropped it and the %s hidden rows between them from its items", async count => {
+    host.hidden.set(items(count + 1).slice(1));
     await changeAsync(() => host.source.set(RowEndHostComponent.sourceOf(items(1000))));
     host.list().focusRow(0);
     await settleAsync();
