@@ -265,7 +265,8 @@
   line-height: var(--nol-line-label);
 }
 
-.nol-message-guttered .nol-message-content > .nol-message-part-line:not(.nol-message-part:not(:empty) ~ *) {
+/* Names the part after the ~: any element there, as in ~ *, makes the browser style the whole message again with each part put before another. */
+.nol-message-guttered .nol-message-content > .nol-message-part-line:not(.nol-message-part:not(:empty) ~ :where(.nol-message-part)) {
   margin-block-start: var(--nol-message-line-trim);
 }
 
