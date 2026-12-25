@@ -65,6 +65,7 @@ describe("VirtualListComponent drawing its view first", () => {
 
   const even = (_: unknown, index: number): string => `50 ${index}`;
   const uneven = (_: unknown, index: number): string => `${40 + (index * 97) % 361} ${index}`;
+  const parts = (_: unknown, index: number): string => `${50 + (index * 97 % 361) / 7} ${index}`;
   const viewport = (): HTMLElement => DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
   const last = (): number => host.source().length() - 1;
 
@@ -158,7 +159,6 @@ describe("VirtualListComponent drawing its view first", () => {
   });
 
   it("keeps the rows in view at their exact place as rows with parts of a pixel are drawn above them, at the end, in the middle and up to the first row", async () => {
-    const parts = (_: unknown, index: number): string => `${50 + (index * 97 % 361) / 7} ${index}`;
     const seen: number[] = [];
     const firsts: number[] = [];
     const watchAsync = async (index: number): Promise<void> => {
@@ -182,7 +182,6 @@ describe("VirtualListComponent drawing its view first", () => {
   });
 
   it("keeps its rows in place at its very top as rows come and go after it opened at its end up to its first row", async () => {
-    const parts = (_: unknown, index: number): string => `${50 + (index * 97 % 361) / 7} ${index}`;
     const tops: number[] = [];
     const seen: number[] = [];
     for (const count of [7, 8, 9, 10]) {
@@ -219,7 +218,7 @@ describe("VirtualListComponent drawing its view first", () => {
   it("moves the rows in view by whole pixels as rows come and go at the end, after rows with parts of a pixel were drawn above them", async () => {
     const seen: number[] = [];
     for (const count of [2_000, 7, 8, 9, 10]) {
-      await openAsync((_, index) => `${50 + (index * 97 % 361) / 7} ${index}`, null, true, count);
+      await openAsync(parts, null, true, count);
       await framesAsync();
       const row = DomFixture.one(viewport(), `[data-nol-row="${count - 2}"]`);
       const top = row.getBoundingClientRect().top;
