@@ -48,7 +48,8 @@ export class HeightLedger {
   }
 
   // Takes a row not measured yet for a part of a pixel more or less than the estimate, so that the total keeps the given part of a pixel. Before the first
-  // row, a space of less than a pixel above it does the same. With a measured row the total stays as it is.
+  // row, a space of less than a pixel above it does the same. With a measured row the total stays as it is. Rows that come or go leave that part where it
+  // is, since the rows in view would move by it.
   public level(index: number, part: number): void {
     if (index >= 0 && !Object.isUndefined(this.measured[index]))
       return;
@@ -161,7 +162,8 @@ export class HeightLedger {
   }
 
   public insert(at: number, count: number): void {
-    this.unlevel();
+    if (!Object.isNull(this.leveled) && this.leveled >= at)
+      this.leveled += count;
     const length = this.count;
     this.measured.length = length + count;
     this.measured.copyWithin(at + count, at, length);
@@ -171,7 +173,10 @@ export class HeightLedger {
   }
 
   public remove(at: number, count: number): void {
-    this.unlevel();
+    if (count >= this.count || !Object.isNull(this.leveled) && this.leveled >= at && this.leveled < at + count)
+      this.unlevel();
+    else if (!Object.isNull(this.leveled) && this.leveled >= at)
+      this.leveled -= count;
     for (const height of this.measured.splice(at, count)) {
       this.sum -= height ?? this.estimate;
       if (!Object.isUndefined(height)) {
