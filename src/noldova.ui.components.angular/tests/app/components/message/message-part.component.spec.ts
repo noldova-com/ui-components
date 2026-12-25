@@ -11,6 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageResources } from "../../../../src/app/components/message/message.resources";
+import { MessagePartComponent } from "../../../../src/app/components/message/message-part.component";
 import { MessageRunResources } from "../../../../src/app/components/message/message-run.resources";
 import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
 import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind";
@@ -105,6 +106,16 @@ describe("MessagePartComponent", () => {
     expect(sizes).not.toHaveBeenCalled();
     expect(texts.mock.calls.map(([key]) => key)).not.toContain("first");
     expect(texts.mock.calls.map(([key]) => key)).toContain("last");
+  });
+
+  it("isn't drawn again when it holds a slot and another slot comes", async () => {
+    const shown = await GrowingFixture.renderAsync();
+    const drawn = vi.spyOn(MessagePartComponent.prototype as unknown as Record<"isAttachment", (block: MessageBlock) => boolean>, "isAttachment");
+    await shown.changeAsync(t => t.steps.update(u => [...u, "Run the tests"]));
+    const slots = drawn.mock.calls.flatMap(([t]) => t instanceof MessageSlot ? [t.id] : []);
+
+    expect(slots).toContain("Run the tests");
+    expect(slots).not.toContain("Read a file");
   });
 
   it("keeps its elements, and what a person opened in it, while other parts change", async () => {
