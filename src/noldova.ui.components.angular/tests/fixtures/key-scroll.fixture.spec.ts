@@ -6,11 +6,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { HangLimitFixture } from "./hang-limit.fixture";
 import { KeyScrollFixture } from "./key-scroll.fixture";
 
 describe("KeyScrollFixture", () => {
-  // The deadline a key that moves nothing waits out, and a frame longer than a key's whole scroll takes, in milliseconds.
-  const limit = 20;
+  // A frame longer than a key's whole scroll takes, in milliseconds.
   const lateFrame = 400;
   let area: HTMLElement;
 
@@ -25,8 +25,17 @@ describe("KeyScrollFixture", () => {
 
   afterEach(() => area.remove());
 
+  // Presses a key that moves nothing, and takes the page's clock to the shared bound once the wait for its scroll has begun.
   async function failureAsync(): Promise<string> {
-    return await KeyScrollFixture.pressAsync(area, "{ArrowDown}", limit).then(moved => `moved by ${moved}`, (error: unknown) => String(error));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const pressed = KeyScrollFixture.pressAsync(area, "{ArrowDown}").then(moved => `moved by ${moved}`, (error: unknown) => String(error));
+      await vi.waitUntil(() => vi.getTimerCount() > 0, HangLimitFixture.wait);
+      vi.advanceTimersByTime(HangLimitFixture.wait.timeout);
+      return await pressed;
+    } finally {
+      vi.useRealTimers();
+    }
   }
 
   it("gives how far a key scrolled the area, down and up, and leaves the area's style as it was", async () => {

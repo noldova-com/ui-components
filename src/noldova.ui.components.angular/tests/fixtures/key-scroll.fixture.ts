@@ -12,7 +12,6 @@ import "@noldova/context.core";
 
 import { ChangeSignalFixture } from "./change-signal.fixture";
 import { FrameCountFixture } from "./frame-count.fixture";
-import { HangLimitFixture } from "./hang-limit.fixture";
 import { RenderedFrameFixture } from "./rendered-frame.fixture";
 
 // Presses a key the browser itself scrolls an area with, and waits for the end of that scroll. Every spec that scrolls an area with a key uses it.
@@ -45,12 +44,12 @@ export class KeyScrollFixture {
     this.before = area.scrollTop;
   }
 
-  // Gives how far the key moved the area. A key that doesn't move it fails at the limit, with where the key went.
-  public static async pressAsync(area: HTMLElement, key: string, limit: number = HangLimitFixture.wait.timeout): Promise<number> {
-    return await new KeyScrollFixture(area, key).runAsync(limit);
+  // Gives how far the key moved the area. A key that doesn't move it fails at the shared bound, with where the key went.
+  public static async pressAsync(area: HTMLElement, key: string): Promise<number> {
+    return await new KeyScrollFixture(area, key).runAsync();
   }
 
-  private async runAsync(limit: number): Promise<number> {
+  private async runAsync(): Promise<number> {
     const { backgroundImage, backgroundAttachment } = this.area.style;
     const listeners = new AbortController();
     this.listen(listeners.signal);
@@ -64,7 +63,7 @@ export class KeyScrollFixture {
       void this.timeFramesAsync();
       await userEvent.keyboard(this.key);
       // A scroll done in one late frame sends its scroll end before its scroll event, so the wait takes both, and the area's own handlers have run by then.
-      await ChangeSignalFixture.untilAsync(() => expect([this.isOver, this.seen.at(-1)]).toEqual([true, this.area.scrollTop]), recheck => this.events.listen(recheck), limit);
+      await ChangeSignalFixture.untilAsync(() => expect([this.isOver, this.seen.at(-1)]).toEqual([true, this.area.scrollTop]), recheck => this.events.listen(recheck));
       return this.area.scrollTop - this.before;
     }
     catch (error) {
