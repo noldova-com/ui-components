@@ -27,6 +27,16 @@ describe("DrawnMeasures", () => {
     expect(calls).toEqual(["read one", "read two", "write one", "write two"]);
   });
 
+  it("is due while a part waits to be measured", () => {
+    const measures = new DrawnMeasures();
+    const before = measures.isDue();
+    measures.add(() => () => false);
+    const waiting = measures.isDue();
+    measures.measure();
+
+    expect([before, waiting, measures.isDue()]).toEqual([false, true, false]);
+  });
+
   it("asks for another render once any write needs one, and still makes every write", () => {
     const writes: string[] = [];
     const measures = new DrawnMeasures();

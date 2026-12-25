@@ -14,13 +14,19 @@ export class RenderedFrameFixture {
   }
 
   public static async nextAsync(): Promise<void> {
-    await new Promise<void>(resolve => requestAnimationFrame(() => {
+    await this.animationFramesAsync(1);
+    await this.paintedAsync();
+  }
+
+  // Asked for within a frame's animation callbacks, resolves once that frame is painted.
+  public static async paintedAsync(): Promise<void> {
+    await new Promise<void>(resolve => {
       const channel = new MessageChannel();
       channel.port1.onmessage = () => {
         channel.port1.close();
         resolve();
       };
       channel.port2.postMessage(null);
-    }));
+    });
   }
 }

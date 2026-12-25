@@ -16,6 +16,10 @@ export class DrawnMeasures {
     this.waiting.push(measure);
   }
 
+  public isDue(): boolean {
+    return this.waiting.length > 0;
+  }
+
   public measure(): boolean {
     const measures = this.waiting;
     this.waiting = [];
