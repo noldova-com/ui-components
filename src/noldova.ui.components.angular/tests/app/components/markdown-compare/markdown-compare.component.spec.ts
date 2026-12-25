@@ -8,13 +8,13 @@
 
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import { userEvent } from "vitest/browser";
 
 import { MarkdownCompareComponent } from "../../../../src/app/components/markdown-compare/markdown-compare.component";
 import { MarkdownMarkKind } from "../../../../src/app/enums/markdown-mark-kind";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import type { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { KeyScrollFixture } from "../../../fixtures/key-scroll.fixture";
 import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights.fixture";
 
 @Component({
@@ -121,11 +121,9 @@ describe("MarkdownCompareComponent", () => {
       throw new Error("The compare shows no two documents.");
 
     first.focus();
-    const scrolled = new Promise(resolve => first.addEventListener("scroll", resolve, { once: true }));
-    await userEvent.keyboard("{PageDown}");
-    await scrolled;
+    const moved = await KeyScrollFixture.pressAsync(first, "{PageDown}");
 
-    expect([first.scrollTop > 0, second.scrollTop]).toEqual([true, 0]);
+    expect([moved > 0, second.scrollTop]).toEqual([true, 0]);
   });
 
   it("hands its owner the address of a link either side's preview activates", async () => {

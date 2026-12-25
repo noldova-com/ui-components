@@ -13,6 +13,7 @@ import { AppearanceService } from "../../../src/app/services/appearance.service"
 import { ClockTokens } from "../../../src/app/models/clock-tokens";
 import { ScrollRevealService } from "../../../src/app/services/scroll-reveal.service";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
+import { KeyScrollFixture } from "../../fixtures/key-scroll.fixture";
 import { MotionFixture } from "../../fixtures/motion.fixture";
 import { TestTimeSource } from "../../fixtures/test-time-source";
 import { PointerFixture } from "../../../src/testing/services/pointer-fixture";
@@ -63,11 +64,9 @@ describe("ScrollRevealService", () => {
 
   it("shows an area's thumb while the keyboard scrolls it, with the pointer elsewhere, and hides it 1 s after the last scroll", async () => {
     area.focus();
-    const scroll = waitForScrollAsync(area);
-    await userEvent.keyboard("{PageDown}");
-    await scroll;
+    const moved = await KeyScrollFixture.pressAsync(area, "{PageDown}");
 
-    expect([area.scrollTop > 0, isScrolling(area), readThumb(area)]).toEqual([true, true, shown]);
+    expect([moved > 0, isScrolling(area), readThumb(area)]).toEqual([true, true, shown]);
     source.advance(999);
     expect(isScrolling(area)).toBe(true);
     source.advance(1);

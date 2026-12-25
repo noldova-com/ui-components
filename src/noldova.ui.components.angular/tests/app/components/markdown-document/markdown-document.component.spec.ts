@@ -8,7 +8,6 @@
 
 import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import { userEvent } from "vitest/browser";
 
 import { MarkdownDocumentComponent } from "../../../../src/app/components/markdown-document/markdown-document.component";
 import { MarkdownDocumentView } from "../../../../src/app/enums/markdown-document-view";
@@ -22,8 +21,8 @@ import { CodeHighlightingFixture } from "../../../../src/testing/models/code-hig
 import { ClipboardWriterFixture } from "../../../../src/testing/services/clipboard-writer-fixture";
 import type { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { KeyScrollFixture } from "../../../fixtures/key-scroll.fixture";
 import { MarkdownHighlightsFixture } from "../../../fixtures/markdown-highlights.fixture";
-import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 @Component({
@@ -175,12 +174,7 @@ describe("MarkdownDocumentComponent", () => {
     const body = find(".nol-code-block-body");
     const code = [body.tabIndex, body.getAttribute("role"), body.getAttribute("aria-label")];
     body.focus();
-    const scrolled = new Promise(resolve => body.addEventListener("scroll", resolve, { once: true }));
-    // The browser scrolls with a key only once the scroller is in a drawn frame, so the key waits for the next one, as the tool call's scroll spec does (#451).
-    await RenderedFrameFixture.nextAsync();
-    await userEvent.keyboard("{PageDown}");
-    await scrolled;
-    const moved = body.scrollTop > 0;
+    const moved = await KeyScrollFixture.pressAsync(body, "{PageDown}") > 0;
     await toggleAsync();
 
     expect([code, moved]).toEqual([[0, "group", "Scratch folder, Markdown"], true]);

@@ -38,11 +38,10 @@ import { FixtureTheme } from "../../../../src/testing/models/fixture-theme";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import type { ClipboardWriterFixture } from "../../../../src/testing/services/clipboard-writer-fixture";
-import { ChangeSignalFixture } from "../../../fixtures/change-signal.fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
-import { FrameCountFixture } from "../../../fixtures/frame-count.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { KeyScrollFixture } from "../../../fixtures/key-scroll.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { MotionFixture } from "../../../fixtures/motion.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
@@ -138,7 +137,6 @@ describe("ToolCallComponent", () => {
   let clipboard: ClipboardWriterFixture;
   let announcements: string[];
   let politeness: string[];
-  const drawn = new FrameCountFixture();
 
   async function renderAsync(call: ToolCall = callOf(), change: (host: ToolCallHostComponent) => void = () => undefined): Promise<void> {
     announcements = [];
@@ -154,7 +152,6 @@ describe("ToolCallComponent", () => {
       return Promise.resolve();
     });
     await fixture.whenStable();
-    drawn.start();
   }
 
   async function changeAsync(change: () => void): Promise<void> {
@@ -182,106 +179,7 @@ describe("ToolCallComponent", () => {
       area.scrollTo({ top: startTop, behavior: "instant" });
       await placed;
     }
-    const before = area.scrollTop;
-    const seen: number[] = [];
-    let hasEnded = false;
-    const ended = new ChangeSignalFixture();
-    const see = (): void => {
-      seen.push(area.scrollTop);
-    };
-    const end = (): void => {
-      if (Math.abs(area.scrollTop - before) < 1)
-        return;
-      hasEnded = true;
-      ended.fire();
-    };
-    // Where the key went, for the failure message: whether its keydown reached the output, whether the output's own handler left it unprevented,
-    // since that handler stops it there, how many frames the page had drawn since the render, and what else scrolled (#305, #451).
-    const trace: string[] = [];
-    const started = performance.now();
-    const at = (): string => `${Math.round(performance.now() - started)} ms`;
-    const reached = (event: KeyboardEvent): void => {
-      trace.push(`keydown ${event.key} reached ${nameOf(event.target)} at ${at()}`);
-    };
-    const handled = (event: KeyboardEvent): void => {
-      trace.push(`the output's handler left it ${event.defaultPrevented ? "prevented" : "unprevented"} after ${drawn.frames} frames rendered since the render at ${at()}`);
-    };
-    const left = (event: KeyboardEvent): void => {
-      trace.push(`left the window ${event.defaultPrevented ? "prevented" : "unprevented"} at ${at()}`);
-    };
-    const elsewhere = (event: Event): void => {
-      if (event.target !== area)
-        trace.push(`${event.target === document ? "the document" : nameOf(event.target)} scrolled at ${at()}`);
-    };
-    window.addEventListener("keydown", reached, true);
-    window.addEventListener("keydown", left);
-    area.addEventListener("keydown", handled);
-    document.addEventListener("scroll", elsewhere, true);
-    area.addEventListener("scroll", see);
-    area.addEventListener("scrollend", end);
-    try {
-      // A person can't press a key on a scroller before the page has drawn it, and the browser scrolls with a key only once the scroller is in
-      // a drawn frame, so the key waits for the next frame to be drawn, with every listener already on so an earlier scroll's end still counts (#451).
-      await RenderedFrameFixture.nextAsync();
-      await userEvent.keyboard(key);
-      await ended.untilAsync(() => expect(hasEnded).toBe(true));
-    }
-    catch (error) {
-      const failure = `${scrollFailure(key, before, area.scrollTop, seen)} The key: ${trace.length === 0 ? "no keydown reached the window" : trace.join(", ")}.`;
-      // Said before the tries, since a page that no longer draws would hold them until the test's own limit, and the key's record would be lost.
-      console.error(failure);
-      throw new Error(`${failure} Afterwards: ${await scrolledAfterwardsAsync(area, key)}.`, { cause: error });
-    }
-    finally {
-      window.removeEventListener("keydown", reached, true);
-      window.removeEventListener("keydown", left);
-      area.removeEventListener("keydown", handled);
-      document.removeEventListener("scroll", elsewhere, true);
-      area.removeEventListener("scroll", see);
-      area.removeEventListener("scrollend", end);
-    }
-    return area.scrollTop - before;
-  }
-
-  // What still scrolls an output that a key didn't, for the failure message: the same key again, a smooth scroll and an instant one. It tells one lost
-  // key from an output the engine can't scroll smoothly, or not at all (#885). The test has failed by then, whatever these do.
-  async function scrolledAfterwardsAsync(area: HTMLElement, key: string): Promise<string> {
-    const scrollBy = (behavior: ScrollBehavior): void => area.scrollBy({ top: area.scrollTop > 0 ? -40 : 40, behavior });
-    const again = await movedAsync(area, "the same key again", () => userEvent.keyboard(key));
-    const smooth = await movedAsync(area, "a smooth scroll", () => scrollBy("smooth"));
-    const instant = await movedAsync(area, "an instant scroll", () => scrollBy("instant"));
-    return `${again}, ${smooth}, ${instant}`;
-  }
-
-  async function movedAsync(area: HTMLElement, name: string, scroll: () => Promise<void> | void): Promise<string> {
-    const from = area.scrollTop;
-    try {
-      await scroll();
-      await RenderedFrameFixture.animationFramesAsync(60);
-      return `${name} moved it by ${Math.round(area.scrollTop - from)}`;
-    }
-    catch (error) {
-      return `${name} failed with ${String(error)}`;
-    }
-  }
-
-  function scrollFailure(key: string, before: number, after: number, seen: readonly number[]): string {
-    const pixels = (values: readonly number[]): string => values.map(value => String(Math.round(value * 100) / 100)).join(" ");
-    const read = seen.length > 12 ? `${pixels(seen.slice(0, 8))} … ${pixels(seen.slice(-4))}` : pixels(seen);
-    const events = seen.length === 0 ? "no scroll events" : `${seen.length} scroll events, ${read}`;
-    const shown = DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-output");
-    const focused = document.activeElement;
-    const where = shown !== null && focused === shown ? "on the output" : `on ${focused === null ? "nothing" : nameOf(focused)}`;
-    const scrolls = shown === null ? "the output is gone" : `the output scrolls ${shown.scrollHeight} over ${shown.clientHeight}`;
-    return `${key} didn't scroll the output from ${pixels([before])} to a scroll end: it is at ${pixels([after])} and read ${events}; `
-      + `the page ${document.hasFocus() ? "has" : "doesn't have"} the focus, ${where}, and ${scrolls}, the page ${document.hidden ? "hidden" : "shown"}.`;
-  }
-
-  function nameOf(target: EventTarget | null): string {
-    if (!(target instanceof Element))
-      return String(target);
-    const classes = target.getAttribute("class")?.trim() ?? "";
-    return classes === "" ? target.tagName : `${target.tagName}.${classes.split(/\s+/).join(".")}`;
+    return await KeyScrollFixture.pressAsync(area, key);
   }
 
   async function settleTitleAsync(): Promise<void> {
@@ -312,7 +210,6 @@ describe("ToolCallComponent", () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
-    drawn.stop();
     AppearanceFixture.reset();
     await MotionFixture.resetAsync();
   });
