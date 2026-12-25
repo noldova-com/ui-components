@@ -64,6 +64,37 @@ describe("MessagePart", () => {
     expect([before.map(t => t.key), joined]).toEqual([["run-0", "slot:card-0", "run-1"], [["run-0", [first, last]]]]);
   });
 
+  it("stays the same object while its blocks say the same, whatever comes after it", () => {
+    const blocks = (): readonly MessageBlock[] => [new MessageText("a", false, "a"), new MessageCode("b", "ts"), new MessageSlot("card"), new MessageAttachment("f", "a.txt", 1, "Text"),
+      new MessageText("c", true, "c", true)];
+    const before = MessagePart.partsOf(blocks());
+
+    const after = MessagePart.partsOf([...blocks(), new MessageSlot("next")], before);
+
+    expect(after.slice(0, before.length).map((t, index) => t === before[index])).toEqual([true, true, true, true]);
+    expect(after).toHaveLength(5);
+  });
+
+  it.each([
+    ["text", new MessageText("a grows", false, "a")], ["interim mark", new MessageText("a", true, "a")], ["key", new MessageText("a", false, "b")],
+    ["shown mark", new MessageText("a", false, "a", true)], ["kind", new MessageCode("a")]
+  ])("is another object once its block has another %s", (_, block) => {
+    const before = MessagePart.partsOf([new MessageText("a", false, "a")]);
+
+    const after = MessagePart.partsOf([block], before);
+
+    expect(after.map(t => t === before[0])).toEqual([false]);
+    expect(after.flatMap(t => t.blocks)).toEqual([block]);
+  });
+
+  it("is another object once it has more blocks, or fewer", () => {
+    const text = new MessageText("a", false, "a");
+    const one = MessagePart.partsOf([text]);
+    const two = MessagePart.partsOf([text, new MessageCode("b")], one);
+
+    expect([two[0] === one[0], MessagePart.partsOf([text], two)[0] === two[0]]).toEqual([false, false]);
+  });
+
   it("makes no part of no blocks, and one part of blocks without text", () => {
     const slot = new MessageSlot("card");
 

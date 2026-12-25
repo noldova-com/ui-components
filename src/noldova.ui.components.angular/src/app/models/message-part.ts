@@ -53,7 +53,19 @@ export class MessagePart {
         key = keyOf(MessagePartResources.messageRunPartKey);
       return key;
     };
-    return grouped.map(([t, key]) => Object.isNull(key) ? new MessagePart(t, true, kept.get(t) ?? runKeyOf()) : new MessagePart(t, false, key));
+    const earlier = new Map(before.map(t => [t.key, t]));
+    return grouped.map(([t, key]) => Object.isNull(key) ? new MessagePart(t, true, kept.get(t) ?? runKeyOf()) : new MessagePart(t, false, key))
+      .map(t => t.keptFrom(earlier.get(t.key)));
+  }
+
+  // A part whose blocks say the same stays the same object, so whatever draws it has nothing to check.
+  private keptFrom(before: MessagePart | undefined): MessagePart {
+    return !Object.isUndefined(before) && before.blocks.length === this.blocks.length && this.blocks.every((t, index) => MessagePart.isSame(t, before.blocks[index])) ? before : this;
+  }
+
+  private static isSame(block: MessageBlock, before: MessageBlock | undefined): boolean {
+    return !Object.isUndefined(before) && block.constructor === before.constructor
+      && Object.entries(block).every(([name, value]) => Reflect.get(before, name) === value);
   }
 
   private static keptRunKeys(runs: readonly (readonly MessageBlock[])[], before: readonly MessagePart[]): ReadonlyMap<readonly MessageBlock[], string> {
