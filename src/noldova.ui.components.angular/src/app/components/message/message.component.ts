@@ -25,8 +25,8 @@ import { MessageStatus } from "../../enums/message-status.js";
 import { MessageTimeFormat } from "../../enums/message-time-format.js";
 import type { ShellRunState } from "../../enums/shell-run-state.js";
 import type { ILinkReferenceSource } from "../../interfaces/i-link-reference-source.js";
+import type { IMessagePartSettings } from "../../interfaces/i-message-part-settings.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
-import { ByteSize } from "../../models/byte-size.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { IconName } from "../../models/icon-name.js";
@@ -41,13 +41,13 @@ import type { MentionCandidate } from "../../models/mention-candidate.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import type { ShellRun } from "../../models/shell-run.js";
 import { ShellRunBlocks } from "../../models/shell-run-blocks.js";
-import { MessageAttachment } from "../../models/message-attachment.js";
 import type { MessageAuthor } from "../../models/message-author.js";
 import type { MessageBlock } from "../../models/message-block.js";
 import { MessageHolder } from "../../models/message-holder.js";
 import { MessageMenuRequest } from "../../models/message-menu-request.js";
 import { MessagePart } from "../../models/message-part.js";
 import { MessagePartChanges } from "../../models/message-part-changes.js";
+import { MessagePartState } from "../../models/message-part-state.js";
 import { MessageShownPart } from "../../models/message-shown-part.js";
 import { MessageSlot } from "../../models/message-slot.js";
 import { MessageText } from "../../models/message-text.js";
@@ -65,7 +65,6 @@ import { CopyResources } from "../../../copy-resources.js";
 import { AvatarComponent } from "../avatar/avatar.component.js";
 import { ButtonComponent } from "../button/button.component.js";
 import { ShellRunOutputDirective } from "../code-block/shell-run-output.directive.js";
-import { FileBadgeComponent } from "../file-badge/file-badge.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { MessageResources } from "./message.resources.js";
 import { SpinnerComponent } from "../spinner/spinner.component.js";
@@ -75,12 +74,12 @@ import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { MessageActionDirective } from "./message-action.directive.js";
 import { MessageFooterEndDirective } from "./message-footer-end.directive.js";
 import { MessageImageDirective } from "./message-image.directive.js";
-import { MessageRunComponent } from "./message-run.component.js";
+import { MessagePartComponent } from "./message-part.component.js";
 import { MessageSlotDirective } from "./message-slot.directive.js";
 
 @Component({
   selector: "nol-message",
-  imports: [AvatarComponent, ButtonComponent, FileBadgeComponent, IconButtonComponent, MessageRunComponent, NgTemplateOutlet, SpinnerComponent, ToolbarDirective, ToolbarItemDirective, TooltipDirective],
+  imports: [AvatarComponent, ButtonComponent, IconButtonComponent, MessagePartComponent, NgTemplateOutlet, SpinnerComponent, ToolbarDirective, ToolbarItemDirective, TooltipDirective],
   templateUrl: "./message.component.html",
   styleUrl: "./message.component.css",
   encapsulation: ViewEncapsulation.None,
@@ -112,7 +111,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "(animationstart)": "continueFlash($event)"
   }
 })
-export class MessageComponent {
+export class MessageComponent implements IMessagePartSettings {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly locale: string = inject(LOCALE_ID);
   private readonly times: Signal<MessageTime> = computed(() => MessageTime.of(this.locale, this.twentyFourHour()));
@@ -159,7 +158,8 @@ export class MessageComponent {
   protected readonly parts: Signal<readonly MessagePart[]> = linkedSignal<readonly MessageBlock[], readonly MessagePart[]>({
     source: () => this.blocks(), computation: (blocks, previous) => MessagePart.partsOf(blocks, previous?.value ?? [])
   });
-  protected readonly entering: Signal<ReadonlySet<MessageBlock>> = computed(() => new Set(this.blocks().filter(t => t instanceof MessageText).slice(this.firstTextCount).filter(t => !t.shown)));
+  protected readonly entering: Signal<ReadonlySet<MessageBlock>> = computed(() => new Set(this.parts().flatMap(t => t.blocks).filter(t => t instanceof MessageText).slice(this.firstTextCount)
+    .filter(t => !t.shown)));
   protected readonly isEmpty: Signal<boolean> = computed(() => this.blocks().every(t => t.kind === MessageBlockKind.Text && String.isNullOrWhitespace(t.text)));
   protected readonly isBubble: Signal<boolean> = computed(() => this.layout() === MessageLayout.Bubble || (this.isColumn() && this.author().kind === MessageAuthorKind.Person));
   protected readonly isGutter: Signal<boolean> = computed(() => this.layout() === MessageLayout.Gutter);
@@ -172,6 +172,7 @@ export class MessageComponent {
     computation: (isAsked, previous) => isAsked || (previous?.value ?? false)
   });
   protected readonly isGradual: Signal<boolean> = computed(() => this.hasBegunFromEnd() && !this.isBubble() && !this.canCollapse());
+  protected readonly partState: MessagePartState = new MessagePartState(this.isStreaming, this.isGradual, this.isFromEnd, this.canCollapse, this.entering, this.slotTemplates);
   protected readonly isInlineGutter: Signal<boolean> = computed(() => this.isGutter() && !this.hanging());
   protected readonly isRow: Signal<boolean> = computed(() => this.layout() === MessageLayout.Row);
   protected readonly footerTooltipSide: Signal<OverlaySide> = computed(() => this.isRow() ? OverlaySide.above : OverlaySide.below);
@@ -293,18 +294,6 @@ export class MessageComponent {
     this.drawnMeasures.add(() => () => this.markDrawn());
   }
 
-  protected isAttachment(block: MessageBlock): block is MessageAttachment {
-    return block instanceof MessageAttachment;
-  }
-
-  protected isSlot(block: MessageBlock): block is MessageSlot {
-    return block instanceof MessageSlot;
-  }
-
-  protected slotOf(id: string): TemplateRef<unknown> | undefined {
-    return this.slotTemplates().get(id);
-  }
-
   protected isLine(part: MessagePart): boolean {
     const block = part.blocks.at(0);
     return block instanceof MessageSlot && this.lineSlots().has(block.id);
@@ -321,10 +310,6 @@ export class MessageComponent {
       return null;
     const gap = this.attachedGaps().get(block.id);
     return Object.isUndefined(gap) ? null : gap;
-  }
-
-  protected sizeOf(attachment: MessageAttachment): string {
-    return MessageResources.formatMessageAttachment(attachment.type, ByteSize.textOf(attachment.size, this.locale));
   }
 
   protected copy(): void {
