@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, ViewEncapsulation, type WritableSignal, signal } from "@angular/core";
+import { ApplicationRef, Component, ViewEncapsulation, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
@@ -26,6 +26,7 @@ import { VirtualListTokens } from "../../../../src/app/models/virtual-list-token
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { DrawnRowsFixture } from "../../../fixtures/drawn-rows.fixture";
+import { LayoutTraceFixture } from "../../../fixtures/layout-trace.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 
 class MarkedRow {
@@ -65,7 +66,7 @@ class MarkedMessageComponent {
   template: `
     <nol-virtual-list class="marked-rows" label="Turns" style="width: 400px; height: 1500px" [source]="source">
       <ng-template [nolVirtualRow]="source" let-item>
-        <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="item.blocks">
+        <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="item.key === grown() ? several : item.blocks">
           <ng-template nolMessageSlot="step" nolMessageSlotKind="step" [nolMessageSlotLine]="true"><p>Ran the tests</p></ng-template>
           <ng-template nolMessageSlot="said" nolMessageSlotKind="said">
             <div><nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="words" /></div>
@@ -80,6 +81,8 @@ class MarkedRowsComponent {
   public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal);
   public readonly time: Date = new Date(0);
   public readonly words: readonly MessageBlock[] = [new MessageText("Also check the docs.")];
+  public readonly several: readonly MessageBlock[] = new MarkedRow(2).blocks;
+  public readonly grown: WritableSignal<string> = signal("none");
   public readonly source = new ArrayVirtualListSource(Array.from({ length: 60 }, (_, t) => new MarkedRow(t)), t => t.key, 8000);
 }
 
@@ -95,10 +98,7 @@ describe("The marks on a message that a virtual list draws", () => {
 
     await fixture.whenStable();
 
-    await rows.expectSettledAsync(async () => {
-      await RenderedFrameFixture.nextAsync();
-      await fixture.whenStable();
-    });
+    await rows.expectSettledAsync(() => nextStableAsync(fixture));
     expect(["[data-nol-next=step]", "[data-nol-ends=step]", ".nol-message-holder"].map(t => root.querySelectorAll(t).length > 1)).toEqual([true, true, true]);
   });
 
@@ -128,6 +128,29 @@ describe("The marks on a message that a virtual list draws", () => {
     expect(measures.measure()).toBe(false);
     expect(content.hasAttribute("data-nol-ends")).toBe(false);
   });
+
+  describe(LayoutTraceFixture.suite, () => {
+    it("are written on a message that gets more parts before the list lays the page out for a cut scroll", async () => {
+      const fixture = TestBed.createComponent(MarkedRowsComponent);
+      const root = DomFixture.host(fixture);
+      // The first row fills the view at its estimated height, so the second is drawn only once a frame has measured the first.
+      await new DrawnRowsFixture(root).settleAsync(() => nextStableAsync(fixture));
+      const row = DomFixture.one(root, "[data-nol-row=\"1\"]");
+      let drawn = String.empty;
+      const passes = await LayoutTraceFixture.forcedPassesAsync(() => {
+        fixture.componentInstance.grown.set("row 1");
+        TestBed.inject(ApplicationRef).tick();
+        drawn = row.textContent;
+      });
+      expect(passes.filter(t => LayoutTraceFixture.functionsOf(t).includes("takeMeasuredClamp"))).toEqual([]);
+      expect(drawn).toContain("Done.");
+    });
+  });
+
+  async function nextStableAsync(fixture: ComponentFixture<MarkedRowsComponent>): Promise<void> {
+    await RenderedFrameFixture.nextAsync();
+    await fixture.whenStable();
+  }
 
   // Only the view's own change detection runs, so no work after a render has marked the message.
   function drawMarked(measures: DrawnMeasures): ComponentFixture<MarkedMessageComponent> {

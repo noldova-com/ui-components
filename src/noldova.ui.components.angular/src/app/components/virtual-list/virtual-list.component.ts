@@ -1901,6 +1901,8 @@ export class VirtualListComponent<T> {
     this.padRows(rowsTop);
     this.hearMove();
     this.padRows(rowsTop);
+    if (this.drawnMeasures.isReadDue())
+      this.takeMeasuredClamp(viewport);
     this.drawnMeasures.measure();
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
       this.viewHeight.set(VirtualListComponent.heightOf(viewport));
@@ -2022,6 +2024,15 @@ export class VirtualListComponent<T> {
     const isFollowing = this.isFeed() && this.isFollowing();
     this.isClampFollowed ||= isFollowing && !this.isLatestAtStart();
     this.isClampHeld ||= !isFollowing;
+  }
+
+  // A row drawn anew can stand shorter until its parts' measures are written, and reading them lets the browser cut the scroll to that shorter end.
+  // The rows then have the heights the list knows, so no size change tells of it: a list that follows its end sets its place again before the paint.
+  private takeMeasuredClamp(viewport: HTMLElement): void {
+    const held = this.domTop;
+    this.keepClamp(viewport);
+    if (this.isClampFollowed && this.domTop < held)
+      this.clampedTop = held;
   }
 
   // Content that shrinks and grows back to its old height within a frame, after the browser clamped the scroll to it, leaves no size change for the
