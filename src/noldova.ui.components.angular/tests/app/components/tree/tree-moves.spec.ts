@@ -44,7 +44,7 @@ describe("TreeComponent moving rows with the keys", () => {
   }
 
   afterEach(async () => {
-    document.documentElement.dir = String.empty;
+    document.documentElement.removeAttribute("dir");
     AppearanceFixture.reset();
     await MotionFixture.resetAsync();
   });

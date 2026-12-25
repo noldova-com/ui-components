@@ -7,7 +7,6 @@
  */
 
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { ConfigurationTableDensity } from "../../../../src/app/enums/configuration-table-density";
@@ -146,9 +145,7 @@ describe("ConfigurationTableRowActionsComponent with text buttons", () => {
     await renderAsync("50rem");
     const button = ComponentStyleFixture.of(find("button"));
     const table = DomFixture.present([...document.head.querySelectorAll("style")].find(t => t.textContent?.includes(".nol-configuration-table-row-actions-group > :where(:not(:first-child))")));
-    const [parent, next] = [button.parentNode as Node, button.nextSibling];
     table.after(button);
-    onTestFinished(() => void parent.insertBefore(button, next?.parentNode === parent ? next : null));
     const gap = AppearanceFixture.measureLook("space-2");
 
     expect(table.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

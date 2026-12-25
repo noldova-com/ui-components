@@ -39,6 +39,8 @@ class SliderFormHostComponent {
 describe("SliderComponent", () => {
   let view: SliderFixture;
 
+  afterEach(() => AppearanceFixture.reset());
+
   it("is a thumb with the slider role, named by its label, carrying its range, its value and the value's text, which also shows beside the track", () => {
     view = new SliderFixture();
     const attributes = ["role", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext", "tabindex"].map(t => view.thumb().getAttribute(t));
