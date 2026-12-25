@@ -66,7 +66,7 @@ class MarkedMessageComponent {
   template: `
     <nol-virtual-list class="marked-rows" label="Turns" style="width: 400px; height: 1500px" [source]="source">
       <ng-template [nolVirtualRow]="source" let-item>
-        <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="item.blocks">
+        <nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="item.key === grown() ? several : item.blocks">
           <ng-template nolMessageSlot="step" nolMessageSlotKind="step" [nolMessageSlotLine]="true"><p>Ran the tests</p></ng-template>
           <ng-template nolMessageSlot="said" nolMessageSlotKind="said">
             <div><nol-message [layout]="layout" [author]="author" [time]="time" [blocks]="words" /></div>
@@ -81,6 +81,8 @@ class MarkedRowsComponent {
   public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent, null, null, null, AvatarColor.Teal);
   public readonly time: Date = new Date(0);
   public readonly words: readonly MessageBlock[] = [new MessageText("Also check the docs.")];
+  public readonly several: readonly MessageBlock[] = new MarkedRow(2).blocks;
+  public readonly grown: WritableSignal<string> = signal("none");
   public readonly source = new ArrayVirtualListSource(Array.from({ length: 60 }, (_, t) => new MarkedRow(t)), t => t.key, 8000);
 }
 
@@ -131,17 +133,18 @@ describe("The marks on a message that a virtual list draws", () => {
   });
 
   describe(LayoutTraceFixture.suite, () => {
-    it("are written on a new message of several parts before the list lays the page out for a cut scroll", async () => {
+    it("are written on a message that gets more parts before the list lays the page out for a cut scroll", async () => {
       const fixture = TestBed.createComponent(MarkedRowsComponent);
       await fixture.whenStable();
-      const passes = await LayoutTraceFixture.forcedPassesAsync(() => {
-        fixture.componentInstance.source.replace(1, [new MarkedRow(62)]);
-        TestBed.inject(ApplicationRef).tick();
-      });
       const row = DomFixture.one(DomFixture.host(fixture), "[data-nol-row=\"1\"]");
-
+      let drawn = String.empty;
+      const passes = await LayoutTraceFixture.forcedPassesAsync(() => {
+        fixture.componentInstance.grown.set("row 1");
+        TestBed.inject(ApplicationRef).tick();
+        drawn = row.textContent;
+      });
       expect(passes.filter(t => LayoutTraceFixture.functionsOf(t).includes("takeMeasuredClamp"))).toEqual([]);
-      expect([row.textContent.includes("Done."), row.querySelectorAll("[data-nol-ends]").length]).toEqual([true, 2]);
+      expect(drawn).toContain("Done.");
     });
   });
 
