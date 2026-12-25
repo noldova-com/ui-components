@@ -65,6 +65,7 @@ describe("VirtualListComponent drawing its view first", () => {
 
   const even = (_: unknown, index: number): string => `50 ${index}`;
   const uneven = (_: unknown, index: number): string => `${40 + (index * 97) % 361} ${index}`;
+  const parts = (_: unknown, index: number): string => `${50 + (index * 97 % 361) / 7} ${index}`;
   const viewport = (): HTMLElement => DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
   const last = (): number => host.source().length() - 1;
 
@@ -158,29 +159,66 @@ describe("VirtualListComponent drawing its view first", () => {
   });
 
   it("keeps the rows in view at their exact place as rows with parts of a pixel are drawn above them, at the end, in the middle and up to the first row", async () => {
-    const parts = (_: unknown, index: number): string => `${50 + (index * 97 % 361) / 7} ${index}`;
     const seen: number[] = [];
     const firsts: number[] = [];
-    for (const [count, position] of [2_000, 2_000, 7, 8, 9, 10].map((t, index): [number, VirtualListPosition | null] =>
-      [t, index === 1 ? new VirtualListPosition(400, null, 25) : null])) {
-      await openAsync(parts, position, true, count);
-      const row = DomFixture.one(viewport(), `[data-nol-row="${Object.isNull(position) ? last() : 401}"]`);
+    const watchAsync = async (index: number): Promise<void> => {
+      const row = DomFixture.one(viewport(), `[data-nol-row="${index}"]`);
       const top = row.getBoundingClientRect().top;
       for (let frame = 0; frame < 4; frame++) {
         await growAsync();
         seen.push(Math.abs(row.getBoundingClientRect().top - top));
       }
       firsts.push(viewport().querySelectorAll('[data-nol-row="0"]').length);
+    };
+    await openAsync(parts, new VirtualListPosition(400, null, 25));
+    await watchAsync(401);
+    for (const count of [2_000, 7, 8, 9, 10]) {
+      await openAsync(parts, null, true, count);
+      await watchAsync(last());
     }
 
     expect(Math.max(...seen)).toBeLessThan(0.05);
     expect(firsts).toEqual([0, 0, 1, 1, 1, 1]);
   });
 
+  it("keeps its rows in place at its very top as rows come and go after it opened at its end up to its first row", async () => {
+    const tops: number[] = [];
+    const seen: number[] = [];
+    for (const count of [7, 8, 9, 10]) {
+      await openAsync(parts, null, true, count);
+      await framesAsync();
+      drawn.step(-viewport().scrollTop);
+      await settleAsync();
+      tops.push(viewport().scrollTop);
+      const row = DomFixture.one(viewport(), '[data-nol-row="0"]');
+      const top = row.getBoundingClientRect().top;
+      host.source().insert(count, [parts(null, count)]);
+      await settleAsync();
+      seen.push(Math.abs(row.getBoundingClientRect().top - top));
+      host.source().remove(count, 1);
+      await settleAsync();
+      seen.push(Math.abs(row.getBoundingClientRect().top - top));
+    }
+
+    expect(tops).toEqual([0, 0, 0, 0]);
+    expect(Math.max(...seen)).toBeLessThan(0.05);
+  });
+
+  it("keeps the rows of a list that fits its view at its top when one of them changes its height by a part of a pixel in one of the opening's frames", async () => {
+    await openAsync(even, null, true, 3);
+    const top = (): number => DomFixture.one(viewport(), '[data-nol-row="0"]').getBoundingClientRect().top - viewport().getBoundingClientRect().top;
+    const opened = top();
+    // The row grows by itself, as when a picture in it loads, right before the frame, so that frame is the first to measure it.
+    DomFixture.at(DomFixture.all(viewport(), ".message"), 1).style.height = "50.4px";
+    await growAsync();
+
+    expect([drawn.rows(), top()]).toEqual(["0-2", opened]);
+  });
+
   it("moves the rows in view by whole pixels as rows come and go at the end, after rows with parts of a pixel were drawn above them", async () => {
     const seen: number[] = [];
     for (const count of [2_000, 7, 8, 9, 10]) {
-      await openAsync((_, index) => `${50 + (index * 97 % 361) / 7} ${index}`, null, true, count);
+      await openAsync(parts, null, true, count);
       await framesAsync();
       const row = DomFixture.one(viewport(), `[data-nol-row="${count - 2}"]`);
       const top = row.getBoundingClientRect().top;
