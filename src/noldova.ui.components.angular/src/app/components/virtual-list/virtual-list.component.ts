@@ -360,22 +360,7 @@ export class VirtualListComponent<T> {
         state.source.unobserve(this.follower);
       });
     });
-    effect(() => {
-      const read = this.readDistance();
-      const wanted = this.renderRange(this.overscanBefore() + read, this.overscanAfter() + read);
-      const drawn = this.range();
-      const focus = this.focusIndex();
-      const part = this.partIndex();
-      const remeasured = this.remeasured();
-      const ends = this.selection.ends();
-      untracked(() => {
-        const { cache } = this.state();
-        cache.keep(focus, part, ...remeasured, ...ends);
-        cache.request(wanted.start, wanted.end, drawn.start, drawn.end);
-        if (!Object.isNull(focus) && Object.isUndefined(cache.itemAt(focus)))
-          this.unsettle();
-      });
-    });
+    effect(() => this.requestRows());
     effect(() => {
       this.rowEnds.revision();
       untracked(() => this.remeasureAfter(this.rowEnds.takeChanged()));
@@ -784,6 +769,25 @@ export class VirtualListComponent<T> {
       return false;
     this.changeDetector.detectChanges();
     return true;
+  }
+
+  // Asks for the rows drawn and those near them. The effect that asks runs only when the page renders, so a measure that moves the range asks before it
+  // draws: a row the source knows has its item in that draw, while one without an item can't be measured, and the view would keep its room empty.
+  private requestRows(): void {
+    const read = this.readDistance();
+    const wanted = this.renderRange(this.overscanBefore() + read, this.overscanAfter() + read);
+    const drawn = this.range();
+    const focus = this.focusIndex();
+    const part = this.partIndex();
+    const remeasured = this.remeasured();
+    const ends = this.selection.ends();
+    untracked(() => {
+      const { cache } = this.state();
+      cache.keep(focus, part, ...remeasured, ...ends);
+      cache.request(wanted.start, wanted.end, drawn.start, drawn.end);
+      if (!Object.isNull(focus) && Object.isUndefined(cache.itemAt(focus)))
+        this.unsettle();
+    });
   }
 
   // What a person or the app does while a list that opened with its view still draws the rows outside it finds them all there, drawn and measured within
@@ -1646,6 +1650,7 @@ export class VirtualListComponent<T> {
           this.writePending();
         return;
       }
+      this.requestRows();
       this.changeDetector.detectChanges();
       this.padRows();
       this.settleDrawn();
