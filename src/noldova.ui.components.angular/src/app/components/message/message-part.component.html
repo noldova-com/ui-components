@@ -6,32 +6,31 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-@let from = source();
+@let from = settings();
+@let shared = state();
 @if (part().isRun) {
-  <nol-message-run [blocks]="part().blocks" [streaming]="from.isStreaming()" [revealBurst]="from.revealBurst()" [gradual]="from.isGradual()" [fromEnd]="from.isFromEnd()" [collapsible]="from.canCollapse()" [entering]="from.entering()" [mentions]="from.mentions()"
+  <nol-message-run [blocks]="part().blocks" [streaming]="shared.isStreaming()" [revealBurst]="from.revealBurst()" [gradual]="shared.isGradual()" [fromEnd]="shared.isFromEnd()" [collapsible]="shared.canCollapse()" [entering]="entering()" [mentions]="from.mentions()"
     [mentionNames]="from.mentionNames()" [fileLinks]="from.fileLinks()" [folderLinks]="from.folderLinks()" [references]="from.references()" [linkSchemes]="from.linkSchemes()" [shellRuns]="from.shellRuns()" [math]="from.math()" (linkActivate)="from.linkActivate.emit($event)" (linkOpen)="from.linkOpen.emit($event)" (linkMenu)="from.linkMenu.emit($event)"
     (fileActivate)="from.fileActivate.emit($event)" (shellRun)="from.shellRun.emit($event)" />
-} @else {
-  @for (block of part().blocks; track $index) {
-    @if (isAttachment(block) && block.picture; as picture) {
-      <button type="button" class="nol-message-picture" [attr.data-nol-attachment]="block.id" [attr.aria-label]="block.name" [nolTooltip]="block.tooltip ?? ''" [nolTooltipDisabled]="!block.tooltip"
-        [style.--nol-message-picture-width]="picture.width + 'px'" [style.--nol-message-picture-ratio]="picture.ratio" (click)="from.attachmentOpen.emit(block.id)">
-        <img class="nol-message-picture-image" [src]="picture.source" alt="" [width]="picture.width" [height]="picture.height">
-      </button>
-    } @else if (isAttachment(block)) {
-      <button type="button" class="nol-message-attachment" [attr.data-nol-attachment]="block.id" [nolTooltip]="block.tooltip ?? ''" [nolTooltipDisabled]="!block.tooltip" (click)="from.attachmentOpen.emit(block.id)">
-        @if (block.preview; as preview) {
-          <img class="nol-message-attachment-preview" [src]="preview" alt="">
-        } @else {
-          <span class="nol-message-attachment-mark"><nol-file-badge [fileName]="block.name" /></span>
-        }
-        <span class="nol-message-attachment-text">
-          <span class="nol-message-attachment-name" data-truncates>{{ block.name }}</span>
-          <span class="nol-message-attachment-size">{{ sizeOf(block) }}</span>
-        </span>
-      </button>
-    } @else if (slot(); as template) {
-      <ng-container *ngTemplateOutlet="template" />
-    }
+} @else if (part().attachment; as block) {
+  @if (block.picture; as picture) {
+    <button type="button" class="nol-message-picture" [attr.data-nol-attachment]="block.id" [attr.aria-label]="block.name" [nolTooltip]="block.tooltip ?? ''" [nolTooltipDisabled]="!block.tooltip"
+      [style.--nol-message-picture-width]="picture.width + 'px'" [style.--nol-message-picture-ratio]="picture.ratio" (click)="from.attachmentOpen.emit(block.id)">
+      <img class="nol-message-picture-image" [src]="picture.source" alt="" [width]="picture.width" [height]="picture.height">
+    </button>
+  } @else {
+    <button type="button" class="nol-message-attachment" [attr.data-nol-attachment]="block.id" [nolTooltip]="block.tooltip ?? ''" [nolTooltipDisabled]="!block.tooltip" (click)="from.attachmentOpen.emit(block.id)">
+      @if (block.preview; as preview) {
+        <img class="nol-message-attachment-preview" [src]="preview" alt="">
+      } @else {
+        <span class="nol-message-attachment-mark"><nol-file-badge [fileName]="block.name" /></span>
+      }
+      <span class="nol-message-attachment-text">
+        <span class="nol-message-attachment-name" data-truncates>{{ block.name }}</span>
+        <span class="nol-message-attachment-size">{{ sizeOf(block) }}</span>
+      </span>
+    </button>
   }
+} @else if (template(); as shown) {
+  <ng-container *ngTemplateOutlet="shown" />
 }

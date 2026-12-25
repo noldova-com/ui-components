@@ -25,7 +25,7 @@ import { MessageStatus } from "../../enums/message-status.js";
 import { MessageTimeFormat } from "../../enums/message-time-format.js";
 import type { ShellRunState } from "../../enums/shell-run-state.js";
 import type { ILinkReferenceSource } from "../../interfaces/i-link-reference-source.js";
-import type { IMessagePartSource } from "../../interfaces/i-message-part-source.js";
+import type { IMessagePartSettings } from "../../interfaces/i-message-part-settings.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import type { DrawnMeasures } from "../../models/drawn-measures.js";
@@ -47,6 +47,7 @@ import { MessageHolder } from "../../models/message-holder.js";
 import { MessageMenuRequest } from "../../models/message-menu-request.js";
 import { MessagePart } from "../../models/message-part.js";
 import { MessagePartChanges } from "../../models/message-part-changes.js";
+import { MessagePartState } from "../../models/message-part-state.js";
 import { MessageShownPart } from "../../models/message-shown-part.js";
 import { MessageSlot } from "../../models/message-slot.js";
 import { MessageText } from "../../models/message-text.js";
@@ -110,7 +111,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "(animationstart)": "continueFlash($event)"
   }
 })
-export class MessageComponent {
+export class MessageComponent implements IMessagePartSettings {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly locale: string = inject(LOCALE_ID);
   private readonly times: Signal<MessageTime> = computed(() => MessageTime.of(this.locale, this.twentyFourHour()));
@@ -148,7 +149,6 @@ export class MessageComponent {
   private partChanges: MessagePartChanges | null = null;
   private holder: MessageHolder | null = null;
 
-  protected readonly partSource: IMessagePartSource;
   protected readonly partResources: typeof MessageResources = MessageResources;
   protected readonly statuses: typeof MessageStatus = MessageStatus;
   protected readonly authorKinds: typeof MessageAuthorKind = MessageAuthorKind;
@@ -159,7 +159,7 @@ export class MessageComponent {
     source: () => this.blocks(), computation: (blocks, previous) => MessagePart.partsOf(blocks, previous?.value ?? [])
   });
   protected readonly entering: Signal<ReadonlySet<MessageBlock>> = computed(() => new Set(this.parts().flatMap(t => t.blocks).filter(t => t instanceof MessageText).slice(this.firstTextCount)
-    .filter(t => !t.shown)), { equal: (before, entering) => before.size === entering.size && [...before].every(t => entering.has(t)) });
+    .filter(t => !t.shown)));
   protected readonly isEmpty: Signal<boolean> = computed(() => this.blocks().every(t => t.kind === MessageBlockKind.Text && String.isNullOrWhitespace(t.text)));
   protected readonly isBubble: Signal<boolean> = computed(() => this.layout() === MessageLayout.Bubble || (this.isColumn() && this.author().kind === MessageAuthorKind.Person));
   protected readonly isGutter: Signal<boolean> = computed(() => this.layout() === MessageLayout.Gutter);
@@ -172,6 +172,7 @@ export class MessageComponent {
     computation: (isAsked, previous) => isAsked || (previous?.value ?? false)
   });
   protected readonly isGradual: Signal<boolean> = computed(() => this.hasBegunFromEnd() && !this.isBubble() && !this.canCollapse());
+  protected readonly partState: MessagePartState = new MessagePartState(this.isStreaming, this.isGradual, this.isFromEnd, this.canCollapse, this.entering, this.slotTemplates);
   protected readonly isInlineGutter: Signal<boolean> = computed(() => this.isGutter() && !this.hanging());
   protected readonly isRow: Signal<boolean> = computed(() => this.layout() === MessageLayout.Row);
   protected readonly footerTooltipSide: Signal<OverlaySide> = computed(() => this.isRow() ? OverlaySide.above : OverlaySide.below);
@@ -249,13 +250,6 @@ export class MessageComponent {
   public readonly contextMenuRequest = output<MessageMenuRequest>();
 
   public constructor() {
-    this.partSource = {
-      isStreaming: this.isStreaming, isGradual: this.isGradual, isFromEnd: this.isFromEnd, canCollapse: this.canCollapse, entering: this.entering,
-      slotTemplates: this.slotTemplates, revealBurst: this.revealBurst, mentions: this.mentions, mentionNames: this.mentionNames, fileLinks: this.fileLinks,
-      folderLinks: this.folderLinks, references: this.references, linkSchemes: this.linkSchemes, shellRuns: this.shellRuns, math: this.math,
-      linkActivate: this.linkActivate, linkOpen: this.linkOpen, linkMenu: this.linkMenu, fileActivate: this.fileActivate, shellRun: this.shellRun,
-      attachmentOpen: this.attachmentOpen
-    };
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(this.clock.watch());
     destroyRef.onDestroy(() => {

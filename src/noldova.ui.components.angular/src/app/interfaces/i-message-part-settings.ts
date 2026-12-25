@@ -6,23 +6,17 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { OutputEmitterRef, Signal, TemplateRef } from "@angular/core";
+import type { OutputEmitterRef, Signal } from "@angular/core";
 
 import type { LinkMenuEvent } from "../models/link-menu-event.js";
 import type { LinkOpenEvent } from "../models/link-open-event.js";
 import type { MarkdownLinkSchemes } from "../models/markdown-link-schemes.js";
 import type { MentionCandidate } from "../models/mention-candidate.js";
-import type { MessageBlock } from "../models/message-block.js";
 import type { ShellRun } from "../models/shell-run.js";
 import type { ILinkReferenceSource } from "./i-link-reference-source.js";
 
-export interface IMessagePartSource {
-  readonly isStreaming: Signal<boolean>;
-  readonly isGradual: Signal<boolean>;
-  readonly isFromEnd: Signal<boolean>;
-  readonly canCollapse: Signal<boolean>;
-  readonly entering: Signal<ReadonlySet<MessageBlock>>;
-  readonly slotTemplates: Signal<ReadonlyMap<string, TemplateRef<unknown>>>;
+// What an app sets on a message, and hears from it, that its parts pass on.
+export interface IMessagePartSettings {
   readonly revealBurst: Signal<number>;
   readonly mentions: Signal<readonly MentionCandidate[]>;
   readonly mentionNames: Signal<boolean>;

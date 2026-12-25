@@ -8,7 +8,9 @@
 
 import "@noldova/context.core";
 
+import { MessageAttachment } from "./message-attachment.js";
 import type { MessageBlock } from "./message-block.js";
+import { MessageCode } from "./message-code.js";
 import { MessagePartResources } from "./message-part.resources.js";
 import { MessageSlot } from "./message-slot.js";
 import { MessageText } from "./message-text.js";
@@ -22,6 +24,16 @@ export class MessagePart {
     this.blocks = blocks;
     this.isRun = isRun;
     this.key = key;
+  }
+
+  public get attachment(): MessageAttachment | null {
+    const block = this.blocks[0];
+    return block instanceof MessageAttachment ? block : null;
+  }
+
+  public get slot(): MessageSlot | null {
+    const block = this.blocks[0];
+    return block instanceof MessageSlot ? block : null;
   }
 
   public static partsOf(blocks: readonly MessageBlock[], before: readonly MessagePart[] = []): readonly MessagePart[] {
@@ -63,9 +75,15 @@ export class MessagePart {
     return !Object.isUndefined(before) && before.blocks.length === this.blocks.length && this.blocks.every((t, index) => MessagePart.isSame(t, before.blocks[index])) ? before : this;
   }
 
+  // A block of a kind the kit doesn't know is the same only as itself.
   private static isSame(block: MessageBlock, before: MessageBlock | undefined): boolean {
-    return !Object.isUndefined(before) && block.constructor === before.constructor
-      && Object.entries(block).every(([name, value]) => Reflect.get(before, name) === value);
+    return block === before
+      || (block instanceof MessageText && before instanceof MessageText && block.text === before.text && block.interim === before.interim && block.key === before.key
+        && block.shown === before.shown)
+      || (block instanceof MessageCode && before instanceof MessageCode && block.code === before.code && block.language === before.language)
+      || (block instanceof MessageSlot && before instanceof MessageSlot && block.id === before.id)
+      || (block instanceof MessageAttachment && before instanceof MessageAttachment && block.id === before.id && block.name === before.name && block.size === before.size
+        && block.type === before.type && block.preview === before.preview && block.tooltip === before.tooltip && block.picture === before.picture);
   }
 
   private static keptRunKeys(runs: readonly (readonly MessageBlock[])[], before: readonly MessagePart[]): ReadonlyMap<readonly MessageBlock[], string> {

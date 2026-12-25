@@ -11,16 +11,17 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageResources } from "../../../../src/app/components/message/message.resources";
-import { MessagePartComponent } from "../../../../src/app/components/message/message-part.component";
 import { MessageRunResources } from "../../../../src/app/components/message/message-run.resources";
 import { MessageSlotDirective } from "../../../../src/app/components/message/message-slot.directive";
 import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind";
 import { MessageLayout } from "../../../../src/app/enums/message-layout";
 import { MessageStatus } from "../../../../src/app/enums/message-status";
 import { ByteSize } from "../../../../src/app/models/byte-size";
+import { MarkdownSelection } from "../../../../src/app/models/markdown-selection";
 import { MessageAttachment } from "../../../../src/app/models/message-attachment";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
+import { MessagePart } from "../../../../src/app/models/message-part";
 import { MessageSlot } from "../../../../src/app/models/message-slot";
 import { MessageText } from "../../../../src/app/models/message-text";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
@@ -43,12 +44,13 @@ class GrowingHostComponent {
   public readonly steps: WritableSignal<readonly string[]> = signal(["Read a file"]);
   public readonly words: WritableSignal<string> = signal("12 lines");
   public readonly text: WritableSignal<MessageText> = signal(new MessageText("The parser", false, "last"));
+  public readonly later: WritableSignal<readonly MessageText[]> = signal([]);
   public readonly status: WritableSignal<MessageStatus> = signal(MessageStatus.Streaming);
   public readonly fileLinks: WritableSignal<boolean> = signal(false);
 
   public blocks(): readonly MessageBlock[] {
     return [new MessageAttachment("report", "report.txt", 2048, "text/plain"), new MessageText("I look at **the reader** in [src/reader.ts](src/reader.ts) first.", true, "first"),
-      ...this.steps().map(t => new MessageSlot(t)), this.text()];
+      ...this.steps().map(t => new MessageSlot(t)), this.text(), ...this.later().flatMap(t => [new MessageSlot("between"), t])];
   }
 }
 
@@ -108,11 +110,20 @@ describe("MessagePartComponent", () => {
     expect(texts.mock.calls.map(([key]) => key)).toContain("last");
   });
 
+  it("isn't checked again when a text that came after the first draw grows", async () => {
+    const shown = await GrowingFixture.renderAsync();
+    await shown.changeAsync(t => t.later.set([new MessageText("Now the tests.", false, "second"), new MessageText("They", false, "third")]));
+    const texts = vi.spyOn(MessageRunResources, "formatMessageRunKeyedBlock");
+    await shown.changeAsync(t => t.later.set([new MessageText("Now the tests.", false, "second"), new MessageText("They pass.", false, "third")]));
+
+    expect(new Set(texts.mock.calls.map(([key]) => key))).toEqual(new Set(["third"]));
+  });
+
   it("isn't drawn again when it holds a slot and another slot comes", async () => {
     const shown = await GrowingFixture.renderAsync();
-    const drawn = vi.spyOn(MessagePartComponent.prototype as unknown as Record<"isAttachment", (block: MessageBlock) => boolean>, "isAttachment");
+    const drawn = vi.spyOn(MessagePart.prototype, "attachment", "get");
     await shown.changeAsync(t => t.steps.update(u => [...u, "Run the tests"]));
-    const slots = drawn.mock.calls.flatMap(([t]) => t instanceof MessageSlot ? [t.id] : []);
+    const slots = drawn.mock.contexts.map(t => t instanceof MessagePart ? t.slot?.id : null);
 
     expect(slots).toContain("Run the tests");
     expect(slots).not.toContain("Read a file");
@@ -132,17 +143,20 @@ describe("MessagePartComponent", () => {
     expect([shown.all("details")[0] === step, step.open]).toEqual([true, true]);
   });
 
-  it("keeps a selection that goes over several parts while another part comes", async () => {
+  it("keeps a selection that goes over several parts, and what a copy of it gives, while another part comes", async () => {
     const shown = await GrowingFixture.renderAsync();
     const selection = getSelection();
     selection?.setBaseAndExtent(shown.one("strong"), 0, shown.one("summary"), 1);
     const selected = selection?.toString();
+    const copied = MarkdownSelection.textOf(DomFixture.present(selection).getRangeAt(0));
 
     await shown.growAsync();
 
     expect(selected).toContain("the reader");
     expect(selected).toContain("Read a file");
     expect(getSelection()?.toString()).toBe(selected);
+    expect(copied).toBe("**the reader** in src/reader.ts first.\n\nRead a file");
+    expect(MarkdownSelection.textOf(DomFixture.present(getSelection()).getRangeAt(0))).toBe(copied);
   });
 
   it("shows what changes in a slot, though the message's blocks stay the same", async () => {
