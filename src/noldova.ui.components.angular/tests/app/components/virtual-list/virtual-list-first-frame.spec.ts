@@ -16,7 +16,7 @@ import { VirtualRowDirective } from "../../../../src/app/components/virtual-list
 import { VirtualListEdge } from "../../../../src/app/enums/virtual-list-edge";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
-import type { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
+import { VirtualListPosition } from "../../../../src/app/models/virtual-list-position";
 import { VirtualListSource } from "../../../../src/app/models/virtual-list-source";
 import { FrameTickerFixture } from "../../../fixtures/frame-ticker.fixture";
 import { HangLimitFixture } from "../../../fixtures/hang-limit.fixture";
@@ -30,8 +30,9 @@ const lastFlipping = "2 999";
 @Component({
   imports: [VirtualListComponent, VirtualRowDirective],
   template: `
-    <nol-virtual-list label="Messages" [kind]="kind" [latest]="latest" [source]="source()" (positionChange)="positions.push($event)">
-      <ng-template [nolVirtualRow]="source()" let-item>
+    <nol-virtual-list label="Messages" [kind]="kind" [latest]="latest" [viewFirst]="viewFirst()" [position]="position()" [source]="source()"
+      (positionChange)="positions.push($event)">
+      <ng-template [nolVirtualRow]="source()" [nolVirtualRowHidden]="isHidden" let-item>
         <div class="message" [style.height.px]="heightOf(item)">{{ item }}</div>
       </ng-template>
     </nol-virtual-list>
@@ -42,6 +43,9 @@ class ChatHostComponent {
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
   public readonly latest: VirtualListEdge = VirtualListEdge.End;
   public readonly source = signal<VirtualListSource<string>>(new ArrayVirtualListSource<string>([], t => t, estimate));
+  public readonly isHidden = (item: string): boolean => item.startsWith("0 ");
+  public readonly viewFirst = signal<boolean>(false);
+  public readonly position = signal<VirtualListPosition | null>(null);
   public readonly positions: VirtualListPosition[] = [];
   public isFlipping: boolean = false;
   // Which of a frame's draws are the first with rows that stay as they are, or null when none is.
@@ -96,6 +100,17 @@ class FeedCase {
   }
 }
 
+// Where a feed opens: its name in a test's title and the place it kept, or null for its end.
+class OpeningPlace {
+  public readonly name: string;
+  public readonly position: VirtualListPosition | null;
+
+  public constructor(name: string, position: VirtualListPosition | null) {
+    this.name = name;
+    this.position = position;
+  }
+}
+
 // A feed's rows, whose reads finish only when released, so a spec chooses when in a frame the rows' items arrive.
 class GatedSource extends VirtualListSource<string> {
   private readonly items: readonly string[];
@@ -117,6 +132,28 @@ class GatedSource extends VirtualListSource<string> {
   public release(): void {
     for (const finish of this.pending.splice(0))
       finish();
+  }
+}
+
+// A feed's rows, all known without a read, as a chat's are that were read before.
+class KnownSource extends VirtualListSource<string> {
+  private readonly items: readonly string[];
+
+  public constructor(items: readonly string[]) {
+    super(items.length, estimate);
+    this.items = items;
+  }
+
+  public readAsync(start: number, end: number): Promise<readonly string[]> {
+    return Promise.resolve(this.items.slice(start, end));
+  }
+
+  public override knownAt(index: number): string | undefined {
+    return this.items[index];
+  }
+
+  public keyOf(item: string): string {
+    return item;
   }
 }
 
@@ -143,6 +180,12 @@ class PaintedFrames {
   // How many painted frames after the first that showed rows the list took to reach the frame it settled at.
   public get settling(): number {
     return this.shown.indexOf(this.last) - this.shown.findIndex(t => t !== String.empty);
+  }
+
+  // The visible rows of each painted frame that showed any, each run of the same ones once.
+  public get views(): readonly string[] {
+    const views = this.shown.filter(t => t !== String.empty).map(t => t.split("rows ")[1] ?? String.empty);
+    return views.filter((t, index) => t !== views[index - 1]);
   }
 
   public stop(): void {
@@ -212,8 +255,15 @@ class FeedOpening {
     }
   }
 
-  private async openSourceAsync(source: VirtualListSource<string>): Promise<OpenedFeed> {
+  // Opens a feed that draws its view first, at its end or at a kept place.
+  public openViewFirstAsync(source: VirtualListSource<string>, position: VirtualListPosition | null): Promise<OpenedFeed> {
+    return this.openSourceAsync(source, true, position);
+  }
+
+  private async openSourceAsync(source: VirtualListSource<string>, isViewFirst: boolean = false, position: VirtualListPosition | null = null): Promise<OpenedFeed> {
     const created = TestBed.createComponent(ChatHostComponent);
+    created.componentInstance.viewFirst.set(isViewFirst);
+    created.componentInstance.position.set(position);
     const root: unknown = created.nativeElement;
     if (!(root instanceof HTMLElement))
       throw new Error("The feed's host is not an element.");
@@ -341,4 +391,16 @@ describe("VirtualListComponent's first painted frame, as a chat's feed opens", (
 
     expect(positions).toEqual([]);
   });
+
+  const places: readonly OpeningPlace[] = [new OpeningPlace("at its end", null), new OpeningPlace("at a kept place", new VirtualListPosition(400, null, 10))];
+
+  for (const place of places)
+    for (const hidden of [10, 40])
+      it(`fills its view in the first frame that shows rows when it draws its view first ${place.name}, with ${hidden} hidden rows after each shown one`, async () => {
+        const warn = vi.spyOn(console, "warn");
+        const items = Array.from({ length: 1000 }, (_, t) => `${t % (hidden + 1) === 0 ? 40 + (t * 97) % 261 : 0} ${t}`);
+        const { frames } = await opening.openViewFirstAsync(new KnownSource(items), place.position);
+
+        expect([frames.views, opening.loopErrors(), warn.mock.calls]).toEqual([[frames.views.at(-1)], [], []]);
+      });
 });
