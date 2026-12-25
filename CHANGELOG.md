@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.126
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A long message that grows takes less script time: an update checks only the parts that changed (#923).
+
 ## 0.0.125
 
 Every line is about `@noldova/ui.components.angular`.
