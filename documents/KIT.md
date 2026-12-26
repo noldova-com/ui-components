@@ -284,7 +284,7 @@ Each but the display text pair is a look key, which a theme can change like the 
 A dot that shows work under way pulses with one token, `animation: var(--nol-motion-pulse)`, as [Motion](#motion) says.
 It is in `styles/base.css`, no look key, and `none` when the person prefers reduced motion.
 
-A compact row, as tall as an icon button, takes `--nol-icon-button`, 1.375rem, for its minimum height.
+A compact row, as tall as an icon button, takes `--nol-icon-button`, 1.5rem, for its minimum height.
 
 ## Icons a site subsets
 

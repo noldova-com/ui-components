@@ -142,7 +142,7 @@ export declare enum AvatarSize {
   Icon = "Icon",
 
   /**
-   * The theme's `icon-button` size, 1.375rem by default, as large as an icon
+   * The theme's `icon-button` size, 1.5rem by default, as large as an icon
    * button's hover square, for a header that sets it level with icon
    * buttons, such as a card's header beside its Copy button.
    */

@@ -29,7 +29,7 @@
   overflow: clip;
   overflow-clip-margin: var(--nol-border-width);
 
-  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 4);
 
   border: var(--nol-border-width) solid var(--nol-input-border);
   border-radius: var(--nol-radius-small);
@@ -92,7 +92,7 @@
   justify-content: center;
   box-sizing: border-box;
   position: relative;
-  height: var(--nol-icon-button);
+  height: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
   margin: 0;
   padding: 0;
   border: 0 solid transparent;
@@ -109,7 +109,7 @@
 /* A click has the field's whole height, over its border too. */
 :is(.nol-address-bar-segment, .nol-address-bar-chevron)::after {
   position: absolute;
-  inset: calc((var(--nol-icon-button) - var(--nol-field-height)) / 2 - var(--nol-border-width)) 0;
+  inset: calc((var(--nol-icon-button) - var(--nol-field-height)) / 2 - var(--nol-border-width) * 2) 0;
   content: "";
 }
 

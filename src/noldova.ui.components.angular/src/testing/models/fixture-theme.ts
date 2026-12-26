@@ -400,7 +400,7 @@ export class FixtureTheme {
     ["tab-spinner-stroke", "0.125rem"],
     ["tab-underline", "0.1875rem"],
     ["icon", "1.125rem"],
-    ["icon-button", "1.5rem"],
+    ["icon-button", "1.75rem"],
     ["empty-icon", "1.5rem"],
     ["sash", "0.375rem"],
     ["sash-grip", "0.1875rem"],

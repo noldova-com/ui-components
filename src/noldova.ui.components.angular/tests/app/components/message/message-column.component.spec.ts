@@ -676,7 +676,7 @@ describe("MessageComponent in a column", () => {
           const [shown, state, actions] = [".nol-message-header", ".state", ".nol-message-header .nol-message-actions"].map(rect) as [DOMRect, DOMRect, DOMRect];
           const line = AppearanceFixture.measureLook("line-panel");
 
-          expect([author?.kind ?? "agent", actions.top > state.bottom]).toEqual([author?.kind ?? "agent", true]);
+          expect([author?.kind ?? "agent", middle(actions) > state.bottom]).toEqual([author?.kind ?? "agent", true]);
           AppearanceFixture.expectPixels(middle(state), header.top + header.height / 2);
           AppearanceFixture.expectPixels(actions.left, shown.left);
           AppearanceFixture.expectPixels(middle(actions), shown.bottom - line / 2);

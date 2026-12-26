@@ -48,7 +48,7 @@
 
 /* The file's border counts into its header's height; what a click reaches in the header covers the border too. */
 .nol-diff-file-header {
-  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 4);
 
   min-height: calc(var(--nol-code-header-height) - 2 * var(--nol-border-width));
   border-start-start-radius: var(--nol-diff-file-inner-radius);

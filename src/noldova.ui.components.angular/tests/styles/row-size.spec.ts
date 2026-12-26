@@ -653,14 +653,14 @@ describe("The size of a row", () => {
     new RowPart("an address bar", GalleryAddressBarComponent, ".nol-address-bar-field .nol-icon-button"),
     new RowPart("a tool call's header", GalleryToolCallComponent, ".nol-tool-call-header > .nol-icon-button"),
     new RowPart("the header of a diff's file", GalleryDiffViewComponent, ".nol-diff-file-header > .nol-icon-button")
-  ])("draws the icon buttons in $name two border widths smaller, clear of its border, and a click reaches as much as before", async part => {
+  ])("draws the icon buttons in $name four border widths smaller, clear of its border, and a click reaches as much as before", async part => {
     await showAsync(part);
     for (const size of sizes) {
       const found = await resizeAsync(part, size);
       const border = Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--nol-border-width"));
 
       expect(border, size.toString()).toBeGreaterThan(0);
-      expectAll(found.map(t => Number.parseFloat(getComputedStyle(t, before).height)), size.toPixels(1.375) - 2 * border, `background at ${size.toString()}`);
+      expectAll(found.map(t => Number.parseFloat(getComputedStyle(t, before).height)), size.toPixels(1.5) - 4 * border, `background at ${size.toString()}`);
       expect(found.filter(t => t.getBoundingClientRect().height < Math.max(24, 24 * size.scale) - 1 / 16), size.toString()).toEqual([]);
     }
   });
