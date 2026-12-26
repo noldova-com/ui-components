@@ -60,6 +60,7 @@ export class DocsShellComponent {
   protected readonly version: typeof DocsKitVersion = DocsKitVersion;
   protected readonly gettingStarted: DocsPage = DocsCatalog.gettingStarted;
   protected readonly tokens: DocsPage = DocsCatalog.tokens;
+  protected readonly documentationSite: DocsPage = DocsCatalog.documentationSite;
   protected readonly groups: readonly DocsMenuGroup[] = DocsCatalog.menuGroups;
   protected readonly isMenuOpen: WritableSignal<boolean> = signal(false);
   protected readonly isSiteMenuOpen: WritableSignal<boolean> = signal(false);

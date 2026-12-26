@@ -44,6 +44,8 @@ export class Resources {
   public static readonly componentsPath: string = "components";
   public static readonly tokensTitle: string = "Theme tokens";
   public static readonly tokensPath: string = "tokens";
+  public static readonly documentationSiteTitle: string = "Documentation site";
+  public static readonly documentationSitePath: string = "documentation-site";
   public static readonly homeLink: string = "/";
   public static readonly searchLabel: string = "Search the docs";
   public static readonly searchGlyph: IconName = "search";

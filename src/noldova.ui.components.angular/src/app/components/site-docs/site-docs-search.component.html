@@ -1,0 +1,31 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<span class="nol-site-docs-search-glyph material-symbols-rounded" aria-hidden="true">{{ partResources.searchGlyph }}</span>
+<input #searchInput class="nol-site-docs-search-field" type="search" role="combobox" aria-autocomplete="list" autocomplete="off" [attr.aria-label]="partResources.searchLabel"
+  [attr.aria-expanded]="isOpen()" [attr.aria-controls]="isOpen() ? listId : null" [attr.aria-activedescendant]="activeId()" [placeholder]="partResources.searchLabel" [value]="query()"
+  (input)="type(field().nativeElement.value)" (keydown)="press($event)" />
+@if (isOpen()) {
+  <ul #resultsList class="nol-site-docs-search-results" role="listbox" [id]="listId" [attr.aria-label]="partResources.searchResultsLabel">
+    @for (result of results(); track result.page.path; let index = $index) {
+      <li class="nol-site-docs-search-option" role="option" [id]="optionId(index)" [attr.aria-selected]="index === active()" (mouseenter)="active.set(index)">
+        <a class="nol-site-docs-search-result" tabindex="-1" [routerLink]="result.page.link" [fragment]="result.fragment ?? undefined" (click)="clear()">
+          <span class="nol-site-docs-search-title">{{ result.page.title }}</span>
+          @if (result.heading; as heading) {
+            <span class="nol-site-docs-search-section">{{ heading }}</span>
+          }
+          @if (result.snippet.length > 0) {
+            <span class="nol-site-docs-search-snippet">@for (part of result.snippet; track $index) {@if (part.isMatch) {<mark class="nol-site-docs-search-match">{{ part.text }}</mark>} @else {{{ part.text }}}}</span>
+          }
+        </a>
+      </li>
+    } @empty {
+      <li class="nol-site-docs-search-empty" role="option" aria-disabled="true">{{ partResources.searchEmpty }}</li>
+    }
+  </ul>
+}

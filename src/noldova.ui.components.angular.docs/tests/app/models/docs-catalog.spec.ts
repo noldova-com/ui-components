@@ -38,11 +38,13 @@ describe("DocsCatalog", () => {
     expect(new Set(links).size).toBe(links.length);
     expect(DocsCatalog.gettingStarted.link).toBe("/");
     expect(DocsCatalog.tokens.link).toBe("/tokens");
+    expect(DocsCatalog.documentationSite.link).toBe("/documentation-site");
   });
 
-  it("lists the getting started and theme tokens pages ahead of the component pages, outside the menu's groups", () => {
-    expect(DocsCatalog.pages).toEqual([DocsCatalog.gettingStarted, DocsCatalog.tokens, ...DocsCatalog.componentPages]);
+  it("lists the getting started, theme tokens and documentation site pages ahead of the component pages, outside the menu's groups", () => {
+    expect(DocsCatalog.pages).toEqual([DocsCatalog.gettingStarted, DocsCatalog.tokens, DocsCatalog.documentationSite, ...DocsCatalog.componentPages]);
     expect(DocsCatalog.menuGroups.flatMap(t => t.pages)).not.toContain(DocsCatalog.tokens);
+    expect(DocsCatalog.menuGroups.flatMap(t => t.pages)).not.toContain(DocsCatalog.documentationSite);
   });
 
   it("menus only groups that have a page, each page once", () => {

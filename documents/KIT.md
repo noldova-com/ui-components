@@ -383,6 +383,7 @@ A control without padding has the ring outside its letters instead, one border w
 - [Scrollbar](kit/scrollbar.md)
 - [Section header](kit/section-header.md)
 - [Select](kit/select.md)
+- [Site documentation shell, search and page](kit/site-docs.md)
 - [Site footer](kit/site-footer.md)
 - [Site header and theme switch](kit/site-header.md)
 - [Site hero, sections, cards and closing](kit/site-parts.md)

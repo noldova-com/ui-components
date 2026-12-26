@@ -8,6 +8,7 @@
 
 import { Resources } from "../../resources.js";
 import { ComponentPageComponent } from "../components/component-page/component-page.component.js";
+import { DocumentationSitePageComponent } from "../components/documentation-site-page/documentation-site-page.component.js";
 import { GettingStartedPageComponent } from "../components/getting-started-page/getting-started-page.component.js";
 import { TokensPageComponent } from "../components/tokens-page/tokens-page.component.js";
 import { DocsGroup } from "../enums/docs-group.js";
@@ -90,6 +91,7 @@ import { VirtualListPage } from "./pages/virtual-list-page.js";
 export class DocsCatalog {
   public static readonly gettingStarted: DocsPage = new DocsPage(Resources.gettingStartedTitle, Resources.gettingStartedPath, null, GettingStartedPageComponent, null);
   public static readonly tokens: DocsPage = new DocsPage(Resources.tokensTitle, Resources.tokensPath, null, TokensPageComponent, null);
+  public static readonly documentationSite: DocsPage = new DocsPage(Resources.documentationSiteTitle, Resources.documentationSitePath, null, DocumentationSitePageComponent, null);
   public static readonly writtenPages: readonly DocsPage[] = [
     DocsCatalog.componentPage(ButtonPage.content, "button", DocsGroup.Inputs),
     DocsCatalog.componentPage(CheckboxPage.content, "checkbox", DocsGroup.Choices),
@@ -175,11 +177,13 @@ export class DocsCatalog {
     "GallerySpecimenComponent",
     "PermissionCardComponent",
     "PlanComponent",
+    "SiteDocsComponent",
+    "SiteDocsPageComponent",
     "StepRowComponent",
     "ToolCallComponent"
   ]);
   public static readonly componentPages: readonly DocsPage[] = ApiReference.components.flatMap(t => DocsCatalog.writtenPages.filter(u => u.componentName === t.name));
-  public static readonly pages: readonly DocsPage[] = [DocsCatalog.gettingStarted, DocsCatalog.tokens, ...DocsCatalog.componentPages];
+  public static readonly pages: readonly DocsPage[] = [DocsCatalog.gettingStarted, DocsCatalog.tokens, DocsCatalog.documentationSite, ...DocsCatalog.componentPages];
   public static readonly menuGroups: readonly DocsMenuGroup[] = Object.values(DocsGroup)
     .map(t => new DocsMenuGroup(Resources.groupLabels[t], DocsCatalog.componentPages.filter(u => u.group === t)))
     .filter(t => t.pages.length > 0);

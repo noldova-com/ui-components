@@ -38,6 +38,9 @@
       "@noldova/ui.components.angular/site/code-block": [
         "../noldova.ui.components.angular/src/api/site-code-block.ts"
       ],
+      "@noldova/ui.components.angular/site/docs": [
+        "../noldova.ui.components.angular/src/api/site-docs.ts"
+      ],
       "@noldova/ui.components.angular/site/footer": [
         "../noldova.ui.components.angular/src/api/site-footer.ts"
       ],

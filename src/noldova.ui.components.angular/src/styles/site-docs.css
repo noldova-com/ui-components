@@ -1,0 +1,104 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/* A documentation site's page and the text on it, which the site loads after the kit's styles and site.css. It sets the
+ * root's scroll padding, so a heading a link leads to stops under the header and the search; no other page loads it. */
+:root {
+  --nol-site-docs-search-height: 3rem;
+  --nol-site-docs-search-band: 0px;
+  scroll-padding-block-start: calc(var(--nol-site-docs-header-height, 0px) + var(--nol-site-docs-search-band));
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --nol-site-docs-search-band: calc(var(--nol-space-6) + var(--nol-site-docs-search-height) + var(--nol-space-4));
+  }
+}
+
+body {
+  font-family: var(--nol-font-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.nol-site-docs-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nol-space-6);
+  min-width: 0;
+}
+
+.nol-site-docs-page-title {
+  margin: 0;
+  color: var(--nol-text-strong);
+  font-size: var(--nol-text-heading);
+  font-weight: var(--nol-weight-emphasis);
+  line-height: var(--nol-line-heading);
+  text-box: trim-start cap alphabetic;
+}
+
+.nol-site-docs-page p {
+  line-height: 1.5;
+}
+
+.nol-site-docs-page code,
+.nol-site-docs-page kbd {
+  font-family: var(--nol-font-mono);
+  font-size: var(--nol-text-code);
+  overflow-wrap: anywhere;
+}
+
+.nol-site-docs-page .nol-markdown-table :is(th, td),
+.nol-site-docs-page .nol-markdown-table :is(th, td) * {
+  overflow-wrap: normal;
+}
+
+.nol-site-docs-page .nol-markdown-table code {
+  white-space: nowrap;
+}
+
+nol-markdown-view.nol-site-docs-markdown {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.nol-site-docs-shot {
+  display: block;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  block-size: auto;
+  border: var(--nol-border-width) solid var(--nol-border);
+  border-radius: var(--nol-radius-medium);
+}
+
+.nol-site-docs-shot-dark,
+.nol-site-docs-shot-missing {
+  display: none;
+}
+
+:root[data-nol-theme-mode="Dark"] {
+  .nol-site-docs-shot-light:has(+ .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing)) {
+    display: none;
+  }
+
+  .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing) {
+    display: block;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-nol-theme-mode="Light"]) {
+    .nol-site-docs-shot-light:has(+ .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing)) {
+      display: none;
+    }
+
+    .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing) {
+      display: block;
+    }
+  }
+}

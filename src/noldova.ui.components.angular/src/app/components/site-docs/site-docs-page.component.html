@@ -1,0 +1,19 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<article class="nol-site-docs-page">
+  <h1 class="nol-site-docs-page-title">{{ page().title }}</h1>
+  <nol-markdown-view [nolSiteDocsLinks]="siteHref()" class="nol-site-docs-markdown nol-site-docs-page-body" [text]="text()">
+    <ng-template nolMessageImage let-src="src" let-alt="alt">
+      <img class="nol-site-docs-shot nol-site-docs-shot-light" [src]="src" [attr.srcset]="src + ' 2x'" [alt]="alt" loading="lazy" decoding="async" />
+      @if (darkSource(src); as dark) {
+        <img #darkShot class="nol-site-docs-shot nol-site-docs-shot-dark" [src]="dark" [attr.srcset]="dark + ' 2x'" [alt]="alt" loading="lazy" decoding="async" (error)="hide(darkShot)" />
+      }
+    </ng-template>
+  </nol-markdown-view>
+</article>

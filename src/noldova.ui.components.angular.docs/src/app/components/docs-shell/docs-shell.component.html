@@ -17,6 +17,7 @@ LICENSE file in the root directory of this source tree.
     <a class="nol-docs-menu-link" [routerLink]="gettingStarted.link" routerLinkActive="nol-docs-menu-current" ariaCurrentWhenActive="page"
       [routerLinkActiveOptions]="{ exact: true }" (click)="choosePage()">{{ gettingStarted.title }}</a>
     <a class="nol-docs-menu-link" [routerLink]="tokens.link" routerLinkActive="nol-docs-menu-current" ariaCurrentWhenActive="page" (click)="choosePage()">{{ tokens.title }}</a>
+    <a class="nol-docs-menu-link" [routerLink]="documentationSite.link" routerLinkActive="nol-docs-menu-current" ariaCurrentWhenActive="page" (click)="choosePage()">{{ documentationSite.title }}</a>
     @for (group of groups; track group.label) {
       <nol-section-header [label]="group.label" [level]="resources.menuGroupLevel" />
       <ul class="nol-docs-menu-list">

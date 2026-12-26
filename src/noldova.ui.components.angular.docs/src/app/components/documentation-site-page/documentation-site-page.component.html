@@ -1,0 +1,60 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<article class="nol-docs-page">
+  <h1 class="nol-docs-page-title">{{ resources.documentationSiteTitle }}</h1>
+  <section class="nol-docs-section" aria-labelledby="nol-docs-setup">
+    <h2 id="nol-docs-setup" class="nol-docs-section-title">{{ partResources.setupTitle }}</h2>
+    <nol-markdown-view class="nol-docs-markdown" [text]="partResources.setupText" />
+    <nol-code-block [code]="partResources.setupCode" [language]="partResources.typescriptLanguage" />
+  </section>
+  <section class="nol-docs-section" aria-labelledby="nol-docs-page-examples">
+    <h2 id="nol-docs-page-examples" class="nol-docs-section-title">{{ resources.examplesTitle }}</h2>
+    <p class="nol-docs-text">{{ partResources.exampleText }}</p>
+    @for (file of files; track file.name) {
+      <nol-code-block class="nol-docs-example-code" [code]="file.code" [language]="file.language" />
+    }
+  </section>
+  @for (component of components; track component.name) {
+    <section class="nol-docs-section" [attr.aria-labelledby]="component.name">
+      <h2 class="nol-docs-section-title" [id]="component.name">{{ component.name }}</h2>
+      @for (paragraph of component.description; track $index) {
+        <nol-markdown-view nolDocsLinks class="nol-docs-markdown" [text]="paragraph" />
+      }
+      <nol-docs-api-table [component]="component" />
+    </section>
+  }
+  <section class="nol-docs-section" aria-labelledby="nol-docs-page-accessibility">
+    <h2 id="nol-docs-page-accessibility" class="nol-docs-section-title">{{ resources.accessibilityTitle }}</h2>
+    <div class="nol-docs-table-holder">
+      <table class="nol-docs-table nol-docs-stacked-table" nolDocsFitTable role="table" [attr.aria-label]="resources.accessibilityTitle">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ resources.keyColumn }}</th>
+            <th scope="col" role="columnheader">{{ resources.actionColumn }}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (row of partResources.keys; track row.key) {
+            <tr role="row">
+              <th scope="row" role="rowheader"><kbd>{{ row.key }}</kbd></th>
+              <td role="cell">{{ row.action }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @for (paragraph of partResources.roles; track $index) {
+      <p class="nol-docs-text">{{ paragraph }}</p>
+    }
+  </section>
+  <section class="nol-docs-section" aria-labelledby="nol-docs-page-specification">
+    <h2 id="nol-docs-page-specification" class="nol-docs-section-title">{{ resources.specificationTitle }}</h2>
+    <nol-markdown-view nolDocsLinks [text]="specification" />
+  </section>
+</article>

@@ -1,0 +1,24 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+@if (entries().length > 0) {
+  <nav class="nol-site-docs-outline" aria-labelledby="nol-site-docs-outline-title">
+    <p id="nol-site-docs-outline-title" class="nol-site-docs-outline-title">{{ partResources.onThisPageLabel }}</p>
+    <ul #list class="nol-site-docs-outline-list" nolSiteDocsScrollContain>
+      @if (current()) {
+        <li #marker class="nol-site-docs-outline-marker" aria-hidden="true"></li>
+      }
+      @for (entry of entries(); track entry.id) {
+        <li>
+          <a class="nol-site-docs-outline-link" [class.nol-site-docs-outline-nested]="entry.depth === 1" [class.nol-site-docs-outline-current]="entry === current()"
+            [attr.aria-current]="entry === current() ? partResources.currentLocation : null" [routerLink]="pageLink()" [fragment]="entry.id" (click)="follow(entry)">{{ entry.title }}</a>
+        </li>
+      }
+    </ul>
+  </nav>
+}

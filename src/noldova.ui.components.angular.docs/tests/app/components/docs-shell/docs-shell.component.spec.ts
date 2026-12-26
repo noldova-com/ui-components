@@ -124,7 +124,7 @@ describe("DocsShellComponent", () => {
     [1920, 1080],
     [2000, 1125]
   ])("at %ipx wide", (width, height) => {
-    it.each(["/", "/tokens"])("fits every table on %s inside its section, with no table scrolling sideways", async url => {
+    it.each(["/", "/tokens", "/documentation-site"])("fits every table on %s inside its section, with no table scrolling sideways", async url => {
       await DocsFixture.viewAsync(width, height);
       const host = DocsFixture.host(await renderAsync(url));
       await DomChangeFixture.untilAsync(() => expect(DocsFixture.all(host, ".nol-docs-stacked-table").filter(t => t.offsetWidth > (t.parentElement?.clientWidth ?? 0)).map(t => t.getAttribute("aria-label"))).toEqual([]));
@@ -740,7 +740,7 @@ describe("DocsShellComponent", () => {
     const host = DocsFixture.host(fixture);
     const nav = DocsFixture.one(host, "#nol-docs-menu");
 
-    expect(DocsFixture.all(nav, ":scope > a").map(t => t.textContent?.trim())).toEqual(["Getting started", "Theme tokens"]);
+    expect(DocsFixture.all(nav, ":scope > a").map(t => t.textContent?.trim())).toEqual(["Getting started", "Theme tokens", "Documentation site"]);
     expect(DocsFixture.all(nav, "nol-section-header").map(t => t.textContent?.trim())).toEqual(["Inputs", "Choices", "Overlays and menus", "Content", "Status", "Layout", "Site"]);
     expect(DocsFixture.all(nav, "nol-section-header").map(t => [t.getAttribute("role"), t.getAttribute("aria-level")])).toEqual(Array(7).fill(["heading", "2"]));
     await userEvent.click(DocsFixture.byText(nav, "a", "Button"));

@@ -1,0 +1,137 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.nol-site-docs-search-glyph {
+  position: absolute;
+  inset-block-start: calc((var(--nol-site-docs-search-height) - var(--nol-icon)) / 2);
+  inset-inline-start: var(--nol-space-4);
+  color: var(--nol-text-muted);
+  pointer-events: none;
+}
+
+.nol-site-docs-search-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--nol-site-docs-search-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: calc(var(--nol-space-4) + var(--nol-icon) + var(--nol-space-3)) var(--nol-space-4);
+  border: var(--nol-border-width) solid var(--nol-border);
+  border-radius: var(--nol-radius-large);
+  background-color: var(--nol-input);
+  color: var(--nol-text);
+  font: inherit;
+  font-size: var(--nol-text-title);
+  outline: none;
+}
+
+.nol-site-docs-search-field::placeholder {
+  color: var(--nol-text-muted);
+  opacity: 1;
+}
+
+.nol-site-docs-search-field:hover {
+  border-color: var(--nol-input-border);
+}
+
+.nol-site-docs-search-field:focus {
+  border-color: var(--nol-accent);
+  box-shadow: var(--nol-shadow-large);
+}
+
+.nol-site-docs-search-results {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + var(--nol-space-1));
+  inset-inline: 0;
+  display: grid;
+  box-sizing: border-box;
+  max-block-size: min(28rem, 70dvh);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--nol-space-1);
+  border: var(--nol-border-width) solid var(--nol-border);
+  border-radius: var(--nol-radius-large);
+  background-color: var(--nol-panel);
+  box-shadow: var(--nol-shadow-large);
+  list-style: none;
+}
+
+.nol-site-docs-search-result,
+.nol-site-docs-search-empty {
+  display: block;
+  padding: var(--nol-space-2) var(--nol-space-3);
+  border-radius: var(--nol-radius-medium);
+  color: var(--nol-text);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.nol-site-docs-search-empty {
+  color: var(--nol-text-muted);
+}
+
+.nol-site-docs-search-result {
+  display: grid;
+  gap: var(--nol-space-1);
+}
+
+.nol-site-docs-search-title {
+  color: var(--nol-text-strong);
+  font-weight: var(--nol-weight-emphasis);
+}
+
+.nol-site-docs-search-section,
+.nol-site-docs-search-snippet {
+  color: var(--nol-text-muted);
+}
+
+.nol-site-docs-search-snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.nol-site-docs-search-match {
+  background: none;
+  color: var(--nol-accent);
+  font-weight: var(--nol-weight-strong);
+}
+
+.nol-site-docs-search-option[aria-selected="true"] .nol-site-docs-search-result {
+  background-color: var(--nol-selected);
+}
+
+@media (forced-colors: active) {
+  .nol-site-docs-search-field:focus {
+    outline: var(--nol-border-width) solid Highlight;
+  }
+
+  .nol-site-docs-search-option:not([aria-selected="true"]) .nol-site-docs-search-match {
+    color: CanvasText;
+  }
+
+  .nol-site-docs-search-option[aria-selected="true"] .nol-site-docs-search-result {
+    background-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .nol-site-docs-search-option[aria-selected="true"] :is(.nol-site-docs-search-title, .nol-site-docs-search-section, .nol-site-docs-search-snippet, .nol-site-docs-search-match) {
+    color: HighlightText;
+  }
+}
