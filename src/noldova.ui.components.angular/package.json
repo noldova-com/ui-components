@@ -127,6 +127,7 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "icons": "node scripts/generate-icon-names.ts",
+    "spec-times": "node scripts/spec-times.ts",
     "test": "node scripts/test.ts",
     "test:merge": "node scripts/merge-coverage.ts",
     "test:timing": "node scripts/test-timing.ts"

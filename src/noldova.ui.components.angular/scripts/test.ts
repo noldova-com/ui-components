@@ -15,6 +15,7 @@ import { AngularCoverageReport } from "./angular/angular-coverage-report.ts";
 import { AngularTestReport } from "./angular/angular-test-report.ts";
 import { BrowserSessionStages } from "./angular/browser-session-stages.ts";
 import { CoverageMerge } from "./angular/coverage-merge.ts";
+import { SpecTimes } from "./angular/spec-times.ts";
 import { TestTimes } from "./angular/test-times.ts";
 import { AngularNewestCheck } from "./checks/angular-newest-check.ts";
 import { BrowserApiCheck } from "./checks/browser-api-check.ts";
@@ -72,7 +73,6 @@ export class Test extends Script {
   private static readonly KIT_CHECK_ARCHITECTURE: NodeJS.Architecture = "x64";
   private static readonly KIT_CHECKS_SKIPPED: string = "The Kit bundles, the Kit copies, the Kit manifest and Angular's newest run only on Linux x64; skipped.";
   private static readonly OPTION_PREFIX: string = "--";
-  private static readonly SHARD_PATTERN: RegExp = /^--shard=([1-8])\/([2-8])$/;
   private static readonly ACCEPTED_OPTIONS: readonly string[] = ["--skip-test-details", "--skip-coverage-details"];
   private static readonly PART_RUNNER: ProcessRunner = new ProcessRunner();
   private static readonly ANGULAR_CLI_PATH: string = path.join(Test.ROOT, "node_modules/@angular/cli/bin/ng.js");
@@ -123,9 +123,9 @@ export class Test extends Script {
     for (const argument of process.argv.slice(2)) {
       if (Test.ACCEPTED_OPTIONS.includes(argument))
         continue;
-      const match = Test.SHARD_PATTERN.exec(argument);
-      if (!Object.isNull(match) && Object.isNull(shard) && Number(match[1]) <= Number(match[2])) {
-        shard = new TestShard(Number(match[1]), Number(match[2]));
+      const named = TestShard.parse(argument);
+      if (!Object.isNull(named) && Object.isNull(shard)) {
+        shard = named;
         continue;
       }
       if (argument.startsWith(Test.OPTION_PREFIX)) {
@@ -196,7 +196,7 @@ export class Test extends Script {
     await this.times.clearAsync();
     const specs = await this.report.listSpecFilesAsync();
     const matched = filters.length === 0 ? specs : specs.filter(t => filters.some(u => `${Test.KIT_FOLDER}/${t}`.includes(u)));
-    const selected = Object.isNull(shard) ? matched : matched.filter((_, index) => index % shard.parts === shard.part - 1);
+    const selected = Object.isNull(shard) ? matched : await shard.selectAsync(matched, await SpecTimes.readAsync(Test.WORKSPACE_FOLDER, `${process.platform}-${process.arch}`));
     if (selected.length === 0)
       return 0;
 
