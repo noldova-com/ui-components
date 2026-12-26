@@ -104,6 +104,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     if (event.key !== Resources.contextMenuKey && !(event.key === Resources.menuKey && event.shiftKey))
       return;
     event.preventDefault();
+    event.stopPropagation();
     this.echoes = [];
     const bounds = target.getBoundingClientRect();
     this.openOn(target, new DOMRect(bounds.left, bounds.bottom, 0, 0), DomResources.keyboardFocusOrigin);
