@@ -16,6 +16,8 @@ A choice's description, when it has one, is a line under its label, from the lab
 Its row is the label's line and the description's taller, with 0.25rem inside its fill above and below, as a described menu item's, with any icon centered on the label's line and any note on that line too, sharing the label's baseline; rows without one keep the menu item's height, and the twelve-row limit counts rows without one, so fewer described rows show before the list scrolls.
 A choice's icon, 1rem, comes first, 0.5rem before its label.
 A choice's image, such as a site's own icon, stands in the icon's place and size, rounded 0.1875rem, `tab-image-radius`, and fitted whole, with the icon, when it has one, in its place until it loads and when it can't.
+Unlike a tab's, the image also shows under forced colors.
+A row that takes an image the browser already holds, as when the rows move, shows it at once, without the icon in between.
 A removable choice ends with a Remove [icon button](icon-button.md), named by the owner's `removeLabel` from the choice's label or Remove, after any note, its row's end padding the tab's side inset, 0.125rem, so the button's target sits at the row fill's end.
 Choices next to each other in the same group sit under the group's label, with the menu's section-label padding, 0.5rem 0.75rem 0.25rem; a group that follows other rows has a line above its label, `--nol-border-width` thick in `--nol-menu-separator`, `--nol-menu-separator-spacing`, 0.3125rem, from the rows around it.
 

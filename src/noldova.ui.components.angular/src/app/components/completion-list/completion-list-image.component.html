@@ -9,4 +9,4 @@ LICENSE file in the root directory of this source tree.
 @if (glyph(); as glyph) {
   <span class="nol-completion-image-glyph material-symbols-rounded">{{ glyph }}</span>
 }
-<img class="nol-completion-image-picture" alt="" draggable="false" [src]="source()" (load)="isLoaded.set(true)" (error)="isLoaded.set(false)" />
+<img #picture class="nol-completion-image-picture" alt="" draggable="false" [src]="source()" (load)="isLoaded.set(true)" (error)="isLoaded.set(false)" />

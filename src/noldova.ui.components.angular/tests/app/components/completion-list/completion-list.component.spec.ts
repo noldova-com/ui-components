@@ -172,6 +172,20 @@ describe("CompletionListComponent", () => {
     expect(boxes.map(t => t.left)).toEqual(boxes.map(() => expect.closeTo(DomFixture.at(boxes, 3).left, 1)));
   });
 
+  it("shows an image that another row already showed at once when the rows move, and the icon in the row whose image can't load", async () => {
+    const image = new CompletionChoice("garden.example", null, "history", null, false, null, null, null, GalleryResources.tabImage);
+    const broken = new CompletionChoice("shop.example", null, "history", null, false, null, null, null, "data:image/png;base64,AA==");
+    const pictures = (): readonly string[] => [0, 1].map(t => getComputedStyle(DomFixture.one(option(t), ".nol-completion-image-picture")).visibility);
+    fixture.componentInstance.choices.set([image, broken]);
+    fixture.detectChanges();
+    await DomChangeFixture.untilAsync(() => expect(pictures()).toEqual(["visible", "hidden"]));
+
+    fixture.componentInstance.choices.set([broken, image]);
+    fixture.detectChanges();
+
+    expect(pictures()).toEqual(["hidden", "visible"]);
+  });
+
   it("marks no option and scrolls nowhere while its active index matches none", async () => {
     fixture.componentInstance.choices.set(many(20));
     fixture.componentInstance.active.set(-1);
