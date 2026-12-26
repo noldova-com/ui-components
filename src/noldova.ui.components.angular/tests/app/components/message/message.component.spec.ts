@@ -1265,19 +1265,33 @@ describe("MessageComponent", () => {
     expect([clipboard.texts, host.events, find(".nol-message-copy").getAttribute("aria-label")]).toEqual([[], [], "Copy message"]);
   });
 
-  it("tells the app of each text it copied when Copy is pressed again before the first one is written", async () => {
+  it.each([
+    { order: "in order", ends: [0, 1] },
+    { order: "the other way round", ends: [1, 0] }
+  ])("tells the app of a text it copied though a second press fails, and shows how the second went, when they end $order", async ({ ends }) => {
     const clipboard = new ClipboardWriterFixture();
     TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    const settle: ((isWritten: boolean) => void)[] = [];
+    const writes: Promise<boolean>[] = [];
+    clipboard.answer = () => {
+      const write = new Promise<boolean>(resolve => settle.push(resolve));
+      writes.push(write);
+      return write;
+    };
     await renderAsync(t => t.copyText.set("The text."));
-
     find(".nol-message-copy").click();
     find(".nol-message-copy").click();
+    for (const at of ends) {
+      settle[at]?.(at === 0);
+      await writes[at];
+      await Promise.resolve();
+    }
     await DomChangeFixture.untilAsync(() => {
       fixture.detectChanges();
-      expect(host.events.length).toBe(2);
+      expect(find(".nol-message-copy").getAttribute("aria-label")).toBe("Couldn't copy");
     });
 
-    expect([clipboard.texts, host.events]).toEqual([["The text.", "The text."], [["copied", "The text."], ["copied", "The text."]]]);
+    expect([clipboard.texts, host.events]).toEqual([["The text.", "The text."], [["copied", "The text."]]]);
   });
 
   it("drops a text its source gives after the same message copied the text it holds itself", async () => {

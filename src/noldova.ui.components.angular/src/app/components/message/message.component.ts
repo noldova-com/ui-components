@@ -323,30 +323,30 @@ export class MessageComponent implements IMessagePartSettings {
     const copy = ++this.copies;
     const occupant = this.occupant();
     const isHere = (): boolean => !this.isDestroyed && occupant === untracked(this.occupant);
+    // The newest copy alone shows how it went, and a text that comes after a newer one started would replace what that one wrote.
+    const isNewest = (): boolean => isHere() && copy === this.copies;
     this.isCopyWaitingSignal.set(false);
     if (Object.isNull(source)) {
       this.write(this.copyText() ?? this.blocks().filter(t => !(t instanceof MessageText && t.interim)).map(t => t.text).filter(t => !String.isNullOrEmpty(t))
-        .join(MessageResources.messageBlockSeparator), isHere);
+        .join(MessageResources.messageBlockSeparator), isHere, isNewest);
       return;
     }
     this.clearCopyTimer();
     this.copyState.set(CopyState.Ready);
     this.isCopyWaitingSignal.set(true);
     this.announcer.announce(MessageResources.messageCopyingLabel, AnnouncementPoliteness.Polite);
-    // A text that comes after a later Copy started would replace what that one wrote.
-    const isAwaited = (): boolean => isHere() && copy === this.copies;
     source().then(
       text => {
-        if (!isAwaited())
+        if (!isNewest())
           return;
         this.isCopyWaitingSignal.set(false);
         if (Object.isNull(text))
           this.showCopy(CopyState.Failed);
         else
-          this.write(text, isHere);
+          this.write(text, isHere, isNewest);
       },
       (error: unknown) => {
-        if (isAwaited()) {
+        if (isNewest()) {
           this.isCopyWaitingSignal.set(false);
           this.showCopy(CopyState.Failed);
         }
@@ -566,17 +566,16 @@ export class MessageComponent implements IMessagePartSettings {
   }
 
   // A write that ends once the message is gone, or another one is in its place, shows and announces nothing, and sets no timer.
-  private write(text: string, isHere: () => boolean): void {
+  private write(text: string, isHere: () => boolean, isNewest: () => boolean): void {
     this.clipboard.writeTextAsync(text).then(
       isWritten => {
-        if (!isHere())
-          return;
-        this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
-        if (isWritten)
+        if (isNewest())
+          this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
+        if (isWritten && isHere())
           this.copied.emit(text);
       },
       (error: unknown) => {
-        if (isHere())
+        if (isNewest())
           this.showCopy(CopyState.Failed);
         this.errors.handleError(error);
       });
