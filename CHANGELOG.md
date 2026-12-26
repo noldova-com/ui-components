@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.130
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A tab can be drawn dimmed with the new `dimmed`, for example while its page sleeps. The text it's given, such as "asleep", says why and joins the tab's name for screen readers (#947).
+
 ## 0.0.129
 
 Every line is about `@noldova/ui.components.angular`.
