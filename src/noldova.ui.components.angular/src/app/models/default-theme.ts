@@ -486,6 +486,7 @@ export class DefaultTheme {
       ["toolbar-gap", "0.5rem"],
       ["toolbar-grip-gap", "0.2rem"],
       ["menu-separator-spacing", "0.3125rem"],
+      ["menu-group-gap", "0.75rem"],
       ["tooltip-width", "43.75rem"],
       ["tooltip-padding", "0.125rem 0.5rem"],
       ["tooltip-description-width", "18rem"],

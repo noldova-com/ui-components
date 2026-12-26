@@ -25,6 +25,7 @@ export class MenuPageResources {
     new DocsKey("Tab", "Closes the menu and gives the focus back to its trigger.")
   ];
   public static readonly roles: readonly string[] = [
+    "Part rows that belong together from the others with a separator, which shows as space; a short menu whose rows are all of one kind needs no groups.",
     "The menu has the menu role; name it with aria-label, as these examples do.",
     "Its trigger, the element that uses nolMenuTriggerFor, is marked aria-haspopup=\"menu\" and reports aria-expanded while the menu is open.",
     "Its rows have the menuitem role, or menuitemcheckbox or menuitemradio with aria-checked while they can be checked; a separator has the separator role and takes no focus.",

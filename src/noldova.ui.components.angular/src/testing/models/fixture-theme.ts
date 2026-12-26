@@ -485,6 +485,7 @@ export class FixtureTheme {
     ["toolbar-gap", "0.75rem"],
     ["toolbar-grip-gap", "0.25rem"],
     ["menu-separator-spacing", "0.375rem"],
+    ["menu-group-gap", "0.875rem"],
     ["tooltip-width", "30rem"],
     ["tooltip-padding", "0.25rem 0.625rem"],
     ["tooltip-description-width", "16rem"],
