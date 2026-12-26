@@ -79,8 +79,7 @@ describe("Lists in the app's layer", () => {
   async function settledAsync(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
-    for (let frame = 0; frame < 3; frame++)
-      await new Promise(resolve => requestAnimationFrame(resolve));
+    await new Promise(resolve => requestAnimationFrame(resolve));
   }
 
   function selectButton(): HTMLButtonElement {

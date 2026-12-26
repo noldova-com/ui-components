@@ -126,8 +126,7 @@ describe("Menus in the app's layer", () => {
   async function settledAsync(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
-    for (let frame = 0; frame < 3; frame++)
-      await new Promise(resolve => requestAnimationFrame(resolve));
+    await new Promise(resolve => requestAnimationFrame(resolve));
   }
 
   it("stands in the layer where it stands in the page, takes the focus, and gives it back with Escape", async () => {
