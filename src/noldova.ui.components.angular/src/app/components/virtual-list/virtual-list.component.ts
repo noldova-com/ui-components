@@ -39,6 +39,8 @@ import { VirtualLightPress } from "../../models/virtual-light-press.js";
 import { VirtualLightRows } from "../../models/virtual-light-rows.js";
 import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
 import { VirtualListChoice } from "../../models/virtual-list-choice.js";
+import { VirtualListDrag } from "../../models/virtual-list-drag.js";
+import { VirtualListDragRow } from "../../models/virtual-list-drag-row.js";
 import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
@@ -49,6 +51,7 @@ import { VirtualListReturn } from "../../models/virtual-list-return.js";
 import { VirtualListRow } from "../../models/virtual-list-row.js";
 import type { VirtualListSource } from "../../models/virtual-list-source.js";
 import { VirtualListState } from "../../models/virtual-list-state.js";
+import { VirtualListThumb } from "../../models/virtual-list-thumb.js";
 import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { VirtualOpeningMargin } from "../../models/virtual-opening-margin.js";
 import type { VirtualRowLight } from "../../models/virtual-row-light.js";
@@ -204,6 +207,10 @@ export class VirtualListComponent<T> {
   private readonly isHeldLaid: WritableSignal<boolean> = signal(false);
   protected readonly laidHeight: Signal<number | null> = computed(() => this.isHeldLaid() ? this.heldHeight() : null);
   protected readonly shift: WritableSignal<number> = signal(0);
+  private thumb: VirtualListThumb = new VirtualListThumb(0, 0, 0, 0);
+  // The thumb's middle from a drag's first step until the thumb is released and the rows in view are drawn, and null at any other time, when nothing
+  // below is worked out.
+  private readonly thumbAt: WritableSignal<number | null> = signal(null);
   protected readonly overhang: WritableSignal<number> = signal(0);
   protected readonly isPointerFocused: WritableSignal<boolean> = signal(false);
   protected readonly rowTemplate: Signal<VirtualRowDirective<T>> = contentChild.required<VirtualRowDirective<T>>(VirtualRowDirective);
@@ -327,6 +334,10 @@ export class VirtualListComponent<T> {
   public readonly jumped = output<VirtualListJump>();
   public readonly failed = output<unknown>();
   public readonly isSettled: Signal<boolean> = this.settled.asReadonly();
+  public readonly scrollbarDrag: Signal<VirtualListDrag | null> = computed(() => {
+    const thumb = this.thumbAt();
+    return Object.isNull(thumb) ? null : new VirtualListDrag(this.dragRows(), thumb, !Object.isNull(this.heldHeight()));
+  });
 
   public constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -348,6 +359,8 @@ export class VirtualListComponent<T> {
           this.drawOpening();
           this.opening.fill();
           this.hasPersonInput = true;
+          if (Object.isNull(this.heldHeight()))
+            this.thumbAt.set(null);
         }, { capture: true, passive: true, signal: this.inputs.signal });
       // On the view first, before what is around the list answers, and on the page for a selection that starts outside the list.
       this.viewport().nativeElement.addEventListener(VirtualListResources.virtualListCopyEvent, event => this.selection.copy(event, this.document.getSelection()),
@@ -421,6 +434,11 @@ export class VirtualListComponent<T> {
     effect(() => {
       if (Object.isNull(this.gap()))
         this.isRetryHeld = false;
+    });
+    effect(() => {
+      const drag = this.scrollbarDrag();
+      if (drag?.isHeld === false && drag.isDrawn)
+        this.thumbAt.set(null);
     });
     effect(() => {
       if (this.isFailing())
@@ -597,7 +615,9 @@ export class VirtualListComponent<T> {
     window.addEventListener(Resources.blurEvent, release, { signal: pressing.signal });
     this.pressing = pressing;
     const viewport = this.viewport().nativeElement;
-    const x = (event.clientX - viewport.getBoundingClientRect().left) / ElementZoom.of(viewport) - viewport.clientLeft;
+    const box = viewport.getBoundingClientRect();
+    const zoom = ElementZoom.of(viewport);
+    const x = (event.clientX - box.left) / zoom - viewport.clientLeft;
     if (event.target !== viewport || x >= 0 && x < viewport.clientWidth)
       return;
     this.pendingTop = null;
@@ -606,6 +626,7 @@ export class VirtualListComponent<T> {
     this.shift.set(this.scrollTop() - this.domTop);
     this.isHeldLaid.set(false);
     this.heldHeight.set(viewport.scrollHeight);
+    this.thumb = new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, this.domTop, (event.clientY - box.top) / zoom - viewport.clientTop);
     this.lightRows.startDrag();
   }
 
@@ -1015,6 +1036,7 @@ export class VirtualListComponent<T> {
     const { source, ledger } = this.state();
     this.selection.end();
     this.lightRows.end();
+    this.thumbAt.set(null);
     this.opening.restart();
     this.ahead.restart();
     const position = this.isFeed() ? this.position() : null;
@@ -1415,7 +1437,26 @@ export class VirtualListComponent<T> {
     this.ahead.restart();
     this.follow(target);
     this.scrollTo(target);
+    if (this.thumb.move(moved))
+      this.thumbAt.set(this.thumb.middleAt(top));
     this.tell();
+  }
+
+  // The rows in view and whether each is there: its item read, and then also drawn and measured, or its read failed, which the list says in its place.
+  private dragRows(): readonly VirtualListDragRow[] {
+    const { cache, ledger } = this.state();
+    cache.revision();
+    this.layout();
+    const top = this.scrollTop();
+    const rows: VirtualListDragRow[] = [];
+    for (let index = ledger.indexAt(top); index < ledger.count && ledger.offsetOf(index) < top + this.viewHeight(); index++) {
+      const height = ledger.heightOf(index);
+      const isMissing = Object.isUndefined(cache.itemAt(index));
+      const isRead = !isMissing || cache.isFailed(index);
+      if (height > 0)
+        rows.push(new VirtualListDragRow(index, ledger.offsetOf(index) - top, height, isRead, isRead && (isMissing || ledger.isMeasured(index, index + 1))));
+    }
+    return rows;
   }
 
   private drop(): void {

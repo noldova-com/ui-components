@@ -146,6 +146,20 @@
   }
 }
 
+/* What the app lays over the rows, under the list's own button and messages. */
+.nol-virtual-list-cover {
+  display: grid;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nol-virtual-list-cover:empty {
+  display: none;
+}
+
 .nol-virtual-list-status,
 .nol-virtual-list-failure {
   z-index: 1;
