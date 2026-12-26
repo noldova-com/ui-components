@@ -62,7 +62,7 @@ export class MenuGroupComponent {
       const observer = this.observers.create(() => frame ??= requestAnimationFrame(() => {
         frame = null;
         fit();
-      }));
+      }), rows);
       for (const item of shown)
         observer.observe(item);
       onCleanup(() => {

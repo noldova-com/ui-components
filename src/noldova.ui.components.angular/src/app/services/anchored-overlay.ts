@@ -8,25 +8,30 @@
 
 import { type GlobalPositionStrategy, type OverlayRef, createGlobalPositionStrategy, createOverlayRef } from "@angular/cdk/overlay";
 import type { ComponentPortal, TemplatePortal } from "@angular/cdk/portal";
-import { type ComponentRef, type EmbeddedViewRef, type Injector, type Signal, type WritableSignal, afterEveryRender, signal, untracked } from "@angular/core";
+import { type ComponentRef, type EmbeddedViewRef, type Injector, type Signal, type WritableSignal, afterEveryRender, effect, signal, untracked } from "@angular/core";
 import { type Observable, Subject } from "rxjs";
 
 import "@noldova/context.core";
 
+import { OverlayLayerUse } from "../enums/overlay-layer-use.js";
 import type { IResizeObservers } from "../interfaces/i-resize-observers.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { ClockTokens } from "../models/clock-tokens.js";
 import { ContentMovedEvent } from "../models/content-moved-event.js";
+import { DomNode } from "../models/dom-node.js";
 import { ElementVisibility } from "../models/element-visibility.js";
 import type { OverlayAnchoring } from "../models/overlay-anchoring.js";
 import type { OverlayPlacement } from "../models/overlay-placement.js";
 import type { OverlaySide } from "../models/overlay-side.js";
+import { OverlayLayerTokens } from "../models/overlay-layer-tokens.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
 import { ResizeTokens } from "../models/resize-tokens.js";
 import { ScrolledBox } from "../models/scrolled-box.js";
 import { DomResources } from "../../dom-resources.js";
 import { AnchoredOverlayResources } from "./anchored-overlay.resources.js";
+import type { LayeredPane } from "./layered-pane.js";
 import { OverlayBoundsService } from "./overlay-bounds.service.js";
+import type { OverlayLayers } from "./overlay-layers.js";
 import { OverlayOriginsService } from "./overlay-origins.service.js";
 
 export class AnchoredOverlay {
@@ -38,6 +43,8 @@ export class AnchoredOverlay {
   private readonly strategy: GlobalPositionStrategy;
   private readonly bounds: OverlayBoundsService;
   private readonly origins: OverlayOriginsService;
+  private readonly layers: OverlayLayers | null;
+  private readonly layered: LayeredPane | null;
   private readonly timeSource: ITimeSource;
   private readonly observers: IResizeObservers;
   private readonly cleanups: (() => void)[] = [];
@@ -47,6 +54,8 @@ export class AnchoredOverlay {
   private area: (() => DOMRect) | null = null;
   private avoided: (() => OverlaySide) | null = null;
   private anchoring: OverlayAnchoring | null = null;
+  private sizes: ResizeObserver | null = null;
+  private cancelFrame: (() => void) | null = null;
   private placementValue: OverlayPlacement | null = null;
   private readonly side: WritableSignal<OverlaySide | null> = signal(null);
   private placedWidth: number | null = null;
@@ -65,14 +74,17 @@ export class AnchoredOverlay {
   // first layout or a focus tells.
   private shownIn: readonly ScrolledBox[] = [];
 
-  public constructor(injector: Injector, panelClass: string) {
+  public constructor(injector: Injector, panelClass: string, layerUse: OverlayLayerUse = OverlayLayerUse.Never) {
     this.injector = injector;
     this.bounds = injector.get(OverlayBoundsService);
     this.origins = injector.get(OverlayOriginsService);
+    this.layers = injector.get(OverlayLayerTokens.layers);
     this.timeSource = injector.get(ClockTokens.timeSource);
     this.observers = injector.get(ResizeTokens.observers);
     this.strategy = createGlobalPositionStrategy(injector);
     this.overlay = createOverlayRef(injector, { positionStrategy: this.strategy, panelClass });
+    this.layered = Object.isNull(this.layers) || layerUse === OverlayLayerUse.Never ? null
+      : this.layers.paneOf(this.overlay, layerUse === OverlayLayerUse.TakingFocus, () => this.observeSize());
     this.overlay.detachments().subscribe(() => this.release());
     this.reset();
     this.isReset = true;
@@ -145,33 +157,23 @@ export class AnchoredOverlay {
     const focused = (): void => this.noteScroll();
     const scrolled = (event: Event): void => {
       const target = event.target;
-      if (target instanceof Node && pane.contains(target))
+      if (!DomNode.isNode(target) || pane.contains(target))
         this.noteScroll();
-      else if (target instanceof Node && target.contains(origin) && this.hasOriginMoved(origin))
+      else if (target.contains(origin) && this.hasOriginMoved(origin))
         this.originLostValue.next();
     };
     const moved = (event: Event): void => {
       if (!(event instanceof ContentMovedEvent) || !event.isAround(origin))
         return;
-      if (event.shows(origin.getBoundingClientRect())) {
+      if (event.shows(this.boxOf(origin))) {
         this.reposition();
         return;
       }
-      if (this.element.contains(document.activeElement))
+      if (!Object.isNull(this.focusInside()))
         event.holder.focus({ preventScroll: true });
       this.originLostValue.next();
     };
-    let cancelFrame: (() => void) | null = null;
-    const resize = this.observers.create(entries => {
-      if (!Object.isNull(this.shownFocus) && this.shownIn.length === 0)
-        this.shownIn = this.boxesAround(this.shownFocus);
-      if (entries.some(t => this.hasResizedTo(t.borderBoxSize[0])))
-        cancelFrame ??= this.timeSource.frame(() => {
-          cancelFrame = null;
-          this.reposition();
-        });
-    });
-    resize.observe(this.element);
+    this.observeSize();
     const hidden = this.observers.create(() => {
       if (!ElementVisibility.isDrawn(origin))
         this.originLostValue.next();
@@ -194,16 +196,19 @@ export class AnchoredOverlay {
     document.addEventListener(DomResources.scrollEvent, scrolled, { capture: true, passive: true });
     document.addEventListener(DomResources.contentMovedEvent, moved, { capture: true });
     this.cleanups.push(
-      () => resize.disconnect(),
+      () => this.sizes?.disconnect(),
       () => this.changes.disconnect(),
       () => rendered.destroy(),
       () => hidden.disconnect(),
-      () => cancelFrame?.(),
+      () => this.cancelFrame?.(),
+      () => this.cancelFrame = null,
       () => window.removeEventListener(DomResources.resizeEvent, reposition),
       () => pane.removeEventListener(DomResources.focusInEvent, focused),
       () => document.removeEventListener(DomResources.scrollEvent, scrolled, { capture: true }),
       () => document.removeEventListener(DomResources.contentMovedEvent, moved, { capture: true }));
+    this.layered?.open(origin);
     this.reposition();
+    this.followAreas();
     this.shownFocus = isScrolledAway ? null : this.focusInside();
     // A context menu's row has the focus before its pane is placed, so no focus event tells of it. A cut pane scrolls, and notes where it stands at
     // once: the browser first tells of its size only after the frame's callbacks, and the reader may have scrolled by then.
@@ -223,7 +228,7 @@ export class AnchoredOverlay {
     }
     if (!this.isReset)
       this.reset();
-    const originAt = this.origin.getBoundingClientRect();
+    const originAt = this.boxOf(this.origin);
     this.originAt = originAt;
     const anchor = Object.isNull(this.area) ? originAt : this.area();
     let bounds = this.bounds.boundsFor(this.origin);
@@ -231,18 +236,20 @@ export class AnchoredOverlay {
       bounds = bounds.clearOf(this.avoided(), anchor);
       element.style.maxWidth = `${bounds.right - bounds.left}px`;
     }
-    const size = element.getBoundingClientRect();
+    const size = this.boxOf(element);
     const placement = bounds.place(anchor, size.width, size.height, this.anchoring);
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
     this.overlay.updatePosition();
+    const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
+    const pane = new DOMRectReadOnly(size.left + placement.left, size.top + placement.top, size.width, height);
+    untracked(() => this.layered?.place(pane));
     this.showFocus();
     this.placementValue = placement;
     this.side.set(placement.side);
-    const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
     this.placedWidth = size.width;
     this.placedHeight = height;
-    this.placedBoxesValue = new PlacedBoxes(DOMRectReadOnly.fromRect(originAt), new DOMRectReadOnly(size.left + placement.left, size.top + placement.top, size.width, height));
+    this.placedBoxesValue = new PlacedBoxes(DOMRectReadOnly.fromRect(originAt), pane);
     this.isReset = false;
     this.changes.takeRecords();
     this.isChanged = false;
@@ -256,16 +263,44 @@ export class AnchoredOverlay {
     this.overlay.dispose();
   }
 
+  // Made again when the pane moves to or from the app's layer, by that document's window, whose frames the pane is laid out in.
+  private observeSize(): void {
+    this.sizes?.disconnect();
+    this.sizes = this.observers.create(entries => {
+      if (!Object.isNull(this.shownFocus) && this.shownIn.length === 0)
+        this.shownIn = this.boxesAround(this.shownFocus);
+      if (entries.some(t => this.hasResizedTo(t.borderBoxSize[0])))
+        this.cancelFrame ??= this.timeSource.frame(() => {
+          this.cancelFrame = null;
+          this.reposition();
+        });
+    }, this.element);
+    this.sizes.observe(this.element);
+  }
+
+  private followAreas(): void {
+    if (Object.isNull(this.layers) || Object.isNull(this.layered))
+      return;
+    const layer = this.layers.layer;
+    let seen = untracked(layer.areas);
+    const areas = untracked(() => effect(() => {
+      const covered = layer.areas();
+      if (covered !== seen)
+        untracked(() => this.reposition());
+      seen = covered;
+    }, { injector: this.injector }));
+    this.cleanups.push(() => areas.destroy());
+  }
+
   private showFocus(): void {
-    if (Object.isNull(this.shownFocus) || this.shownFocus !== document.activeElement)
+    if (Object.isNull(this.shownFocus) || this.shownFocus !== this.focusInside())
       return;
     this.shownFocus.scrollIntoView({ block: DomResources.nearestEdge });
     this.shownIn = this.boxesAround(this.shownFocus);
   }
 
   private focusInside(): Element | null {
-    const focused = document.activeElement;
-    return this.element.contains(focused) ? focused : null;
+    return DomNode.focusedIn(this.element);
   }
 
   // Noted when the reader scrolls, since the window's resize event comes only after the pane and its content have been cut.
@@ -325,6 +360,7 @@ export class AnchoredOverlay {
     if (!this.isReset)
       this.reset();
     this.isReset = true;
+    this.layered?.close();
     this.origin = null;
     this.originAt = null;
     this.shownFocus = null;
@@ -353,7 +389,11 @@ export class AnchoredOverlay {
   }
 
   private hasOriginMoved(origin: Element): boolean {
-    const now = origin.getBoundingClientRect();
+    const now = this.boxOf(origin);
     return now.left !== this.originAt?.left || now.top !== this.originAt.top;
+  }
+
+  private boxOf(element: Element): DOMRect {
+    return Object.isNull(this.layers) ? element.getBoundingClientRect() : this.layers.boxOf(element);
   }
 }

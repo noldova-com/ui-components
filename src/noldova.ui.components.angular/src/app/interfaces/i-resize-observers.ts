@@ -7,5 +7,5 @@
  */
 
 export interface IResizeObservers {
-  create(callback: ResizeObserverCallback): ResizeObserver;
+  create(callback: ResizeObserverCallback, of?: Element): ResizeObserver;
 }

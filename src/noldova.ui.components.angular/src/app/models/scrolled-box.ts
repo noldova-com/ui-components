@@ -22,6 +22,11 @@ export class ScrolledBox {
     this.left = element.scrollLeft;
   }
 
+  public restore(): void {
+    this.element.scrollTop = this.top;
+    this.element.scrollLeft = this.left;
+  }
+
   public hasScrolled(): boolean {
     return this.element.scrollTop !== this.top || this.element.scrollLeft !== this.left;
   }

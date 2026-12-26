@@ -17,9 +17,13 @@ import "@noldova/context.core";
 
 import { ChipKind } from "../../enums/chip-kind.js";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
+import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { ColorChoices } from "../../models/color-choices.js";
+import { DomNode } from "../../models/dom-node.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
+import { ResizeTokens } from "../../models/resize-tokens.js";
 import { SelectGroup } from "../../models/select-group.js";
 import type { SelectOption } from "../../models/select-option.js";
 import { SelectSection } from "../../models/select-section.js";
@@ -44,6 +48,7 @@ export class SelectComponent {
 
   private readonly injector: Injector = inject(Injector);
   private readonly viewContainer: ViewContainerRef = inject(ViewContainerRef);
+  private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
   private readonly button: Signal<ElementRef<HTMLButtonElement>> = viewChild.required<ElementRef<HTMLButtonElement>>("button");
   private readonly optionItems: Signal<readonly CdkOption[]> = viewChildren(CdkOption);
   private readonly optionTooltips: Signal<readonly TooltipDirective[]> = viewChildren(TooltipDirective);
@@ -101,7 +106,7 @@ export class SelectComponent {
       this.close();
       return;
     }
-    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass);
+    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass, OverlayLayerUse.TakingFocus);
     overlay.outsidePointerEvents.subscribe(event => {
       if (!(event.target instanceof Node && button.contains(event.target)))
         this.close();
@@ -119,7 +124,7 @@ export class SelectComponent {
     for (const type of [Resources.mousedownEvent, Resources.clickEvent])
       overlay.element.addEventListener(type, SelectComponent.ignoreDisabled, { capture: true });
     overlay.element.querySelector<HTMLElement>(SelectResources.listboxSelector)?.focus();
-    this.revealer = new ResizeObserver(() => this.optionItems().find(t => t.isActive())?.element.scrollIntoView({ block: DomResources.nearestEdge }));
+    this.revealer = this.observers.create(() => this.optionItems().find(t => t.isActive())?.element.scrollIntoView({ block: DomResources.nearestEdge }), overlay.element);
     this.revealer.observe(overlay.element);
   }
 
@@ -146,7 +151,7 @@ export class SelectComponent {
   }
 
   private static ignoreDisabled(event: Event): void {
-    if (!(event.target instanceof Element && !Object.isNull(event.target.closest(SelectResources.selectDisabledOptionSelector))))
+    if (!(DomNode.isElement(event.target) && !Object.isNull(event.target.closest(SelectResources.selectDisabledOptionSelector))))
       return;
     event.preventDefault();
     event.stopPropagation();
@@ -169,7 +174,7 @@ export class SelectComponent {
 
   private closeDisabled(): void {
     const button = this.button().nativeElement;
-    const isInList = this.overlay?.element.contains(button.ownerDocument.activeElement) === true;
+    const isInList = !Object.isNull(this.overlay) && !Object.isNull(DomNode.focusedIn(this.overlay.element));
     this.close();
     if (isInList)
       button.focus();

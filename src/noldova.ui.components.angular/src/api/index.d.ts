@@ -979,6 +979,29 @@ export declare enum PlanStepStatus {
 }
 
 /**
+ * How an {@link AnchoredOverlay} uses the layer an app provides through
+ * {@link provideOverlayLayer}. Without a layer it changes nothing.
+ */
+export declare enum OverlayLayerUse {
+  /**
+   * The pane always stays in the page.
+   */
+  Never = "Never",
+
+  /**
+   * The layer shows the pane where the window is covered, and the focus stays
+   * in the page, as for a list under a field that is being typed in.
+   */
+  KeepingFocus = "KeepingFocus",
+
+  /**
+   * The layer shows the pane where the window is covered, and the focus goes
+   * into it, as for a menu.
+   */
+  TakingFocus = "TakingFocus"
+}
+
+/**
  * What opens a {@link PopoverTriggerDirective}'s popover.
  */
 export declare enum PopoverOpening {
@@ -1795,6 +1818,95 @@ export interface IMentionCandidateOptions {
 }
 
 /**
+ * A layer an app provides above its page, for menus and lists that would open
+ * where something covers the page, such as a native view. It is a second
+ * document of the same origin, with the page's styles, over the same window.
+ * An app provides it through {@link provideOverlayLayer}.
+ *
+ * The kit moves an open menu or list into the layer when it touches a covered
+ * part of the window, together with the menu a submenu opens from, and back
+ * when it no longer does. It passes the layer's presses, keys, pointer moves,
+ * scrolls and focus on to the page's document, each with its own target.
+ */
+export interface IOverlayLayer {
+  /**
+   * The covered parts of the window, in the page's viewport CSS pixels; empty
+   * while nothing covers it. The kit looks again at every open menu and list
+   * when it changes.
+   */
+  readonly areas: Signal<readonly DOMRectReadOnly[]>;
+
+  /**
+   * Makes room in the layer for one menu or list. The kit puts it into the
+   * root it gets and focuses it before it returns to its own caller, so the
+   * app shows the layer only after that. Several can be open at once.
+   *
+   * @param place Where the menu or list stands, in the page's viewport CSS
+   * pixels, without its shadow.
+   * @param takesFocus Whether it takes the keyboard. When false, the person
+   * goes on typing in the page. Where a press in the layer takes the keyboard
+   * all the same, the app gives it back to the page once the press has ended;
+   * until then the kit doesn't tell the page's field that it lost the focus.
+   * @returns The hold on the layer, or null when the layer can't show it, for
+   * example while its styles and fonts still load; it then stays in the page.
+   * @example
+   * ```ts
+   * import { type Signal, signal } from "@angular/core";
+   * import type { IOverlayLayer, IOverlayLayerHold } from "@noldova/ui.components.angular";
+   *
+   * export class FrameLayer implements IOverlayLayer {
+   *   private readonly frame: HTMLIFrameElement;
+   *
+   *   public readonly areas: Signal<readonly DOMRectReadOnly[]> = signal([new DOMRectReadOnly(600, 0, 400, 800)]);
+   *
+   *   public constructor(frame: HTMLIFrameElement) {
+   *     this.frame = frame;
+   *   }
+   *
+   *   public show(): IOverlayLayerHold | null {
+   *     const layer = this.frame.contentDocument;
+   *     if (layer === null)
+   *       return null;
+   *     const root = layer.createElement("div");
+   *     root.style.cssText = "position: fixed; inset: 0;";
+   *     layer.body.append(root);
+   *     return { root, move: () => undefined, close: () => root.remove() };
+   *   }
+   * }
+   * ```
+   */
+  show(place: DOMRectReadOnly, takesFocus: boolean): IOverlayLayerHold | null;
+}
+
+/**
+ * One menu's or list's hold on an {@link IOverlayLayer}, from its opening in
+ * the layer until {@link IOverlayLayerHold.close}.
+ */
+export interface IOverlayLayerHold {
+  /**
+   * The element in the layer's document that stands for the page's viewport:
+   * positioned, as large as the viewport, with its top left corner where the
+   * viewport's is. The kit reads its place each time it needs it, so the
+   * layer may move or change its size at any time. Holds may share one.
+   */
+  readonly root: HTMLElement;
+
+  /**
+   * Tells the layer where the menu or list stands now, after each time the
+   * kit has placed it.
+   *
+   * @param place The place, in the page's viewport CSS pixels, without its
+   * shadow.
+   */
+  move(place: DOMRectReadOnly): void;
+
+  /**
+   * Gives the room back, once the menu or list has left the root.
+   */
+  close(): void;
+}
+
+/**
  * The optional parts of a {@link PermissionRequest}, which its constructor
  * takes; each part left out takes the default its property gives.
  *
@@ -2182,6 +2294,9 @@ export declare class AnchoredOverlay {
    * created with, usually the owner's own.
    * @param panelClass The CSS class of the pane, which the pane's styles
    * select, such as `nol-menu-pane`.
+   * @param layerUse Whether the layer the app provides through
+   * {@link provideOverlayLayer} may show the pane where the window is
+   * covered, and whether the pane then takes the focus; never when left out.
    * @example
    * ```ts
    * import { Injectable, Injector, inject } from "@angular/core";
@@ -2200,7 +2315,7 @@ export declare class AnchoredOverlay {
    * }
    * ```
    */
-  public constructor(injector: Injector, panelClass: string);
+  public constructor(injector: Injector, panelClass: string, layerUse?: OverlayLayerUse);
 
   /**
    * The CDK overlay underneath, for what this class does not cover, such as
@@ -16019,6 +16134,29 @@ export declare class TimeFormats {
    */
   public constructor(clock?: ((time: Date) => string) | null, full?: ((time: Date) => string) | null);
 }
+
+/**
+ * Provides the app's own layer above its page, for what the page can't cover,
+ * such as a native view. Menus, context menus, {@link SelectComponent}, the
+ * address bar's list and the mention list then use it, and an
+ * {@link AnchoredOverlay} that asks for it. Without these providers they all
+ * stay in the page, and the app's bundle holds none of the layer's code.
+ *
+ * @param layer Returns the app's layer, called once in an injection context,
+ * when the first part of the kit that can use it is made.
+ * @returns The providers of the layer, for `bootstrapApplication` or another
+ * environment injector.
+ * @example
+ * ```ts
+ * import type { ApplicationConfig } from "@angular/core";
+ * import { type IOverlayLayer, provideOverlayLayer } from "@noldova/ui.components.angular";
+ *
+ * export function configure(layer: IOverlayLayer): ApplicationConfig {
+ *   return { providers: [provideOverlayLayer(() => layer)] };
+ * }
+ * ```
+ */
+export declare function provideOverlayLayer(layer: () => IOverlayLayer): EnvironmentProviders;
 
 /**
  * Gives the kit the app's own ways to write a time, so every

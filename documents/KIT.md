@@ -312,6 +312,7 @@ Where a specification says the owner does something, the control leaves it to th
 A control that can offer a choice of none, whose value is null, takes it from an `allowNone` input, as the [color chooser](kit/color-chooser.md) and the [icon chooser](kit/icon-chooser.md) do, each with its own default: false for the color chooser and true for the icon chooser.
 A control's own variables, which the code that uses it sets on the control's element, such as the [meter's](kit/meter.md#variables) `--nol-meter-track`, `--nol-meter-text-size` and `--nol-meter-grow` and the [popover's](kit/popover.md#variables) `--nol-popover-preferred-width` and `--nol-popover-surface`, are listed in its specification, each with the default that keeps its look.
 An overlay anchored to a control, such as a menu, a select list, a popover, a tooltip or a mention list, is placed for the size it has in the frame it first paints, and placed again before the next paint whenever a render changes its size.
+Where something the page can't cover lies over the window, such as a native view, an app can provide a layer above it with `provideOverlayLayer`, and the kit then shows a menu or a list that touches a covered part in that layer, at the same place.
 Three sizes are shared by every list, so rows that do the same job look the same side by side:
 
 | Size | Variable | Theme key | Default |

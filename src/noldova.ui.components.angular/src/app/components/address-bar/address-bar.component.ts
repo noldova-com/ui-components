@@ -19,12 +19,14 @@ import { AddressBarBorder } from "../../enums/address-bar-border.js";
 import { AddressCrumbKind } from "../../enums/address-crumb-kind.js";
 import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import { AddressCrumb } from "../../models/address-crumb.js";
 import { AddressFold } from "../../models/address-fold.js";
 import type { AddressSegment } from "../../models/address-segment.js";
 import { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionMatch } from "../../models/completion-match.js";
 import { ComposingKey } from "../../models/composing-key.js";
+import { DomNode } from "../../models/dom-node.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
@@ -323,12 +325,12 @@ export class AddressBarComponent {
     if (request !== this.childrenRequest)
       return;
     const list = this.childrenList();
-    const hasFocus = list?.nativeElement.contains(document.activeElement) === true;
+    const hasFocus = !Object.isUndefined(list) && !Object.isNull(DomNode.focusedIn(list.nativeElement));
     this.children.set(rows);
     if (hasFocus)
       afterNextRender(() => {
-        const active = document.activeElement;
-        if (active === document.body || list.nativeElement.contains(active))
+        const { activeElement, body } = list.nativeElement.ownerDocument;
+        if (activeElement === body || list.nativeElement.contains(activeElement))
           list.focusFirstItem();
       }, { injector: this.injector });
   }
@@ -415,7 +417,7 @@ export class AddressBarComponent {
 
   private openDropdown(): void {
     const field = this.field().nativeElement;
-    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass);
+    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass, OverlayLayerUse.KeepingFocus);
     overlay.outsidePointerEvents.subscribe(event => {
       if (!event.composedPath().includes(field))
         this.isOpen.set(false);
