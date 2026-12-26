@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 import type { SpecTimes } from "./angular/spec-times.ts";
 
 export class TestShard {
@@ -21,7 +23,7 @@ export class TestShard {
 
   public static parse(argument: string): TestShard | null {
     const match = TestShard.PATTERN.exec(argument);
-    return match === null || Number(match[1]) > Number(match[2]) ? null : new TestShard(Number(match[1]), Number(match[2]));
+    return Object.isNull(match) || Number(match[1]) > Number(match[2]) ? null : new TestShard(Number(match[1]), Number(match[2]));
   }
 
   // The part's spec files: each file, longest first, goes to the part with the least time so far, the first part starting with the time of

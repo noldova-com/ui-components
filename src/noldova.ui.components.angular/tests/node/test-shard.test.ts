@@ -56,7 +56,7 @@ describe("TestShard", () => {
   it("reads a part and the parts, from 2 to 8, and nothing else", () => {
     const read = ["--shard=1/2", "--shard=8/8", "--shard=3/2", "--shard=1/1", "--shard=0/2", "--shard=1/9", "--shard=1", "shard"].map(t => TestShard.parse(t));
 
-    assert.deepEqual(read.map(t => t === null ? null : [t.part, t.parts]), [[1, 2], [8, 8], null, null, null, null, null, null]);
+    assert.deepEqual(read.map(t => Object.isNull(t) ? null : [t.part, t.parts]), [[1, 2], [8, 8], null, null, null, null, null, null]);
   });
 
   it("gives each file, longest first, to the part with the least time, which the first starts with its own work, a file with no time counting by its size", async () => {

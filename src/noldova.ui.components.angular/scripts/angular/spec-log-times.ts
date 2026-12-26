@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 import CommandFailedException from "../command-failed.exception.ts";
 import type { JsonFields } from "./json-fields.ts";
 import { SpecTimes } from "./spec-times.ts";
@@ -39,7 +41,7 @@ export class SpecLogTimes {
     for (const line of log.replaceAll(SpecLogTimes.COLOR, "").split("\n")) {
       const groups = SpecLogTimes.SPEC.exec(line)?.groups;
       const spec = groups?.["spec"]?.replaceAll("\\", "/");
-      if (spec === undefined)
+      if (Object.isUndefined(spec))
         continue;
       count++;
       const runs = specs.get(spec) ?? new Map<string, number>();

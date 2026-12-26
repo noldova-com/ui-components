@@ -6,6 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import "@noldova/context.core";
+
 import path from "node:path";
 
 import { AngularTestReport } from "./angular/angular-test-report.ts";
@@ -33,7 +35,7 @@ export class SpecTimesUpdate extends Script {
       for (const job of await this.readLinesAsync(["run", "view", run, ...SpecTimesUpdate.JOBS])) {
         const separator = job.indexOf(" ");
         const target = SpecLogTimes.targetOf(job.slice(separator + 1));
-        if (target !== null)
+        if (!Object.isNull(target))
           times.add(target, run, await this.readAsync(["run", "view", "--job", job.slice(0, separator), "--log"]));
       }
     }
