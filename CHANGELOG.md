@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.128
+
+Every line is about `@noldova/ui.components.angular`.
+
+- An icon button's background is 1.5rem high, as high as the row beside it, instead of 1.375rem. Inside a field, an address bar and the header of a tool call or a diff's file it stays 1.25rem (#937).
+- Groups in a menu are parted by space instead of a line. In high contrast the line stays (#935).
+- An app can change the gap of a list's Jump to latest button with the new `jumpGap`, without the browser working out every row's style again. `--nol-virtual-list-jump-gap` keeps working for a gap that's set once (#936).
+
 ## 0.0.127
 
 Every line is about `@noldova/ui.components.angular`.
