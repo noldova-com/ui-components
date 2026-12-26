@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.132
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A menu, a select's list or another list shown in the app's own layer opens at the right place each time. Before, only the first opening was right, and each later one was off by the place of the one before (#959).
+
 ## 0.0.131
 
 Every line is about `@noldova/ui.components.angular`.
