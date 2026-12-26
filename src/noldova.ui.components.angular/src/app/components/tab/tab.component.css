@@ -250,6 +250,22 @@
   font-style: italic;
 }
 
+.nol-tab.nol-tab-dimmed :is(.nol-tab-icon, .nol-tab-image, .nol-tab-status),
+.nol-tab.nol-tab-dimmed:not(.nol-tab-editing) .nol-tab-label {
+  opacity: 0.6;
+
+  @media (forced-colors: active) {
+    opacity: 1;
+  }
+}
+
+.nol-tab.nol-tab-dimmed:not(.nol-tab-selected) :is(.nol-tab-icon, .nol-tab-image, .nol-tab-status, .nol-tab-image-glyph),
+.nol-tab.nol-tab-dimmed:not(.nol-tab-selected, .nol-tab-editing) .nol-tab-label {
+  @media (forced-colors: active) {
+    color: GrayText;
+  }
+}
+
 .nol-tab.nol-tab-editing .nol-tab-label {
   position: relative;
   overflow: visible;

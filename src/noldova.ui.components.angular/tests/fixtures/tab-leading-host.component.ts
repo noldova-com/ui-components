@@ -19,7 +19,7 @@ import type { TabStatus } from "../../src/app/models/tab-status";
     <div role="tablist">
       <nol-tab [label]="label()" [icon]="icon()" [selected]="selected()" [working]="working()" [waiting]="waiting()" [closable]="closable()" [badge]="badge()"
         [image]="image()" [imageGlyph]="imageGlyph()" [status]="status()"
-        [leadingSpinner]="leadingSpinner()" [workDot]="workDot()" [note]="note()" [marker]="marker()" [underline]="underline()" />
+        [leadingSpinner]="leadingSpinner()" [workDot]="workDot()" [note]="note()" [dimmed]="dimmed()" [marker]="marker()" [underline]="underline()" />
       <nol-tab label="Plain" />
     </div>
   `
@@ -38,6 +38,7 @@ export class TabLeadingHostComponent {
   public readonly leadingSpinner: WritableSignal<boolean> = signal(false);
   public readonly workDot: WritableSignal<boolean> = signal(false);
   public readonly note: WritableSignal<string | null> = signal<string | null>(null);
+  public readonly dimmed: WritableSignal<string | null> = signal<string | null>(null);
   public readonly marker: WritableSignal<TabMarker | null> = signal<TabMarker | null>(null);
   public readonly underline: WritableSignal<string | null> = signal<string | null>(null);
 }

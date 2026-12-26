@@ -15053,6 +15053,16 @@ export declare class TabComponent {
   public readonly note: InputSignal<string | null>;
 
   /**
+   * Why the tab is dimmed, such as "asleep" for a page that is out of
+   * memory until the person comes back to it: set, the icon, the image or
+   * the status glyph and the title are drawn at 60 %, and the accessible
+   * name gets this text right after the title. The marker, the badge and
+   * the close button stay as they are. Under forced colors they take
+   * `GrayText` instead, except on the selected tab; null when not bound.
+   */
+  public readonly dimmed: InputSignal<string | null>;
+
+  /**
    * A glyph before everything else, in the accent color, with its own
    * tooltip, whose label the accessible name includes after the status's
    * description; null
