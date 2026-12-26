@@ -4,6 +4,12 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.129
+
+Every line is about `@noldova/ui.components.angular`.
+
+- While a person drags the scrollbar of a list, the new `scrollbarDrag` says where the rows in view are, which of them are read and drawn, and where the thumb is. An app can lay its own element over the rows with `nolVirtualListCover`, for example to show something calm until they are read (#943).
+
 ## 0.0.128
 
 Every line is about `@noldova/ui.components.angular`.
