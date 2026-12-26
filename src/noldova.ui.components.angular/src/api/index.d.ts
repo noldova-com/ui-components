@@ -17911,9 +17911,9 @@ export declare class VirtualListJump {
  * {@link VirtualListComponent.latest} at
  * {@link VirtualListEdge.Start}, for a newest-first list, it does the same
  * at its start, never follows its end, and shows the button at its top.
- * The button stands `--nol-virtual-list-jump-gap`, 0.75rem unless the owner
- * sets it on the list, inside that edge; a negative gap stands it past the
- * edge, over what the app draws beside the list.
+ * The button stands {@link VirtualListComponent.jumpGap}, 0.75rem when not
+ * bound, inside that edge; a negative gap stands it past the edge, over what
+ * the app draws beside the list.
  * The feed itself is its one Tab stop, and Tab goes on to the controls in
  * its articles; its articles take the focus from a click or from assistive
  * technology, not from Tab. When Jump to latest hides while it has the
@@ -18048,6 +18048,25 @@ export declare class VirtualListComponent<T> {
    * it.
    */
   public readonly latest: InputSignal<VirtualListEdge>;
+
+  /**
+   * How far inside the edge its latest rows are at a feed's Jump to latest
+   * button stands, as a CSS length or a `calc()` of lengths, or null for the
+   * `--nol-virtual-list-jump-gap` the owner sets on the list, 0.75rem without
+   * one; null when not bound. A negative gap stands the button past the edge.
+   * Bind it for a gap that changes while the list shows: only the button
+   * takes the new value. A change of the variable on the list has the browser
+   * work out the style of every row again, so set that one once. An options
+   * list ignores it.
+   *
+   * @example
+   * ```html
+   * <nol-virtual-list label="Messages" [kind]="kinds.Feed" [source]="messages" [jumpGap]="isNoteShown() ? '3rem' : null">
+   *   <ng-template [nolVirtualRow]="messages" let-message>{{ message.text }}</ng-template>
+   * </nol-virtual-list>
+   * ```
+   */
+  public readonly jumpGap: InputSignal<string | null>;
 
   /**
    * Whether an options list insets its options by `--nol-tab-inset` on each

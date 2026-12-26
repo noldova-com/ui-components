@@ -16,7 +16,8 @@ import { LayoutTraceSuite } from "./layout-trace-suite";
 export class LayoutTraceFixture {
   public static readonly suite: string = LayoutTraceSuite.title;
   private static readonly categories: string = "devtools.timeline,disabled-by-default-devtools.timeline.stack,disabled-by-default-devtools.timeline.invalidationTracking,blink.user_timing,__metadata";
-  private static readonly passes: readonly string[] = ["UpdateLayoutTree", "Layout"];
+  private static readonly stylePass: string = "UpdateLayoutTree";
+  private static readonly passes: readonly string[] = [LayoutTraceFixture.stylePass, "Layout"];
   private static readonly causes: readonly string[] = ["ScheduleStyleInvalidationTracking", "StyleRecalcInvalidationTracking", "LayoutInvalidationTracking"];
   private static readonly dispatch: string = "EventDispatch";
   private static readonly causeDepth: number = 4;
@@ -30,6 +31,34 @@ export class LayoutTraceFixture {
   private static readonly shownLength: number = 200;
 
   public static async forcedPassesAsync(run: () => void): Promise<readonly string[]> {
+    const recorded = await LayoutTraceFixture.recordAsync(run);
+    const start = recorded[0];
+    const traced = recorded.slice(1);
+    const passes = traced
+      .filter(t => LayoutTraceFixture.passes.includes(String(LayoutTraceFixture.field(t, "name"))) && LayoutTraceFixture.field(t, "ph") === "X")
+      .filter(t => LayoutTraceFixture.stackOf(t).length > 0);
+    return passes.map((pass, index) => {
+      const previous = passes[index - 1];
+      const after = Object.isUndefined(previous) ? LayoutTraceFixture.at(start) : LayoutTraceFixture.at(previous) + Number(LayoutTraceFixture.field(previous, "dur"));
+      const causes = traced.filter(t => LayoutTraceFixture.at(t) >= after && LayoutTraceFixture.at(t) < LayoutTraceFixture.at(pass)).map(t => LayoutTraceFixture.causeOf(t)).filter(t => t !== String.empty);
+      const stack = [String(LayoutTraceFixture.field(pass, "name")), ...LayoutTraceFixture.stackOf(pass)].join(LayoutTraceFixture.stackJoint);
+      return `${stack}${LayoutTraceFixture.timingMark}${LayoutTraceFixture.timingOf(pass)}${causes.length > 0 ? ` after ${causes.join(" | ")}` : String.empty}`;
+    });
+  }
+
+  // How many elements the browser worked out the style of while the script ran.
+  public static async styledElementsAsync(run: () => void): Promise<number> {
+    return (await LayoutTraceFixture.recordAsync(run))
+      .filter(t => LayoutTraceFixture.field(t, "name") === LayoutTraceFixture.stylePass)
+      .reduce<number>((sum, t) => sum + Number(LayoutTraceFixture.field(LayoutTraceFixture.field(t, "args"), "elementCount") ?? 0), 0);
+  }
+
+  private static at(event: unknown): number {
+    return Number(LayoutTraceFixture.field(event, "ts"));
+  }
+
+  // The start mark, then every event on its thread until the end mark.
+  private static async recordAsync(run: () => void): Promise<readonly unknown[]> {
     const session = cdp();
     let events: readonly unknown[] = [];
     await LayoutTraceFixture.startAsync(session);
@@ -45,19 +74,8 @@ export class LayoutTraceFixture {
     }
     const start = events.find(t => LayoutTraceFixture.field(t, "name") === `start-${id}`);
     const end = events.find(t => LayoutTraceFixture.field(t, "name") === `end-${id}`);
-    const at = (event: unknown): number => Number(LayoutTraceFixture.field(event, "ts"));
     const isSameThread = (event: unknown): boolean => ["pid", "tid"].every(t => LayoutTraceFixture.field(event, t) === LayoutTraceFixture.field(start, t));
-    const traced = events.filter(t => isSameThread(t) && at(t) >= at(start) && at(t) <= at(end));
-    const passes = traced
-      .filter(t => LayoutTraceFixture.passes.includes(String(LayoutTraceFixture.field(t, "name"))) && LayoutTraceFixture.field(t, "ph") === "X")
-      .filter(t => LayoutTraceFixture.stackOf(t).length > 0);
-    return passes.map((pass, index) => {
-      const previous = passes[index - 1];
-      const after = Object.isUndefined(previous) ? at(start) : at(previous) + Number(LayoutTraceFixture.field(previous, "dur"));
-      const causes = traced.filter(t => at(t) >= after && at(t) < at(pass)).map(t => LayoutTraceFixture.causeOf(t)).filter(t => t !== String.empty);
-      const stack = [String(LayoutTraceFixture.field(pass, "name")), ...LayoutTraceFixture.stackOf(pass)].join(LayoutTraceFixture.stackJoint);
-      return `${stack}${LayoutTraceFixture.timingMark}${LayoutTraceFixture.timingOf(pass)}${causes.length > 0 ? ` after ${causes.join(" | ")}` : String.empty}`;
-    });
+    return [start, ...events.filter(t => t !== start && isSameThread(t) && LayoutTraceFixture.at(t) >= LayoutTraceFixture.at(start) && LayoutTraceFixture.at(t) <= LayoutTraceFixture.at(end))];
   }
 
   public static functionsOf(pass: string): readonly string[] {
