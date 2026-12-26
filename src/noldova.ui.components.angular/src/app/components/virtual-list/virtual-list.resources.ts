@@ -30,6 +30,8 @@ export class VirtualListResources {
   public static readonly virtualListAheadRestMilliseconds: number = 200;
   // A scroll rests only once this many frames in a row showed the view in one place after the wait, as one slow frame can outlast any wait.
   public static readonly virtualListRestFrames: number = 3;
+  // The browser can give the page a drag's last step only after the release: the next frame brings it, and the one after it shows its rows.
+  public static readonly virtualListReleaseFrames: number = 2;
   // A row first drawn while the reader scrolls faster than the first, in pixels a millisecond, is drawn light, and light rows become full once the scroll
   // is slower than the second or has rested, a few in a frame, so that no frame is late.
   public static readonly virtualListLightFrom: number = 10;

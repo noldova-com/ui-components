@@ -10,6 +10,7 @@ import { Component, type Signal, type WritableSignal, signal, viewChild } from "
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
+import { VirtualListResources } from "../../../../src/app/components/virtual-list/virtual-list.resources";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import type { VirtualListDrag } from "../../../../src/app/models/virtual-list-drag";
@@ -108,6 +109,16 @@ describe("VirtualListComponent.scrollbarDrag", () => {
   function step(distance: number): void {
     viewport().scrollTop += distance;
     viewport().dispatchEvent(new Event("scroll"));
+  }
+
+  async function letGoAndEndAsync(): Promise<void> {
+    letGo();
+    await releaseFramesAsync();
+  }
+
+  async function releaseFramesAsync(): Promise<void> {
+    await RenderedFrameFixture.animationFramesAsync(VirtualListResources.virtualListReleaseFrames);
+    await settleAsync();
   }
 
   async function dragFarAsync(): Promise<void> {
@@ -322,10 +333,42 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     press(onThumb);
     await settleAsync();
     const pressed = isUnderSeen();
+    await letGoAndEndAsync();
+
+    expect([pressed, isUnderSeen(), drag()]).toEqual([true, false, null]);
+  });
+
+  it("keeps what lies under the rows for the drag's last step, which can come after the release, until its rows are drawn", async () => {
+    press(onThumb);
+    step(100);
+    await settleAsync();
     letGo();
+    TestBed.tick();
+    const released = isUnderSeen();
+    step(50_000);
+    await releaseFramesAsync();
+    const late = [isUnderSeen(), drag()?.isHeld, drag()?.isDrawn];
+    const thumb = drag()?.thumb ?? 0;
+    const middle = 10 + viewport().scrollTop / (viewport().scrollHeight - 300) * 280;
+    await created.componentInstance.source().answerAllAsync(settleAsync);
     await settleAsync();
 
-    expect([pressed, isUnderSeen()]).toEqual([true, false]);
+    expect(released).toBe(true);
+    expect(late).toEqual([true, false, false]);
+    expect(Math.abs(thumb - middle)).toBeLessThan(1);
+    expect([isUnderSeen(), drag()]).toEqual([false, null]);
+  });
+
+  it("ends what lies under the rows at once for a wheel right after the release, whose steps are no drag's", async () => {
+    press(onThumb);
+    step(100);
+    await settleAsync();
+    letGo();
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    step(50_000);
+    await settleAsync();
+
+    expect([isUnderSeen(), drag()]).toEqual([false, null]);
   });
 
   it("never shows what lies under the rows for a click on the track, a wheel or a key", async () => {
@@ -355,8 +398,7 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     step(100);
     await settleAsync();
     seen.push(isVisiblePartSeen());
-    letGo();
-    await settleAsync();
+    await letGoAndEndAsync();
 
     expect([...seen, isVisiblePartSeen()]).toEqual([false, true, true, false]);
   });
@@ -421,8 +463,7 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     step(100);
     await settleAsync();
     const dragged = [rowsGround(), slotGround()];
-    letGo();
-    await settleAsync();
+    await letGoAndEndAsync();
 
     expect(rest).toEqual([clear, clear]);
     expect(pressed).toEqual([ground, clear]);

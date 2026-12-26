@@ -18292,12 +18292,11 @@ export declare class VirtualListComponent<T> {
    * button and messages, and the pointer goes through it. The browser scrolls
    * a dragged list before the page draws, so an element with
    * `nolVirtualListUnder`, which lies under the rows, fills the space until
-   * then: the list shows it from the press on the thumb until the drag has
-   * ended, and gives the rows the ground `--nol-virtual-list-ground`, or the
+   * then: the list shows it from the press on the thumb until the drag's last
+   * step is drawn, and gives the rows the ground `--nol-virtual-list-ground`, or the
    * panel's color, meanwhile. A wheel, a touch, a key or a press after the
    * release ends it. Browsers don't tell where the thumb is, so a press on the
-   * outermost pixel of the thumb can start the drag only at its second step
-   * longer than the view.
+   * outermost pixel of the thumb can start the drag only at its second step.
    *
    * @example
    * ```ts
