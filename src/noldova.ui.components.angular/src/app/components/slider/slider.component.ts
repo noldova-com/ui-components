@@ -114,8 +114,6 @@ export class SliderComponent implements FormValueControl<number> {
   }
 
   private follow(event: PointerEvent, track: HTMLElement): void {
-    if (this.disabled())
-      return;
     const box = track.getBoundingClientRect();
     const fromStart = this.isRightToLeft() ? box.right - event.clientX : event.clientX - box.left;
     const share = Math.min(Math.max(fromStart / Math.max(box.width, 1), 0), 1);
