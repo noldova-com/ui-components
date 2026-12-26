@@ -200,6 +200,14 @@ describe("IconChooserComponent", () => {
     expect([document.activeElement === grid(), search().value, document.getSelection()?.isCollapsed ?? true]).toEqual([true, "z", true]);
   });
 
+  it("keeps the focus in the search field on an Arrow Down of an input method that is composing a word", async () => {
+    await renderAsync();
+    search().focus();
+    const left = [{ isComposing: true }, { keyCode: 229 }].map(t => search().dispatchEvent(new KeyboardEvent("keydown", { ...t, key: "ArrowDown", bubbles: true, cancelable: true })));
+
+    expect([left, document.activeElement === search()]).toEqual([[true, true], true]);
+  });
+
   it("renders only the rows in view and a few more with the whole icon set, and the last names once scrolled to the end", async () => {
     await renderAsync();
     host.names.set(IconNames.all);

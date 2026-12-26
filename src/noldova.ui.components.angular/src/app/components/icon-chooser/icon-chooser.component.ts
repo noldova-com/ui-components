@@ -12,6 +12,7 @@ import type { FormValueControl } from "@angular/forms/signals";
 import "@noldova/context.core";
 
 import { Resources } from "../../../resources.js";
+import { ComposingKey } from "../../models/composing-key.js";
 import type { IconName } from "../../models/icon-name.js";
 import { IconNames } from "../../models/icon-names.js";
 import { TextFieldComponent } from "../text-field/text-field.component.js";
@@ -141,7 +142,7 @@ export class IconChooserComponent implements FormValueControl<IconName | null> {
   }
 
   protected enterGrid(event: KeyboardEvent): void {
-    if (event.key !== Resources.arrowDownKey || this.choices().length === 0)
+    if (event.key !== Resources.arrowDownKey || ComposingKey.isComposing(event) || this.choices().length === 0)
       return;
     event.preventDefault();
     this.viewport().nativeElement.focus();

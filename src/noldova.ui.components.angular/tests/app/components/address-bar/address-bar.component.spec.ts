@@ -699,6 +699,35 @@ describe("AddressBarComponent", () => {
     expect([fixture.componentInstance.navigated, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([["D:\\Projects\\noldova\\ui-components"], 0]);
   });
 
+  it("leaves every key to an input method that is composing a word, with the list open and closed", async () => {
+    const host = fixture.componentInstance;
+    const text = "D:\\Projects\\no";
+    const compose = (init: KeyboardEventInit): boolean[] => ["ArrowDown", "ArrowUp", "Tab", "Delete", "Escape", "Enter"]
+      .map(key => input().dispatchEvent(new KeyboardEvent("keydown", { ...init, key, bubbles: true, cancelable: true })));
+    const read = (): unknown[] => [input().value, input().getAttribute("aria-expanded"), options().findIndex(t => t.id === input().getAttribute("aria-activedescendant"))];
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync(text);
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}");
+    await settleAsync();
+    const open = read();
+    const left = [...compose({ isComposing: true }), ...compose({ keyCode: 229 })];
+    await settleAsync();
+    const composed = read();
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+    const closed = read();
+    left.push(...compose({ isComposing: true }), ...compose({ keyCode: 229 }));
+    await settleAsync();
+
+    expect(open).toEqual([text, "true", 0]);
+    expect(composed).toEqual(open);
+    expect(closed).toEqual([text, "false", -1]);
+    expect(read()).toEqual(closed);
+    expect([left.every(t => t), host.navigated, host.removed, host.ended]).toEqual([true, [], [], []]);
+  });
+
   it("hides a cut active choice's tooltip on the first Escape and keeps the list open, and closes the list on the next", async () => {
     const path = "D:\\Projects\\noldova\\ui-components\\src\\noldova.ui.components.angular\\src\\app\\components\\completion-list";
     fixture.componentInstance.width.set("20rem");

@@ -123,6 +123,17 @@ describe("ColorPickerComponent", () => {
     expect(values()).toEqual(["54", "Saturation 54%, brightness 49%", "359", "359 degrees", "#7D393B"]);
   });
 
+  it("keeps the text as typed on an Enter of an input method that is composing a word", async () => {
+    render();
+    await userEvent.clear(field());
+    await userEvent.type(field(), "#ab");
+    fixture.detectChanges();
+    const left = [{ isComposing: true }, { keyCode: 229 }].map(t => field().dispatchEvent(new KeyboardEvent("keydown", { ...t, key: "Enter", bubbles: true, cancelable: true })));
+    fixture.detectChanges();
+
+    expect([left, field().value]).toEqual([[true, true], "#ab"]);
+  });
+
   it("takes a hex color as it is typed, with or without #, in either case, keeping it exact and the text as typed, and shows the color it has again on Enter or once it loses the focus", async () => {
     render();
     const typed: string[] = [];
