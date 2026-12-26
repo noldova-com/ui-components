@@ -15,8 +15,8 @@ export class VirtualListThumb {
   private readonly track: number;
   private readonly range: number;
   private readonly length: number;
-  private isTaken: boolean;
   private hasJumped: boolean = false;
+  private isDragged: boolean;
 
   public constructor(track: number, height: number, top: number, press: number) {
     this.track = track;
@@ -25,13 +25,18 @@ export class VirtualListThumb {
     // A press on the track right beside the thumb must not count, so the thumb's ends are taken as worked out: where the browser rounds one the other way,
     // a press on that pixel is a drag only from its second long step.
     const start = this.middleAt(top) - this.length / 2;
-    this.isTaken = press >= start && press < start + this.length;
+    this.isDragged = press >= start && press < start + this.length;
+  }
+
+  // Whether the thumb is what the person holds: pressed on it, or dragged since.
+  public get isTaken(): boolean {
+    return this.isDragged;
   }
 
   // Takes a step of the scroll while the scrollbar is held, and says whether the thumb is dragged.
   public move(step: number): boolean {
     if (Math.abs(step) > this.track) {
-      this.isTaken ||= this.hasJumped;
+      this.isDragged ||= this.hasJumped;
       this.hasJumped = true;
     }
     return this.isTaken;

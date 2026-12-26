@@ -148,6 +148,35 @@
   }
 }
 
+/* What the app lays under the rows. It is laid out before it is needed, so that a press on the thumb changes no layout. */
+.nol-virtual-list-under {
+  z-index: 0;
+  display: grid;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.nol-virtual-list-under:empty {
+  display: none;
+}
+
+.nol-virtual-list-under-shown {
+  visibility: visible;
+}
+
+/* The rows get a ground of their own then, so nothing under them shows through one that is partly clear. The space around them stays clear. */
+.nol-virtual-list-under-shown:not(:empty) + .nol-virtual-list-viewport > .nol-virtual-list-rows:not(.nol-virtual-list-rows-held) {
+  background: var(--nol-virtual-list-ground, var(--nol-panel)) content-box;
+}
+
+.nol-virtual-list-under-shown:not(:empty) + .nol-virtual-list-viewport > .nol-virtual-list-rows-held > .nol-virtual-list-slot {
+  background-color: var(--nol-virtual-list-ground, var(--nol-panel));
+}
+
 /* What the app lays over the rows, under the list's own button and messages, whatever it or a row raises. */
 .nol-virtual-list-cover {
   z-index: 0;

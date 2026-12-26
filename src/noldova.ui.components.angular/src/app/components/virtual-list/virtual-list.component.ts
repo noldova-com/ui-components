@@ -211,6 +211,10 @@ export class VirtualListComponent<T> {
   // The thumb's middle from a drag's first step until the thumb is released and the rows in view are drawn, and null at any other time, when nothing
   // below is worked out.
   private readonly thumbAt: WritableSignal<number | null> = signal(null);
+  // Whether the scrollbar was pressed on its thumb. The browser scrolls a dragged list before the page draws its rows, so what lies under them has to be
+  // there from the press: at the first step it would come too late. Showing it lays nothing out anew, and no press was lost by it.
+  private readonly isThumbPressed: WritableSignal<boolean> = signal(false);
+  protected readonly isUnderShown: Signal<boolean> = computed(() => this.isThumbPressed() || !Object.isNull(this.thumbAt()));
   protected readonly overhang: WritableSignal<number> = signal(0);
   protected readonly isPointerFocused: WritableSignal<boolean> = signal(false);
   protected readonly rowTemplate: Signal<VirtualRowDirective<T>> = contentChild.required<VirtualRowDirective<T>>(VirtualRowDirective);
@@ -627,6 +631,7 @@ export class VirtualListComponent<T> {
     this.isHeldLaid.set(false);
     this.heldHeight.set(viewport.scrollHeight);
     this.thumb = new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, this.domTop, (event.clientY - box.top) / zoom - viewport.clientTop);
+    this.isThumbPressed.set(this.thumb.isTaken);
     this.lightRows.startDrag();
   }
 
@@ -1461,6 +1466,7 @@ export class VirtualListComponent<T> {
 
   private drop(): void {
     this.heldHeight.set(null);
+    this.isThumbPressed.set(false);
     this.shift.set(0);
     this.arrived = 0;
     this.correct();
