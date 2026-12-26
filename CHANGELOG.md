@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.133
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A row of the completion list can show a picture in its icon's place, such as a site's own icon, with the new `image` of `CompletionChoice`. The icon shows until the picture loads, and stays when it can't (#963).
+- A completion row can mark several parts of its label. `CompletionChoice` takes one match or a list, and its `match` is now `matches`, always a list (#963).
+- Its `@noldova/context.core` and `@noldova/context.exceptions` peers move from `>=0.0.20 <0.1.0` to `>=0.0.24 <0.1.0`; an app that names them moves them to 0.0.24 with the kit (#896).
+
 ## 0.0.132
 
 Every line is about `@noldova/ui.components.angular`.
