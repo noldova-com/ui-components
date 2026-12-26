@@ -55,14 +55,15 @@ A row of either menu reports `navigated` with its path.
 
 `edit()`, a click after the last segment, or the history button turns the bar into its field: a combobox, named by the bar's `label`, holding the current path, selected and focused.
 The kit binds no window-wide keys: the app binds Ctrl+L, Alt+D and Cmd+L to `edit()`, as file managers do.
+Called while the bar is its field already, `edit()` keeps the typed text, selects it and closes the list.
 Each change of the text reports `queryChange`, so the app can give the typed folder's matching children as `suggestions`, full paths.
 The list shows the suggestions, each with a folder icon, then the recent locations, from `history`, that start with the typed text, ignoring case, under a Recent group label, each with a history icon and removable; each label's part after the typed text's last separator, `/` or `\`, is in the emphasis weight.
-Down and Up move the active choice, wrapping at the ends, and open the list when it is closed; the rest of the active choice's label shows muted after the typed text while the input isn't scrolled.
+Down and Up move the active choice, wrapping at the ends, and open the list when it is closed; the choice stays active while others come or go around it, none is once it is gone, and the one after it is once the person removed it from the history; the rest of the active choice's label shows muted after the typed text while the input isn't scrolled.
 Tab completes the active choice into the field and reports `queryChange`; with none active, Tab moves on.
 Enter reports `navigated` with the active choice, or with the typed text, and puts the segments back with the focus on the current one; a blank text goes nowhere.
 Delete on an active recent location reports `historyRemoved`; on a suggestion it does nothing.
 A click on a choice goes to it, and a click on a recent location's Remove button reports `historyRemoved`.
-Escape closes the list, though an Escape that hides the active row's tooltip does only that; with the list closed, it puts the segments back with the focus on the current one, and the focus leaving the field puts them back too, whether it leaves from the typed path or from the history or Browse button inside the field, by Tab, Shift+Tab or a click; moving between the typed path and those buttons keeps the edit.
+Escape closes the list, though an Escape that hides the active row's tooltip does only that; with no list on the screen, as when nothing matches the typed text, it puts the segments back with the focus on the current one, and the focus leaving the field puts them back too, whether it leaves from the typed path or from the history or Browse button inside the field, by Tab, Shift+Tab or a click; moving between the typed path and those buttons keeps the edit.
 Each time the field closes, `editingEnded` reports once whether the edit was cancelled: false on Enter, just before `navigated`, and true on the Escape that puts the segments back or when the focus leaves; an Escape that only closes the list reports nothing.
 Content marked `nolAddressBarLead` sits at the field's start, before the segments and the typed path, such as a button for a menu of drives and places.
 With `keepsFocus` false, Enter and Escape leave the focus where the app puts it on `editingEnded`, such as on the list of the folder it opens, rather than on the current segment; it is true by default.

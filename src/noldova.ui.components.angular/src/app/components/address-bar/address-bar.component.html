@@ -11,7 +11,7 @@ LICENSE file in the root directory of this source tree.
   @if (isEditing()) {
     <span class="nol-address-bar-edit">
       <input #input class="nol-address-bar-input" type="text" role="combobox" spellcheck="false" autocomplete="off" aria-autocomplete="list" [attr.aria-label]="label()"
-        [attr.aria-expanded]="isOpen()" [attr.aria-controls]="isOpen() ? listId : null" [attr.aria-activedescendant]="activeId()"
+        [attr.aria-expanded]="isListShown()" [attr.aria-controls]="isListShown() ? listId : null" [attr.aria-activedescendant]="activeId()"
         [attr.aria-invalid]="isInvalid() ? true : null" [attr.aria-describedby]="isInvalid() ? messageId : null"
         [value]="text()" (input)="type(input)" (keydown)="key($event, input)" (scroll)="trackScroll(input)" />
       @if (completionRest(); as rest) {
