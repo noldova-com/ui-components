@@ -15,8 +15,9 @@ import { AvatarSize } from "../../enums/avatar-size.js";
 import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
 import { MentionRow } from "../../models/mention-row.js";
+import { OverlayLayerTokens } from "../../models/overlay-layer-tokens.js";
 import { Announcer } from "../../services/announcer.js";
-import { OverlayLayersService } from "../../services/overlay-layers.service.js";
+import type { OverlayLayers } from "../../services/overlay-layers.js";
 import { Resources } from "../../../resources.js";
 import { AvatarComponent } from "../avatar/avatar.component.js";
 import { MentionListResources } from "./mention-list.resources.js";
@@ -38,7 +39,7 @@ import { MentionListResources } from "./mention-list.resources.js";
 })
 export class MentionListComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly layers: OverlayLayersService = inject(OverlayLayersService);
+  private readonly layers: OverlayLayers | null = inject(OverlayLayerTokens.layers);
   private readonly activeName: Signal<string | undefined> = computed(() => this.rows()[this.active()]?.name);
 
   protected readonly small: AvatarSize = AvatarSize.Small;
@@ -67,11 +68,12 @@ export class MentionListComponent {
         MentionListComponent.reveal(this.host, row);
     });
     // The field names its list's active row by an id, which doesn't reach into another document, so a screen reader is told of the row instead.
-    if (!Object.isNull(this.layers.layer)) {
+    const layers = this.layers;
+    if (!Object.isNull(layers)) {
       const announcer = inject(Announcer);
       afterRenderEffect(() => {
         const name = this.activeName();
-        if (!Object.isUndefined(name) && !this.layers.isInPage(this.host))
+        if (!Object.isUndefined(name) && !layers.isInPage(this.host))
           announcer.announce(name, AnnouncementPoliteness.Assertive);
       });
     }

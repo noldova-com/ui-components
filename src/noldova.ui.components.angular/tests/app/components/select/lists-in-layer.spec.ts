@@ -17,10 +17,10 @@ import { MentionFieldDirective } from "../../../../src/app/components/mention-fi
 import { SelectComponent } from "../../../../src/app/components/select/select.component";
 import { AddressSegment } from "../../../../src/app/models/address-segment";
 import { MentionCandidate } from "../../../../src/app/models/mention-candidate";
-import { OverlayLayerTokens } from "../../../../src/app/models/overlay-layer-tokens";
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
 import { SelectOption } from "../../../../src/app/models/select-option";
 import { Announcer } from "../../../../src/app/services/announcer";
+import { provideOverlayLayer } from "../../../../src/app/services/provide-overlay-layer";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FrameOverlayLayerFixture } from "../../../fixtures/frame-overlay-layer.fixture";
@@ -60,7 +60,7 @@ describe("Lists in the app's layer", () => {
     AppearanceFixture.apply();
     layer = new FrameOverlayLayerFixture();
     observers = new WindowResizeObserversFixture();
-    TestBed.configureTestingModule({ providers: [{ provide: OverlayLayerTokens.layer, useValue: layer }, { provide: ResizeTokens.observers, useValue: observers }] });
+    TestBed.configureTestingModule({ providers: [provideOverlayLayer(() => layer), { provide: ResizeTokens.observers, useValue: observers }] });
     announced = [];
     vi.spyOn(TestBed.inject(Announcer), "announce").mockImplementation(message => void announced.push(message));
     fixture = TestBed.createComponent(LayerListHostComponent);

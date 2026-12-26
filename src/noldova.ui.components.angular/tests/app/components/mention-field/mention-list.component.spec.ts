@@ -11,8 +11,8 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { MentionListComponent } from "../../../../src/app/components/mention-field/mention-list.component";
 import { AvatarColor } from "../../../../src/app/enums/avatar-color";
 import { MentionCandidate } from "../../../../src/app/models/mention-candidate";
-import { OverlayLayerTokens } from "../../../../src/app/models/overlay-layer-tokens";
 import { Announcer } from "../../../../src/app/services/announcer";
+import { provideOverlayLayer } from "../../../../src/app/services/provide-overlay-layer";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { FrameOverlayLayerFixture } from "../../../fixtures/frame-overlay-layer.fixture";
 
@@ -53,9 +53,9 @@ describe("MentionListComponent", () => {
     const made = vi.fn(() => ({ announce: told }));
     const layer = new FrameOverlayLayerFixture();
     const seen: number[] = [];
-    for (const provided of [null, layer]) {
+    for (const provided of [[], [provideOverlayLayer(() => layer)]]) {
       TestBed.resetTestingModule();
-      TestBed.configureTestingModule({ providers: [{ provide: Announcer, useFactory: made }, { provide: OverlayLayerTokens.layer, useValue: provided }] });
+      TestBed.configureTestingModule({ providers: [{ provide: Announcer, useFactory: made }, ...provided] });
       fixture = TestBed.createComponent(MentionListComponent);
       fixture.componentRef.setInput("choices", [new MentionCandidate("person-1", "Alice")]);
       fixture.componentRef.setInput("active", 0);

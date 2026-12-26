@@ -16,9 +16,10 @@ import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { CompletionActive } from "../../models/completion-active.js";
 import type { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionRun } from "../../models/completion-run.js";
+import { OverlayLayerTokens } from "../../models/overlay-layer-tokens.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { Announcer } from "../../services/announcer.js";
-import { OverlayLayersService } from "../../services/overlay-layers.service.js";
+import type { OverlayLayers } from "../../services/overlay-layers.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { CompletionListResources } from "./completion-list.resources.js";
@@ -43,7 +44,7 @@ import { CompletionListResources } from "./completion-list.resources.js";
 })
 export class CompletionListComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly layers: OverlayLayersService = inject(OverlayLayersService);
+  private readonly layers: OverlayLayers | null = inject(OverlayLayerTokens.layers);
   private readonly activeName: Signal<string | undefined> = computed(() => this.names()[this.active()]);
   private readonly keyTooltips: Signal<readonly TooltipDirective[]> = viewChildren("option", { read: TooltipDirective });
 
@@ -107,11 +108,12 @@ export class CompletionListComponent {
       });
     });
     // The field names its list's active row by an id, which doesn't reach into another document, so a screen reader is told of the row instead.
-    if (!Object.isNull(this.layers.layer)) {
+    const layers = this.layers;
+    if (!Object.isNull(layers)) {
       const announcer = inject(Announcer);
       afterRenderEffect(() => {
         const name = this.activeName();
-        if (!Object.isUndefined(name) && !this.layers.isInPage(this.host))
+        if (!Object.isUndefined(name) && !layers.isInPage(this.host))
           announcer.announce(name, AnnouncementPoliteness.Assertive);
       });
     }

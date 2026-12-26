@@ -8,10 +8,11 @@
 
 import { InjectionToken } from "@angular/core";
 
-import type { IOverlayLayer } from "../interfaces/i-overlay-layer.js";
+import type { OverlayLayers } from "../services/overlay-layers.js";
 import { OverlayLayerTokensResources } from "./overlay-layer-tokens.resources.js";
 
+// Null unless the app provides a layer with provideOverlayLayer, which alone brings the layer's code into its bundle.
 export class OverlayLayerTokens {
-  public static readonly layer: InjectionToken<IOverlayLayer | null> =
-    new InjectionToken<IOverlayLayer | null>(OverlayLayerTokensResources.overlayLayerToken, { providedIn: "root", factory: () => null });
+  public static readonly layers: InjectionToken<OverlayLayers | null> =
+    new InjectionToken<OverlayLayers | null>(OverlayLayerTokensResources.overlayLayersToken, { providedIn: "root", factory: () => null });
 }

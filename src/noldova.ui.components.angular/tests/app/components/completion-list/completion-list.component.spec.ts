@@ -18,8 +18,8 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
 import { CompletionMatch } from "../../../../src/app/models/completion-match";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
-import { OverlayLayerTokens } from "../../../../src/app/models/overlay-layer-tokens";
 import { Announcer } from "../../../../src/app/services/announcer";
+import { provideOverlayLayer } from "../../../../src/app/services/provide-overlay-layer";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { CompletionChoicesFixture } from "../../../fixtures/completion-choices.fixture";
@@ -652,9 +652,9 @@ describe("CompletionListComponent", () => {
     const made = vi.fn(() => ({ announce: told }));
     const layer = new FrameOverlayLayerFixture();
     const seen: number[] = [];
-    for (const provided of [null, layer]) {
+    for (const provided of [[], [provideOverlayLayer(() => layer)]]) {
       TestBed.resetTestingModule();
-      TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce, { provide: Announcer, useFactory: made }, { provide: OverlayLayerTokens.layer, useValue: provided }] });
+      TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce, { provide: Announcer, useFactory: made }, ...provided] });
       fixture = TestBed.createComponent(CompletionHostComponent);
       await fixture.whenStable();
       seen.push(made.mock.calls.length, told.mock.calls.length);

@@ -10,18 +10,16 @@ import type { OverlayRef } from "@angular/cdk/overlay";
 
 import "@noldova/context.core";
 
-import type { IOverlayLayer } from "../interfaces/i-overlay-layer.js";
 import type { IOverlayLayerHold } from "../interfaces/i-overlay-layer-hold.js";
 import { DomNode } from "../models/dom-node.js";
 import { ScrolledBox } from "../models/scrolled-box.js";
 import type { LayerEvents } from "./layer-events.js";
 import { LayeredPaneResources } from "./layered-pane.resources.js";
-import type { OverlayLayersService } from "./overlay-layers.service.js";
+import type { OverlayLayers } from "./overlay-layers.js";
 
 // One open pane that the app's layer may show. It moves with the CDK's wrapper around it, whose size the kit's styles count from.
 export class LayeredPane {
-  private readonly layer: IOverlayLayer;
-  private readonly layers: OverlayLayersService;
+  private readonly layers: OverlayLayers;
   private readonly overlay: OverlayRef;
   private readonly takesFocus: boolean;
   private readonly moved: () => void;
@@ -31,8 +29,7 @@ export class LayeredPane {
   private events: LayerEvents | null = null;
   private home: Element | null = null;
 
-  public constructor(layer: IOverlayLayer, layers: OverlayLayersService, overlay: OverlayRef, takesFocus: boolean, moved: () => void) {
-    this.layer = layer;
+  public constructor(layers: OverlayLayers, overlay: OverlayRef, takesFocus: boolean, moved: () => void) {
     this.layers = layers;
     this.overlay = overlay;
     this.takesFocus = takesFocus;
@@ -78,12 +75,12 @@ export class LayeredPane {
   }
 
   private belongs(place: DOMRectReadOnly): boolean {
-    return this.layer.areas().some(t => t.left < place.right && t.right > place.left && t.top < place.bottom && t.bottom > place.top)
+    return this.layers.layer.areas().some(t => t.left < place.right && t.right > place.left && t.top < place.bottom && t.bottom > place.top)
       || !Object.isNull(this.origin) && !this.layers.isInPage(this.origin) || this.layers.isAroundLayered(this);
   }
 
   private enter(): void {
-    const hold = this.layer.show(this.placed, this.takesFocus);
+    const hold = this.layers.layer.show(this.placed, this.takesFocus);
     if (Object.isNull(hold))
       return;
     this.layers.bringAround(this);

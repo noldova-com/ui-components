@@ -14,13 +14,14 @@ import { TestBed } from "@angular/core/testing";
 import { OverlayAlignment } from "../../../src/app/enums/overlay-alignment";
 import { OverlayLayerUse } from "../../../src/app/enums/overlay-layer-use";
 import { OverlayAnchoring } from "../../../src/app/models/overlay-anchoring";
-import { OverlayLayerTokens } from "../../../src/app/models/overlay-layer-tokens";
 import { OverlaySide } from "../../../src/app/models/overlay-side";
+import { OverlayLayerTokens } from "../../../src/app/models/overlay-layer-tokens";
 import { ResizeTokens } from "../../../src/app/models/resize-tokens";
 import { AnchoredOverlay } from "../../../src/app/services/anchored-overlay";
-import { OverlayLayersService } from "../../../src/app/services/overlay-layers.service";
+import { provideOverlayLayer } from "../../../src/app/services/provide-overlay-layer";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { FrameOverlayLayerFixture } from "../../fixtures/frame-overlay-layer.fixture";
+import { HangLimitFixture } from "../../fixtures/hang-limit.fixture";
 import { WindowResizeObserversFixture } from "../../fixtures/window-resize-observers.fixture";
 
 @Component({
@@ -45,7 +46,7 @@ describe("LayeredPane", () => {
   beforeEach(() => {
     layer = new FrameOverlayLayerFixture();
     observers = new WindowResizeObserversFixture();
-    TestBed.configureTestingModule({ providers: [{ provide: OverlayLayerTokens.layer, useValue: layer }, { provide: ResizeTokens.observers, useValue: observers }] });
+    TestBed.configureTestingModule({ providers: [provideOverlayLayer(() => layer), { provide: ResizeTokens.observers, useValue: observers }] });
     anchor = document.body.appendChild(document.createElement("button"));
     overlay = openRows(TestBed.inject(Injector), anchor);
   });
@@ -96,7 +97,7 @@ describe("LayeredPane", () => {
     opened.originLost.subscribe(() => losses++);
     const isInLayer = opened.element.ownerDocument === layer.document;
     box.scrollTop = 40;
-    await vi.waitFor(() => expect(losses).toBe(1));
+    await vi.waitFor(() => expect(losses).toBe(1), HangLimitFixture.wait);
     opened.dispose();
 
     expect(isInLayer).toBe(true);
@@ -121,6 +122,6 @@ describe("LayeredPane", () => {
   });
 
   it("counts from the layer's own corner while no pane is in it", () => {
-    expect(TestBed.inject(OverlayLayersService).boxOf(layer.document.body).top).toBe(0);
+    expect(TestBed.inject(OverlayLayerTokens.layers)?.boxOf(layer.document.body).top).toBe(0);
   });
 });

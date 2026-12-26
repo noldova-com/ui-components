@@ -6,25 +6,31 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { DOCUMENT, Injectable, inject } from "@angular/core";
+import type { OverlayRef } from "@angular/cdk/overlay";
 
 import "@noldova/context.core";
 
 import type { IOverlayLayer } from "../interfaces/i-overlay-layer.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
-import { ClockTokens } from "../models/clock-tokens.js";
-import { OverlayLayerTokens } from "../models/overlay-layer-tokens.js";
 import { LayerEvents } from "./layer-events.js";
-import type { LayeredPane } from "./layered-pane.js";
+import { LayeredPane } from "./layered-pane.js";
 
-@Injectable({ providedIn: "root" })
-export class OverlayLayersService {
-  private readonly document: Document = inject(DOCUMENT);
+export class OverlayLayers {
+  public readonly layer: IOverlayLayer;
+  private readonly document: Document;
+  private readonly timeSource: ITimeSource;
   private readonly panes: Set<LayeredPane> = new Set();
-  private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private events: LayerEvents | null = null;
 
-  public readonly layer: IOverlayLayer | null = inject(OverlayLayerTokens.layer);
+  public constructor(layer: IOverlayLayer, document: Document, timeSource: ITimeSource) {
+    this.layer = layer;
+    this.document = document;
+    this.timeSource = timeSource;
+  }
+
+  public paneOf(overlay: OverlayRef, takesFocus: boolean, moved: () => void): LayeredPane {
+    return new LayeredPane(this, overlay, takesFocus, moved);
+  }
 
   public isInPage(element: Element): boolean {
     return element.ownerDocument === this.document;

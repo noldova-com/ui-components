@@ -7,5 +7,5 @@
  */
 
 export class OverlayLayerTokensResources {
-  public static readonly overlayLayerToken: string = "nol-overlay-layer";
+  public static readonly overlayLayersToken: string = "nol-overlay-layers";
 }

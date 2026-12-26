@@ -23,14 +23,15 @@ import { ElementVisibility } from "../models/element-visibility.js";
 import type { OverlayAnchoring } from "../models/overlay-anchoring.js";
 import type { OverlayPlacement } from "../models/overlay-placement.js";
 import type { OverlaySide } from "../models/overlay-side.js";
+import { OverlayLayerTokens } from "../models/overlay-layer-tokens.js";
 import { PlacedBoxes } from "../models/placed-boxes.js";
 import { ResizeTokens } from "../models/resize-tokens.js";
 import { ScrolledBox } from "../models/scrolled-box.js";
 import { DomResources } from "../../dom-resources.js";
 import { AnchoredOverlayResources } from "./anchored-overlay.resources.js";
-import { LayeredPane } from "./layered-pane.js";
+import type { LayeredPane } from "./layered-pane.js";
 import { OverlayBoundsService } from "./overlay-bounds.service.js";
-import { OverlayLayersService } from "./overlay-layers.service.js";
+import type { OverlayLayers } from "./overlay-layers.js";
 import { OverlayOriginsService } from "./overlay-origins.service.js";
 
 export class AnchoredOverlay {
@@ -42,7 +43,7 @@ export class AnchoredOverlay {
   private readonly strategy: GlobalPositionStrategy;
   private readonly bounds: OverlayBoundsService;
   private readonly origins: OverlayOriginsService;
-  private readonly layers: OverlayLayersService;
+  private readonly layers: OverlayLayers | null;
   private readonly layered: LayeredPane | null;
   private readonly timeSource: ITimeSource;
   private readonly observers: IResizeObservers;
@@ -77,14 +78,13 @@ export class AnchoredOverlay {
     this.injector = injector;
     this.bounds = injector.get(OverlayBoundsService);
     this.origins = injector.get(OverlayOriginsService);
-    this.layers = injector.get(OverlayLayersService);
+    this.layers = injector.get(OverlayLayerTokens.layers);
     this.timeSource = injector.get(ClockTokens.timeSource);
     this.observers = injector.get(ResizeTokens.observers);
     this.strategy = createGlobalPositionStrategy(injector);
     this.overlay = createOverlayRef(injector, { positionStrategy: this.strategy, panelClass });
-    const layer = this.layers.layer;
-    this.layered = Object.isNull(layer) || layerUse === OverlayLayerUse.Never ? null
-      : new LayeredPane(layer, this.layers, this.overlay, layerUse === OverlayLayerUse.TakingFocus, () => this.observeSize());
+    this.layered = Object.isNull(this.layers) || layerUse === OverlayLayerUse.Never ? null
+      : this.layers.paneOf(this.overlay, layerUse === OverlayLayerUse.TakingFocus, () => this.observeSize());
     this.overlay.detachments().subscribe(() => this.release());
     this.reset();
     this.isReset = true;
@@ -165,7 +165,7 @@ export class AnchoredOverlay {
     const moved = (event: Event): void => {
       if (!(event instanceof ContentMovedEvent) || !event.isAround(origin))
         return;
-      if (event.shows(this.layers.boxOf(origin))) {
+      if (event.shows(this.boxOf(origin))) {
         this.reposition();
         return;
       }
@@ -228,7 +228,7 @@ export class AnchoredOverlay {
     }
     if (!this.isReset)
       this.reset();
-    const originAt = this.layers.boxOf(this.origin);
+    const originAt = this.boxOf(this.origin);
     this.originAt = originAt;
     const anchor = Object.isNull(this.area) ? originAt : this.area();
     let bounds = this.bounds.boundsFor(this.origin);
@@ -236,7 +236,7 @@ export class AnchoredOverlay {
       bounds = bounds.clearOf(this.avoided(), anchor);
       element.style.maxWidth = `${bounds.right - bounds.left}px`;
     }
-    const size = this.layers.boxOf(element);
+    const size = this.boxOf(element);
     const placement = bounds.place(anchor, size.width, size.height, this.anchoring);
     element.style.maxHeight = Object.isNull(placement.maxHeight) ? String.empty : `${placement.maxHeight}px`;
     this.strategy.left(`${placement.left}px`).top(`${placement.top}px`);
@@ -279,9 +279,9 @@ export class AnchoredOverlay {
   }
 
   private followAreas(): void {
-    const layer = this.layers.layer;
-    if (Object.isNull(layer) || Object.isNull(this.layered))
+    if (Object.isNull(this.layers) || Object.isNull(this.layered))
       return;
+    const layer = this.layers.layer;
     let seen = untracked(layer.areas);
     const areas = untracked(() => effect(() => {
       const covered = layer.areas();
@@ -389,7 +389,11 @@ export class AnchoredOverlay {
   }
 
   private hasOriginMoved(origin: Element): boolean {
-    const now = this.layers.boxOf(origin);
+    const now = this.boxOf(origin);
     return now.left !== this.originAt?.left || now.top !== this.originAt.top;
+  }
+
+  private boxOf(element: Element): DOMRect {
+    return Object.isNull(this.layers) ? element.getBoundingClientRect() : this.layers.boxOf(element);
   }
 }

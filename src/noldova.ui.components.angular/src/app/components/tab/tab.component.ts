@@ -12,7 +12,6 @@ import { Component, DOCUMENT, DestroyRef, ElementRef, type Signal, ViewEncapsula
 
 import { TabMarkerPlacement } from "../../enums/tab-marker-placement.js";
 import { ComposingKey } from "../../models/composing-key.js";
-import { DomNode } from "../../models/dom-node.js";
 import type { IconName } from "../../models/icon-name.js";
 import type { TabMarker } from "../../models/tab-marker.js";
 import type { TabStatus } from "../../models/tab-status.js";
@@ -202,7 +201,7 @@ export class TabComponent {
   }
 
   private static isMenu(target: EventTarget | null): boolean {
-    return DomNode.isElement(target) && !Object.isNull(target.closest(TabResources.menuPaneSelector));
+    return target instanceof Element && !Object.isNull(target.closest(TabResources.menuPaneSelector));
   }
 
   private leaveMenu(event: Event): void {

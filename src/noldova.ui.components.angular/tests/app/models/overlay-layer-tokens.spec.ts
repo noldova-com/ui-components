@@ -12,6 +12,6 @@ import { OverlayLayerTokens } from "../../../src/app/models/overlay-layer-tokens
 
 describe("OverlayLayerTokens", () => {
   it("has no layer until an app provides one", () => {
-    expect(TestBed.inject(OverlayLayerTokens.layer)).toBeNull();
+    expect(TestBed.inject(OverlayLayerTokens.layers)).toBeNull();
   });
 });

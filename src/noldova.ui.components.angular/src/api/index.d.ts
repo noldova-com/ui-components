@@ -980,7 +980,7 @@ export declare enum PlanStepStatus {
 
 /**
  * How an {@link AnchoredOverlay} uses the layer an app provides through
- * {@link OverlayLayerTokens.layer}. Without a layer it changes nothing.
+ * {@link provideOverlayLayer}. Without a layer it changes nothing.
  */
 export declare enum OverlayLayerUse {
   /**
@@ -1821,7 +1821,7 @@ export interface IMentionCandidateOptions {
  * A layer an app provides above its page, for menus and lists that would open
  * where something covers the page, such as a native view. It is a second
  * document of the same origin, with the page's styles, over the same window.
- * An app provides it through {@link OverlayLayerTokens.layer}.
+ * An app provides it through {@link provideOverlayLayer}.
  *
  * The kit moves an open menu or list into the layer when it touches a covered
  * part of the window, together with the menu a submenu opens from, and back
@@ -2295,7 +2295,7 @@ export declare class AnchoredOverlay {
    * @param panelClass The CSS class of the pane, which the pane's styles
    * select, such as `nol-menu-pane`.
    * @param layerUse Whether the layer the app provides through
-   * {@link OverlayLayerTokens.layer} may show the pane where the window is
+   * {@link provideOverlayLayer} may show the pane where the window is
    * covered, and whether the pane then takes the focus; never when left out.
    * @example
    * ```ts
@@ -11204,29 +11204,6 @@ export declare class OverlayBoundsService {
 }
 
 /**
- * The injection tokens for showing menus and lists above what covers the page.
- */
-export declare class OverlayLayerTokens {
-  /**
-   * The app's own layer above its page, or null, the default, when it has
-   * none; every menu and list then stays in the page. Menus, context menus,
-   * {@link SelectComponent}, the address bar's list and the mention list use
-   * it, and an {@link AnchoredOverlay} that asks for it.
-   *
-   * @example
-   * ```ts
-   * import type { ApplicationConfig } from "@angular/core";
-   * import { type IOverlayLayer, OverlayLayerTokens } from "@noldova/ui.components.angular";
-   *
-   * export function configure(layer: IOverlayLayer): ApplicationConfig {
-   *   return { providers: [{ provide: OverlayLayerTokens.layer, useValue: layer }] };
-   * }
-   * ```
-   */
-  public static readonly layer: InjectionToken<IOverlayLayer | null>;
-}
-
-/**
  * Where {@link OverlayBounds.place} puts an overlay: its top left corner,
  * the side of the anchor it took, and the height it is capped to.
  */
@@ -16157,6 +16134,29 @@ export declare class TimeFormats {
    */
   public constructor(clock?: ((time: Date) => string) | null, full?: ((time: Date) => string) | null);
 }
+
+/**
+ * Provides the app's own layer above its page, for what the page can't cover,
+ * such as a native view. Menus, context menus, {@link SelectComponent}, the
+ * address bar's list and the mention list then use it, and an
+ * {@link AnchoredOverlay} that asks for it. Without these providers they all
+ * stay in the page, and the app's bundle holds none of the layer's code.
+ *
+ * @param layer Returns the app's layer, called once in an injection context,
+ * when the first part of the kit that can use it is made.
+ * @returns The providers of the layer, for `bootstrapApplication` or another
+ * environment injector.
+ * @example
+ * ```ts
+ * import type { ApplicationConfig } from "@angular/core";
+ * import { type IOverlayLayer, provideOverlayLayer } from "@noldova/ui.components.angular";
+ *
+ * export function configure(layer: IOverlayLayer): ApplicationConfig {
+ *   return { providers: [provideOverlayLayer(() => layer)] };
+ * }
+ * ```
+ */
+export declare function provideOverlayLayer(layer: () => IOverlayLayer): EnvironmentProviders;
 
 /**
  * Gives the kit the app's own ways to write a time, so every

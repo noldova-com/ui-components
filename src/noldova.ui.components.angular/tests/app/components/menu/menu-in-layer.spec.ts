@@ -18,8 +18,8 @@ import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item
 import { MenuSeparatorComponent } from "../../../../src/app/components/menu/menu-separator.component";
 import { MenuTriggerDirective } from "../../../../src/app/components/menu/menu-trigger.directive";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
-import { OverlayLayerTokens } from "../../../../src/app/models/overlay-layer-tokens";
 import { ResizeTokens } from "../../../../src/app/models/resize-tokens";
+import { provideOverlayLayer } from "../../../../src/app/services/provide-overlay-layer";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -75,7 +75,7 @@ describe("Menus in the app's layer", () => {
     AppearanceFixture.apply();
     layer = new FrameOverlayLayerFixture();
     observers = new WindowResizeObserversFixture();
-    TestBed.configureTestingModule({ providers: [{ provide: OverlayLayerTokens.layer, useValue: layer }, { provide: ResizeTokens.observers, useValue: observers }] });
+    TestBed.configureTestingModule({ providers: [provideOverlayLayer(() => layer), { provide: ResizeTokens.observers, useValue: observers }] });
     fixture = TestBed.createComponent(LayerMenuHostComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -167,7 +167,7 @@ describe("Menus in the app's layer", () => {
     await openAsync();
     LayerPressFixture.press(layer.document.body);
     await settledAsync();
-    expect(layer.open.length).toBe(0);
+    expect([layer.open.length, document.activeElement]).toEqual([0, button("trigger")]);
 
     await openAsync();
     await userEvent.click(button("trigger"));
@@ -290,6 +290,13 @@ describe("Menus in the app's layer", () => {
     expect(focusedInLayer()).toBe("copy");
 
     await userEvent.keyboard("{Escape}");
+    await settledAsync();
+    expect([layer.open.length, document.activeElement]).toEqual([0, button("target")]);
+
+    button("target").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 310 }));
+    await settledAsync();
+    expect(focusedInLayer()).toBe("copy");
+    LayerPressFixture.press(layer.document.body);
     await settledAsync();
     expect([layer.open.length, document.activeElement]).toEqual([0, button("target")]);
   });
