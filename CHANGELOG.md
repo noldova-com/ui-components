@@ -8,7 +8,7 @@ Each version's section is written by the pull request that changes the version, 
 
 Every line is about `@noldova/ui.components.angular`.
 
-- A menu, a select's list or another list shown in the app's own layer opens at the right place each time. Before, only the first opening was right, and each later one was off by the place of the one before (#959).
+- In the app's own layer, a menu opens at the right place each time, and so does an app's own pane that opens the same `AnchoredOverlay` again. Before, only the first opening was right, and each later one was off by the place of the one before (#959).
 
 ## 0.0.131
 
