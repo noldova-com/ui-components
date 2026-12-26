@@ -25,6 +25,7 @@ import { AddressFold } from "../../models/address-fold.js";
 import type { AddressSegment } from "../../models/address-segment.js";
 import { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionMatch } from "../../models/completion-match.js";
+import { ComposingKey } from "../../models/composing-key.js";
 import { DomNode } from "../../models/dom-node.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -246,7 +247,10 @@ export class AddressBarComponent {
     this.queryChange.emit(input.value);
   }
 
+  // While an input method composes, its keys choose and accept the word.
   protected key(event: KeyboardEvent, input: HTMLInputElement): void {
+    if (ComposingKey.isComposing(event))
+      return;
     const count = this.choices().length;
     const active = this.active();
     const choice = this.isOpen() ? this.choices().at(active) : undefined;
