@@ -442,6 +442,32 @@ describe("QuickInputComponent", () => {
     return input;
   }
 
+  it("scrolls back to its first option for a new query and for the results that answer it, though that option was first and active before, and stays where it was scrolled while other options come for the same query", async () => {
+    const fixture = await asyncHostAsync();
+    const list = DomFixture.one(DomFixture.host(fixture), ".nol-quick-input-list");
+    const scrollAsync = async (): Promise<number> => {
+      list.scrollTop = list.scrollHeight;
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return list.scrollTop;
+    };
+    const scrolled = await scrollAsync();
+    await typeAsync(fixture, "Command");
+    const typed = list.scrollTop;
+    await scrollAsync();
+    fixture.componentInstance.answer();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const answered = list.scrollTop;
+    const again = await scrollAsync();
+    fixture.componentInstance.answer();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(scrolled).toBeGreaterThan(0);
+    expect([typed, answered, list.scrollTop]).toEqual([0, 0, again]);
+  });
+
   it("waits on Enter, while an owner's results are still an earlier query's, for the results of the query typed, and chooses from them once", async () => {
     const fixture = await asyncHostAsync();
     const input = await typeAsync(fixture, "Command 7");
