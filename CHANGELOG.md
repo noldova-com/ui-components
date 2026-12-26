@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.131
+
+Every line is about `@noldova/ui.components.angular`.
+
+- An app can put something still under a list's rows with the new `nolVirtualListUnder`. It shows while the list's scrollbar is dragged and the next rows aren't drawn yet, so the view is never empty then (#952).
+- Menus, selects and the lists of the address bar and of mentions can show above something that covers a part of the page, such as a native view. The app gives them a layer of its own with the new `provideOverlayLayer`; without one, nothing changes (#951).
+- While a word is composed with an input method, such as one for Japanese, the address bar, the icon chooser's search and the color picker's text field leave its keys to it. Before, the Enter that accepts the word also opened the address (#954).
+
 ## 0.0.130
 
 Every line is about `@noldova/ui.components.angular`.
