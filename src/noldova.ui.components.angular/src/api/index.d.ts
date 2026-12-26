@@ -18285,8 +18285,8 @@ export declare class VirtualListComponent<T> {
   /**
    * The drag of the scrollbar's thumb, from its first step until the person
    * has released the thumb and the rows in view are drawn, and `null` at any
-   * other time: never for a wheel, a touch, a key or a click in the
-   * scrollbar. A fast drag passes rows faster than they can be read, so an
+   * other time: never for a wheel, a touch, a key, a click in the scrollbar
+   * or another button than the primary one. A fast drag passes rows faster than they can be read, so an
    * owner can draw something calm in their places, in an element with
    * `nolVirtualListCover`: the list lays it over its rows, under its own
    * button and messages, and the pointer goes through it. The browser scrolls

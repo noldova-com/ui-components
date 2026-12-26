@@ -50,4 +50,12 @@ describe("VirtualListThumb", () => {
 
     expect([pressed.isTaken, before, beside.isTaken]).toEqual([true, false, true]);
   });
+
+  it("is neither taken nor dragged by a press that can't drag it, nor where all rows fit in the view", () => {
+    const touched = new VirtualListThumb(300, 100_000, 0, 5, false);
+    const whole = new VirtualListThumb(300, 300, 0, 150);
+
+    expect([touched.isTaken, ...[4, 60_000, 400].map(t => touched.move(t))]).toEqual([false, false, false, false]);
+    expect([whole.isTaken, whole.move(4)]).toEqual([false, false]);
+  });
 });

@@ -630,7 +630,8 @@ export class VirtualListComponent<T> {
     this.shift.set(this.scrollTop() - this.domTop);
     this.isHeldLaid.set(false);
     this.heldHeight.set(viewport.scrollHeight);
-    this.thumb = new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, this.domTop, (event.clientY - box.top) / zoom - viewport.clientTop);
+    this.thumb = new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, this.domTop, (event.clientY - box.top) / zoom - viewport.clientTop,
+      event.button === 0 && event.pointerType !== VirtualListResources.virtualListTouchPointerType);
     this.isThumbPressed.set(this.thumb.isTaken);
     this.lightRows.startDrag();
   }

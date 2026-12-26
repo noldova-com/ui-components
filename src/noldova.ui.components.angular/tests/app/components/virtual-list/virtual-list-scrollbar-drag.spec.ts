@@ -27,14 +27,15 @@ import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowHidden]="isHidden" let-item><div class="message">{{ item }}</div></ng-template>
       <p nolVirtualListCover class="cover">Cover</p>
       @if (hasUnder()) {
-        <div nolVirtualListUnder class="under">Under</div>
+        <div nolVirtualListUnder class="under">Under<span class="under-visible">Seen</span></div>
       }
     </nol-virtual-list>
   `,
   styles: `nol-virtual-list { width: 400px; height: 300px; --nol-virtual-list-slot-gap: 0px; --nol-virtual-list-ground: rgb(1, 2, 3); }
     .message { position: relative; z-index: 5; box-sizing: border-box; height: 50px; }
     .cover { position: relative; z-index: 10; margin: 0; }
-    .under { position: relative; z-index: 10; pointer-events: auto; }`
+    .under { position: relative; z-index: 10; pointer-events: auto; }
+    .under-visible { visibility: visible; }`
 })
 class DraggedListHostComponent {
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
@@ -71,13 +72,17 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     await created.whenStable();
   }
 
-  function press(place: number): void {
+  function press(place: number, more: PointerEventInit = {}): void {
     const box = viewport().getBoundingClientRect();
-    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: box.left + viewport().clientWidth + 1, clientY: box.top + place, buttons: 1 }));
+    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: box.left + viewport().clientWidth + 1, clientY: box.top + place, buttons: 1, ...more }));
   }
 
   function isUnderSeen(): boolean {
-    return getComputedStyle(DomFixture.one(DomFixture.host(created), ".under")).visibility === "visible";
+    return DomFixture.one(DomFixture.host(created), ".under").checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  }
+
+  function isVisiblePartSeen(): boolean {
+    return DomFixture.one(DomFixture.host(created), ".under-visible").checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   }
 
   function places(): readonly number[] {
@@ -342,6 +347,61 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     expect([...seen, isUnderSeen()]).toEqual([false, false, false, false]);
   });
 
+  it("hides what lies under the rows also where a part of it is visible by a rule of its own", async () => {
+    const seen = [isVisiblePartSeen()];
+    press(onThumb);
+    await settleAsync();
+    seen.push(isVisiblePartSeen());
+    step(100);
+    await settleAsync();
+    seen.push(isVisiblePartSeen());
+    letGo();
+    await settleAsync();
+
+    expect([...seen, isVisiblePartSeen()]).toEqual([false, true, true, false]);
+  });
+
+  it.each([
+    ["a finger", { pointerType: "touch" }],
+    ["the middle button", { pointerType: "mouse", button: 1, buttons: 4 }],
+    ["the secondary button", { pointerType: "mouse", button: 2, buttons: 2 }]
+  ])("shows neither what lies under the rows nor a drag for %s on the thumb, also once it moves", async (_name, input) => {
+    const seen: boolean[] = [];
+    press(onThumb, input);
+    for (const distance of [0, 100, 40_000, 1_000]) {
+      step(distance);
+      await settleAsync();
+      seen.push(isUnderSeen() || drag() !== null);
+    }
+
+    expect(seen).toEqual([false, false, false, false]);
+    letGo();
+  });
+
+  it("shows what lies under the rows for the primary button of a mouse", async () => {
+    press(onThumb, { pointerType: "mouse", button: 0 });
+    await settleAsync();
+
+    expect(isUnderSeen()).toBe(true);
+    letGo();
+  });
+
+  it("never shows what lies under the rows of a list that has nothing to scroll", async () => {
+    const short = new VirtualListSourceFixture(3, 50);
+    short.know(0, 3);
+    created.componentInstance.source.set(short);
+    await settleAsync();
+    press(onThumb);
+    await settleAsync();
+    const pressed = isUnderSeen();
+    step(100);
+    await settleAsync();
+
+    expect(viewport().scrollHeight).toBe(viewport().clientHeight);
+    expect([pressed, isUnderSeen(), drag()]).toEqual([false, false, null]);
+    letGo();
+  });
+
   it("shows what lies under the rows once the thumb that jumped to the press is dragged on", async () => {
     press(onTrack);
     step(40_000);
@@ -357,6 +417,7 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     press(onThumb);
     await settleAsync();
     const pressed = [rowsGround(), slotGround()];
+    const clip = getComputedStyle(rowsBox()).backgroundClip;
     step(100);
     await settleAsync();
     const dragged = [rowsGround(), slotGround()];
@@ -365,7 +426,7 @@ describe("VirtualListComponent.scrollbarDrag", () => {
 
     expect(rest).toEqual([clear, clear]);
     expect(pressed).toEqual([ground, clear]);
-    expect(getComputedStyle(rowsBox()).backgroundClip).toBe("border-box");
+    expect([clip, getComputedStyle(rowsBox()).backgroundClip]).toEqual(["content-box", "border-box"]);
     expect(dragged).toEqual([clear, ground]);
     expect([rowsGround(), slotGround()]).toEqual([clear, clear]);
   });

@@ -10,6 +10,7 @@ import type { IconName } from "../../models/icon-name.js";
 import { Resources } from "../../../resources.js";
 
 export class VirtualListResources {
+  public static readonly virtualListTouchPointerType: string = "touch";
   public static readonly virtualListInputEvents: readonly string[] = ["wheel", "keydown", "pointerdown", "touchstart"];
   public static readonly virtualListOverscan: number = 600;
   // A list that shows its view first draws its overscan after the first frame, this much more in each one. Rows far lower than their estimate leave the

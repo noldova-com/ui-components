@@ -148,7 +148,8 @@
   }
 }
 
-/* What the app lays under the rows. It is laid out before it is needed, so that a press on the thumb changes no layout. */
+/* What the app lays under the rows. It is laid out before it is needed, so that a press on the thumb changes no layout. An element of the app's that is
+   visible by a rule of its own would show in a hidden one, so the layer is also clear. */
 .nol-virtual-list-under {
   z-index: 0;
   display: grid;
@@ -158,6 +159,7 @@
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
+  opacity: 0;
 }
 
 .nol-virtual-list-under:empty {
@@ -166,6 +168,7 @@
 
 .nol-virtual-list-under-shown {
   visibility: visible;
+  opacity: 1;
 }
 
 /* The rows get a ground of their own then, so nothing under them shows through one that is partly clear. The space around them stays clear. */

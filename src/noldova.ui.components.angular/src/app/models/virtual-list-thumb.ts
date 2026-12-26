@@ -15,11 +15,14 @@ export class VirtualListThumb {
   private readonly track: number;
   private readonly range: number;
   private readonly length: number;
+  private readonly canDrag: boolean;
   private hasJumped: boolean = false;
   private isDragged: boolean;
 
-  public constructor(track: number, height: number, top: number, press: number) {
+  public constructor(track: number, height: number, top: number, press: number, canDrag: boolean = true) {
     this.track = track;
+    // Rows that all fit in the view leave the scrollbar without a thumb.
+    this.canDrag = canDrag && height > track;
     this.range = Math.max(1, height - track);
     this.length = Math.min(track, Math.max(VirtualListThumbResources.virtualListThumbLength, track * track / Math.max(1, height)));
     // A press on the track right beside the thumb must not count, so the thumb's ends are taken as worked out: where the browser rounds one the other way,
@@ -28,9 +31,9 @@ export class VirtualListThumb {
     this.isDragged = press >= start && press < start + this.length;
   }
 
-  // Whether the thumb is what the person holds: pressed on it, or dragged since.
+  // Whether the thumb is what the person holds: pressed on it, or dragged since, by a press that can drag it.
   public get isTaken(): boolean {
-    return this.isDragged;
+    return this.canDrag && this.isDragged;
   }
 
   // Takes a step of the scroll while the scrollbar is held, and says whether the thumb is dragged.
