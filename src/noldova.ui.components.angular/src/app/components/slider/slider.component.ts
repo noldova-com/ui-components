@@ -96,13 +96,16 @@ export class SliderComponent implements FormValueControl<number> {
       return;
     event.preventDefault();
     thumb.focus();
+    if (this.disabled())
+      return;
     this.endDrag();
     const follow = (moved: PointerEvent): void => this.follow(moved, track);
-    follow(event);
     const end = (): void => this.endDrag();
     this.drag = new PointerDrag(track, event, follow, end, end);
     this.drag.start();
     this.isPressed.set(true);
+    // An app can disable the slider when it gets the first value, so the drag that ends is already there.
+    follow(event);
   }
 
   // The thumb is the slider's only focusable element, so any focus leaving it leaves the slider.
@@ -111,6 +114,8 @@ export class SliderComponent implements FormValueControl<number> {
   }
 
   private follow(event: PointerEvent, track: HTMLElement): void {
+    if (this.disabled())
+      return;
     const box = track.getBoundingClientRect();
     const fromStart = this.isRightToLeft() ? box.right - event.clientX : event.clientX - box.left;
     const share = Math.min(Math.max(fromStart / Math.max(box.width, 1), 0), 1);
@@ -150,9 +155,13 @@ export class SliderComponent implements FormValueControl<number> {
     this.isPressed.set(false);
   }
 
+  // A small number is written with an exponent, as 1e-7 is, which moves its point.
   private static countDecimals(value: number): number {
     const text = String(value);
-    const point = text.indexOf(".");
-    return point < 0 ? 0 : text.length - point - 1;
+    const mark = text.indexOf("e");
+    const digits = mark < 0 ? text : text.slice(0, mark);
+    const point = digits.indexOf(".");
+    const written = point < 0 ? 0 : digits.length - point - 1;
+    return Math.min(Math.max(mark < 0 ? written : written - Number(text.slice(mark + 1)), 0), SliderResources.sliderMostDecimals);
   }
 }

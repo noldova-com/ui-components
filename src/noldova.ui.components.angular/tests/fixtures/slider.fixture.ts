@@ -7,8 +7,10 @@
  */
 
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { userEvent } from "vitest/browser";
 
+import { SliderComponent } from "../../src/app/components/slider/slider.component";
 import { ThemeMode } from "../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../src/app/models/default-theme";
 import type { Theme } from "../../src/app/models/theme";
@@ -27,6 +29,10 @@ export class SliderFixture {
     this.fixture = TestBed.createComponent(SliderHostComponent);
     this.host = this.fixture.componentInstance;
     this.fixture.detectChanges();
+  }
+
+  public component(): SliderComponent {
+    return this.fixture.debugElement.query(By.directive(SliderComponent)).injector.get(SliderComponent);
   }
 
   public slider(): HTMLElement {
