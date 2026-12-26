@@ -15,6 +15,7 @@ import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { CompletionActive } from "../../models/completion-active.js";
 import type { CompletionChoice } from "../../models/completion-choice.js";
+import { CompletionPiece } from "../../models/completion-piece.js";
 import { CompletionRun } from "../../models/completion-run.js";
 import { OverlayLayerTokens } from "../../models/overlay-layer-tokens.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -22,11 +23,12 @@ import { Announcer } from "../../services/announcer.js";
 import type { OverlayLayers } from "../../services/overlay-layers.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
+import { CompletionListImageComponent } from "./completion-list-image.component.js";
 import { CompletionListResources } from "./completion-list.resources.js";
 
 @Component({
   selector: "nol-completion-list",
-  imports: [IconButtonComponent, TooltipDirective],
+  imports: [CompletionListImageComponent, IconButtonComponent, TooltipDirective],
   templateUrl: "./completion-list.component.html",
   styleUrl: "./completion-list.component.css",
   host: {
@@ -61,6 +63,7 @@ export class CompletionListComponent {
     return this.choices().map((_, index) => CompletionListComponent.optionId(listId, index));
   });
   protected readonly names: Signal<readonly string[]> = computed(() => this.choices().map(t => CompletionListResources.formatCompletionOption(t.label, t.spokenNote ?? t.note)));
+  protected readonly pieces: Signal<readonly (readonly CompletionPiece[])[]> = computed(() => this.choices().map(t => CompletionPiece.of(t.label, t.matches)));
   protected readonly runs: Signal<readonly CompletionRun[]> = computed(() => CompletionRun.of(this.choices()));
   protected readonly groupIds: Signal<readonly string[]> = computed(() => {
     const listId = this.listId();

@@ -34,6 +34,7 @@ export class GalleryCompletionListComponent {
   protected readonly hoveredListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly codeListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly roomListId: string = GalleryCompletionListComponent.nextListId();
+  protected readonly imagesListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly longListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly groupsListId: string = GalleryCompletionListComponent.nextListId();
   protected readonly describedListId: string = GalleryCompletionListComponent.nextListId();
@@ -56,6 +57,11 @@ export class GalleryCompletionListComponent {
     new CompletionChoice(GalleryResources.text.completionGrep, GalleryResources.text.completionCommand, null, null, false, null, GalleryResources.text.completionGrepDescription),
     new CompletionChoice(GalleryResources.text.completionGit, GalleryResources.text.completionCommand, null, null, false, null, GalleryResources.text.completionGitDescription),
     new CompletionChoice(GalleryResources.text.completionGzip, GalleryResources.text.completionCommand)
+  ];
+  protected readonly pages: readonly CompletionChoice[] = [
+    new CompletionChoice(GalleryResources.text.completionGardenPage, null, GalleryResources.text.glyphHistory, null, false,
+      [new CompletionMatch(0, 6), new CompletionMatch(15, 6)], null, null, GalleryResources.tabImage),
+    new CompletionChoice(GalleryResources.text.completionGardenShop, null, GalleryResources.text.glyphHistory, null, false, new CompletionMatch(14, 6))
   ];
   protected readonly long: readonly CompletionChoice[] = [
     new CompletionChoice(GalleryResources.text.completionLong, GalleryResources.text.completionReviewNote),

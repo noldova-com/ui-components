@@ -12651,10 +12651,10 @@ export declare class CompletionChoice {
   public readonly isRemovable: boolean;
 
   /**
-   * The part of the label that matches what the person typed, shown in the
-   * emphasis weight, or null when none is shown.
+   * The parts of the label that match what the person typed, in the label's
+   * order, shown in the emphasis weight; empty when none is shown.
    */
-  public readonly match: CompletionMatch | null;
+  public readonly matches: readonly CompletionMatch[];
 
   /**
    * What the choice is, shown under the label in a smaller muted line cut to
@@ -12671,6 +12671,13 @@ export declare class CompletionChoice {
   public readonly spokenNote: string | null;
 
   /**
+   * The address of a small square picture shown in the icon's place, such as
+   * a site's own icon as a `data:` address, or null when it has none. The
+   * icon shows until the picture loads, and stays when it can't.
+   */
+  public readonly image: string | null;
+
+  /**
    * Creates a choice.
    *
    * @param label The label, not blank.
@@ -12680,19 +12687,23 @@ export declare class CompletionChoice {
    * for none.
    * @param isRemovable Whether the row offers a Remove button; false by
    * default.
-   * @param match The part of the label to emphasize, inside the label; null,
-   * the default, for none.
+   * @param matches The part of the label to emphasize, or several in the
+   * label's order that don't overlap, each inside the label; null, the
+   * default, for none.
    * @param description What the choice is, not blank when given; null, the
    * default, for none.
    * @param spokenNote What a screen reader says in place of the note, not
    * blank when given; null, the default, for the note.
+   * @param image The address of the picture in the icon's place, not blank
+   * when given; null, the default, for none.
    * @throws ArgumentException synchronously when the label is blank, or the
-   * note, the group, the description or the spoken note is given and blank.
-   * @throws ArgumentOutOfRangeException synchronously when the match ends
-   * past the label's end.
+   * note, the group, the description, the spoken note or the image is given
+   * and blank.
+   * @throws ArgumentOutOfRangeException synchronously when a match ends past
+   * the label's end, or starts before the previous one ends.
    */
-  public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean, match?: CompletionMatch | null,
-    description?: string | null, spokenNote?: string | null);
+  public constructor(label: string, note?: string | null, icon?: IconName | null, group?: string | null, isRemovable?: boolean,
+    matches?: CompletionMatch | readonly CompletionMatch[] | null, description?: string | null, spokenNote?: string | null, image?: string | null);
 }
 
 /**

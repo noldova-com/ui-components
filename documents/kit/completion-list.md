@@ -15,6 +15,7 @@ A label too long for the row ends with an ellipsis, and its note stays whole.
 A choice's description, when it has one, is a line under its label, from the label's start, in the label's column; a description too long for that column is cut to one line with an ellipsis.
 Its row is the label's line and the description's taller, with 0.25rem inside its fill above and below, as a described menu item's, with any icon centered on the label's line and any note on that line too, sharing the label's baseline; rows without one keep the menu item's height, and the twelve-row limit counts rows without one, so fewer described rows show before the list scrolls.
 A choice's icon, 1rem, comes first, 0.5rem before its label.
+A choice's image, such as a site's own icon, stands in the icon's place and size, rounded 0.1875rem, `tab-image-radius`, and fitted whole, with the icon, when it has one, in its place until it loads and when it can't.
 A removable choice ends with a Remove [icon button](icon-button.md), named by the owner's `removeLabel` from the choice's label or Remove, after any note, its row's end padding the tab's side inset, 0.125rem, so the button's target sits at the row fill's end.
 Choices next to each other in the same group sit under the group's label, with the menu's section-label padding, 0.5rem 0.75rem 0.25rem; a group that follows other rows has a line above its label, `--nol-border-width` thick in `--nol-menu-separator`, `--nol-menu-separator-spacing`, 0.3125rem, from the rows around it.
 
@@ -26,7 +27,7 @@ The rows' fills keep the corners all rows have, `--nol-row-radius`, with each of
 
 ## Text role
 
-Panel; a note muted; a description small, `text-small` (12px) on a 16px line, and muted, in the panel font even when the labels are code; a group's label small, `text-small` (12px) on a 16px line, and muted; a choice's match in the emphasis weight; the labels in the code font when the owner marks them as code, such as names in a code editor.
+Panel; a note muted; a description small, `text-small` (12px) on a 16px line, and muted, in the panel font even when the labels are code; a group's label small, `text-small` (12px) on a 16px line, and muted; a choice's matches, one or several, in the emphasis weight; the labels in the code font when the owner marks them as code, such as names in a code editor.
 
 ## Surface and behavior
 

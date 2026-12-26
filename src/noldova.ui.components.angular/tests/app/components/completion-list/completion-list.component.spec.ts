@@ -13,6 +13,7 @@ import { userEvent } from "vitest/browser";
 import "@noldova/context.core";
 
 import { CompletionListComponent } from "../../../../src/app/components/completion-list/completion-list.component";
+import { GalleryResources } from "../../../../src/app/components/gallery/gallery-resources";
 import { DropdownRadius } from "../../../../src/app/enums/dropdown-radius";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
@@ -130,6 +131,45 @@ describe("CompletionListComponent", () => {
     await settleAsync();
 
     expect(options().map(t => [t.getAttribute("aria-label"), t.textContent?.trim()])).toEqual([["rust book, Search", "rust book"], ["rust, Search with Engine", "rustEngine"]]);
+  });
+
+  it("shows each of a label's matches in the emphasis weight and the rest as it is, and says the label whole", async () => {
+    fixture.componentInstance.choices.set([
+      new CompletionChoice("Garden plans · garden.example", null, null, null, false, [new CompletionMatch(0, 6), new CompletionMatch(15, 6)]),
+      new CompletionChoice("My garden", null, null, null, false, new CompletionMatch(3, 6))
+    ]);
+    await settleAsync();
+    const labels = DomFixture.all(list(), ".nol-completion-label");
+    const matches = DomFixture.all(list(), ".nol-completion-match");
+    const emphasis = getComputedStyle(list()).getPropertyValue("--nol-weight-emphasis");
+
+    expect(labels.map(t => t.textContent)).toEqual(["Garden plans · garden.example", "My garden"]);
+    expect(matches.map(t => t.textContent)).toEqual(["Garden", "garden", "garden"]);
+    expect(matches.map(t => getComputedStyle(t).fontWeight)).toEqual([emphasis, emphasis, emphasis]);
+    expect(options().map(t => t.getAttribute("aria-label"))).toEqual(["Garden plans · garden.example", "My garden"]);
+  });
+
+  it("shows a choice's image in its icon's place and size once it loads, the icon until then and when it can't, and hides both from screen readers", async () => {
+    const broken = "data:image/png;base64,AA==";
+    const shown = (index: number, part: string): boolean => getComputedStyle(DomFixture.one(option(index), `.nol-completion-image-${part}`)).visibility === "visible";
+    fixture.componentInstance.choices.set([new CompletionChoice("garden.example", null, "history", null, false, null, null, null, GalleryResources.tabImage),
+      new CompletionChoice("shop.example", null, "history", null, false, null, null, null, broken), new CompletionChoice("plain.example", null, null, null, false, null, null, null, broken),
+      new CompletionChoice("words", null, "history")]);
+    fixture.detectChanges();
+    const before = [shown(0, "glyph"), shown(0, "picture")];
+    await DomChangeFixture.untilAsync(() => expect([shown(0, "glyph"), shown(0, "picture")]).toEqual([false, true]));
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.oneOf(option(1), ".nol-completion-image-picture", HTMLImageElement).complete).toBe(true));
+    await settleAsync();
+    const icons = [0, 1, 2, 3].map(t => DomFixture.one(option(t), ".nol-completion-icon"));
+    const boxes = icons.map(t => t.getBoundingClientRect());
+
+    expect(before).toEqual([true, false]);
+    expect([shown(1, "glyph"), shown(1, "picture")]).toEqual([true, false]);
+    expect(DomFixture.maybe(option(2), ".nol-completion-image-glyph")).toBeNull();
+    expect(DomFixture.maybe(option(3), ".nol-completion-image")).toBeNull();
+    expect(icons.map(t => t.getAttribute("aria-hidden"))).toEqual(["true", "true", "true", "true"]);
+    expect(boxes.slice(0, 3).map(t => [t.width, t.height])).toEqual([0, 1, 2].map(() => [expect.closeTo(AppearanceFixture.measureLook("icon"), 1), expect.closeTo(AppearanceFixture.measureLook("icon"), 1)]));
+    expect(boxes.map(t => t.left)).toEqual(boxes.map(() => expect.closeTo(DomFixture.at(boxes, 3).left, 1)));
   });
 
   it("marks no option and scrolls nowhere while its active index matches none", async () => {
