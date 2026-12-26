@@ -1241,6 +1241,69 @@ describe("MessageComponent", () => {
     expect([clipboard.texts, host.events]).toEqual([["The second text."], [["copied", "The second text."]]]);
   });
 
+  it("ends a Copy that waits for its source for good when its message comes back after another one", async () => {
+    const clipboard = new ClipboardWriterFixture();
+    TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    let give: (text: string | null) => void = () => undefined;
+    const late = new Promise<string | null>(resolve => {
+      give = resolve;
+    });
+    await renderAsync(t => {
+      t.key.set("first");
+      t.copySource.set(() => late);
+    });
+    find(".nol-message-copy").click();
+    for (const key of ["second", "first"]) {
+      host.key.set(key);
+      fixture.detectChanges();
+    }
+    give("The first text.");
+    await late;
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect([clipboard.texts, host.events, find(".nol-message-copy").getAttribute("aria-label")]).toEqual([[], [], "Copy message"]);
+  });
+
+  it("tells the app of each text it copied when Copy is pressed again before the first one is written", async () => {
+    const clipboard = new ClipboardWriterFixture();
+    TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    await renderAsync(t => t.copyText.set("The text."));
+
+    find(".nol-message-copy").click();
+    find(".nol-message-copy").click();
+    await DomChangeFixture.untilAsync(() => {
+      fixture.detectChanges();
+      expect(host.events.length).toBe(2);
+    });
+
+    expect([clipboard.texts, host.events]).toEqual([["The text.", "The text."], [["copied", "The text."], ["copied", "The text."]]]);
+  });
+
+  it("drops a text its source gives after the same message copied the text it holds itself", async () => {
+    const clipboard = new ClipboardWriterFixture();
+    TestBed.overrideProvider(ClipboardWriter, { useValue: clipboard });
+    let give: (text: string | null) => void = () => undefined;
+    const late = new Promise<string | null>(resolve => {
+      give = resolve;
+    });
+    await renderAsync(t => t.copySource.set(() => late));
+    find(".nol-message-copy").click();
+    host.copySource.set(null);
+    host.copyText.set("The whole text.");
+    fixture.detectChanges();
+    find(".nol-message-copy").click();
+    await DomChangeFixture.untilAsync(() => {
+      fixture.detectChanges();
+      expect(find(".nol-message-copy").getAttribute("aria-label")).toBe("Copied");
+    });
+    give("The late text.");
+    await late;
+    await Promise.resolve();
+
+    expect([clipboard.texts, host.events]).toEqual([["The whole text."], [["copied", "The whole text."]]]);
+  });
+
   it("shows no Copied and no failure of the message before in the one that takes its place, but still reports the failure", async () => {
     const errors: unknown[] = [];
     const reported = new ChangeSignalFixture();
