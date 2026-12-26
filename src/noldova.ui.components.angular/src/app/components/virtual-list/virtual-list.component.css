@@ -13,6 +13,8 @@
 }
 
 .nol-virtual-list-viewport {
+  /* Whatever a row raises stays under the cover and the list's own button and messages. */
+  isolation: isolate;
   grid-area: 1 / 1;
   overflow-x: hidden;
   overflow-y: auto;
@@ -144,6 +146,21 @@
     forced-color-adjust: none;
     background-color: Highlight;
   }
+}
+
+/* What the app lays over the rows, under the list's own button and messages, whatever it or a row raises. */
+.nol-virtual-list-cover {
+  z-index: 0;
+  display: grid;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nol-virtual-list-cover:empty {
+  display: none;
 }
 
 .nol-virtual-list-status,

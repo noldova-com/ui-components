@@ -17830,6 +17830,109 @@ export declare class VirtualListChoice<T> {
 }
 
 /**
+ * A drag of a list's scrollbar thumb, which
+ * {@link VirtualListComponent.scrollbarDrag} gives: where the rows in view
+ * are, so that an owner can show something in the place of those not drawn
+ * yet.
+ */
+export declare class VirtualListDrag {
+  /**
+   * The rows in view, from the first to the last, without those that take no
+   * space.
+   */
+  public readonly rows: readonly VirtualListDragRow[];
+
+  /**
+   * The middle of the scrollbar's thumb, in pixels from the view's top. The
+   * list works it out, since browsers don't tell it, so it can be off by a
+   * few pixels.
+   */
+  public readonly thumb: number;
+
+  /**
+   * Whether the person still holds the thumb.
+   */
+  public readonly isHeld: boolean;
+
+  /**
+   * Whether every row in view has its item read, or its read failed. The list
+   * draws a read row within the same frame.
+   */
+  public get isRead(): boolean;
+
+  /**
+   * Whether every row in view is drawn at its measured height.
+   */
+  public get isDrawn(): boolean;
+
+  /**
+   * Creates a drag; the list makes one for each step of the thumb and each
+   * change of the rows in view.
+   *
+   * @param rows The rows in view.
+   * @param thumb The middle of the thumb, in pixels from the view's top.
+   * @param isHeld Whether the person still holds the thumb.
+   * @example
+   * ```ts
+   * import { VirtualListDrag, VirtualListDragRow } from "@noldova/ui.components.angular";
+   *
+   * export const drag: VirtualListDrag = new VirtualListDrag([new VirtualListDragRow(12, 0, 48, false, false)], 120, true);
+   * ```
+   */
+  public constructor(rows: readonly VirtualListDragRow[], thumb: number, isHeld: boolean);
+}
+
+/**
+ * One row in view during a drag of a list's scrollbar thumb.
+ */
+export declare class VirtualListDragRow {
+  /**
+   * The row's index in the list's source.
+   */
+  public readonly index: number;
+
+  /**
+   * The row's top, in pixels from the view's top, negative for a row that
+   * starts above it.
+   */
+  public readonly top: number;
+
+  /**
+   * The row's height in pixels, the source's estimate until the list has
+   * measured it.
+   */
+  public readonly height: number;
+
+  /**
+   * Whether the row's item is read, or its read failed, which the list says
+   * itself.
+   */
+  public readonly isRead: boolean;
+
+  /**
+   * Whether the read row is also drawn and measured.
+   */
+  public readonly isDrawn: boolean;
+
+  /**
+   * Creates a row's place.
+   *
+   * @param index The row's index in the list's source.
+   * @param top The row's top, in pixels from the view's top.
+   * @param height The row's height in pixels.
+   * @param isRead Whether the row's item is read, or its read failed.
+   * @param isDrawn Whether the row is also drawn and measured.
+   * @example
+   * ```ts
+   * import { VirtualListDragRow } from "@noldova/ui.components.angular";
+   *
+   * export const row: VirtualListDragRow = new VirtualListDragRow(12, 0, 48, false, false);
+   * ```
+   */
+  public constructor(index: number, top: number, height: number, isRead: boolean, isDrawn: boolean);
+}
+
+/**
  * The person's "Jump to latest" in a feed, which its
  * {@link VirtualListComponent.jumped} emits before the feed scrolls.
  */
@@ -18168,6 +18271,37 @@ export declare class VirtualListComponent<T> {
    * ```
    */
   public readonly isSettled: Signal<boolean>;
+
+  /**
+   * The drag of the scrollbar's thumb, from its first step until the person
+   * has released the thumb and the rows in view are drawn, and `null` at any
+   * other time: never for a wheel, a touch, a key or a click in the
+   * scrollbar. A fast drag passes rows faster than they can be read, so an
+   * owner can draw something calm in their places, in an element with
+   * `nolVirtualListCover`: the list lays it over its rows, under its own
+   * button and messages, and the pointer goes through it. A wheel, a touch, a
+   * key or a press after the release ends it. Browsers don't tell where the
+   * thumb is, so a press on the outermost pixel of the thumb can start the
+   * drag only at its second step longer than the view.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { ArrayVirtualListSource, VirtualListComponent, VirtualListKind, VirtualRowDirective } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-reply-history",
+   *   imports: [VirtualListComponent, VirtualRowDirective],
+   *   template: "<nol-virtual-list #list label=\"Replies\" [kind]=\"kind\" [source]=\"replies\"><ng-template [nolVirtualRow]=\"replies\" let-reply>{{ reply }}</ng-template><p nolVirtualListCover>{{ list.scrollbarDrag()?.rows?.[0]?.index }}</p></nol-virtual-list>",
+   *   styles: "nol-virtual-list { height: 20rem; }"
+   * })
+   * export class ReplyHistoryComponent {
+   *   protected readonly kind: VirtualListKind = VirtualListKind.Feed;
+   *   protected readonly replies: ArrayVirtualListSource<string> = new ArrayVirtualListSource(["Sample reply 1", "Sample reply 2"], t => t, 40);
+   * }
+   * ```
+   */
+  public readonly scrollbarDrag: Signal<VirtualListDrag | null>;
 
   /**
    * Creates the component, which Angular does for each `nol-virtual-list`

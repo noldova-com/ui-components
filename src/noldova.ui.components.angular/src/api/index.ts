@@ -287,6 +287,8 @@ export { TreeNode } from "../app/models/tree.node.js";
 export { Typography } from "../app/models/typography.js";
 export { VirtualCopyMessages } from "../app/models/virtual-copy-messages.js";
 export { VirtualListChoice } from "../app/models/virtual-list-choice.js";
+export { VirtualListDrag } from "../app/models/virtual-list-drag.js";
+export { VirtualListDragRow } from "../app/models/virtual-list-drag-row.js";
 export { VirtualListJump } from "../app/models/virtual-list-jump.js";
 export { VirtualListPosition } from "../app/models/virtual-list-position.js";
 export { VirtualListSource } from "../app/models/virtual-list-source.js";
