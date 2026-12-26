@@ -138,15 +138,18 @@ export class AddressBarComponent {
         AddressBarComponent.matchOf(t, text, parentEnd)))];
   });
   // The active choice stays the one the person made active while the list changes around it. Once it is gone none is, unless the person removed it from
-  // the history: then the one that took its place is.
+  // the history: then the nearest one after it that is still there is, or else the nearest before it.
   protected readonly active: WritableSignal<number> = linkedSignal<readonly CompletionChoice[], number>({
     source: () => this.choices(),
     computation: (choices, previous) => {
       const label = previous?.source[previous.value]?.label;
       if (Object.isUndefined(previous) || Object.isUndefined(label))
         return -1;
-      const at = choices.findIndex(t => t.label === label);
-      return at < 0 && label === this.removing ? Math.min(previous.value, choices.length - 1) : at;
+      const labels = choices.map(t => t.label);
+      if (label !== this.removing || labels.includes(label))
+        return labels.indexOf(label);
+      const near = [...previous.source.slice(previous.value + 1), ...previous.source.slice(0, previous.value).toReversed()];
+      return labels.indexOf(near.find(t => labels.includes(t.label))?.label ?? label);
     }
   });
   protected readonly isListShown: Signal<boolean> = computed(() => this.isOpen() && this.choices().length > 0);
@@ -178,6 +181,16 @@ export class AddressBarComponent {
     effect(() => {
       if (!this.canEdit())
         untracked(() => this.endEditable());
+    });
+    effect(() => {
+      const history = this.history();
+      untracked(() => {
+        if (Object.isNull(this.removing) || history.includes(this.removing))
+          return;
+        // The removal is over once the active choice has followed it, so the same path, listed again later, is one like any other.
+        this.active();
+        this.removing = null;
+      });
     });
     effect(() => {
       const isShown = this.isDropdownShown();
@@ -260,6 +273,7 @@ export class AddressBarComponent {
   }
 
   protected type(input: HTMLInputElement): void {
+    this.removing = null;
     this.text.set(input.value);
     this.isHistoryShown.set(false);
     this.active.set(-1);
@@ -407,6 +421,7 @@ export class AddressBarComponent {
   private stopEditing(isFocusKept: boolean, isCancelled: boolean): void {
     if (!this.isEditing())
       return;
+    this.removing = null;
     this.isEditing.set(false);
     this.isOpen.set(false);
     this.isHistoryShown.set(false);

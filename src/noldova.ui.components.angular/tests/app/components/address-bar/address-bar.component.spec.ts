@@ -687,6 +687,58 @@ describe("AddressBarComponent", () => {
     expect([host.removed, active]).toEqual([["D:\\Projects\\noldova\\commander", "C:\\Shared\\Reports"], [1, 0]]);
   });
 
+  it.each([
+    { name: "one comes", before: [], after: ["D:\\Projects\\new"], count: 3 },
+    { name: "one goes", before: ["D:\\Projects\\new"], after: [], count: 2 }
+  ])("follows the recent location after the one Delete removed when, among the suggestions above, $name in the same update", async ({ before, after, count }) => {
+    const host = fixture.componentInstance;
+    host.history.set(["D:\\Projects\\a", "D:\\Projects\\b", "D:\\Projects\\c"]);
+    host.suggestions.set(before);
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(before.length + 3));
+    await userEvent.keyboard("{ArrowDown}".repeat(before.length + 1));
+    await userEvent.keyboard("{Delete}");
+    host.history.set(["D:\\Projects\\b", "D:\\Projects\\c"]);
+    host.suggestions.set(after);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(count));
+    await userEvent.keyboard("{Enter}");
+
+    expect([host.removed, host.navigated]).toEqual([["D:\\Projects\\a"], ["D:\\Projects\\b"]]);
+  });
+
+  it.each(["in the same edit", "in a later edit"])("makes no choice active when a location the person removed once is listed again and then goes by itself, %s", async when => {
+    const host = fixture.componentInstance;
+    host.history.set(["D:\\Projects\\a", "D:\\Projects\\b"]);
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}{Delete}");
+    host.history.set([]);
+    await settleAsync();
+    if (when === "in a later edit") {
+      await userEvent.keyboard("{Escape}");
+      await settleAsync();
+      await editAsync();
+      await userEvent.clear(input());
+      await typeAsync("D:\\Projects\\");
+    }
+    host.suggestions.set(["D:\\Projects\\a", "D:\\Projects\\c"]);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}");
+    const chosen = options().findIndex(t => t.id === input().getAttribute("aria-activedescendant"));
+    host.suggestions.set(["D:\\Projects\\b", "D:\\Projects\\c"]);
+    await settleAsync();
+    const gone = input().getAttribute("aria-activedescendant");
+    await userEvent.keyboard("{Enter}");
+
+    expect([chosen, gone, host.navigated]).toEqual([0, null, ["D:\\Projects\\"]]);
+  });
+
   it("keeps the typed path and selects it when edit() comes again, closing its list", async () => {
     await editAsync();
     await userEvent.clear(input());
