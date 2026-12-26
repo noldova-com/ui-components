@@ -7,7 +7,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 ## Default geometry
 
 A circle at every size, its width and height alike; 1.75rem, the `avatar` token, or 1.5rem small, the `avatar-small` token, 24px at the default text size, for rows and lists; no border.
-At the icon button size, `AvatarSize.IconButton`, it is the `icon-button` token, 1.375rem, as large as an icon button's hover square, for a header that sets it level with icon buttons, such as a card's header beside its Copy button.
+At the icon button size, `AvatarSize.IconButton`, it is the `icon-button` token, 1.5rem, as large as an icon button's hover square, for a header that sets it level with icon buttons, such as a card's header beside its Copy button.
 At the icon size, `AvatarSize.Icon`, it is the `icon` token, 1rem, for a header or a row that sets it beside icons, such as a card's header.
 At the byline size, `AvatarSize.Byline`, it is the `avatar-byline` token, 1.25rem, for a face beside a name in a line of text, such as the author on a [link reference](link-reference.md) card.
 

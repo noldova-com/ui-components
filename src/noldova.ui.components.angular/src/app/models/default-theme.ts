@@ -401,7 +401,7 @@ export class DefaultTheme {
       ["tab-spinner-stroke", "0.09375rem"],
       ["tab-underline", "0.125rem"],
       ["icon", "1rem"],
-      ["icon-button", "1.375rem"],
+      ["icon-button", "1.5rem"],
       ["empty-icon", "1.25rem"],
       ["sash", "var(--nol-panel-card-gap)"],
       ["sash-grip", "0.125rem"],

@@ -675,8 +675,12 @@ describe("MessageComponent in a column", () => {
           await changeAsync(() => host.footer.set(false));
           const [shown, state, actions] = [".nol-message-header", ".state", ".nol-message-header .nol-message-actions"].map(rect) as [DOMRect, DOMRect, DOMRect];
           const line = AppearanceFixture.measureLook("line-panel");
+          const target = Math.max(AppearanceFixture.measureLook("pointer-target"), AppearanceFixture.measureLook("icon-button"));
+          const isBeside = actions.right <= state.left || actions.left >= state.right;
 
-          expect([author?.kind ?? "agent", actions.top > state.bottom]).toEqual([author?.kind ?? "agent", true]);
+          // The other theme's buttons are higher than their line and reach into the gap over it, so they only have to be clear of the state itself.
+          expect([author?.kind ?? "agent", actions.top > state.bottom || theme !== DefaultTheme.theme && isBeside]).toEqual([author?.kind ?? "agent", true]);
+          AppearanceFixture.expectPixels(actions.height, target);
           AppearanceFixture.expectPixels(middle(state), header.top + header.height / 2);
           AppearanceFixture.expectPixels(actions.left, shown.left);
           AppearanceFixture.expectPixels(middle(actions), shown.bottom - line / 2);

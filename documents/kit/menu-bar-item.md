@@ -6,7 +6,7 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-24px high hit target; the pill padding on each side; 1.375rem high pill with a small radius.
+24px high hit target; the pill padding on each side; 1.5rem high pill with a small radius.
 No margin of its own: its reset to none weighs nothing, so a rule that places it from outside holds whatever order the page loaded the stylesheets in.
 
 ## Text role

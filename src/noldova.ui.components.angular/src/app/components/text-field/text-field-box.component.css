@@ -65,7 +65,7 @@
 
 /* The button's fill leaves an edge inside the field's border. */
 .nol-text-field-box:not(:has(> input.nol-text-field-large)) {
-  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 2);
+  --nol-icon-button-inset-face: calc(var(--nol-icon-button) - var(--nol-border-width) * 4);
 }
 
 .nol-text-field-box:has(> .nol-text-field-end) {

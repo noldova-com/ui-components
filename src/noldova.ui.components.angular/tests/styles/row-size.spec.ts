@@ -649,18 +649,37 @@ describe("The size of a row", () => {
     }
   });
 
-  it.each([
+  const bordered: readonly RowPart[] = [
+    new RowPart("a text field", GalleryTextFieldComponent, ".nol-text-field-box > .nol-icon-button"),
     new RowPart("an address bar", GalleryAddressBarComponent, ".nol-address-bar-field .nol-icon-button"),
     new RowPart("a tool call's header", GalleryToolCallComponent, ".nol-tool-call-header > .nol-icon-button"),
     new RowPart("the header of a diff's file", GalleryDiffViewComponent, ".nol-diff-file-header > .nol-icon-button")
-  ])("draws the icon buttons in $name two border widths smaller, clear of its border, and a click reaches as much as before", async part => {
+  ];
+
+  for (const theme of AppearanceFixture.themes)
+    for (const mode of AppearanceFixture.modes)
+      it.each(bordered)(`draws the icon buttons in $name four border widths smaller, and a click reaches the whole target, in the ${theme.id} theme in ${mode} mode`, async part => {
+        await showAsync(part);
+        AppearanceFixture.apply(theme, mode);
+        await fixture?.whenStable();
+        const found = DomFixture.all(document, part.selector);
+        const [button, border, pointer] = ["icon-button", "border-width", "pointer-target"].map(t => AppearanceFixture.measureLook(t)) as [number, number, number];
+        const faces = found.map(t => getComputedStyle(t, before));
+
+        expect(border).toBeGreaterThan(0);
+        expectAll(faces.map(t => Number.parseFloat(t.width)), button - 4 * border, "background's width");
+        expectAll(faces.map(t => Number.parseFloat(t.height)), button - 4 * border, "background's height");
+        expectAll(found.map(t => t.getBoundingClientRect().height), Math.max(pointer, button), "target");
+      });
+
+  it.each(bordered)("draws the icon buttons in $name four border widths smaller, clear of its border, and a click reaches as much as before", async part => {
     await showAsync(part);
     for (const size of sizes) {
       const found = await resizeAsync(part, size);
       const border = Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--nol-border-width"));
 
       expect(border, size.toString()).toBeGreaterThan(0);
-      expectAll(found.map(t => Number.parseFloat(getComputedStyle(t, before).height)), size.toPixels(1.375) - 2 * border, `background at ${size.toString()}`);
+      expectAll(found.map(t => Number.parseFloat(getComputedStyle(t, before).height)), size.toPixels(1.5) - 4 * border, `background at ${size.toString()}`);
       expect(found.filter(t => t.getBoundingClientRect().height < Math.max(24, 24 * size.scale) - 1 / 16), size.toString()).toEqual([]);
     }
   });

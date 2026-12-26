@@ -135,7 +135,7 @@ describe("DefaultTheme", () => {
       new ExpectedSize("border-width", "1px"),
       new ExpectedSize("tab-height", "2rem"),
       new ExpectedSize("tab-pill", "var(--nol-row-height)"),
-      new ExpectedSize("icon-button", "1.375rem"),
+      new ExpectedSize("icon-button", "1.5rem"),
       new ExpectedSize("panel-card-gap", "0.25rem"),
       new ExpectedSize("sash", "var(--nol-panel-card-gap)"),
       new ExpectedSize("panel-card-margin", "0.25rem"),

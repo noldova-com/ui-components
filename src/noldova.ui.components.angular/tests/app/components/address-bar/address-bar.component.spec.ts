@@ -215,7 +215,7 @@ describe("AddressBarComponent", () => {
         expect([look.backgroundColor, look.borderTopColor]).toEqual([color("--nol-input"), color("--nol-input-border")]);
         AppearanceFixture.expectLook(look.borderTopLeftRadius, theme, "radius-small", "border-top-left-radius", "border-radius");
         AppearanceFixture.expectPixels(first.left - box.left, border + AppearanceFixture.measureLook("tab-inset"));
-        AppearanceFixture.expectPixels(first.height, AppearanceFixture.measureLook("icon-button"));
+        AppearanceFixture.expectPixels(first.height, AppearanceFixture.measureLook("icon-button") - 2 * border);
         AppearanceFixture.expectPixels(first.top + first.height / 2, box.top + box.height / 2);
         AppearanceFixture.expectPixels(icon.left - first.left, AppearanceFixture.measureLook("field-padding"));
         AppearanceFixture.expectPixels(icon.width, AppearanceFixture.measureLook("icon"));

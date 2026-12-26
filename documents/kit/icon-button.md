@@ -6,10 +6,10 @@ The themes, the tokens and the rules every control shares are in [KIT.md](../KIT
 
 ## Default geometry
 
-1.375rem visual pad around a 1rem glyph; small radius.
+1.5rem visual pad around a 1rem glyph, as high as a row; small radius.
 An icon button that stands beside buttons or fields takes `buttonHeight`: its pad is the button's height, 1.5rem, so a row of controls has one height, such as a canvas's zoom buttons beside Fit.
 Inside a field, a tab or a row, and among icon buttons alone, it keeps its own size.
-Inside a field, an address bar and the header of a tool call or a diff's file, its background is two border widths smaller, 1.25rem, so it leaves an edge inside the border; what a click reaches stays as large.
+Inside a field, an address bar and the header of a tool call or a diff's file, its background is four border widths smaller, 1.25rem, so it leaves an edge inside the border; what a click reaches stays as large.
 
 ## Text role
 

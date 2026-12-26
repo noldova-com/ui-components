@@ -211,10 +211,10 @@ describe("IconButtonComponent", () => {
         const bounds = button().getBoundingClientRect();
         const glyphBounds = glyph.getBoundingClientRect();
 
-        AppearanceFixture.expectRem(pad().width, 1.375, panelSize);
+        AppearanceFixture.expectRem(pad().width, 1.5, panelSize);
         expect(bounds.width).toBeGreaterThanOrEqual(24);
         expect(bounds.height).toBeGreaterThanOrEqual(24);
-        AppearanceFixture.expectPixels(bounds.width, Math.max(24, AppearanceFixture.toPixels(1.375, panelSize)));
+        AppearanceFixture.expectPixels(bounds.width, Math.max(24, AppearanceFixture.toPixels(1.5, panelSize)));
         AppearanceFixture.expectPixels(glyphBounds.width, AppearanceFixture.toPixels(1, panelSize));
         AppearanceFixture.expectPixels(glyphBounds.height, AppearanceFixture.toPixels(1, panelSize));
       });
