@@ -111,9 +111,31 @@ describe("LayerFocus", () => {
     expect([copies, time.timerCount]).toEqual([1, 0]);
   });
 
-  it("forgets a held loss when it stops, and starts without a layer's window", () => {
+  it("tells a held loss after it stops, once the keyboard had the time to come back", () => {
     windows.give(null);
     TwoWindowsFixture.lose(field);
+    time.advance(60);
+    focus.stop();
+    time.advance(99);
+    expect(heard).toEqual([]);
+
+    time.advance(1);
+    expect([heard, time.timerCount]).toEqual([["field blur", "field focusout"], 0]);
+  });
+
+  it("says nothing of a held loss when the keyboard came back after it stopped", () => {
+    windows.give(null);
+    TwoWindowsFixture.lose(field);
+    focus.stop();
+    field.focus();
+    windows.give(document);
+    time.advance(100);
+
+    expect([heard, time.timerCount]).toEqual([[], 0]);
+  });
+
+  it("holds nothing once it stopped, and starts without a layer's window", () => {
+    windows.give(null);
     focus.stop();
     TwoWindowsFixture.lose(field);
     expect([heard, time.timerCount]).toEqual([["field blur", "field focusout"], 0]);

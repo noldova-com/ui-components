@@ -202,7 +202,7 @@ describe("Menus in the app's layer", () => {
 
     await userEvent.keyboard("{ArrowLeft}");
     await settledAsync();
-    expect([inLayer("submenu"), focusedInLayer()]).toEqual([null, "beta"]);
+    expect([layer.open.length, inPage("root")?.contains(document.activeElement), document.activeElement?.classList.contains("beta")]).toEqual([0, true, true]);
 
     layer.cover();
     await userEvent.keyboard("{ArrowRight}");
@@ -223,6 +223,10 @@ describe("Menus in the app's layer", () => {
     await settledAsync();
 
     expect([layer.open.length, inPage("submenu"), focusedInLayer()]).toEqual([2, null, "one"]);
+
+    layer.areas.set([]);
+    await settledAsync();
+    expect([layer.open.length, inPage("submenu")?.contains(document.activeElement), document.activeElement?.classList.contains("one")]).toEqual([0, true, true]);
   });
 
   it("opens a submenu from the pointer resting on its row in the layer", async () => {
@@ -248,7 +252,7 @@ describe("Menus in the app's layer", () => {
   });
 
   it("stays in the page when the layer can't show it", async () => {
-    layer.canShow = false;
+    layer.room = 0;
     layer.cover();
     await openAsync();
 

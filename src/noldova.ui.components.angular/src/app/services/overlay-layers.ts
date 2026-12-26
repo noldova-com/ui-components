@@ -49,18 +49,20 @@ export class OverlayLayers {
     this.panes.add(pane);
   }
 
+  // What is left may not need the layer any more, or fit in it again. It waits until whatever closes with this pane has closed too.
   public close(pane: LayeredPane): void {
     this.panes.delete(pane);
+    queueMicrotask(() => this.panes.forEach(t => this.settle(t)));
   }
 
-  public isAroundLayered(pane: LayeredPane): boolean {
-    return [...this.panes].some(t => t.isInLayer && t.opensFrom(pane));
-  }
-
-  public bringAround(pane: LayeredPane): void {
-    for (const around of this.panes)
-      if (pane.opensFrom(around))
-        around.bring();
+  // A pane and all that opened from it stand in one document: in the layer when any of them is covered and it can show them all, or else in the page.
+  public settle(pane: LayeredPane): void {
+    const first = this.firstOf(pane);
+    const chain = this.chainFrom(first);
+    if ((first.isOpenedInLayer || chain.some(t => t.isCovered)) && chain.every(t => t.ask()))
+      chain.forEach(t => t.enter());
+    else
+      chain.forEach(t => t.leave(true));
   }
 
   public enter(root: HTMLElement): LayerEvents {
@@ -77,6 +79,15 @@ export class OverlayLayers {
       return;
     events.stop();
     this.events = null;
+  }
+
+  private firstOf(pane: LayeredPane): LayeredPane {
+    const around = [...this.panes].find(t => pane.opensFrom(t));
+    return Object.isUndefined(around) ? pane : this.firstOf(around);
+  }
+
+  private chainFrom(pane: LayeredPane): readonly LayeredPane[] {
+    return [pane, ...[...this.panes].filter(t => t.opensFrom(pane)).flatMap(t => this.chainFrom(t))];
   }
 
   private cornerIn(layer: Document): DOMRect {

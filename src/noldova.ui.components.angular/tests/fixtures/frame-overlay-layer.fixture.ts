@@ -20,7 +20,7 @@ export class FrameOverlayLayerFixture implements IOverlayLayer {
   public readonly holds: LayerHoldFixture[] = [];
   public readonly frame: HTMLIFrameElement;
   public readonly document: Document;
-  public canShow: boolean = true;
+  public room: number = Infinity;
   private readonly styles: HTMLStyleElement;
 
   public constructor() {
@@ -67,7 +67,7 @@ export class FrameOverlayLayerFixture implements IOverlayLayer {
   }
 
   public show(place: DOMRectReadOnly, takesFocus: boolean): IOverlayLayerHold | null {
-    if (!this.canShow)
+    if (this.open.length >= this.room)
       return null;
     this.styles.textContent = FrameOverlayLayerFixture.rules(t => !(t instanceof CSSFontFaceRule));
     const root = this.document.createElement("div");

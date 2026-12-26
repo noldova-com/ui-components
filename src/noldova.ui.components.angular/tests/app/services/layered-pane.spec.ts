@@ -103,6 +103,73 @@ describe("LayeredPane", () => {
     expect(isInLayer).toBe(true);
   });
 
+  describe("with a chain of three", () => {
+    let chain: AnchoredOverlay[];
+
+    function openNext(): void {
+      const from = chain[chain.length - 1]?.element ?? overlay.element;
+      chain.push(openRows(TestBed.inject(Injector), DomFixture.oneOf(from, ".rows", HTMLElement)));
+    }
+
+    function coverOnly(pane: AnchoredOverlay): void {
+      const box = pane.element.getBoundingClientRect();
+      layer.areas.set([new DOMRect(box.left, box.bottom - 10, box.width, 10)]);
+      TestBed.inject(ApplicationRef).tick();
+    }
+
+    function inLayer(): readonly boolean[] {
+      return [overlay, ...chain].map(t => t.element.ownerDocument === layer.document);
+    }
+
+    beforeEach(() => {
+      chain = [];
+      openNext();
+      openNext();
+    });
+
+    afterEach(() => chain.forEach(t => t.dispose()));
+
+    it("goes to the layer for its last pane and comes back once nothing covers it, each scrolled as it was", () => {
+      const rows = [overlay, ...chain].map(t => DomFixture.oneOf(t.element, ".rows", HTMLElement));
+      rows.forEach(t => t.scrollTo(0, 200));
+      coverOnly(chain[1] ?? overlay);
+      expect([inLayer(), rows.map(t => t.scrollTop)]).toEqual([[true, true, true], [200, 200, 200]]);
+
+      layer.areas.set([]);
+      TestBed.inject(ApplicationRef).tick();
+      expect([inLayer(), rows.map(t => t.scrollTop), layer.open.length]).toEqual([[false, false, false], [200, 200, 200], 0]);
+    });
+
+    it("comes back once its last pane, the only covered one, has closed", async () => {
+      coverOnly(chain[1] ?? overlay);
+      const covered = inLayer();
+      chain.pop()?.dispose();
+      await Promise.resolve();
+
+      expect([covered, inLayer(), layer.open.length]).toEqual([[true, true, true], [false, false], 0]);
+    });
+
+    it("stays in the page and gives back what it was granted when the layer refuses one of it", () => {
+      layer.room = 2;
+      coverOnly(chain[1] ?? overlay);
+
+      expect([inLayer(), layer.holds.length > 0, layer.open.length]).toEqual([[false, false, false], true, 0]);
+    });
+
+    it("comes back when the layer refuses the next pane, and goes there again once that has closed", async () => {
+      chain.pop()?.dispose();
+      layer.room = 2;
+      coverOnly(overlay);
+      const before = inLayer();
+      openNext();
+      const refused = [inLayer(), layer.open.length];
+      chain.pop()?.dispose();
+      await Promise.resolve();
+
+      expect([before, refused, inLayer(), layer.open.length]).toEqual([[true, true], [[false, false, false], 0], [true, true], 2]);
+    });
+  });
+
   it("watches its size from the window it is in", () => {
     layer.cover();
     TestBed.inject(ApplicationRef).tick();

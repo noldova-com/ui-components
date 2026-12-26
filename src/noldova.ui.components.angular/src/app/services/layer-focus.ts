@@ -38,9 +38,13 @@ export class LayerFocus {
         from.defaultView?.addEventListener(type, event => this.hold(event, from), { capture: true, signal: this.listening.signal });
   }
 
+  // What closes gives the keyboard back, so a loss still held gets the whole time once more.
   public stop(): void {
     this.listening.abort();
-    this.cancelWait?.();
+    if (Object.isNull(this.cancelWait))
+      return;
+    this.cancelWait();
+    this.cancelWait = this.waitToTell();
   }
 
   // Moving an element to the other document takes its focus away, and it gets it back there.
@@ -66,7 +70,11 @@ export class LayerFocus {
       return;
     event.stopImmediatePropagation();
     this.held.push(event);
-    this.cancelWait ??= this.timeSource.after(() => this.tell(), LayerFocus.HANDOVER_TIME);
+    this.cancelWait ??= this.waitToTell();
+  }
+
+  private waitToTell(): () => void {
+    return this.timeSource.after(() => this.tell(), LayerFocus.HANDOVER_TIME);
   }
 
   private tell(): void {

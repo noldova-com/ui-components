@@ -25,6 +25,7 @@ export class LayeredPane {
   private readonly moved: () => void;
   private origin: Element | null = null;
   private placed: DOMRectReadOnly = new DOMRectReadOnly();
+  private asked: IOverlayLayerHold | null = null;
   private hold: IOverlayLayerHold | null = null;
   private events: LayerEvents | null = null;
   private home: Element | null = null;
@@ -44,6 +45,15 @@ export class LayeredPane {
     return !Object.isNull(this.hold);
   }
 
+  public get isCovered(): boolean {
+    const { left, top, right, bottom } = this.placed;
+    return this.layers.layer.areas().some(t => t.left < right && t.right > left && t.top < bottom && t.bottom > top);
+  }
+
+  public get isOpenedInLayer(): boolean {
+    return !Object.isNull(this.origin) && !this.layers.isInPage(this.origin);
+  }
+
   public open(origin: Element): void {
     this.origin = origin;
     this.layers.open(this);
@@ -55,35 +65,29 @@ export class LayeredPane {
 
   public place(place: DOMRectReadOnly): void {
     this.placed = place;
-    if (!this.belongs(place))
-      this.leave(true);
-    else if (Object.isNull(this.hold))
-      this.enter();
-    else
-      this.hold.move(place);
-  }
-
-  public bring(): void {
-    if (Object.isNull(this.hold))
-      this.enter();
+    this.hold?.move(place);
+    this.layers.settle(this);
   }
 
   public close(): void {
     this.leave(false);
-    this.layers.close(this);
     this.origin = null;
+    this.layers.close(this);
   }
 
-  private belongs(place: DOMRectReadOnly): boolean {
-    return this.layers.layer.areas().some(t => t.left < place.right && t.right > place.left && t.top < place.bottom && t.bottom > place.top)
-      || !Object.isNull(this.origin) && !this.layers.isInPage(this.origin) || this.layers.isAroundLayered(this);
+  // Its place in the layer, which enter takes and leave gives back; false when the layer can't show it.
+  public ask(): boolean {
+    if (this.isInLayer)
+      return true;
+    this.asked = this.layers.layer.show(this.placed, this.takesFocus);
+    return !Object.isNull(this.asked);
   }
 
-  private enter(): void {
-    const hold = this.layers.layer.show(this.placed, this.takesFocus);
+  public enter(): void {
+    const hold = this.asked;
     if (Object.isNull(hold))
       return;
-    this.layers.bringAround(this);
+    this.asked = null;
     const host = this.overlay.hostElement;
     this.hold = hold;
     this.home = host.parentElement;
@@ -96,7 +100,9 @@ export class LayeredPane {
     this.moved();
   }
 
-  private leave(isOpen: boolean): void {
+  public leave(isOpen: boolean): void {
+    this.asked?.close();
+    this.asked = null;
     const hold = this.hold;
     const events = this.events;
     if (Object.isNull(hold) || Object.isNull(events))
