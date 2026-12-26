@@ -421,6 +421,8 @@ export class GalleryResources {
     tabWorkDotCaption: "Working and waiting, status dots first",
     tabNoteCaption: "A note that can wait, still and working",
     tabNote: "for you, no rush",
+    tabDimmedCaption: "Dimmed, with the reason in its name",
+    tabDimmed: "asleep",
     tabMarkerCaption: "Marker and underline",
     tabUnsavedCaption: "Unsaved, a dot in the close place",
     tabPage: "Plans and pricing",

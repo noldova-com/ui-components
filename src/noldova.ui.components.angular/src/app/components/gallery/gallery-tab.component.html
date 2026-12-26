@@ -51,6 +51,10 @@ LICENSE file in the root directory of this source tree.
     <div class="nol-gallery-strip" role="tablist" [attr.aria-label]="text.tabNoteCaption"><nol-tab [label]="text.tabPage" [icon]="text.glyphDescription" [note]="text.tabNote" [leadingSpinner]="true"
       [selected]="true" /><nol-tab [label]="text.tabWorking" [icon]="text.glyphDescription" [note]="text.tabNote" [working]="true" [leadingSpinner]="true" /></div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.tabDimmedCaption">
+    <div class="nol-gallery-strip" role="tablist" [attr.aria-label]="text.tabDimmedCaption"><nol-tab [label]="text.tabPage" [image]="tabImage" [imageGlyph]="text.glyphPublic" [closeShown]="true"
+      [selected]="true" /><nol-tab [label]="text.tabOpened" [image]="tabImage" [imageGlyph]="text.glyphPublic" [closeShown]="true" [dimmed]="text.tabDimmed" /></div>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.tabMarkerCaption">
     <div class="nol-gallery-strip" role="tablist" [attr.aria-label]="text.tabMarkerCaption"><nol-tab [label]="text.tabPage" [image]="tabImage" [imageGlyph]="text.glyphPublic" [underline]="text.tabUnderline"
       /><nol-tab [label]="text.tabOpened" [image]="tabImage" [imageGlyph]="text.glyphPublic" [marker]="tabMarker" [underline]="text.tabUnderline" [selected]="true" /></div>

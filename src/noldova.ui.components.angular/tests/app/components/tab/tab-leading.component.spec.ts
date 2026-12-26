@@ -491,4 +491,56 @@ describe("TabComponent's leading parts", () => {
 
         expect([circle.borderTopColor, circle.animationName]).toEqual([getComputedStyle(view.part(".nol-tab-pill")).color, "none"]);
       });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const selected of [false, true])
+      it(`draws a dimmed tab's icon and title at 60 %, with every part in its place, and leaves its marker, badge and close button, ${selected ? "selected" : "not selected"}, in ${mode} mode`, () => {
+        const view = TabLeadingFixture.render(t => {
+          t.icon.set("description");
+          t.selected.set(selected);
+          t.badge.set("3 unread");
+          t.marker.set(new TabMarker("group_add", "Shared"));
+        }, mode);
+        const parts = [".nol-tab-icon", ".nol-tab-label", ".nol-tab-marker", ".nol-tab-badge", ".nol-tab-close"];
+        const places = (): readonly (readonly number[])[] => parts.map(t => view.part(t).getBoundingClientRect()).map(t => [t.left, t.top, t.width, t.height]);
+        const strengths = (): readonly string[] => parts.map(t => getComputedStyle(view.part(t)).opacity);
+        const before = [places(), strengths()];
+        view.update(() => view.host.dimmed.set("asleep"));
+
+        expect([places(), strengths()]).toEqual([before[0], ["0.6", "0.6", "1", "1", "1"]]);
+        expect(before[1]).toEqual(["1", "1", "1", "1", "1"]);
+        expect(view.tab().getAttribute("aria-label")).toBe("Plans and pricing, asleep, Shared, 3 unread");
+      });
+
+  it("draws a dimmed tab's image and its status glyph at 60 %, and names why it is dimmed before the status", () => {
+    const view = TabLeadingFixture.render(t => {
+      t.imageGlyph.set("public");
+      t.dimmed.set("asleep");
+    });
+    const image = getComputedStyle(view.part(".nol-tab-image")).opacity;
+    view.update(() => view.host.status.set(new TabStatus("error", "Can't reach this page")));
+
+    expect([image, getComputedStyle(view.part(".nol-tab-status")).opacity]).toEqual(["0.6", "0.6"]);
+    expect(view.tab().getAttribute("aria-label")).toBe("Plans and pricing, asleep, Can't reach this page");
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const selected of [false, true])
+      it(`draws a dimmed tab's icon and title at full strength under forced colors, ${selected ? "in the selected tab's own color" : "in GrayText"}, in ${mode} mode`, async () => {
+        const view = TabLeadingFixture.render(t => {
+          t.icon.set("description");
+          t.selected.set(selected);
+        }, mode);
+        await ForcedColorsFixture.activateAsync();
+        const read = (): readonly string[] => [".nol-tab-icon", ".nol-tab-label"].flatMap(t => [getComputedStyle(view.part(t)).opacity, getComputedStyle(view.part(t)).color]);
+        const plain = read();
+        view.update(() => view.host.dimmed.set("asleep"));
+        const probe = document.createElement("span");
+        probe.style.color = "GrayText";
+        view.tab().append(probe);
+        const gray = getComputedStyle(probe).color;
+        probe.remove();
+
+        expect(read()).toEqual(selected ? plain : ["1", gray, "1", gray]);
+      });
 });

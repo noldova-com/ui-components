@@ -466,10 +466,10 @@ describe("ComponentPageComponent", () => {
       roles: ["[role=\"tablist\"][aria-label=\"Open notes\"] > nol-tab[role=\"tab\"][aria-label=\"Notes\"][aria-selected=\"true\"][tabindex=\"0\"]",
         "[role=\"tablist\"][aria-label=\"Open notes\"] > nol-tab[role=\"tab\"][aria-selected=\"false\"][tabindex=\"-1\"]", "nol-tab button.nol-tab-close[tabindex=\"-1\"][aria-label=\"Close Notes\"]",
         "nol-tab[aria-label=\"Build\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Deploy, waiting for your answer\"]:not([aria-busy])", "nol-tab[aria-label=\"Inbox, 3 unread\"]",
-        "nol-tab[aria-label=\"Review, for you, no rush\"]:not([aria-busy])", "nol-tab[aria-label=\"Migrate, for you, no rush\"][aria-busy=\"true\"]",
+        "nol-tab[aria-label=\"Review, for you, no rush\"]:not([aria-busy])", "nol-tab[aria-label=\"Migrate, for you, no rush\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Garden, asleep\"]:not([aria-busy])",
         "nol-tab[aria-label=\"Draft\"][aria-describedby*=\" \"]", "nol-tab .nol-tab-icon[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Delete", "Escape"],
-      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "marker", "underline",
+      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "dimmed", "marker", "underline",
         "editing"],
       outputs: ["activate", "close", "labelKept", "labelCancelled"]
     },

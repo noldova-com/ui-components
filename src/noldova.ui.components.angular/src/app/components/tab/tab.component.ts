@@ -47,6 +47,7 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
     "[class.nol-tab-underlined]": "underline() !== null",
     "[class.nol-tab-waiting]": "waiting() && !hasLeadingMark()",
     "[class.nol-tab-noted]": "hasNoteDot() && !hasLeadingMark()",
+    "[class.nol-tab-dimmed]": "dimmed() !== null",
     "[class.nol-tab-editing]": "editing()",
     "(click)": "activate.emit()",
     "(keydown.enter)": "activate.emit()",
@@ -66,7 +67,7 @@ export class TabComponent {
     const marker = this.closeMarker();
     return Object.isNull(marker) ? close : TabResources.formatMarkedClose(marker.label, close);
   });
-  protected readonly accessibleName: Signal<string> = computed(() => [this.status()?.description, this.marker()?.label, this.underline(), this.badge(),
+  protected readonly accessibleName: Signal<string> = computed(() => [this.dimmed(), this.status()?.description, this.marker()?.label, this.underline(), this.badge(),
     this.waiting() ? TabResources.tabWaitingDescription : this.note()].reduce<string>((name, part) => Object.isNullOrUndefined(part) ? name : TabResources.formatBadged(name, part), this.label()));
   protected readonly hasNoteDot: Signal<boolean> = computed(() => !Object.isNull(this.note()) && !this.waiting());
   protected readonly hasWorkDot: Signal<boolean> = computed(() => this.hasNoteDot() || this.workDot() && (this.working() || this.waiting()));
@@ -93,6 +94,7 @@ export class TabComponent {
   public readonly leadingSpinner = input<boolean>(false);
   public readonly workDot = input<boolean>(false);
   public readonly note = input<string | null>(null);
+  public readonly dimmed = input<string | null>(null);
   public readonly marker = input<TabMarker | null>(null);
   public readonly underline = input<string | null>(null);
   public readonly editing = input<boolean>(false);
