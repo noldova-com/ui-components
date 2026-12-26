@@ -9,7 +9,8 @@
 import type { IResizeObservers } from "../interfaces/i-resize-observers.js";
 
 export class BrowserResizeObservers implements IResizeObservers {
-  public create(callback: ResizeObserverCallback): ResizeObserver {
-    return new ResizeObserver(callback);
+  public create(callback: ResizeObserverCallback, of?: Element): ResizeObserver {
+    const view = of?.ownerDocument.defaultView ?? window;
+    return new view.ResizeObserver(callback);
   }
 }

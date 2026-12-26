@@ -33,7 +33,7 @@ export class MenuSeparatorComponent {
       if (Object.isNull(menu))
         return;
       // A row that is shown or hidden changes its size, whatever hides it, and the observers tell it before the next paint.
-      const sizes = this.observers.create(() => this.place(menu));
+      const sizes = this.observers.create(() => this.place(menu), menu);
       const watch = (): void => {
         this.place(menu);
         sizes.disconnect();

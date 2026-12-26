@@ -14,7 +14,9 @@ import { merge, takeUntil } from "rxjs";
 import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
+import { DomNode } from "../../models/dom-node.js";
 import { MenuPopupTrigger } from "../../models/menu-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -43,7 +45,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   private readonly document: Document = inject(DOCUMENT);
   private readonly tracker: OpenMenuTracker = inject(OpenMenuTracker);
   private readonly changes: ChangeDetectorRef = inject(ChangeDetectorRef);
-  private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
+  private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass, OverlayLayerUse.TakingFocus);
   private echoes: readonly string[] = [];
   private target: HTMLElement = this.host;
   // As the CDK's menu trigger does, this one says its menu opened before it attaches it.
@@ -141,8 +143,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   }
 
   private takeLostFocus(): void {
-    const active = this.document.activeElement;
-    if (active === this.document.body || this.anchored.element.contains(active))
+    if (this.document.activeElement === this.document.body || !Object.isNull(DomNode.focusedIn(this.anchored.element)))
       this.target.focus({ preventScroll: true });
   }
 

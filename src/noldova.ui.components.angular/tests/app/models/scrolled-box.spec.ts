@@ -42,4 +42,12 @@ describe("ScrolledBox", () => {
 
     expect(seen).toEqual([false, true, false, true]);
   });
+
+  it("scrolls the element back to where it was", () => {
+    const box = new ScrolledBox(element);
+    element.scrollTo(0, 0);
+    box.restore();
+
+    expect([element.scrollLeft, element.scrollTop]).toEqual([10, 20]);
+  });
 });

@@ -18,12 +18,15 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { CompletionChoice } from "../../../../src/app/models/completion-choice";
 import { CompletionMatch } from "../../../../src/app/models/completion-match";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
+import { OverlayLayerTokens } from "../../../../src/app/models/overlay-layer-tokens";
+import { Announcer } from "../../../../src/app/services/announcer";
 import { TooltipFixture } from "../../../../src/testing/models/tooltip-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { CompletionChoicesFixture } from "../../../fixtures/completion-choices.fixture";
 import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { FrameOverlayLayerFixture } from "../../../fixtures/frame-overlay-layer.fixture";
 import { RadiusLook } from "../../../fixtures/radius-look.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 import { ShownTooltipFixture } from "../../../fixtures/shown-tooltip.fixture";
@@ -642,5 +645,21 @@ describe("CompletionListComponent", () => {
 
     await DomChangeFixture.untilAsync(() => expect(ShownTooltipFixture.text()).toBeUndefined());
     expect(escapes).toEqual([true, false]);
+  });
+
+  it("makes no announcer without an app's layer, and tells no row while it is in the page", async () => {
+    const told = vi.fn();
+    const made = vi.fn(() => ({ announce: told }));
+    const layer = new FrameOverlayLayerFixture();
+    const seen: number[] = [];
+    for (const provided of [null, layer]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [TooltipFixture.atOnce, { provide: Announcer, useFactory: made }, { provide: OverlayLayerTokens.layer, useValue: provided }] });
+      fixture = TestBed.createComponent(CompletionHostComponent);
+      await fixture.whenStable();
+      seen.push(made.mock.calls.length, told.mock.calls.length);
+    }
+
+    expect(seen).toEqual([0, 0, 1, 0]);
   });
 });

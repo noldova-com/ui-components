@@ -14,6 +14,7 @@ import "@noldova/context.core";
 import { AnnouncementPoliteness } from "../../enums/announcement-politeness.js";
 import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { IEditCommands } from "../../interfaces/i-edit-commands.js";
 import { ComposingKey } from "../../models/composing-key.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
@@ -330,7 +331,7 @@ export class MentionFieldDirective {
   }
 
   private open(completion: MentionCompletion): MentionOverlay {
-    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass);
+    const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass, OverlayLayerUse.KeepingFocus);
     overlay.originLost.subscribe(() => this.close());
     const opened = new MentionOverlay(overlay, overlay.openComponent(new ComponentPortal(MentionListComponent), this.field,
       new OverlayAnchoring(OverlaySide.above, OverlayAlignment.Start, 0)), completion);

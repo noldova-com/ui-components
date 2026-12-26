@@ -7,6 +7,7 @@
  */
 
 import { BrowserResizeObservers } from "../../../src/app/services/browser-resize-observers";
+import { FrameOverlayLayerFixture } from "../../fixtures/frame-overlay-layer.fixture";
 
 describe("BrowserResizeObservers", () => {
   it("starts a browser resize observer that reports the size of what it observes", async () => {
@@ -26,5 +27,15 @@ describe("BrowserResizeObservers", () => {
     finally {
       box.remove();
     }
+  });
+
+  it("starts an observer of the window the element is in", () => {
+    const layer = new FrameOverlayLayerFixture();
+    const observers = new BrowserResizeObservers();
+    const callback = (): void => undefined;
+    const elements = [layer.document.body, document.body, new Document().createElement("div")];
+    const windows = elements.map(t => observers.create(callback, t) instanceof ResizeObserver);
+
+    expect(windows).toEqual([false, true, true]);
   });
 });

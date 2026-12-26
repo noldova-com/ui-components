@@ -14,7 +14,9 @@ import { merge, takeUntil } from "rxjs";
 import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
+import { DomNode } from "../../models/dom-node.js";
 import { MenuPopupTrigger } from "../../models/menu-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -22,6 +24,7 @@ import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
 import { OpenMenuTracker } from "../../services/open-menu-tracker.js";
+import { OverlayLayersService } from "../../services/overlay-layers.service.js";
 import { Resources } from "../../../resources.js";
 
 @Directive({
@@ -41,7 +44,8 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly document: Document = inject(DOCUMENT);
   private readonly changes: ChangeDetectorRef = inject(ChangeDetectorRef);
   private readonly parent: Menu | null = MenuTriggerDirective.submenuParent(inject(CDK_MENU, { optional: true }));
-  private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass);
+  private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass, OverlayLayerUse.TakingFocus);
+  private readonly layers: OverlayLayersService = inject(OverlayLayersService);
   // Where the open submenu stands, and while it is closed, where it opens when it has room.
   private readonly openSide: Signal<OverlaySide> = computed(() => this.anchored.placedSide() ?? OverlaySide.end);
   // The CDK says the menu opened before it attaches it.
@@ -111,8 +115,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   }
 
   private takeLostFocus(): void {
-    const active = this.document.activeElement;
-    if (active === this.document.body || this.anchored.element.contains(active))
+    if (this.document.activeElement === this.document.body || !Object.isNull(DomNode.focusedIn(this.anchored.element)))
       this.host.focus({ preventScroll: true });
   }
 
@@ -125,8 +128,8 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
     const style = getComputedStyle(panel);
     const offset = -(parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth));
     this.anchored.follow(this.host, new OverlayAnchoring(OverlaySide.end, OverlayAlignment.Start, 0, offset), () => {
-      const row = this.host.getBoundingClientRect();
-      const edges = panel.getBoundingClientRect();
+      const row = this.layers.boxOf(this.host);
+      const edges = this.layers.boxOf(panel);
       return new DOMRect(edges.left, row.top, edges.width, row.height);
     });
   }
