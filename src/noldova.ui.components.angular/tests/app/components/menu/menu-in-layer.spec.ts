@@ -162,6 +162,38 @@ describe("Menus in the app's layer", () => {
     expect(fixture.componentInstance.chosen).toEqual(["alpha", "alpha"]);
   });
 
+  it("gives the layer the menu's place each time it opens, and its submenu's too, also after its button moved", async () => {
+    const moves = ["100px", "100px", "180px", "60px"];
+    const places: (readonly number[] | null)[][] = [];
+    for (const top of moves) {
+      button("trigger").style.top = top;
+      await openAsync();
+      await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+      await settledAsync();
+      places.push(["root", "submenu"].map(t => {
+        const row = inPage(t);
+        return Object.isNull(row) ? null : placeInWindow(row);
+      }));
+      await userEvent.keyboard("{Escape}{Escape}");
+      await settledAsync();
+    }
+    layer.cover();
+
+    const given: (readonly number[])[][] = [];
+    for (const top of moves) {
+      button("trigger").style.top = top;
+      await openAsync();
+      await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+      await settledAsync();
+      given.push(layer.open.map(t => [t.place.left, t.place.top, t.place.width, t.place.height].map(u => Math.round(u))));
+      await userEvent.keyboard("{Escape}{Escape}");
+      await settledAsync();
+    }
+
+    expect(new Set(places.map(t => JSON.stringify(t))).size).toBe(3);
+    expect(given).toEqual(places);
+  });
+
   it("closes from a press on the layer beside it, and from one in the page", async () => {
     layer.cover();
     await openAsync();

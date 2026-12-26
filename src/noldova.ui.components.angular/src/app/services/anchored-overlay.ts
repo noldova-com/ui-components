@@ -359,7 +359,8 @@ export class AnchoredOverlay {
     this.cleanups.splice(0).forEach(t => t());
     if (!this.isReset)
       this.reset();
-    this.isReset = true;
+    // The reset reaches the element only while the pane is attached, so a closed one keeps its old place until it opens again.
+    this.isReset = this.overlay.hasAttached();
     this.layered?.close();
     this.origin = null;
     this.originAt = null;
