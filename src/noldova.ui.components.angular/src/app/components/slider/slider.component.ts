@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, DestroyRef, ElementRef, LOCALE_ID, type Signal, type WritableSignal, computed, inject, input, model, output, signal } from "@angular/core";
+import { Component, DestroyRef, ElementRef, LOCALE_ID, type Signal, type WritableSignal, computed, effect, inject, input, model, output, signal } from "@angular/core";
 import type { FormValueControl } from "@angular/forms/signals";
 
 import "@noldova/context.core";
@@ -48,8 +48,13 @@ export class SliderComponent implements FormValueControl<number> {
   protected readonly lowest: Signal<number> = computed(() => this.min() ?? SliderResources.sliderMinimum);
   protected readonly highest: Signal<number> = computed(() => {
     const min = this.lowest();
+    const max = this.max() ?? SliderResources.sliderMaximum;
     const step = this.validStep();
-    return this.round(min + Math.max(Math.floor(((this.max() ?? SliderResources.sliderMaximum) - min) / step), 0) * step);
+    const steps = Math.max(Math.floor((max - min) / step), 0);
+    // A decimal step can divide the range to just under a whole number, as 0.3 / 0.1 does, so the step after the last whole one counts when it still
+    // ends within the range.
+    const next = this.round(min + (steps + 1) * step);
+    return next <= max ? next : this.round(min + steps * step);
   });
   protected readonly shown: Signal<number> = computed(() => this.snap(this.value()));
   protected readonly fraction: Signal<number> = computed(() => {
@@ -68,6 +73,10 @@ export class SliderComponent implements FormValueControl<number> {
   private readonly numbers: Signal<Intl.NumberFormat> = computed(() => new Intl.NumberFormat(this.locale, { maximumFractionDigits: this.decimals() }));
 
   public constructor() {
+    effect(() => {
+      if (this.disabled())
+        this.endDrag();
+    });
     inject(DestroyRef).onDestroy(() => this.endDrag());
   }
 
