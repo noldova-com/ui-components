@@ -9406,8 +9406,10 @@ export declare class MenuOpensOnDirective {
 }
 
 /**
- * A line between groups of rows in a {@link MenuComponent},
- * `nol-menu-separator`, with the separator role.
+ * The space between groups of rows in a {@link MenuComponent},
+ * `nol-menu-separator`, with the separator role; under forced colors a line
+ * stands in the middle of it. With no row before or after it, or right
+ * before another separator, it takes no space.
  *
  * @example
  * ```ts

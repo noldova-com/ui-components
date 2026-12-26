@@ -90,7 +90,7 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-hover-widget-border` | `hover-widget-border`, fallback `widget-border` | #3B3B3B33 | #CCCCCC33 | Tooltip border |
 | `--nol-quick-input` | `quick-input`, fallback `raised` | #F8F8F8 | #222222 | Search surface |
 | `--nol-quick-input-key-border` | `quick-input-key-border`, fallback `widget-border` | #CECECE | #454545 | Search key cap border |
-| `--nol-menu-separator` | `menu-separator`, fallback `widget-border` | #3B3B3B33 | #454545 | Decorative menu separator |
+| `--nol-menu-separator` | `menu-separator`, fallback `widget-border` | #3B3B3B33 | #454545 | Decorative line between a completion list's groups |
 | `--nol-widget-shadow` | `widget-shadow` | #00000029 | #0000005C | Select-list shadow |
 | `--nol-widget-border` | `widget-border`, fallback `card-border` | #E5E5E5 | #313131 | Dialog outline |
 | `--nol-dialog` | `dialog`, fallback `raised` | #F8F8F8 | #202020 | Dialog surface |

@@ -147,6 +147,7 @@ export class Resources {
     "toolbar-gap",
     "toolbar-grip-gap",
     "menu-separator-spacing",
+    "menu-group-gap",
     "tooltip-width",
     "tooltip-padding",
     "tooltip-description-width",

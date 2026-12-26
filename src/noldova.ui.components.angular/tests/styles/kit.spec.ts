@@ -300,13 +300,9 @@ describe("kit styles", () => {
         AppearanceFixture.expectLook(fill.left, theme, "menu-item-inset", "margin-left");
         AppearanceFixture.expectLook(`${Number.parseFloat(getComputedStyle(item).paddingLeft) - Number.parseFloat(fill.left)}px`, theme, "menu-item-padding", "padding-left");
         AppearanceFixture.expectLook(fill.borderTopLeftRadius, theme, "row-radius", "border-top-left-radius");
-        AppearanceFixture.expectLook(separator.marginTop, theme, "menu-separator-spacing", "margin-top");
-        AppearanceFixture.expectLook(separator.height, theme, "border-width", "border-top-width");
-        const probe = document.body.appendChild(document.createElement("div"));
-        probe.style.backgroundColor = "var(--nol-menu-separator)";
-        const separatorColor = getComputedStyle(probe).backgroundColor;
-        probe.remove();
-        expect(separator.backgroundColor).toBe(separatorColor);
+        AppearanceFixture.expectPixels(Number.parseFloat(separator.height), AppearanceFixture.measureLook("menu-group-gap") - AppearanceFixture.measureLook("row-gap"));
+        expect(separator.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        expect(separator.borderTopWidth).toBe("0px");
         expect(getComputedStyle(item).color).toBe(AppearanceFixture.readColor(theme, mode, "menu-text"));
         expect(getComputedStyle(label).color).toBe(AppearanceFixture.readColor(theme, mode, "text-muted"));
         AppearanceFixture.expectLook(getComputedStyle(label).paddingLeft, theme, "menu-label-padding", "padding-left", "padding");

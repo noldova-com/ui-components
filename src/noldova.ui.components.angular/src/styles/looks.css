@@ -142,6 +142,7 @@
   --nol-toolbar-gap: var(--nol-look-formula-toolbar-gap, var(--nol-look-toolbar-gap));
   --nol-toolbar-grip-gap: var(--nol-look-formula-toolbar-grip-gap, var(--nol-look-toolbar-grip-gap));
   --nol-menu-separator-spacing: var(--nol-look-formula-menu-separator-spacing, var(--nol-look-menu-separator-spacing));
+  --nol-menu-group-gap: var(--nol-look-formula-menu-group-gap, var(--nol-look-menu-group-gap));
   --nol-tooltip-width: var(--nol-look-formula-tooltip-width, var(--nol-look-tooltip-width));
   --nol-tooltip-padding: var(--nol-look-formula-tooltip-padding, var(--nol-look-tooltip-padding));
   --nol-tooltip-description-width: var(--nol-look-formula-tooltip-description-width, var(--nol-look-tooltip-description-width));
@@ -399,6 +400,7 @@
   --nol-toolbar-gap: var(--nol-look-fixed-toolbar-gap, calc(var(--nol-look-toolbar-gap) * var(--nol-type-scale)));
   --nol-toolbar-grip-gap: var(--nol-look-fixed-toolbar-grip-gap, calc(var(--nol-look-toolbar-grip-gap) * var(--nol-type-scale)));
   --nol-menu-separator-spacing: var(--nol-look-fixed-menu-separator-spacing, calc(var(--nol-look-menu-separator-spacing) * var(--nol-type-scale)));
+  --nol-menu-group-gap: var(--nol-look-fixed-menu-group-gap, calc(var(--nol-look-menu-group-gap) * var(--nol-type-scale)));
   --nol-tooltip-width: var(--nol-look-fixed-tooltip-width, calc(var(--nol-look-tooltip-width) * var(--nol-type-scale)));
   --nol-tooltip-description-width: var(--nol-look-fixed-tooltip-description-width, calc(var(--nol-look-tooltip-description-width) * var(--nol-type-scale)));
   --nol-popover-width: var(--nol-look-fixed-popover-width, calc(var(--nol-look-popover-width) * var(--nol-type-scale)));
