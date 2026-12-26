@@ -11,6 +11,7 @@ import { Component, DestroyRef, ElementRef, type Signal, type WritableSignal, co
 import "@noldova/context.core";
 
 import { Resources } from "../../../resources.js";
+import { ComposingKey } from "../../models/composing-key.js";
 import { HsvColor } from "../../models/hsv-color.js";
 import { RgbColor } from "../../models/rgb-color.js";
 import { PointerDrag } from "../../services/pointer-drag.js";
@@ -109,7 +110,7 @@ export class ColorPickerComponent {
   }
 
   protected settleOnEnter(event: KeyboardEvent): void {
-    if (event.key !== Resources.enterKey)
+    if (event.key !== Resources.enterKey || ComposingKey.isComposing(event))
       return;
     event.preventDefault();
     this.settle();
