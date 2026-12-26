@@ -51,6 +51,23 @@ class PopoverHostComponent {
   public look: string | null = null;
 }
 
+@Component({
+  imports: [PopoverDirective, PopoverTriggerDirective],
+  template: `
+    <button type="button" class="trigger" [nolPopoverTrigger]="popover">Open</button>
+    <button type="button" class="after">After</button>
+    <ng-template #popover>
+      <div nolPopover label="Sort by">
+        <input type="radio" class="first" aria-label="Name" name="order" [checked]="checked === 'first'">
+        <input type="radio" class="second" aria-label="Time" name="order" [checked]="checked === 'second'">
+      </div>
+    </ng-template>
+  `
+})
+class RadioPopoverHostComponent {
+  public checked: string = String.empty;
+}
+
 describe("PopoverTriggerDirective", () => {
   let fixture: ComponentFixture<PopoverHostComponent>;
 
@@ -216,6 +233,27 @@ describe("PopoverTriggerDirective", () => {
     await fixture.whenStable();
 
     expect([first, surface(), document.activeElement]).toEqual([[true, true], null, trigger()]);
+  });
+
+  it.each([
+    { checked: "first", focused: "first", keys: "{Tab}" },
+    { checked: "second", focused: "second", keys: "{Shift>}{Tab}{/Shift}" },
+    { checked: "none", focused: "first", keys: "{Tab}" }
+  ])("closes on $keys from its radio group, where Tab stops once, with $checked checked and the focus on $focused, returning focus to the trigger", async ({ checked, focused, keys }) => {
+    AppearanceFixture.apply();
+    const radios = TestBed.createComponent(RadioPopoverHostComponent);
+    radios.componentInstance.checked = checked;
+    await radios.whenStable();
+    const button = DomFixture.oneOf(DomFixture.host(radios), ".trigger", HTMLButtonElement);
+    button.click();
+    await radios.whenStable();
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(surface()));
+    DomFixture.one(surface() as HTMLElement, `.${focused}`).focus();
+
+    await userEvent.keyboard(keys);
+    await radios.whenStable();
+
+    expect([surface(), document.activeElement]).toEqual([null, button]);
   });
 
   it("stays open on a Tab past its last control that ends an input method's composition, and closes on a plain Tab", async () => {
