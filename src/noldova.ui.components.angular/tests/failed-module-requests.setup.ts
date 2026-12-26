@@ -15,6 +15,8 @@ declare module "vitest/browser" {
     expectFailedModuleRequest: (url: string) => Promise<void>;
     // A localhost port nothing listens on, for the spec of a request whose connection is refused.
     closedPort: () => Promise<number>;
+    // The command line the spec's browser runs with.
+    browserCommandLine: () => Promise<string>;
     // The lines a recorder of its own prints for a refused module request with the probe named, "rejecting", "failing listing" or "hanging listing", once its run closed.
     // With isExpected, the request is marked as failing on purpose first; with count, that many requests are refused.
     scriptedRefusal: (probe: string, isExpected?: boolean, count?: number) => Promise<readonly string[]>;

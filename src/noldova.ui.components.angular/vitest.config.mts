@@ -9,13 +9,16 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 import { BrowserSessionDiagnostics } from "./scripts/angular/browser-session-diagnostics.ts";
+import { ChromiumSwitches } from "./scripts/angular/chromium-switches.ts";
 import { StuckTestLimits } from "./scripts/angular/stuck-test-limits.ts";
 import { StuckTestPlugin } from "./scripts/angular/stuck-test-plugin.ts";
 import { ShortScreenshotNames } from "./src/testing/node/short-screenshot-names.ts";
 import { ClassMetadataCoverage } from "./tests/coverage/class-metadata-coverage.ts";
+import { BrowserCommandLine } from "./tests/network/browser-command-line.ts";
 import { ClosedPort } from "./tests/network/closed-port.ts";
 import { FailedModuleRequests } from "./tests/network/failed-module-requests.ts";
 import { KeptConnections } from "./tests/network/kept-connections.ts";
@@ -59,6 +62,7 @@ export default defineConfig({
     new ClassMetadataCoverage(),
     new KeptConnections(),
     new BrowserSessionDiagnostics(),
+    new ChromiumSwitches(playwright, ChromiumSwitches.NO_BACKGROUND_TASKS),
     new StuckTestPlugin(StuckTestLimits.DEFAULT, isStuckArmedEarly, isStuckTraced),
     { name: "noldova:cache-dir", config: { order: "pre", handler: () => ({ cacheDir }) } }
   ],
@@ -71,7 +75,7 @@ export default defineConfig({
     api: { port: 24315, host: "127.0.0.1" },
     // __vitest_screenshot replaces Vitest's own screenshot command, so a failure screenshot whose name is too long for a file still saves.
     // nameTestFile does nothing: the stuck test reporter reads which file sent it.
-    browser: { commands: { nameTestFile: () => undefined, watchFailedModuleRequests: failedModuleRequests.watch, expectFailedModuleRequest: failedModuleRequests.expectFailure, closedPort: new ClosedPort().find, scriptedRefusal: new ScriptedRefusal().print,
+    browser: { commands: { nameTestFile: () => undefined, watchFailedModuleRequests: failedModuleRequests.watch, expectFailedModuleRequest: failedModuleRequests.expectFailure, closedPort: new ClosedPort().find, browserCommandLine: new BrowserCommandLine().read, scriptedRefusal: new ScriptedRefusal().print,
       scriptedStall: new ScriptedStall().print, scriptedResourceError: new ScriptedResourceError().print, stalledProbe: new StalledProbe().read, __vitest_screenshot: new ShortScreenshotNames().screenshot } },
     attachmentsDir: fileURLToPath(new URL("../../.vitest/attachments", import.meta.url)),
     expect: { poll: { timeout: pollLimit } },
