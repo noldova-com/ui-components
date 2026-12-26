@@ -319,6 +319,7 @@ export class VirtualListComponent<T> {
   public readonly readAheadMost = input<number>(0);
   public readonly viewFirst = input<boolean>(false);
   public readonly latest = input<VirtualListEdge>(VirtualListEdge.End);
+  public readonly jumpGap = input<string | null>(null);
   public readonly isInset = input<boolean>(false);
   public readonly copyMessages = input<VirtualCopyMessages>(new VirtualCopyMessages());
   public readonly activated = output<VirtualListChoice<T>>();
