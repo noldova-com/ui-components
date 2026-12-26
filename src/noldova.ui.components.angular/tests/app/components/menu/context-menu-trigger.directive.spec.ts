@@ -77,6 +77,26 @@ class RowHostComponent {}
 @Component({
   imports: [ContextMenuTriggerDirective, MenuComponent, MenuItemComponent],
   template: `
+    <div class="group" tabindex="0" [nolContextMenuTriggerFor]="groupMenu">
+      <div class="child" tabindex="0" [nolContextMenuTriggerFor]="childMenu">Notes</div>
+    </div>
+    <ng-template #groupMenu>
+      <nol-menu class="group-menu">
+        <button nol-menu-item label="Close the group"></button>
+      </nol-menu>
+    </ng-template>
+    <ng-template #childMenu>
+      <nol-menu class="child-menu">
+        <button nol-menu-item label="Rename"></button>
+      </nol-menu>
+    </ng-template>
+  `
+})
+class NestedHostComponent {}
+
+@Component({
+  imports: [ContextMenuTriggerDirective, MenuComponent, MenuItemComponent],
+  template: `
     <div class="area" tabindex="0" style="position: fixed; top: 0; left: 0; width: 200px; height: 100px;" [nolContextMenuTriggerFor]="long"></div>
     <ng-template #long>
       <nol-menu class="long">
@@ -733,4 +753,38 @@ describe("ContextMenuTriggerDirective around editable fields", () => {
 
     expect(event.defaultPrevented).toBe(true);
   });
+});
+
+describe("ContextMenuTriggerDirective inside another one", () => {
+  let fixture: ComponentFixture<NestedHostComponent>;
+
+  beforeEach(async () => {
+    AppearanceFixture.apply();
+    fixture = TestBed.createComponent(NestedHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    AppearanceFixture.reset();
+  });
+
+  for (const keys of ["{Shift>}{F10}{/Shift}", "{ContextMenu}"])
+    it(`opens the focused one's menu alone on ${keys}, and the outer one's while the outer one has the focus`, async () => {
+      const menus = (): readonly string[] => DomFixture.all(document, ".cdk-overlay-container nol-menu").map(t => t.classList.contains("child-menu") ? "child" : "group");
+      const opened: (readonly string[])[] = [];
+      for (const name of ["child", "group"]) {
+        DomFixture.one(DomFixture.host(fixture), `.${name}`).focus();
+        await userEvent.keyboard(keys);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await DomChangeFixture.untilAsync(() => expect(menus().length).toBe(1));
+        opened.push(menus());
+        await userEvent.keyboard("{Escape}");
+        await DomChangeFixture.untilAsync(() => expect(menus()).toEqual([]));
+      }
+
+      expect(opened).toEqual([["child"], ["group"]]);
+    });
 });
