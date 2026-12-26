@@ -211,6 +211,12 @@ export class VirtualListComponent<T> {
   // The thumb's middle from a drag's first step until the thumb is released and the rows in view are drawn, and null at any other time, when nothing
   // below is worked out.
   private readonly thumbAt: WritableSignal<number | null> = signal(null);
+  // Whether the scrollbar was pressed on its thumb. The browser scrolls a dragged list before the page draws its rows, so what lies under them has to be
+  // there from the press: at the first step it would come too late. Showing it lays nothing out anew, and no press was lost by it. It stays set a few
+  // frames after the release, since the browser can give the page the drag's last step only then.
+  private readonly isThumbPressed: WritableSignal<boolean> = signal(false);
+  private endRelease: (() => void) | null = null;
+  protected readonly isUnderShown: Signal<boolean> = computed(() => this.isThumbPressed() || !Object.isNull(this.thumbAt()));
   protected readonly overhang: WritableSignal<number> = signal(0);
   protected readonly isPointerFocused: WritableSignal<boolean> = signal(false);
   protected readonly rowTemplate: Signal<VirtualRowDirective<T>> = contentChild.required<VirtualRowDirective<T>>(VirtualRowDirective);
@@ -348,6 +354,7 @@ export class VirtualListComponent<T> {
       this.inputs.abort();
       this.endClickHold?.();
       this.rest.end();
+      this.endRelease?.();
       this.opening.end();
       this.lightRows.end();
       this.selection.end();
@@ -359,8 +366,10 @@ export class VirtualListComponent<T> {
           this.drawOpening();
           this.opening.fill();
           this.hasPersonInput = true;
-          if (Object.isNull(this.heldHeight()))
+          if (Object.isNull(this.heldHeight())) {
+            this.finishRelease();
             this.thumbAt.set(null);
+          }
         }, { capture: true, passive: true, signal: this.inputs.signal });
       // On the view first, before what is around the list answers, and on the page for a selection that starts outside the list.
       this.viewport().nativeElement.addEventListener(VirtualListResources.virtualListCopyEvent, event => this.selection.copy(event, this.document.getSelection()),
@@ -542,6 +551,8 @@ export class VirtualListComponent<T> {
         this.drag(top, moved, held);
       return;
     }
+    if (moved !== 0 && this.isThumbPressed())
+      this.thumbAt.set(new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, top, 0).middleAt(top));
     if (moved !== 0 && this.isGestureMoving) {
       this.drawAhead(moved);
       this.paceLight(moved);
@@ -626,7 +637,9 @@ export class VirtualListComponent<T> {
     this.shift.set(this.scrollTop() - this.domTop);
     this.isHeldLaid.set(false);
     this.heldHeight.set(viewport.scrollHeight);
-    this.thumb = new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, this.domTop, (event.clientY - box.top) / zoom - viewport.clientTop);
+    this.thumb = new VirtualListThumb(viewport.clientHeight, viewport.scrollHeight, this.domTop, (event.clientY - box.top) / zoom - viewport.clientTop,
+      event.button === 0 && event.pointerType !== VirtualListResources.virtualListTouchPointerType);
+    this.isThumbPressed.set(this.thumb.isTaken);
     this.lightRows.startDrag();
   }
 
@@ -1461,9 +1474,21 @@ export class VirtualListComponent<T> {
 
   private drop(): void {
     this.heldHeight.set(null);
+    this.isThumbPressed.set(this.thumb.isTaken);
+    this.waitForLastStep(VirtualListResources.virtualListReleaseFrames);
     this.shift.set(0);
     this.arrived = 0;
     this.correct();
+  }
+
+  private waitForLastStep(framesLeft: number): void {
+    this.endRelease = this.timeSource.frame(() => framesLeft === 1 ? this.finishRelease() : this.waitForLastStep(framesLeft - 1));
+  }
+
+  private finishRelease(): void {
+    this.endRelease?.();
+    this.endRelease = null;
+    this.isThumbPressed.set(false);
   }
 
   private arrivedHeight(): number {

@@ -10,6 +10,7 @@ import { Component, type Signal, type WritableSignal, signal, viewChild } from "
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
+import { VirtualListResources } from "../../../../src/app/components/virtual-list/virtual-list.resources";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import type { VirtualListDrag } from "../../../../src/app/models/virtual-list-drag";
@@ -26,16 +27,22 @@ import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.
     <nol-virtual-list label="Messages" [kind]="kind" [source]="source()" [position]="position">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowHidden]="isHidden" let-item><div class="message">{{ item }}</div></ng-template>
       <p nolVirtualListCover class="cover">Cover</p>
+      @if (hasUnder()) {
+        <div nolVirtualListUnder class="under">Under<span class="under-visible">Seen</span></div>
+      }
     </nol-virtual-list>
   `,
-  styles: `nol-virtual-list { width: 400px; height: 300px; --nol-virtual-list-slot-gap: 0px; }
+  styles: `nol-virtual-list { width: 400px; height: 300px; --nol-virtual-list-slot-gap: 0px; --nol-virtual-list-ground: rgb(1, 2, 3); }
     .message { position: relative; z-index: 5; box-sizing: border-box; height: 50px; }
-    .cover { position: relative; z-index: 10; margin: 0; }`
+    .cover { position: relative; z-index: 10; margin: 0; }
+    .under { position: relative; z-index: 10; pointer-events: auto; }
+    .under-visible { visibility: visible; }`
 })
 class DraggedListHostComponent {
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
   public readonly position: VirtualListPosition = new VirtualListPosition(400, null, 0);
   public readonly source: WritableSignal<VirtualListSourceFixture> = signal(DraggedListHostComponent.numbered());
+  public readonly hasUnder: WritableSignal<boolean> = signal(true);
   public readonly list: Signal<VirtualListComponent<string>> = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
   public readonly isHidden = (item: string): boolean => item.endsWith("7");
 
@@ -49,6 +56,8 @@ class DraggedListHostComponent {
 describe("VirtualListComponent.scrollbarDrag", () => {
   const onThumb: number = 66;
   const onTrack: number = 200;
+  const clear: string = "rgba(0, 0, 0, 0)";
+  const ground: string = "rgb(1, 2, 3)";
   let created: ComponentFixture<DraggedListHostComponent>;
 
   function viewport(): HTMLElement {
@@ -64,9 +73,33 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     await created.whenStable();
   }
 
-  function press(place: number): void {
+  function press(place: number, more: PointerEventInit = {}): void {
     const box = viewport().getBoundingClientRect();
-    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: box.left + viewport().clientWidth + 1, clientY: box.top + place, buttons: 1 }));
+    viewport().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: box.left + viewport().clientWidth + 1, clientY: box.top + place, buttons: 1, ...more }));
+  }
+
+  function isUnderSeen(): boolean {
+    return DomFixture.one(DomFixture.host(created), ".under").checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  }
+
+  function isVisiblePartSeen(): boolean {
+    return DomFixture.one(DomFixture.host(created), ".under-visible").checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  }
+
+  function places(): readonly number[] {
+    return DomFixture.all(viewport(), ".nol-virtual-list-slot").map(t => t.getBoundingClientRect().top);
+  }
+
+  function rowsBox(): HTMLElement {
+    return DomFixture.one(viewport(), ".nol-virtual-list-rows");
+  }
+
+  function rowsGround(): string {
+    return getComputedStyle(rowsBox()).backgroundColor;
+  }
+
+  function slotGround(): string {
+    return getComputedStyle(DomFixture.all(viewport(), ".nol-virtual-list-slot")[0] ?? rowsBox()).backgroundColor;
   }
 
   function letGo(): void {
@@ -76,6 +109,16 @@ describe("VirtualListComponent.scrollbarDrag", () => {
   function step(distance: number): void {
     viewport().scrollTop += distance;
     viewport().dispatchEvent(new Event("scroll"));
+  }
+
+  async function letGoAndEndAsync(): Promise<void> {
+    letGo();
+    await releaseFramesAsync();
+  }
+
+  async function releaseFramesAsync(): Promise<void> {
+    await RenderedFrameFixture.animationFramesAsync(VirtualListResources.virtualListReleaseFrames);
+    await settleAsync();
   }
 
   async function dragFarAsync(): Promise<void> {
@@ -264,5 +307,192 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     await settleAsync();
 
     expect([wheeled, drag()]).toEqual([null, null]);
+  });
+
+  it("shows what lies under the rows from the press on the thumb until the released rows are drawn, and moves nothing at the press", async () => {
+    const before = [isUnderSeen(), ...places()];
+    press(onThumb);
+    await settleAsync();
+    const pressed = [isUnderSeen(), ...places()];
+    step(50_000);
+    await settleAsync();
+    const dragged = isUnderSeen();
+    letGo();
+    await settleAsync();
+    const released = isUnderSeen();
+    await created.componentInstance.source().answerAllAsync(settleAsync);
+    await settleAsync();
+
+    expect(before.length).toBeGreaterThan(5);
+    expect(before[0]).toBe(false);
+    expect(pressed).toEqual([true, ...before.slice(1)]);
+    expect([dragged, released, isUnderSeen()]).toEqual([true, true, false]);
+  });
+
+  it("hides what lies under the rows again when the thumb is pressed and never dragged", async () => {
+    press(onThumb);
+    await settleAsync();
+    const pressed = isUnderSeen();
+    await letGoAndEndAsync();
+
+    expect([pressed, isUnderSeen(), drag()]).toEqual([true, false, null]);
+  });
+
+  it("keeps what lies under the rows for the drag's last step, which can come after the release, until its rows are drawn", async () => {
+    press(onThumb);
+    step(100);
+    await settleAsync();
+    letGo();
+    TestBed.tick();
+    const released = isUnderSeen();
+    step(50_000);
+    await releaseFramesAsync();
+    const late = [isUnderSeen(), drag()?.isHeld, drag()?.isDrawn];
+    const thumb = drag()?.thumb ?? 0;
+    const middle = 10 + viewport().scrollTop / (viewport().scrollHeight - 300) * 280;
+    await created.componentInstance.source().answerAllAsync(settleAsync);
+    await settleAsync();
+
+    expect(released).toBe(true);
+    expect(late).toEqual([true, false, false]);
+    expect(Math.abs(thumb - middle)).toBeLessThan(1);
+    expect([isUnderSeen(), drag()]).toEqual([false, null]);
+  });
+
+  it("ends what lies under the rows at once for a wheel right after the release, whose steps are no drag's", async () => {
+    press(onThumb);
+    step(100);
+    await settleAsync();
+    letGo();
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    step(50_000);
+    await settleAsync();
+
+    expect([isUnderSeen(), drag()]).toEqual([false, null]);
+  });
+
+  it("never shows what lies under the rows for a click on the track, a wheel or a key", async () => {
+    const seen: boolean[] = [];
+    press(onTrack);
+    await settleAsync();
+    seen.push(isUnderSeen());
+    step(262);
+    await settleAsync();
+    seen.push(isUnderSeen());
+    letGo();
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    step(50_000);
+    await settleAsync();
+    seen.push(isUnderSeen());
+    viewport().dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    await settleAsync();
+
+    expect([...seen, isUnderSeen()]).toEqual([false, false, false, false]);
+  });
+
+  it("hides what lies under the rows also where a part of it is visible by a rule of its own", async () => {
+    const seen = [isVisiblePartSeen()];
+    press(onThumb);
+    await settleAsync();
+    seen.push(isVisiblePartSeen());
+    step(100);
+    await settleAsync();
+    seen.push(isVisiblePartSeen());
+    await letGoAndEndAsync();
+
+    expect([...seen, isVisiblePartSeen()]).toEqual([false, true, true, false]);
+  });
+
+  it.each([
+    ["a finger", { pointerType: "touch" }],
+    ["the middle button", { pointerType: "mouse", button: 1, buttons: 4 }],
+    ["the secondary button", { pointerType: "mouse", button: 2, buttons: 2 }]
+  ])("shows neither what lies under the rows nor a drag for %s on the thumb, also once it moves", async (_name, input) => {
+    const seen: boolean[] = [];
+    press(onThumb, input);
+    for (const distance of [0, 100, 40_000, 1_000]) {
+      step(distance);
+      await settleAsync();
+      seen.push(isUnderSeen() || drag() !== null);
+    }
+
+    expect(seen).toEqual([false, false, false, false]);
+    letGo();
+  });
+
+  it("shows what lies under the rows for the primary button of a mouse", async () => {
+    press(onThumb, { pointerType: "mouse", button: 0 });
+    await settleAsync();
+
+    expect(isUnderSeen()).toBe(true);
+    letGo();
+  });
+
+  it("never shows what lies under the rows of a list that has nothing to scroll", async () => {
+    const short = new VirtualListSourceFixture(3, 50);
+    short.know(0, 3);
+    created.componentInstance.source.set(short);
+    await settleAsync();
+    press(onThumb);
+    await settleAsync();
+    const pressed = isUnderSeen();
+    step(100);
+    await settleAsync();
+
+    expect(viewport().scrollHeight).toBe(viewport().clientHeight);
+    expect([pressed, isUnderSeen(), drag()]).toEqual([false, false, null]);
+    letGo();
+  });
+
+  it("shows what lies under the rows once the thumb that jumped to the press is dragged on", async () => {
+    press(onTrack);
+    step(40_000);
+    step(1_000);
+    await settleAsync();
+
+    expect(isUnderSeen()).toBe(true);
+    letGo();
+  });
+
+  it("gives the rows a ground only while something is shown under them, so nothing shines through", async () => {
+    const rest = [rowsGround(), slotGround()];
+    press(onThumb);
+    await settleAsync();
+    const pressed = [rowsGround(), slotGround()];
+    const clip = getComputedStyle(rowsBox()).backgroundClip;
+    step(100);
+    await settleAsync();
+    const dragged = [rowsGround(), slotGround()];
+    await letGoAndEndAsync();
+
+    expect(rest).toEqual([clear, clear]);
+    expect(pressed).toEqual([ground, clear]);
+    expect([clip, getComputedStyle(rowsBox()).backgroundClip]).toEqual(["content-box", "border-box"]);
+    expect(dragged).toEqual([clear, ground]);
+    expect([rowsGround(), slotGround()]).toEqual([clear, clear]);
+  });
+
+  it("gives the rows no ground when nothing lies under them", async () => {
+    created.componentInstance.hasUnder.set(false);
+    await settleAsync();
+    press(onThumb);
+    await settleAsync();
+    const pressed = [rowsGround(), slotGround()];
+    step(100);
+    await settleAsync();
+
+    expect([...pressed, rowsGround(), slotGround()]).toEqual([clear, clear, clear, clear]);
+    letGo();
+  });
+
+  it("keeps what lies under the rows under them, whatever it raises", async () => {
+    press(onThumb);
+    await settleAsync();
+    const box = viewport().getBoundingClientRect();
+    const layers = document.elementsFromPoint(box.left + 100, box.top + 75);
+
+    expect(layers.findIndex(t => t.classList.contains("message"))).toBeGreaterThanOrEqual(0);
+    expect(layers.findIndex(t => t.classList.contains("under"))).toBeGreaterThan(layers.findIndex(t => t.classList.contains("nol-virtual-list-viewport")));
+    letGo();
   });
 });
