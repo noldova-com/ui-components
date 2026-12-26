@@ -10,7 +10,7 @@ import { CdkMenu } from "@angular/cdk/menu";
 import { TemplatePortal } from "@angular/cdk/portal";
 import {
   Component, DestroyRef, ElementRef, Injector, type Signal, type TemplateRef, ViewContainerRef, type WritableSignal, afterNextRender, afterRenderEffect, computed,
-  effect, inject, input, output, signal, untracked, viewChild
+  effect, inject, input, linkedSignal, output, signal, untracked, viewChild
 } from "@angular/core";
 
 import "@noldova/context.core";
@@ -76,6 +76,7 @@ export class AddressBarComponent {
   private overlay: AnchoredOverlay | null = null;
   private resizer: ResizeObserver | null = null;
   private attempt: string | null = null;
+  private removing: string | null = null;
   private childrenRequest: number = 0;
 
   protected readonly partResources: typeof AddressBarResources = AddressBarResources;
@@ -88,7 +89,6 @@ export class AddressBarComponent {
   protected readonly text: WritableSignal<string> = signal(String.empty);
   protected readonly isOpen: WritableSignal<boolean> = signal(false);
   protected readonly isHistoryShown: WritableSignal<boolean> = signal(false);
-  protected readonly active: WritableSignal<number> = signal(-1);
   protected readonly isScrolled: WritableSignal<boolean> = signal(false);
   protected readonly folded: WritableSignal<number> = signal(0);
   protected readonly childrenOwner: WritableSignal<AddressSegment | null> = signal(null);
@@ -137,10 +137,27 @@ export class AddressBarComponent {
       ...recent.map(t => new CompletionChoice(t, null, AddressBarResources.addressHistoryGlyph, AddressBarResources.addressRecentGroup, true,
         AddressBarComponent.matchOf(t, text, parentEnd)))];
   });
+  // The active choice stays the one the person made active while the list changes around it. Once it is gone none is, unless the person removed it from
+  // the history: then the nearest one after it that is still there is, or else the nearest before it.
+  protected readonly active: WritableSignal<number> = linkedSignal<readonly CompletionChoice[], number>({
+    source: () => this.choices(),
+    computation: (choices, previous) => {
+      const label = previous?.source[previous.value]?.label;
+      if (Object.isUndefined(previous) || Object.isUndefined(label))
+        return -1;
+      const labels = choices.map(t => t.label);
+      if (label !== this.removing || labels.includes(label))
+        return labels.indexOf(label);
+      const near = [...previous.source.slice(previous.value + 1), ...previous.source.slice(0, previous.value).toReversed()];
+      return labels.indexOf(near.find(t => labels.includes(t.label))?.label ?? label);
+    }
+  });
+  protected readonly isListShown: Signal<boolean> = computed(() => this.isOpen() && this.choices().length > 0);
   protected readonly isEmptyShown: Signal<boolean> = computed(() => this.isHistoryShown() && this.choices().length === 0);
+  protected readonly isDropdownShown: Signal<boolean> = computed(() => this.isListShown() || (this.isOpen() && this.isEmptyShown()));
   protected readonly activeId: Signal<string | null> = computed(() => {
     const active = this.active();
-    return this.isOpen() && active >= 0 && active < this.choices().length ? CompletionListComponent.optionId(this.listId, active) : null;
+    return this.isOpen() && active >= 0 ? CompletionListComponent.optionId(this.listId, active) : null;
   });
   protected readonly completionRest: Signal<string | null> = computed(() => {
     const choice = this.isOpen() && !this.isHistoryShown() ? this.choices().at(this.active()) : undefined;
@@ -166,7 +183,17 @@ export class AddressBarComponent {
         untracked(() => this.endEditable());
     });
     effect(() => {
-      const isShown = this.isOpen() && (this.choices().length > 0 || this.isEmptyShown());
+      const history = this.history();
+      untracked(() => {
+        if (Object.isNull(this.removing) || history.includes(this.removing))
+          return;
+        // The removal is over once the active choice has followed it, so the same path, listed again later, is one like any other.
+        this.active();
+        this.removing = null;
+      });
+    });
+    effect(() => {
+      const isShown = this.isDropdownShown();
       untracked(() => {
         if (isShown && Object.isNull(this.overlay))
           this.openDropdown();
@@ -196,7 +223,14 @@ export class AddressBarComponent {
   }
 
   public edit(): void {
-    this.startEditing(this.path(), false);
+    if (!this.isEditing()) {
+      this.startEditing(this.path(), false);
+      return;
+    }
+    this.isOpen.set(false);
+    const input = this.input()?.nativeElement;
+    if (!Object.isUndefined(input))
+      this.enter(input);
   }
 
   protected focusCrumb(index: number): void {
@@ -239,6 +273,7 @@ export class AddressBarComponent {
   }
 
   protected type(input: HTMLInputElement): void {
+    this.removing = null;
     this.text.set(input.value);
     this.isHistoryShown.set(false);
     this.active.set(-1);
@@ -270,13 +305,13 @@ export class AddressBarComponent {
       this.go(!Object.isUndefined(choice) && active >= 0 ? choice.label : this.text());
     } else if (event.key === DomResources.escapeKey && !event.defaultPrevented) {
       event.preventDefault();
-      if (this.isOpen())
+      if (this.isDropdownShown())
         this.isOpen.set(false);
       else
         this.stopEditing(true, true);
     } else if (event.key === AddressBarResources.addressDeleteKey && !Object.isUndefined(choice) && active >= 0 && choice.isRemovable) {
       event.preventDefault();
-      this.historyRemoved.emit(choice.label);
+      this.remove(choice);
     }
   }
 
@@ -304,6 +339,7 @@ export class AddressBarComponent {
   }
 
   protected remove(choice: CompletionChoice): void {
+    this.removing = choice.label;
     this.historyRemoved.emit(choice.label);
   }
 
@@ -385,6 +421,7 @@ export class AddressBarComponent {
   private stopEditing(isFocusKept: boolean, isCancelled: boolean): void {
     if (!this.isEditing())
       return;
+    this.removing = null;
     this.isEditing.set(false);
     this.isOpen.set(false);
     this.isHistoryShown.set(false);

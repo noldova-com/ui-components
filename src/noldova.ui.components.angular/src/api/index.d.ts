@@ -3056,8 +3056,9 @@ export declare class AddressBarComponent {
 
   /**
    * Turns the bar into its field, holding the whole path, selected and
-   * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager; does
-   * nothing while {@link AddressBarComponent.canEdit} is false.
+   * focused, as Ctrl+L, Alt+D or Cmd+L does in a file manager; while it is
+   * its field already, keeps the typed text and selects it; does nothing
+   * while {@link AddressBarComponent.canEdit} is false.
    */
   public edit(): void;
 }

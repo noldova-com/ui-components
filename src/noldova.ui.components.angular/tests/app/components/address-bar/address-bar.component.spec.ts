@@ -620,6 +620,146 @@ describe("AddressBarComponent", () => {
     expect([DomFixture.all(bar(), ".nol-address-bar-input").length, segments().length]).toEqual([0, 5]);
   });
 
+  it("ends the edit on the first Escape while no list shows for the typed path, naming no list, and closes the list first while one shows", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("Z:\\");
+    const unlisted = [input().getAttribute("aria-expanded"), input().getAttribute("aria-controls")];
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+    const isEnded = DomFixture.all(bar(), ".nol-address-bar-input").length === 0;
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Pro");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+
+    expect([unlisted, isEnded, input().value, input().getAttribute("aria-expanded")]).toEqual([["false", null], true, "D:\\Pro", "false"]);
+  });
+
+  it("names no list while it says there are no recent locations, and closes that on the first Escape", async () => {
+    fixture.componentInstance.history.set([]);
+    await settleAsync();
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(document, ".nol-address-bar-empty").length).toBe(1));
+    const named = [input().getAttribute("aria-expanded"), input().getAttribute("aria-controls")];
+    await userEvent.keyboard("{Escape}");
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(DomFixture.all(document, ".nol-address-bar-empty").length).toBe(0));
+    expect([named, DomFixture.all(bar(), ".nol-address-bar-input").length]).toEqual([["false", null], 1]);
+  });
+
+  it("keeps the choice the person made active when a suggestion comes above it, and makes none active once it is no longer listed", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\noldova\\");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}");
+    fixture.componentInstance.suggestions.set(["D:\\Projects\\noldova\\browser"]);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    const kept = options().findIndex(t => t.id === input().getAttribute("aria-activedescendant"));
+    const rest = DomFixture.one(bar(), ".nol-address-bar-rest").lastChild?.textContent;
+    fixture.componentInstance.history.set(["D:\\Projects\\noldova\\commander"]);
+    await settleAsync();
+    const gone = input().getAttribute("aria-activedescendant");
+    await userEvent.keyboard("{Enter}");
+
+    expect([kept, rest, gone, fixture.componentInstance.navigated]).toEqual([1, "ui-components\\src", null, ["D:\\Projects\\noldova\\"]]);
+  });
+
+  it("makes the next recent location active once Delete removed the active one, and the last one once it removed the last", async () => {
+    const host = fixture.componentInstance;
+    await userEvent.click(DomFixture.one(bar(), ".nol-address-bar-history"));
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(3));
+    const active: number[] = [];
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    for (let left = 2; left > 0; left--) {
+      await userEvent.keyboard("{Delete}");
+      host.history.update(t => t.filter(path => !host.removed.includes(path)));
+      await settleAsync();
+      await DomChangeFixture.untilAsync(() => expect(options().length).toBe(left));
+      active.push(options().findIndex(t => t.id === input().getAttribute("aria-activedescendant")));
+    }
+
+    expect([host.removed, active]).toEqual([["D:\\Projects\\noldova\\commander", "C:\\Shared\\Reports"], [1, 0]]);
+  });
+
+  it.each([
+    { name: "one comes", before: [], after: ["D:\\Projects\\new"], count: 3 },
+    { name: "one goes", before: ["D:\\Projects\\new"], after: [], count: 2 }
+  ])("follows the recent location after the one Delete removed when, among the suggestions above, $name in the same update", async ({ before, after, count }) => {
+    const host = fixture.componentInstance;
+    host.history.set(["D:\\Projects\\a", "D:\\Projects\\b", "D:\\Projects\\c"]);
+    host.suggestions.set(before);
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(before.length + 3));
+    await userEvent.keyboard("{ArrowDown}".repeat(before.length + 1));
+    await userEvent.keyboard("{Delete}");
+    host.history.set(["D:\\Projects\\b", "D:\\Projects\\c"]);
+    host.suggestions.set(after);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(count));
+    await userEvent.keyboard("{Enter}");
+
+    expect([host.removed, host.navigated]).toEqual([["D:\\Projects\\a"], ["D:\\Projects\\b"]]);
+  });
+
+  it.each(["in the same edit", "in a later edit"])("makes no choice active when a location the person removed once is listed again and then goes by itself, %s", async when => {
+    const host = fixture.componentInstance;
+    host.history.set(["D:\\Projects\\a", "D:\\Projects\\b"]);
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Projects\\");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}{Delete}");
+    host.history.set([]);
+    await settleAsync();
+    if (when === "in a later edit") {
+      await userEvent.keyboard("{Escape}");
+      await settleAsync();
+      await editAsync();
+      await userEvent.clear(input());
+      await typeAsync("D:\\Projects\\");
+    }
+    host.suggestions.set(["D:\\Projects\\a", "D:\\Projects\\c"]);
+    await settleAsync();
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await userEvent.keyboard("{ArrowDown}");
+    const chosen = options().findIndex(t => t.id === input().getAttribute("aria-activedescendant"));
+    host.suggestions.set(["D:\\Projects\\b", "D:\\Projects\\c"]);
+    await settleAsync();
+    const gone = input().getAttribute("aria-activedescendant");
+    await userEvent.keyboard("{Enter}");
+
+    expect([chosen, gone, host.navigated]).toEqual([0, null, ["D:\\Projects\\"]]);
+  });
+
+  it("keeps the typed path and selects it when edit() comes again, closing its list", async () => {
+    await editAsync();
+    await userEvent.clear(input());
+    await typeAsync("D:\\Pro");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
+    await editAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(0));
+    expect([input().value, input().selectionStart, input().selectionEnd]).toEqual(["D:\\Pro", 0, "D:\\Pro".length]);
+  });
+
+  it("edits the current path once when edit() comes twice before the field shows", async () => {
+    const component = fixture.debugElement.query(By.directive(AddressBarComponent)).injector.get(AddressBarComponent);
+    component.edit();
+    component.edit();
+    await settleAsync();
+
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(input()));
+    expect(input().value).toBe(fixture.componentInstance.path());
+  });
+
   it("reports once that each edit ended, entered on Enter just before going, and cancelled on an Escape that puts the segments back or when the focus leaves", async () => {
     const host = fixture.componentInstance;
 
@@ -627,7 +767,9 @@ describe("AddressBarComponent", () => {
     await userEvent.keyboard("{Enter}");
     await settleAsync();
     await editAsync();
-    await typeAsync("x");
+    await userEvent.clear(input());
+    await typeAsync("D:\\Pro");
+    await DomChangeFixture.untilAsync(() => expect(options().length).toBe(2));
     await userEvent.keyboard("{Escape}");
     const listClosed = [...host.ended];
     await userEvent.keyboard("{Escape}");

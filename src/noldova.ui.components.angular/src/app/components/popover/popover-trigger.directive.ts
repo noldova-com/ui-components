@@ -20,7 +20,7 @@ import { PopoverOpening } from "../../enums/popover-opening.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
 import { ComposingKey } from "../../models/composing-key.js";
-import { ElementVisibility } from "../../models/element-visibility.js";
+import { KeyboardStops } from "../../models/keyboard-stops.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { PointerGraceArea } from "../../models/pointer-grace-area.js";
@@ -307,6 +307,6 @@ export class PopoverTriggerDirective {
       return false;
     const toward = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
     return ![...pane.querySelectorAll<HTMLElement>(Resources.focusableSelector)]
-      .some(t => t.tabIndex >= 0 && !t.matches(":disabled") && ElementVisibility.isDrawn(t, true) && (focused.compareDocumentPosition(t) & toward) !== 0);
+      .some(t => KeyboardStops.has(t, focused) && (focused.compareDocumentPosition(t) & toward) !== 0);
   }
 }
