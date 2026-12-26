@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component } from "@angular/core";
+import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
@@ -14,9 +14,11 @@ import { MenuGroupComponent } from "../../../../src/app/components/menu/menu-gro
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
 import { MenuSeparatorComponent } from "../../../../src/app/components/menu/menu-separator.component";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
+import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
 import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
 
 @Component({
@@ -59,6 +61,24 @@ import { RowFillFixture } from "../../../fixtures/row-fill.fixture";
   `
 })
 class SeparatorHostComponent {}
+
+@Component({
+  imports: [MenuComponent, MenuItemComponent, MenuSeparatorComponent],
+  template: `
+    <nol-menu class="changing">
+      @if (hasFirst()) {
+        <button nol-menu-item class="first" label="Close"></button>
+      }
+      <nol-menu-separator />
+      <button nol-menu-item class="middle" label="Split right"></button>
+      <nol-menu-separator />
+      <button nol-menu-item class="last" label="Delete"></button>
+    </nol-menu>
+  `
+})
+class ChangingHostComponent {
+  public readonly hasFirst: WritableSignal<boolean> = signal(true);
+}
 
 describe("MenuSeparatorComponent", () => {
   let fixture: ComponentFixture<SeparatorHostComponent>;
@@ -146,5 +166,68 @@ describe("MenuSeparatorComponent", () => {
 
     await userEvent.keyboard("{ArrowUp}");
     expect(document.activeElement).toBe(row("parted", "others"));
+  });
+});
+
+describe("MenuSeparatorComponent beside rows that change", () => {
+  afterEach(async () => {
+    await ForcedColorsFixture.resetAsync();
+    AppearanceFixture.reset();
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`follows rows that hide, show, come and go in an open menu, under forced colors too, in ${mode} mode`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      const fixture = TestBed.createComponent(ChangingHostComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const menu = DomFixture.one(DomFixture.host(fixture), "nol-menu.changing");
+      const row = (name: string): HTMLElement => DomFixture.one(menu, `.${name}`);
+      const expectShownAsync = async (rows: readonly string[]): Promise<void> => {
+        await RenderedFrameFixture.animationFramesAsync(2);
+        const shown = [...menu.querySelectorAll("nol-menu-separator")].filter(t => getComputedStyle(t).display !== "none");
+        expect(shown.length).toBe(Math.max(0, rows.length - 1));
+        const edges = rows.map(t => RowFillFixture.edgesOf(row(t)));
+        for (const [index, edge] of edges.slice(1).entries())
+          AppearanceFixture.expectPixels(edge[0] - (edges[index]?.[1] ?? 0), AppearanceFixture.measureLook("menu-group-gap"));
+        const space = 2 * (AppearanceFixture.measureLook("menu-padding") + AppearanceFixture.measureLook("border-width"));
+        const between = AppearanceFixture.measureLook("menu-group-gap") - AppearanceFixture.measureLook("row-gap");
+        AppearanceFixture.expectPixels(menu.getBoundingClientRect().height, space + rows.length * RowFillFixture.heightOf("menu-item-height") + Math.max(0, rows.length - 1) * between);
+      };
+      const expectAllAsync = async (): Promise<void> => {
+        await expectShownAsync(["first", "middle", "last"]);
+        for (const name of ["first", "middle", "last"]) {
+          row(name).style.display = "none";
+          await expectShownAsync(["first", "middle", "last"].filter(t => t !== name));
+          row(name).style.display = "";
+        }
+        await expectShownAsync(["first", "middle", "last"]);
+        for (const name of ["first", "middle", "last"])
+          row(name).style.display = "none";
+        await expectShownAsync([]);
+        for (const name of ["first", "middle", "last"])
+          row(name).style.display = "";
+        fixture.componentInstance.hasFirst.set(false);
+        await fixture.whenStable();
+        await expectShownAsync(["middle", "last"]);
+        fixture.componentInstance.hasFirst.set(true);
+        await fixture.whenStable();
+        await expectShownAsync(["first", "middle", "last"]);
+      };
+
+      await expectAllAsync();
+      await ForcedColorsFixture.activateAsync();
+      await expectAllAsync();
+    });
+
+  it("needs no parent when it is drawn before it is placed on a page", async () => {
+    const fixture = TestBed.createComponent(MenuSeparatorComponent);
+    const separator: HTMLElement = DomFixture.host(fixture);
+    separator.remove();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(separator.classList.contains("nol-menu-separator-stray")).toBe(false);
+    fixture.destroy();
   });
 });

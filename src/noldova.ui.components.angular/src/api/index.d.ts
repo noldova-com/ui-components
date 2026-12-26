@@ -9408,8 +9408,8 @@ export declare class MenuOpensOnDirective {
 /**
  * The space between groups of rows in a {@link MenuComponent},
  * `nol-menu-separator`, with the separator role; under forced colors a line
- * stands in the middle of it. With no row before or after it, or right
- * before another separator, it takes no space.
+ * stands in the middle of it. With no shown row before or after it, or
+ * right after another separator, it takes no space.
  *
  * @example
  * ```ts
@@ -9435,6 +9435,34 @@ export declare class MenuOpensOnDirective {
  * ```
  */
 export declare class MenuSeparatorComponent {
+  /**
+   * Angular creates the component; it follows the rows beside it, so that
+   * it takes space only between two rows that show.
+   *
+   * @example
+   * ```ts
+   * import { Component, signal } from "@angular/core";
+   * import type { WritableSignal } from "@angular/core";
+   * import { MenuComponent, MenuItemComponent, MenuSeparatorComponent } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-file-actions",
+   *   imports: [MenuComponent, MenuItemComponent, MenuSeparatorComponent],
+   *   template: `
+   *     <nol-menu aria-label="File actions">
+   *       <button nol-menu-item label="Rename"></button>
+   *       <nol-menu-separator />
+   *       @if (canDelete()) {
+   *         <button nol-menu-item label="Delete"></button>
+   *       }
+   *     </nol-menu>`
+   * })
+   * export class FileActionsComponent {
+   *   protected readonly canDelete: WritableSignal<boolean> = signal(false);
+   * }
+   * ```
+   */
+  public constructor();
 }
 
 /**

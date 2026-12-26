@@ -9,14 +9,14 @@
 :host {
   --nol-menu-separator-space: max(0px, var(--nol-menu-group-gap) - var(--nol-row-gap));
 
-  display: none;
+  display: block;
   grid-column: 1 / -1;
   height: var(--nol-menu-separator-space);
 }
 
-/* A separator only parts rows: with no row before or after it, or right before another separator, it takes no space. */
-:host(:is(:not(nol-menu-separator) ~ *):has(~ :not(nol-menu-separator)):not(:has(+ nol-menu-separator))) {
-  display: block;
+/* A stray separator parts no rows, so it takes no space. */
+:host(.nol-menu-separator-stray) {
+  display: none;
 }
 
 @media (forced-colors: active) {
