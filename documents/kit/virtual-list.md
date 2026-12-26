@@ -84,6 +84,25 @@ While the thumb is dragged, `scrollbarDrag` gives the rows in view, each with it
 An element with `nolVirtualListCover` in the list lies over its rows for that, under Jump to latest and the list's own messages, and the pointer goes through it.
 It is `null` until the drag's first step, and again once the thumb is released and the rows in view are drawn, or the person scrolls, presses or types after the release, and a list nobody drags works none of it out.
 A wheel, a touch, a key and a click on the scrollbar's track never set it: browsers tell a page neither where the thumb is nor where the pointer is while the scrollbar is held, so the list works out the thumb's place and takes a press on it, or a second step longer than the view, for a drag.
+The browser may round the thumb's ends another way, so a press on its outermost pixel can count only from that second step.
+
+In this example the app's styles make the cover the containing block of its bars and place each bar in it absolutely:
+
+```html
+<nol-virtual-list #list label="Replies" [kind]="kind" [source]="replies">
+  <ng-template [nolVirtualRow]="replies" let-reply>{{ reply }}</ng-template>
+  @if (list.scrollbarDrag(); as drag) {
+    <div nolVirtualListCover aria-hidden="true">
+      @for (row of drag.rows; track row.index) {
+        @if (!row.isRead) {
+          <span class="bar" [style.top.px]="row.top" [style.height.px]="row.height"></span>
+        }
+      }
+    </div>
+  }
+</nol-virtual-list>
+```
+
 On release, one correction sets the true scroll position and height and moves nothing in view, except in a feed that follows its latest end: there it shows the rows that came at that end during the drag, at the distance from it the feed kept.
 A wheel and the keys scroll as before.
 While a person's wheel, key, pointer or touch scrolls the view, until that scroll ends, the list never sets the scroll position either, since a set ends a smooth scroll partway: a row measured at another height than its estimate moves the rows by the space before them instead, so nothing in view moves but by the scroll, and the scroll's end sets the position once, moving nothing in view. A change larger than the space before the rows is set at once.

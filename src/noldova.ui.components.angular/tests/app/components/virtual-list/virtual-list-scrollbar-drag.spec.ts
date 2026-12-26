@@ -29,8 +29,8 @@ import { VirtualListSourceFixture } from "../../../fixtures/virtual-list-source.
     </nol-virtual-list>
   `,
   styles: `nol-virtual-list { width: 400px; height: 300px; --nol-virtual-list-slot-gap: 0px; }
-    .message { box-sizing: border-box; height: 50px; }
-    .cover { margin: 0; }`
+    .message { position: relative; z-index: 5; box-sizing: border-box; height: 50px; }
+    .cover { position: relative; z-index: 10; margin: 0; }`
 })
 class DraggedListHostComponent {
   public readonly kind: VirtualListKind = VirtualListKind.Feed;
@@ -111,14 +111,56 @@ describe("VirtualListComponent.scrollbarDrag", () => {
     letGo();
   });
 
-  it("lays the owner's cover over its rows and under its own button", () => {
+  it("lays an owner's plain cover over its rows, also over what a row raises, and lets the pointer through", () => {
     const cover = DomFixture.one(DomFixture.host(created), ".cover");
-    const jump = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-jump");
+    const box = viewport().getBoundingClientRect();
+    const [x, y] = [box.left + 100, box.top + 75];
+    const through = document.elementFromPoint(x, y);
+    // A plain element, which raises nothing itself.
+    cover.style.position = "static";
+    cover.style.zIndex = "auto";
+    cover.style.pointerEvents = "auto";
 
-    expect([cover.getBoundingClientRect().top, cover.getBoundingClientRect().left]).toEqual([viewport().getBoundingClientRect().top, viewport().getBoundingClientRect().left]);
-    expect(viewport().compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect([getComputedStyle(DomFixture.one(DomFixture.host(created), ".nol-virtual-list-cover")).zIndex, getComputedStyle(jump).zIndex]).toEqual(["auto", "1"]);
-    expect(getComputedStyle(cover).pointerEvents).toBe("none");
+    expect(cover.getBoundingClientRect().height).toBe(box.height);
+    expect(through?.classList.contains("message")).toBe(true);
+    expect(getComputedStyle(DomFixture.one(viewport(), ".message")).zIndex).toBe("5");
+    expect(document.elementFromPoint(x, y)).toBe(cover);
+  });
+
+  it("keeps its own button over the cover, whatever the cover raises", async () => {
+    viewport().dispatchEvent(new WheelEvent("wheel"));
+    step(-500);
+    await settleAsync();
+    DomFixture.one(DomFixture.host(created), ".cover").style.pointerEvents = "auto";
+    const jump = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-jump-shown");
+    const box = jump.getBoundingClientRect();
+
+    expect(jump.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true);
+  });
+
+  it("keeps its failed read over the cover, whatever the cover raises", async () => {
+    created.componentInstance.source().readError = new Error("The rows are out of reach.");
+    await dragFarAsync();
+    DomFixture.one(DomFixture.host(created), ".cover").style.pointerEvents = "auto";
+    const retry = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-failure button");
+    const box = retry.getBoundingClientRect();
+
+    expect(retry.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true);
+    letGo();
+  });
+
+  it.each([55, 77])("is never there for a page or a jump from a press at %i, right beside the thumb", async place => {
+    press(place);
+    step(262);
+    await settleAsync();
+    const paged = drag();
+    letGo();
+    press(place + 1);
+    step(-5_000);
+    await settleAsync();
+
+    expect([paged, drag()]).toEqual([null, null]);
+    letGo();
   });
 
   it("says which rows aren't drawn yet, and ends once the thumb is released and they are", async () => {

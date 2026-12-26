@@ -18279,7 +18279,10 @@ export declare class VirtualListComponent<T> {
    * scrollbar. A fast drag passes rows faster than they can be read, so an
    * owner can draw something calm in their places, in an element with
    * `nolVirtualListCover`: the list lays it over its rows, under its own
-   * button and messages, and the pointer goes through it. A wheel, a touch, a key or a press after the release ends it.
+   * button and messages, and the pointer goes through it. A wheel, a touch, a
+   * key or a press after the release ends it. Browsers don't tell where the
+   * thumb is, so a press on the outermost pixel of the thumb can start the
+   * drag only at its second step longer than the view.
    *
    * @example
    * ```ts

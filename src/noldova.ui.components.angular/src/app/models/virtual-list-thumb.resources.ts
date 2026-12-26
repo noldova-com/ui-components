@@ -7,7 +7,6 @@
  */
 
 export class VirtualListThumbResources {
-  // The shortest thumb the browsers draw is about this long, and a press this near to a thumb is on it: each browser rounds its thumb in its own way.
+  // The shortest thumb the browsers draw.
   public static readonly virtualListThumbLength: number = 20;
-  public static readonly virtualListThumbReach: number = 2;
 }

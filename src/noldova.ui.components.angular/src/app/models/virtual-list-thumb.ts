@@ -22,7 +22,10 @@ export class VirtualListThumb {
     this.track = track;
     this.range = Math.max(1, height - track);
     this.length = Math.min(track, Math.max(VirtualListThumbResources.virtualListThumbLength, track * track / Math.max(1, height)));
-    this.isTaken = Math.abs(press - this.middleAt(top)) <= this.length / 2 + VirtualListThumbResources.virtualListThumbReach;
+    // A press on the track right beside the thumb must not count, so the thumb's ends are taken as worked out: where the browser rounds one the other way,
+    // a press on that pixel is a drag only from its second long step.
+    const start = this.middleAt(top) - this.length / 2;
+    this.isTaken = press >= start && press < start + this.length;
   }
 
   // Takes a step of the scroll while the scrollbar is held, and says whether the thumb is dragged.

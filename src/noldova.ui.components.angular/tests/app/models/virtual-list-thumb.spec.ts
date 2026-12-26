@@ -21,8 +21,12 @@ describe("VirtualListThumb", () => {
     expect(new VirtualListThumb(300, 300, 0, 0).middleAt(0)).toBe(150);
   });
 
-  it.each([[138, true], [150, true], [162, true], [137, false], [163, false]])("pressed at %i with its middle at 150 is dragged by the first step: %s", (press, isDragged) => {
+  it.each([[140, true], [150, true], [159, true], [139, false], [160, false]])("pressed at %i with its middle at 150 is dragged by the first step: %s", (press, isDragged) => {
     expect(new VirtualListThumb(300, 100_000, 49_850, press).move(4)).toBe(isDragged);
+  });
+
+  it.each([[76, 0], [75, 0], [224, 900]])("isn't dragged by a page or a jump from a press at %i, right beside the thumb of 75px, with the view at %i", (press, top) => {
+    expect([90, 600].map(t => new VirtualListThumb(300, 1_200, top, press).move(t))).toEqual([false, false]);
   });
 
   it("isn't dragged by a press beside it that scrolls by pages", () => {
