@@ -100,7 +100,10 @@ export class QuickInputComponent {
       if (choosing === this.query())
         this.choose(this.active());
     });
+    // A new query, or the results that answer it, can leave the same option first and active in a list scrolled away from it.
     afterRenderEffect(() => {
+      this.query();
+      this.isAnswered();
       const list = this.list().nativeElement;
       const row = list.querySelector<HTMLElement>(`#${this.optionId(this.active())}`);
       if (!Object.isNull(row))
