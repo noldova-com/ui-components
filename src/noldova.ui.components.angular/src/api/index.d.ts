@@ -10358,7 +10358,8 @@ export declare class MessageComponent {
    * further clicks meanwhile, then writes what it returns; when it returns
    * null or rejects, Copy writes nothing and says it couldn't copy, and a
    * rejection goes to Angular's `ErrorHandler`. A text that comes after the
-   * message is removed is dropped.
+   * message is removed, or after another {@link MessageComponent.key} took
+   * its place, is dropped.
    */
   public readonly copySource: InputSignal<(() => Promise<string | null>) | null>;
 

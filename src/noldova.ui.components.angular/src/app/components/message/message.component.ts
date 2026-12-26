@@ -8,7 +8,7 @@
 
 import { NgTemplateOutlet } from "@angular/common";
 import { Component, DestroyRef, ElementRef, ErrorHandler, LOCALE_ID, type OutputRef, type Signal, type TemplateRef, ViewEncapsulation,
-  type WritableSignal, afterEveryRender, afterNextRender, afterRenderEffect, computed, contentChild, contentChildren, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from "@angular/core";
+  type WritableSignal, afterEveryRender, afterNextRender, afterRenderEffect, computed, contentChild, contentChildren, effect, inject, input, linkedSignal, output, untracked, viewChild } from "@angular/core";
 import { outputFromObservable } from "@angular/core/rxjs-interop";
 
 import "@noldova/context.core";
@@ -135,9 +135,11 @@ export class MessageComponent implements IMessagePartSettings {
   private readonly content: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("content");
   private readonly image: Signal<MessageImageDirective | undefined> = contentChild(MessageImageDirective, { descendants: false });
   private readonly shellRunOutput: Signal<ShellRunOutputDirective | undefined> = contentChild(ShellRunOutputDirective, { descendants: false });
-  private readonly copyState: WritableSignal<CopyState> = signal(CopyState.Ready);
-  private readonly isCopyWaitingSignal: WritableSignal<boolean> = signal(false);
+  // Both start again with another message in the same place, so it never shows the one before's Copy.
+  private readonly copyState: WritableSignal<CopyState> = linkedSignal({ source: () => this.key(), computation: () => CopyState.Ready });
+  private readonly isCopyWaitingSignal: WritableSignal<boolean> = linkedSignal({ source: () => this.key(), computation: () => false });
   private cancelCopy: (() => void) | null = null;
+  private copies: number = 0;
   private isMarkingDue: boolean = false;
   private isDestroyed: boolean = false;
   private shownStatus: MessageStatus | null = null;
@@ -314,30 +316,33 @@ export class MessageComponent implements IMessagePartSettings {
 
   protected copy(): void {
     const source = this.copySource();
+    if (!Object.isNull(source) && this.isCopyWaitingSignal())
+      return;
+    const isCurrent = this.startCopy();
     if (Object.isNull(source)) {
       this.write(this.copyText() ?? this.blocks().filter(t => !(t instanceof MessageText && t.interim)).map(t => t.text).filter(t => !String.isNullOrEmpty(t))
-        .join(MessageResources.messageBlockSeparator));
+        .join(MessageResources.messageBlockSeparator), isCurrent);
       return;
     }
-    if (this.isCopyWaitingSignal())
-      return;
     this.clearCopyTimer();
     this.copyState.set(CopyState.Ready);
     this.isCopyWaitingSignal.set(true);
     this.announcer.announce(MessageResources.messageCopyingLabel, AnnouncementPoliteness.Polite);
     source().then(
       text => {
-        this.isCopyWaitingSignal.set(false);
-        if (this.isDestroyed)
+        if (!isCurrent())
           return;
+        this.isCopyWaitingSignal.set(false);
         if (Object.isNull(text))
           this.showCopy(CopyState.Failed);
         else
-          this.write(text);
+          this.write(text, isCurrent);
       },
       (error: unknown) => {
-        this.isCopyWaitingSignal.set(false);
-        this.showCopy(CopyState.Failed);
+        if (isCurrent()) {
+          this.isCopyWaitingSignal.set(false);
+          this.showCopy(CopyState.Failed);
+        }
         this.errors.handleError(error);
       });
   }
@@ -553,23 +558,32 @@ export class MessageComponent implements IMessagePartSettings {
       Object.isNull(key) ? undefined : { key: MessageResources.formatMessageAnnouncementKey(key, status) });
   }
 
-  private write(text: string): void {
+  // A copy is over once the message is gone, another one is in its place or a later copy started: one that settles after that writes no text, shows and
+  // announces nothing, and sets no timer.
+  private startCopy(): () => boolean {
+    const copy = ++this.copies;
+    const key = this.key();
+    this.isCopyWaitingSignal.set(false);
+    return () => !this.isDestroyed && copy === this.copies && key === untracked(this.key);
+  }
+
+  private write(text: string, isCurrent: () => boolean): void {
     this.clipboard.writeTextAsync(text).then(
       isWritten => {
+        if (!isCurrent())
+          return;
         this.showCopy(isWritten ? CopyState.Copied : CopyState.Failed);
-        if (isWritten && !this.isDestroyed)
+        if (isWritten)
           this.copied.emit(text);
       },
       (error: unknown) => {
-        this.showCopy(CopyState.Failed);
+        if (isCurrent())
+          this.showCopy(CopyState.Failed);
         this.errors.handleError(error);
       });
   }
 
-  // A copy that settles once the message is gone shows and announces nothing, and sets no timer.
   private showCopy(state: CopyState): void {
-    if (this.isDestroyed)
-      return;
     this.clearCopyTimer();
     this.copyState.set(state);
     this.announcer.announce(MessageResources.messageCopyLabels[state], AnnouncementPoliteness.Polite);
