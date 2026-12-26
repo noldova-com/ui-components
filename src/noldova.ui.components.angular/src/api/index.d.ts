@@ -18286,17 +18286,19 @@ export declare class VirtualListComponent<T> {
    * The drag of the scrollbar's thumb, from its first step until the person
    * has released the thumb and the rows in view are drawn, and `null` at any
    * other time: never for a wheel, a touch, a key, a click in the scrollbar
-   * or another button than the primary one. A fast drag passes rows faster than they can be read, so an
-   * owner can draw something calm in their places, in an element with
-   * `nolVirtualListCover`: the list lays it over its rows, under its own
-   * button and messages, and the pointer goes through it. The browser scrolls
-   * a dragged list before the page draws, so an element with
-   * `nolVirtualListUnder`, which lies under the rows, fills the space until
-   * then: the list shows it from the press on the thumb until the drag's last
-   * step is drawn, and gives the rows the ground `--nol-virtual-list-ground`, or the
-   * panel's color, meanwhile. A wheel, a touch, a key or a press after the
-   * release ends it. Browsers don't tell where the thumb is, so a press on the
-   * outermost pixel of the thumb can start the drag only at its second step.
+   * or another button than the primary one. A fast drag passes rows faster
+   * than they can be read, so an owner can draw something calm in their
+   * places, in an element with `nolVirtualListCover`: the list lays it over
+   * its rows, under its own button and messages, and the pointer goes through
+   * it. The browser scrolls a dragged list before the page draws, so an
+   * element with `nolVirtualListUnder`, which lies under the rows, fills the
+   * space until then: the list shows it from the press on the thumb until the
+   * drag's last step is drawn, and gives the rows the ground
+   * `--nol-virtual-list-ground`, or the panel's color, meanwhile. A wheel, a
+   * touch, a key or a press after the release ends it. Browsers don't tell
+   * where the thumb is, so a press on the outermost pixel of the thumb can
+   * start the drag only at its second step longer than the view: shorter steps
+   * don't count, since a click on the track can make them too.
    *
    * @example
    * ```ts
