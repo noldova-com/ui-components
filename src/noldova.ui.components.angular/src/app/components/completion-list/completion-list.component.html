@@ -20,15 +20,13 @@ LICENSE file in the root directory of this source tree.
         [attr.aria-describedby]="describedBy()[index]" [nolTooltip]="keyTooltipOf(choice)" [nolTooltipSide]="tooltipSide"
         [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true" [nolTooltipDisabled]="index !== keyed()" (click)="chosen.emit(choice)">
         <span class="nol-completion-lead">
-          @if (choice.icon; as glyph) {
+          @if (choice.image; as image) {
+            <nol-completion-list-image class="nol-completion-icon" [source]="image" [glyph]="choice.icon" />
+          } @else if (choice.icon; as glyph) {
             <span class="nol-completion-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
           }
           <span class="nol-completion-text">
-            @if (choice.match; as match) {
-              <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">{{ choice.label.slice(0, match.start) }}<span class="nol-completion-match">{{ choice.label.slice(match.start, match.end) }}</span>{{ choice.label.slice(match.end) }}</span>
-            } @else {
-              <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">{{ choice.label }}</span>
-            }
+            <span class="nol-completion-label" data-truncates [nolTooltip]="choice.label" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">@for (piece of pieces()[index]; track $index) {<span [class.nol-completion-match]="piece.isMatch">{{ piece.text }}</span>}</span>
             @if (choice.description; as description) {
               <span class="nol-completion-description" data-truncates [id]="descriptionIds()[index]" [nolTooltip]="description" [nolTooltipSide]="tooltipSide" [nolTooltipBeside]="partResources.completionListSelector" [nolTooltipTruncated]="true">{{ description }}</span>
             }
