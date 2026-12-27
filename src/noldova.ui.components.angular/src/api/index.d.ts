@@ -1305,13 +1305,16 @@ export declare enum ToolCallOutputState {
   None = "None",
 
   /**
-   * The app is loading the output; the card shows a spinner and Loading
-   * output.
+   * The app is loading the output, or its rest for a call that has more
+   * output than it holds; the card shows a spinner and Loading output. For
+   * a rest, the row under what the card has stays empty, and shows a spinner
+   * alone once nothing has come for a second.
    */
   Loading = "Loading",
 
   /**
-   * The output couldn't load; the card says so, with a Retry button that
+   * The output, or its rest, couldn't load; the card says so, under what it
+   * has, with a Retry button that
    * emits {@link ToolCallComponent.outputRequest} again.
    */
   Failed = "Failed"
@@ -2019,6 +2022,13 @@ export interface IToolCallOptions {
    * What the call gave back so far, with its own line breaks.
    */
   readonly output?: string;
+
+  /**
+   * Whether {@link output} is only the start of what the call gave back, so
+   * the card shows it with Show full output, which asks for the rest. Needs
+   * an output. False by default.
+   */
+  readonly hasMoreOutput?: boolean;
 
   /**
    * The output's language, such as `json` or `bash`, by which the card
@@ -16573,6 +16583,11 @@ export declare class ToolCall {
   public readonly output: string | null;
 
   /**
+   * Whether the output is only the start of what the call gave back.
+   */
+  public readonly hasMoreOutput: boolean;
+
+  /**
    * The output's language, by which the card colors it, or null when it
    * has none.
    */
@@ -16682,9 +16697,13 @@ export declare class ToolCall {
  * shows in their colors, without them. Output shows its first
  * {@link ToolCallComponent.outputLines} lines, then a Show all button, and
  * then scrolls inside the card, following its end while the call runs unless
- * the person scrolls up. Copy input and Copy output copy the full text,
- * output with escapes without them, through the {@link ClipboardWriter} the
- * window provides, with the kit's Copy feedback. Nested calls are cards of their own, indented up to depth
+ * the person scrolls up. Output that is only a start,
+ * {@link ToolCall.hasMoreOutput}, has Show full output instead, which shows
+ * all of the start and asks for the rest through
+ * {@link ToolCallComponent.outputRequest}. Copy input and Copy output copy
+ * the full text, output with escapes without them, through the
+ * {@link ClipboardWriter} the window provides, with the kit's Copy feedback;
+ * of a start, Copy this part copies what the call holds. Nested calls are cards of their own, indented up to depth
  * 3 and labeled with their depth below it, shown
  * {@link ToolCallComponent.childrenStep} at a time.
  *
@@ -16848,9 +16867,12 @@ export declare class ToolCallComponent {
    * Emits the call, this card's or a nested one's, whose output the card
    * needs: when a card whose call has no output and an Idle output state
    * first shows open, by default as a failed call does or from the views it
-   * is given, or when the person opens it; and when they press Retry after
-   * the output failed to load. The owner loads it, binding a call that is
-   * Loading, and then one with the output or a Failed state.
+   * is given, or when the person opens it; when they press Show full
+   * output on a call that has more than it holds; and when they press Retry
+   * after the output failed to load. The owner loads it, binding a call that
+   * is Loading, and then one with the output or a Failed state. The rest of
+   * an output may come in parts: each is a Loading call with a longer output
+   * that still has more, and the last one has no more.
    */
   public readonly outputRequest: OutputEmitterRef<ToolCall>;
 

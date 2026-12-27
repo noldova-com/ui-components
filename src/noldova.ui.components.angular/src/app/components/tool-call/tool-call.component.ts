@@ -102,6 +102,7 @@ export class ToolCallComponent {
   private readonly treeNeed: Signal<number> = computed(() => Math.max(this.foldedNeed(), ...this.nestedCards().map(t => t.treeNeed())));
   private readonly isTitleCut: WritableSignal<boolean> = signal(false);
   private readonly startedAt: Signal<number | null> = computed(() => this.call().status === ToolCallStatus.Running ? this.call().startedAt?.getTime() ?? null : null);
+  private readonly heldOutput: Signal<string | null> = computed(() => this.call().output);
   private readonly copyTimers: Map<WritableSignal<CopyState>, () => void> = new Map();
   private isDestroyed: boolean = false;
   private lastCall: ToolCall | null = null;
@@ -114,6 +115,7 @@ export class ToolCallComponent {
   private themes: ThemeChangeWatch | null = null;
   private paletteBackground: string = String.empty;
   private followedArea: HTMLElement | null = null;
+  private startedArea: HTMLElement | null = null;
 
   protected readonly resources: typeof Resources = Resources;
   protected readonly copyResources: typeof CopyResources = CopyResources;
@@ -166,13 +168,19 @@ export class ToolCallComponent {
   protected readonly outputOverflows: WritableSignal<boolean> = signal(false);
   protected readonly isOutputFocusable: Signal<boolean> = computed(() => this.hasScrollAreas() ? this.outputOverflows() : this.isScrolling());
   protected readonly isCut: Signal<boolean> = computed(() => !this.isScrolling() && this.lines().length > this.outputLines());
+  protected readonly lacksRest: Signal<boolean> = computed(() => this.call().hasMoreOutput || this.lines().length === 0);
+  protected readonly isRestLoading: Signal<boolean> = computed(() => this.call().hasMoreOutput && this.call().outputState === ToolCallOutputState.Loading);
+  protected readonly isRestLate: WritableSignal<boolean> = signal(false);
+  protected readonly fullResizesRow: Signal<string> = computed(() => this.isCut() ? String.empty : Resources.resizesRowLater);
+  protected readonly copyOutputLabels: Signal<Readonly<Record<CopyState, string>>> = computed(() =>
+    this.call().hasMoreOutput ? ToolCallComponentResources.toolCallCopyPartLabels : ToolCallComponentResources.toolCallCopyOutputLabels);
   protected readonly shownOutput: Signal<string> = computed(() => (this.isCut() ? this.lines().slice(0, this.outputLines()) : this.lines()).join(Resources.toolCallLineBreak));
   protected readonly segments: Signal<readonly TerminalOutputSegment[] | null> = computed(() => {
     const terminal = this.terminalLines();
     return Object.isNull(terminal) ? null : TerminalOutputSegment.of(terminal.slice(0, this.lines().length).slice(0, this.isCut() ? this.outputLines() : undefined), this.palette());
   });
   protected readonly outputCode: Signal<string | null> = computed(() => Object.isNull(this.call().outputLanguage) ? null : this.shownOutput());
-  protected readonly hasOutput: Signal<boolean> = computed(() => !Object.isNull(this.control()) || this.lines().length > 0 || ToolCallComponent.isPending(this.call().outputState));
+  protected readonly hasOutput: Signal<boolean> = computed(() => !Object.isNull(this.control()) || this.lines().length > 0 || this.call().hasMoreOutput || ToolCallComponent.isPending(this.call().outputState));
   protected readonly isBare: Signal<boolean> = computed(() => {
     const call = this.call();
     return call.outputState === ToolCallOutputState.None && Object.isNull(this.bodyError()) && Object.isNull(call.input) && !this.hasOutput() && call.children.length === 0;
@@ -268,6 +276,14 @@ export class ToolCallComponent {
     effect(onCleanup => {
       if (!Object.isNull(this.startedAt()))
         onCleanup(this.clock.watch());
+    });
+    // Each part that comes in time starts the wait for the next one anew; once the spinner shows, it stays until the rest has ended.
+    effect(onCleanup => {
+      this.heldOutput();
+      if (!this.isRestLoading())
+        this.isRestLate.set(false);
+      else if (!untracked(this.isRestLate))
+        onCleanup(this.timeSource.after(() => this.isRestLate.set(true), ToolCallComponentResources.toolCallFullOutputSpinnerDelay));
     });
     effect(() => {
       const call = this.call();
@@ -372,8 +388,25 @@ export class ToolCallComponent {
       this.toggleButton().focus({ preventScroll: true });
       this.isRetryingFromFocus = true;
     }
+    if (this.call().hasMoreOutput)
+      this.views.update(t => t.withAllLines(this.call()));
     this.answer.await();
     this.outputRequest.emit(this.call());
+  }
+
+  protected showFullOutput(button: HTMLElement): void {
+    const call = this.call();
+    if (button.ownerDocument.activeElement === button)
+      this.toggleButton().focus({ preventScroll: true });
+    if (!this.isCut())
+      this.answer.await();
+    this.views.update(t => t.withAllLines(call));
+    this.outputRequest.emit(call);
+    afterNextRender(() => {
+      const area = this.outputArea()?.nativeElement;
+      if (area?.tabIndex === 0)
+        area.focus({ preventScroll: true });
+    }, { injector: this.injector });
   }
 
   protected showAllLines(): void {
@@ -417,13 +450,16 @@ export class ToolCallComponent {
     this.outputOverflows.set(overflows(this.outputArea()));
   }
 
-  // Each opening draws a new output, which starts at its end while the call runs, once it failed or in the quiet look, and else at its start.
+  // Each opening draws a new output, which starts at its end while the call runs, once it failed or in the quiet look, and else at its start. The
+  // end of an ended call's preview isn't the output's end, so it starts at its start and keeps its place as the rest comes.
   private followArea(area: HTMLElement | null): void {
     if (area !== this.followedArea) {
       this.followedArea = area;
       this.follower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
     }
-    if (!Object.isNull(area) && (this.isQuiet() || this.isRunning() || this.call().status === ToolCallStatus.Failed))
+    if (this.call().hasMoreOutput)
+      this.startedArea = area;
+    if (!Object.isNull(area) && (this.isRunning() || (area !== this.startedArea && (this.isQuiet() || this.call().status === ToolCallStatus.Failed))))
       this.follower.follow(area);
   }
 

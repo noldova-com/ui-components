@@ -177,25 +177,35 @@ LICENSE file in the root directory of this source tree.
           <span class="nol-tool-call-section-label">{{ partResources.toolCallOutputLabel }}</span>
           @if (call().output; as text) {
             <button type="button" nol-icon-button class="nol-tool-call-copy" [class.nol-tool-call-copied]="outputCopy() === copyStates.Copied" [icon]="copyResources.copyGlyphs[outputCopy()]"
-              [label]="partResources.toolCallCopyOutputLabels[outputCopy()]" [nolTooltip]="partResources.toolCallCopyOutputLabels[outputCopy()]" (click)="copy(copiedOutput() ?? text, outputCopy)"></button>
+              [label]="copyOutputLabels()[outputCopy()]" [nolTooltip]="copyOutputLabels()[outputCopy()]" (click)="copy(copiedOutput() ?? text, outputCopy)"></button>
           }
         </div>
         @if (control(); as template) {
           <ng-container [nolTemplateView]="template" [nolTemplateViewContext]="{ $implicit: call() }" />
-        } @else if (lines().length > 0) {
-          <pre #output class="nol-tool-call-output" [class.nol-tool-call-output-scrolls]="isScrolling()" [class.nol-tool-call-output-terminal]="segments() !== null" [style.--nol-tool-call-lines]="outputLines()" [attr.tabindex]="isOutputFocusable() ? 0 : null"
-            [attr.role]="isOutputFocusable() ? 'region' : null" [attr.aria-label]="isOutputFocusable() ? partResources.toolCallOutputLabel : null" [nolToolCallCode]="isInBrowser ? outputCode() : null" [nolToolCallCodeLanguage]="call().outputLanguage" [nolToolCallCodeNumbered]="call().isOutputNumbered"
-            [nolToolCallCodeSettled]="!isRunning()" (scroll)="follow(output)" (keydown)="keepKey($event)">@if (segments(); as parts) {@for (part of parts; track $index) {<span [style]="part.style">{{ part.text }}</span>}} @else if (!isInBrowser || outputCode() === null) {<ng-container>{{ shownOutput() }}</ng-container>}</pre>
-          @if (isCut()) {
+        } @else {
+          @if (lines().length > 0) {
+            <pre #output class="nol-tool-call-output" [class.nol-tool-call-output-scrolls]="isScrolling()" [class.nol-tool-call-output-terminal]="segments() !== null" [style.--nol-tool-call-lines]="outputLines()" [attr.tabindex]="isOutputFocusable() ? 0 : null"
+              [attr.role]="isOutputFocusable() ? 'region' : null" [attr.aria-label]="isOutputFocusable() ? partResources.toolCallOutputLabel : null" [nolToolCallCode]="isInBrowser ? outputCode() : null" [nolToolCallCodeLanguage]="call().outputLanguage" [nolToolCallCodeNumbered]="call().isOutputNumbered"
+              [nolToolCallCodeSettled]="!isRunning()" (scroll)="follow(output)" (keydown)="keepKey($event)">@if (segments(); as parts) {@for (part of parts; track $index) {<span [style]="part.style">{{ part.text }}</span>}} @else if (!isInBrowser || outputCode() === null) {<ng-container>{{ shownOutput() }}</ng-container>}</pre>
+          }
+          @if (isRestLoading()) {
+            <div class="nol-tool-call-loading nol-tool-call-loading-rest">
+              @if (isRestLate()) {
+                <nol-spinner [label]="partResources.toolCallFullOutputLoading" />
+              }
+            </div>
+          } @else if (lacksRest() && call().outputState === states.Loading) {
+            <div class="nol-tool-call-loading"><nol-spinner /><span>{{ partResources.toolCallOutputLoading }}</span></div>
+          } @else if (lacksRest() && call().outputState === states.Failed) {
+            <div class="nol-tool-call-load-failed">
+              <span>{{ call().hasMoreOutput ? partResources.toolCallFullOutputFailed : partResources.toolCallOutputFailed }}</span>
+              <button #retryButton type="button" class="nol-tool-call-more" data-nol-resizes-row="later" (click)="retry(retryButton)">{{ partResources.toolCallRetryLabel }}</button>
+            </div>
+          } @else if (call().hasMoreOutput) {
+            <button #fullButton type="button" class="nol-tool-call-more" [attr.data-nol-resizes-row]="fullResizesRow()" (click)="showFullOutput(fullButton)">{{ partResources.toolCallFullOutputLabel }}</button>
+          } @else if (isCut()) {
             <button type="button" class="nol-tool-call-more" data-nol-resizes-row (click)="showAllLines()">{{ partResources.formatToolCallShowAllLines(lines().length) }}</button>
           }
-        } @else if (call().outputState === states.Loading) {
-          <div class="nol-tool-call-loading"><nol-spinner /><span>{{ partResources.toolCallOutputLoading }}</span></div>
-        } @else {
-          <div class="nol-tool-call-load-failed">
-            <span>{{ partResources.toolCallOutputFailed }}</span>
-            <button #retryButton type="button" class="nol-tool-call-more" data-nol-resizes-row="later" (click)="retry(retryButton)">{{ partResources.toolCallRetryLabel }}</button>
-          </div>
         }
       </div>
     }

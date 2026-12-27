@@ -56,6 +56,7 @@ export class GalleryResources {
   public static readonly feedReplyWords: number = 40;
   public static readonly feedCodeEvery: number = 9;
   public static readonly toolCallLogLines: number = 30;
+  public static readonly toolCallLogStartLines: number = 20;
   public static readonly toolCallSteps: number = 5;
   public static readonly toolCallToggle: string = ".nol-tool-call-toggle";
   public static readonly permissionOption: string = ".nol-permission-card-option";
@@ -1033,6 +1034,9 @@ export class GalleryResources {
     stepLongExcerpt: "Two of the three downloads pass.",
     stepLongText: "Two of the three downloads pass. The Windows installer is missing from the release folder.",
     toolCallLoadFailedCaption: "Output failed to load",
+    toolCallPreviewCaption: "Output's start",
+    toolCallPreviewLoadingCaption: "Full output loading",
+    toolCallPreviewFailedCaption: "Full output failed to load",
     toolCallReadTitle: "Read main.ts",
     toolCallReadTarget: "src/app/main.ts",
     toolCallReadOutput: "import { bootstrapApplication } from \"@angular/platform-browser\";\n\nbootstrapApplication(AppComponent);\n",

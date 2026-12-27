@@ -29,6 +29,7 @@ export class ToolCall {
   public readonly endedAt: Date | null;
   public readonly input: ToolCallInput | null;
   public readonly output: string | null;
+  public readonly hasMoreOutput: boolean;
   public readonly outputLanguage: string | null;
   public readonly isOutputNumbered: boolean;
   public readonly outputState: ToolCallOutputState;
@@ -49,6 +50,8 @@ export class ToolCall {
       throw new ArgumentException(ToolCallResources.toolCallEndWithoutStart, "endedAt");
     if (!Object.isUndefined(options.endedAt) && !Object.isUndefined(options.startedAt) && options.endedAt.getTime() < options.startedAt.getTime())
       throw new ArgumentException(ToolCallResources.toolCallEndBeforeStart, "endedAt");
+    if (options.hasMoreOutput === true && Object.isUndefined(options.output))
+      throw new ArgumentException(ToolCallResources.toolCallMoreWithoutOutput, "hasMoreOutput");
     const repeated = ToolCall.repeatedId(id, options.children ?? []);
     if (!Object.isNull(repeated))
       throw new ArgumentException(ToolCallResources.formatToolCallIdRepeated(repeated), "children");
@@ -63,6 +66,7 @@ export class ToolCall {
     this.endedAt = Object.isUndefined(options.endedAt) ? null : new Date(options.endedAt.getTime());
     this.input = options.input ?? null;
     this.output = options.output ?? null;
+    this.hasMoreOutput = options.hasMoreOutput ?? false;
     this.outputLanguage = options.outputLanguage ?? null;
     this.isOutputNumbered = options.isOutputNumbered ?? false;
     this.outputState = options.outputState ?? ToolCallOutputState.Idle;

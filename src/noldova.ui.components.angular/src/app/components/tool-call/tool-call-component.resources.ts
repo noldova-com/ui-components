@@ -101,6 +101,10 @@ export class ToolCallComponentResources {
     [CopyState.Copied]: "Copied",
     [CopyState.Failed]: "Couldn't copy"
   };
+  public static readonly toolCallCopyPartLabels: Readonly<Record<CopyState, string>> = {
+    ...ToolCallComponentResources.toolCallCopyOutputLabels,
+    [CopyState.Ready]: "Copy this part"
+  };
   public static readonly toolCallCopyCommandLabels: Readonly<Record<CopyState, string>> = {
     ...ToolCallComponentResources.toolCallCopyInputLabels,
     [CopyState.Ready]: "Copy command"
@@ -110,6 +114,10 @@ export class ToolCallComponentResources {
   public static readonly toolCallOutputLabel: string = "Output";
   public static readonly toolCallOutputLoading: string = "Loading output";
   public static readonly toolCallOutputFailed: string = "The output couldn't load.";
+  public static readonly toolCallFullOutputLabel: string = "Show full output";
+  public static readonly toolCallFullOutputLoading: string = "Loading full output";
+  public static readonly toolCallFullOutputSpinnerDelay: number = 1000;
+  public static readonly toolCallFullOutputFailed: string = "The full output couldn't load.";
   public static readonly toolCallRetryLabel: string = "Retry";
   public static readonly toolCallCancelGlyph: IconName = "stop_circle";
   public static readonly toolCallCancelLabel: string = "Cancel";

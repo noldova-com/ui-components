@@ -549,6 +549,11 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"])::before,
   color: var(--nol-text-muted);
 }
 
+/* As high as Show full output and Retry, also while empty, so the card keeps its height from one to the next. */
+.nol-tool-call-loading-rest {
+  min-height: var(--nol-pointer-target);
+}
+
 .nol-tool-call-load-failed > .nol-tool-call-more {
   align-self: auto;
   margin-inline-start: 0;

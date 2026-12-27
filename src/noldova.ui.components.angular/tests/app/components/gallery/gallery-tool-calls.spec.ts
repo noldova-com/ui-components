@@ -17,11 +17,11 @@ describe("GalleryToolCalls", () => {
 
   it("gives a call for each state the Gallery shows, each with an id of its own", () => {
     const shown = [calls.read, calls.running, calls.queued, calls.awaiting, calls.answering, calls.noted, calls.notedBare, calls.cancelled, calls.denied, calls.nothing, calls.nested, calls.nestedClosed, calls.longOutput, calls.allLines,
-      calls.control, calls.loading, calls.failed, calls.loadFailed, calls.long];
+      calls.control, calls.loading, calls.failed, calls.loadFailed, calls.preview, calls.previewLoading, calls.previewFailed, calls.long];
 
     expect(shown.map(t => t.status)).toEqual([ToolCallStatus.Succeeded, ToolCallStatus.Running, ToolCallStatus.Pending, ToolCallStatus.AwaitingPermission, ToolCallStatus.AwaitingAnswer, ToolCallStatus.AwaitingAnswer, ToolCallStatus.AwaitingAnswer, ToolCallStatus.Cancelled, ToolCallStatus.Denied,
       ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded,
-      ToolCallStatus.Failed, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded]);
+      ToolCallStatus.Failed, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded, ToolCallStatus.Succeeded]);
     expect(new Set(shown.map(t => t.id)).size).toBe(shown.length);
     expect([calls.read.duration, calls.running.startedAt?.getTime(), calls.running.isCancellable]).toEqual([1200, now.getTime() - 4200, true]);
     expect([calls.loading.outputState, calls.loadFailed.outputState, calls.nothing.outputState, calls.control.hasOutputControl])
@@ -32,6 +32,14 @@ describe("GalleryToolCalls", () => {
   it("gives long output of thirty lines, shown whole in the all-lines call", () => {
     expect([calls.longOutput.output?.split("\n").length, calls.allLines.output]).toEqual([30, calls.longOutput.output]);
     expect([calls.openViews.showsAllLines(calls.allLines), calls.openViews.showsAllLines(calls.longOutput)]).toEqual([true, false]);
+  });
+
+  it("gives a log's start alone, with more to come: idle, loading and failed", () => {
+    const starts = [calls.preview, calls.previewLoading, calls.previewFailed];
+
+    expect(starts.map(t => [t.output?.split("\n").length, t.hasMoreOutput, t.outputState]))
+      .toEqual([[20, true, ToolCallOutputState.Idle], [20, true, ToolCallOutputState.Loading], [20, true, ToolCallOutputState.Failed]]);
+    expect(starts.map(t => [calls.openViews.isExpanded(t), calls.openViews.showsAllLines(t)])).toEqual([[true, false], [true, true], [true, true]]);
   });
 
   it("gives a closed call with five nested steps of its own", () => {
