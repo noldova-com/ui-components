@@ -1067,6 +1067,7 @@ export class VirtualListComponent<T> {
     this.latestDistance = 0;
     this.arrived = 0;
     this.focusIndex.set(null);
+    this.countHidden(this.isFollowing() ? this.isLatestAtStart() ? 0 : source.length() : anchor.index);
     this.scrollTo(this.isFollowing() ? this.targetTop() : ledger.topOf(anchor));
     this.anchor = anchor;
     this.relayout();
@@ -1152,7 +1153,7 @@ export class VirtualListComponent<T> {
     return ledger.renderRangeFor(this.scrollTop(), this.viewHeight(), before, after, index => {
       const item = cache.itemAt(index);
       return Object.isUndefined(item) ? null : hides(item);
-    });
+    }, this.isAtUnmeasuredEnd());
   }
 
   // A step faster than the overscan would show rows not drawn yet for a frame, so the list draws as far as the next step can reach. As the scroll slows,
@@ -1203,6 +1204,26 @@ export class VirtualListComponent<T> {
         return ledger.indexAt(Math.max(0, ledger.offsetOf(from) - this.viewHeight()));
       default:
         return null;
+    }
+  }
+
+  // The rows the source has at hand and knows to be hidden take no space from the start, on both sides of the place the list opens at, as far as the view
+  // and its margin reach. Counted with the estimate until the first measure, they would take the place of the rows in view, which would then be drawn a
+  // few at a time.
+  private countHidden(from: number): void {
+    const { source, ledger, cache } = this.state();
+    const hides = this.hides();
+    const reach = this.viewHeight() + VirtualListResources.virtualListOverscan;
+    for (const step of [-1, 1]) {
+      let room = reach;
+      for (let index = step < 0 ? from - 1 : from; index >= 0 && index < source.length() && room > 0; index += step) {
+        const item = ledger.isMeasured(index, index + 1) ? undefined : cache.itemAt(index) ?? source.knownAt(index);
+        if (Object.isUndefined(item) && !ledger.isMeasured(index, index + 1))
+          break;
+        if (!Object.isUndefined(item) && hides(item))
+          ledger.measure(index, 0);
+        room -= ledger.expectedOf(index);
+      }
     }
   }
 
@@ -1884,8 +1905,10 @@ export class VirtualListComponent<T> {
       this.anchor = new VirtualListAnchor(this.anchor.index, this.anchor.distance + filled, this.anchor.key);
     const part = this.keepPart();
     this.keepAlign();
-    if (isEndHeld)
+    if (isEndHeld) {
+      this.countHidden(ledger.count);
       this.anchor = this.anchorAt(this.endTop());
+    }
     let top = this.targetTop();
     if (!Object.isNull(kept)) {
       top = Math.max(0, ledger.topOf(kept));

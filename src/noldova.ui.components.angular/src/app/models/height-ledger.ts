@@ -47,6 +47,11 @@ export class HeightLedger {
     return this.measured[index] ?? (index === this.leveled ? this.estimate + this.leveledBy : this.estimate);
   }
 
+  // A row's height, or the one it most likely has: that of the measured rows that take space, on average, and the estimate until there is one.
+  public expectedOf(index: number): number {
+    return this.measured[index] ?? (this.shownCount === 0 ? this.estimate : this.measuredSum / this.shownCount);
+  }
+
   // Takes a row not measured yet for a part of a pixel more or less than the estimate, so that the total keeps the given part of a pixel. Before the first
   // row, a space of less than a pixel above it does the same. With a measured row the total stays as it is. Rows that come or go leave that part where it
   // is, since the rows in view would move by it.
@@ -99,8 +104,10 @@ export class HeightLedger {
   // margin of the start are all rendered: a scroll toward the start that brought them in later would find no padding above them to take their
   // change, and the list would set the scroll position at once, which stops a smooth scroll. Rows known to be hidden take no space, so the reach goes
   // past all of them at once, also where they start within a pixel past its end: each would else be rendered and measured on its own. Rows known to be
-  // shown count as the mean of the measured rows that take space. isHidden answers null for a row whose item isn't here.
-  public renderRangeFor(scrollTop: number, viewport: number, before: number, after: number = before, isHidden: (index: number) => boolean | null = () => null): VirtualRange {
+  // shown count as the mean of the measured rows that take space. isHidden answers null for a row whose item isn't here. A view held at the end of the
+  // rows is filled from that end: rows below the estimate would else be reached a few at a time, as each render moves the view's start up.
+  public renderRangeFor(scrollTop: number, viewport: number, before: number, after: number = before, isHidden: (index: number) => boolean | null = () => null,
+    isEndHeld: boolean = false): VirtualRange {
     const range = this.rangeFor(scrollTop, viewport, before, after);
     if (this.measuredCount === 0)
       return range;
@@ -109,8 +116,8 @@ export class HeightLedger {
     const expect = (hides: boolean | null): number => Object.isNull(hides) ? typical : hides ? 0 : shown;
     const heightAt = (index: number): number => this.measured[index] ?? expect(isHidden(index));
     const first = this.indexAt(scrollTop);
-    let start = first;
-    for (let need = before - (scrollTop - this.offsetOf(first)); need > 0 && start > 0;) {
+    let start = isEndHeld ? this.count : first;
+    for (let need = isEndHeld ? viewport + before : before - (scrollTop - this.offsetOf(first)); need > 0 && start > 0;) {
       start--;
       need -= heightAt(start);
     }
