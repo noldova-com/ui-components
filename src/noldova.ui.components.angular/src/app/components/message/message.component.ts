@@ -94,6 +94,8 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[class.nol-message-hanging]": "isGutter() && hanging()",
     "[class.nol-message-headless]": "isHeadless()",
     "[class.nol-message-continuation]": "continuation()",
+    "[class.nol-message-follows-text]": "continuation() && followsText()",
+    "[class.nol-message-followed]": "followed() && !hasFooter()",
     "[class.nol-message-selected]": "selected()",
     "[class.nol-message-raised-selection]": "isRaisedSelection()",
     "[class.nol-message-flashing]": "flashStart() !== null",
@@ -212,6 +214,8 @@ export class MessageComponent implements IMessagePartSettings {
   public readonly error = input<string | null>(null);
   public readonly key = input<string | null>(null);
   public readonly continuation = input<boolean>(false);
+  public readonly followsText = input<boolean>(false);
+  public readonly followed = input<boolean>(false);
   public readonly selected = input<boolean>(false);
   public readonly selectionLook = input<MessageSelectionLook>(MessageSelectionLook.Bar);
   public readonly header = input<boolean>(true);

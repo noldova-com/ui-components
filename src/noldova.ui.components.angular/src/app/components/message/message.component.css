@@ -278,6 +278,19 @@
   margin-block-end: var(--nol-message-line-trim);
 }
 
+/* Two messages read as one: the second keeps the text gap above it, and a line at either side gives back its half-leading there, as between two parts. */
+.nol-message-guttered.nol-message-follows-text {
+  padding-top: var(--nol-message-text-gap);
+}
+
+.nol-message-hanging.nol-message-follows-text .nol-message-gutter {
+  top: var(--nol-message-text-gap);
+}
+
+.nol-message-followed > .nol-message-main > .nol-message-content > .nol-message-part-line.nol-message-part-last-shown {
+  margin-block-end: var(--nol-message-line-trim);
+}
+
 .nol-message-guttered .nol-message-content.nol-message-ends-in-line ~ .nol-message-footer {
   margin-top: calc(var(--nol-message-footer-gap, var(--nol-message-text-gap)) + (1cap - var(--nol-line-label)) / 2);
 }

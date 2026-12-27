@@ -10179,6 +10179,25 @@ export declare class MessageComponent {
   public readonly continuation: InputSignal<boolean>;
 
   /**
+   * Whether a {@link MessageComponent.continuation} in the
+   * {@link MessageLayout.Gutter} layout reads on from the text or the muted
+   * line that ends the message right above it, so it starts the gap between
+   * two paragraphs below it, as if both were one message; false when not
+   * bound. The message above is {@link MessageComponent.followed}. Any other
+   * message ignores it.
+   */
+  public readonly followsText: InputSignal<boolean>;
+
+  /**
+   * Whether a message in the {@link MessageLayout.Gutter} layout with its
+   * {@link MessageComponent.footer} off is read on from by the one right
+   * below it, which {@link MessageComponent.followsText}, so the gap counts
+   * from the glyphs of a muted line that ends it, as it does from those of
+   * a text; false when not bound. Any other message ignores it.
+   */
+  public readonly followed: InputSignal<boolean>;
+
+  /**
    * Whether the message is selected, which
    * {@link MessageComponent.selectionLook} shows, and its name, through
    * {@link MessageComponent.labelId}, ends with "selected"; false when not

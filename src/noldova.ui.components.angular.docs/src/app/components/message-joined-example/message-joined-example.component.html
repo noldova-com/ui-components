@@ -1,0 +1,13 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-message [author]="guide" [time]="time" [blocks]="first" [layout]="layouts.Gutter" [footer]="false" [followed]="true">
+  <ng-template nolMessageSlot="steps" [nolMessageSlotLine]="true"><p class="nol-docs-message-steps">Worked for 2m · 3 steps</p></ng-template>
+</nol-message>
+<nol-message [author]="guide" [time]="time" [blocks]="second" [layout]="layouts.Gutter" [continuation]="true" [footer]="false" [followsText]="true" [followed]="true" />
+<nol-message [author]="guide" [time]="time" [blocks]="third" [layout]="layouts.Gutter" [continuation]="true" [followsText]="true" />

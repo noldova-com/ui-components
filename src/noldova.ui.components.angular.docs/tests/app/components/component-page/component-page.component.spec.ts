@@ -521,7 +521,7 @@ describe("ComponentPageComponent", () => {
         "nol-message time.nol-message-time[tabindex=\"0\"][aria-label]", "nol-message.nol-message-bubble", "nol-message .nol-message-avatar[aria-hidden=\"true\"]",
         "nol-message button.nol-message-retry", "nol-message .nol-message-error .nol-message-status-glyph[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Escape", "Shift+F10", "Context Menu"],
-      inputs: ["author", "authorDescription", "time", "blocks", "status", "error", "key", "continuation", "selected", "selectionLook", "header", "footer", "actionsTop",
+      inputs: ["author", "authorDescription", "time", "blocks", "status", "error", "key", "continuation", "followsText", "followed", "selected", "selectionLook", "header", "footer", "actionsTop",
         "actionsEnd", "actionsShown", "flashStart", "labelId", "collapsedHeight", "layout", "hanging", "timeFormat", "twentyFourHour", "timeTooltipSide", "mentions", "mentionNames", "copyText", "copyable", "copySource",
         "fileLinks", "linkSchemes", "folderLinks", "references", "shellRuns", "shellRunStates", "shellRunOutputs", "math", "revealBurst", "fromEnd"],
       outputs: ["copied", "retry", "attachmentOpen", "linkActivate", "linkOpen", "linkMenu", "fileActivate", "filePathsChange", "shellRun", "contextMenuRequest"]
