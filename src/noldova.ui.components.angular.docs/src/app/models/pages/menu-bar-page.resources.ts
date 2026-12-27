@@ -12,6 +12,7 @@ export class MenuBarPageResources {
   public static readonly title: string = "Menu bar";
   public static readonly componentName: string = "MenuBarComponent";
   public static readonly menuBarAppTitle: string = "An application's menus";
+  public static readonly menuBarLettersTitle: string = "Access letters, underlined while Alt is held on Windows and Linux";
   public static readonly menuBarRtlTitle: string = "In a right-to-left region";
   public static readonly keys: readonly DocsKey[] = [
     new DocsKey("Tab", "Moves the focus into the bar and then past it: the bar is one Tab stop."),

@@ -1,0 +1,24 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-menu-bar label="Notes menu">
+  <button type="button" nol-menu-bar-item label="File" accessLetter="f" [nolMenuTriggerFor]="file"></button>
+  <button type="button" nol-menu-bar-item label="Format" accessLetter="o" [nolMenuTriggerFor]="format"></button>
+</nol-menu-bar>
+<ng-template #file>
+  <nol-menu aria-label="File">
+    <button type="button" nol-menu-item label="New note"></button>
+    <button type="button" nol-menu-item label="Open"></button>
+  </nol-menu>
+</ng-template>
+<ng-template #format>
+  <nol-menu aria-label="Format">
+    <button type="button" nol-menu-item label="Bold"></button>
+    <button type="button" nol-menu-item label="Italic"></button>
+  </nol-menu>
+</ng-template>

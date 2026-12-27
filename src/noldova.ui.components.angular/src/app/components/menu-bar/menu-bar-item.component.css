@@ -75,3 +75,10 @@
     color: GrayText;
   }
 }
+
+.nol-menu-bar-item-access-key-shown {
+  text-decoration: underline;
+  text-decoration-thickness: var(--nol-border-width);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.15em;
+}

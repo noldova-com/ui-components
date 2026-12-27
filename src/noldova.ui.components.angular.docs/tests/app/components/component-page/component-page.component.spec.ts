@@ -242,7 +242,7 @@ describe("ComponentPageComponent", () => {
       controls: "button[nol-menu-bar-item]",
       roles: ["button[nol-menu-bar-item][role=\"menuitem\"]", "button[nol-menu-bar-item][aria-haspopup=\"menu\"][aria-expanded=\"false\"]", "button[nol-menu-bar-item] .nol-menu-bar-item-label"],
       keys: ["Enter", "Space", "Arrow Down", "Arrow Up", "A letter", "Escape"],
-      inputs: ["label"],
+      inputs: ["label", "accessLetter"],
       outputs: []
     },
     DialogComponent: {
@@ -1351,6 +1351,16 @@ describe("ComponentPageComponent", () => {
       await userEvent.keyboard("{ArrowLeft}");
 
       await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(DocsFixture.byText(bar, "button", "Insert")));
+    });
+
+    it("opens the menu of an access letter with Alt in its example, with its first row focused", async () => {
+      const host = await renderAsync(expectPage("MenuBarComponent"));
+      const bar = DocsFixture.one(section(host, "Examples"), "nol-menu-bar[aria-label=\"Notes menu\"]");
+
+      await userEvent.keyboard("{Alt>}o{/Alt}");
+
+      await DomChangeFixture.untilAsync(() => expect(activeLabel()).toBe("Bold"));
+      expect(DocsFixture.byText(bar, "button", "Format").getAttribute("aria-expanded")).toBe("true");
     });
   });
 
