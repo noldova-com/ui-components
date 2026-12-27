@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { SiteDocsFragments } from "./site-docs-fragments.js";
 import { SiteDocsOutlineEntry } from "./site-docs-outline-entry.js";
 
 export class SiteDocsOutline {
@@ -15,20 +16,16 @@ export class SiteDocsOutline {
   private static readonly HEADINGS: string = [`${SiteDocsOutline.MARKDOWN_HEADING}[aria-level="2"]`, `${SiteDocsOutline.MARKDOWN_HEADING}[aria-level="3"]`].join(", ");
   private static readonly MARKDOWN_LEVEL_OFFSET: number = 2;
   private static readonly LEVEL_ATTRIBUTE: string = "aria-level";
-  private static readonly NOT_IN_ID: RegExp = /[^\p{L}\p{M}\p{N}\p{Pc} -]/gu;
-  private static readonly SPACE: RegExp = / /gu;
-  private static readonly ID_SEPARATOR: string = "-";
-  private static readonly FALLBACK_ID: string = "section";
-  private static readonly FIRST_SUFFIX: number = 1;
 
+  // Another element of the document may hold a section's name as its id, so the heading's id can differ from the section the address names.
   public static read(root: HTMLElement): readonly SiteDocsOutlineEntry[] {
     const headings = [...root.querySelectorAll<HTMLElement>(SiteDocsOutline.HEADINGS)];
-    const taken = new Set(headings.map(t => t.id).filter(t => t !== String()));
+    const fragments = new SiteDocsFragments(root.id);
     return headings.map(heading => {
       const title = heading.textContent.trim();
       if (heading.id === String())
-        heading.id = SiteDocsOutline.freeId(SiteDocsOutline.idOf(title), root.ownerDocument, taken);
-      return new SiteDocsOutlineEntry(heading, heading.id, title, SiteDocsOutline.depthOf(heading));
+        heading.id = SiteDocsFragments.freeOf(SiteDocsFragments.of(title), t => !Object.isNull(root.ownerDocument.getElementById(t)));
+      return new SiteDocsOutlineEntry(heading, heading.id, fragments.take(title), title, SiteDocsOutline.depthOf(heading));
     });
   }
 
@@ -39,20 +36,7 @@ export class SiteDocsOutline {
     }) ?? null;
   }
 
-  public static idOf(title: string): string {
-    const id = title.toLowerCase().replace(SiteDocsOutline.NOT_IN_ID, String()).replace(SiteDocsOutline.SPACE, SiteDocsOutline.ID_SEPARATOR);
-    return id === String() ? SiteDocsOutline.FALLBACK_ID : id;
-  }
-
   private static depthOf(heading: HTMLElement): number {
     return Number(heading.getAttribute(SiteDocsOutline.LEVEL_ATTRIBUTE)) - SiteDocsOutline.MARKDOWN_LEVEL_OFFSET;
-  }
-
-  private static freeId(base: string, document: Document, taken: Set<string>): string {
-    let id = base;
-    for (let suffix = SiteDocsOutline.FIRST_SUFFIX; taken.has(id) || !Object.isNull(document.getElementById(id)); suffix++)
-      id = `${base}${SiteDocsOutline.ID_SEPARATOR}${suffix}`;
-    taken.add(id);
-    return id;
   }
 }

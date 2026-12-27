@@ -6,11 +6,14 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { ApplicationRef, type EnvironmentProviders, type Provider } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { userEvent } from "vitest/browser";
 
 import { SiteDocsSearchComponent } from "../../../../src/app/components/site-docs/site-docs-search.component";
+import { MarkdownViewTokens } from "../../../../src/app/models/markdown-view-tokens";
+import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { PointerFixture } from "../../../../src/testing/services/pointer-fixture";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -22,10 +25,11 @@ describe("SiteDocsSearchComponent", () => {
     await SiteDocsFixture.resetAsync();
   });
 
-  const renderAsync = async (): Promise<HTMLElement> => {
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: "**", children: [] }])] });
+  const renderAsync = async (markdown: readonly (EnvironmentProviders | Provider)[] = [provideMarkdown()]): Promise<HTMLElement> => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: "**", children: [] }]), ...markdown] });
     const fixture = TestBed.createComponent(SiteDocsSearchComponent);
     fixture.componentRef.setInput("groups", SiteDocsSampleFixture.GROUPS);
+    fixture.componentRef.setInput("contentId", "docs-main");
     await fixture.whenStable();
     return DomFixture.host(fixture);
   };
@@ -222,6 +226,51 @@ describe("SiteDocsSearchComponent", () => {
       expect(selected(host)).toEqual([last]);
       expect(Number(options(host)[last]?.getBoundingClientRect().bottom)).toBeLessThanOrEqual(list.getBoundingClientRect().bottom + 1);
     });
+  });
+
+  it.each([
+    ["no parser", []],
+    ["a parser that didn't load", [{ provide: MarkdownViewTokens.parser, useValue: { parser: () => undefined, parserAsync: () => Promise.resolve(null) } }]]
+  ])("finds titles and groups, but no text, with %s", async (_case, markdown) => {
+    const host = await renderAsync(markdown);
+
+    await userEvent.type(field(host), "sha256");
+    await SiteDocsFixture.untilAsync(() => expect(DomFixture.all(host, ".nol-site-docs-search-empty").length).toBe(1));
+    await userEvent.fill(field(host), "acp");
+    await SiteDocsFixture.untilAsync(() => expect(results(host)).toEqual(["ACP agents"]));
+  });
+
+  it.each([
+    ["isComposing", { isComposing: true }],
+    ["key code 229", { keyCode: 229 }]
+  ])("leaves every key to an input method that is composing, told by %s", async (_case, init) => {
+    const host = await renderAsync();
+    await typedAsync(host, "provider");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await SiteDocsFixture.untilAsync(() => expect(selected(host)).toEqual([1]));
+
+    for (const key of ["ArrowDown", "ArrowUp", "Enter", "Escape"]) {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+      field(host).dispatchEvent(event);
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      expect([key, event.defaultPrevented, field(host).value, selected(host), TestBed.inject(Router).url]).toEqual([key, false, "provider", [1], "/"]);
+    }
+  });
+
+  it("keeps the results open as the focus stays in the search, and closes them once it leaves, keeping the text", async () => {
+    const host = await renderAsync();
+    await typedAsync(host, "provider");
+    await userEvent.keyboard("{ArrowDown}");
+    await SiteDocsFixture.untilAsync(() => expect(selected(host)).toEqual([0]));
+
+    field(host).dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: options(host)[1] ?? null }));
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(selected(host)).toEqual([0]);
+    field(host).blur();
+
+    await SiteDocsFixture.untilAsync(() => expect(options(host)).toEqual([]));
+    expect([field(host).value, field(host).getAttribute("aria-expanded"), field(host).getAttribute("aria-activedescendant")]).toEqual(["provider", "false", null]);
   });
 
   it("opens the closed results again on the down arrow", async () => {

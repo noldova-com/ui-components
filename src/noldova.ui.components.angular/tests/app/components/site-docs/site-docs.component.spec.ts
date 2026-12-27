@@ -7,7 +7,7 @@
  */
 
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import { Router, provideRouter } from "@angular/router";
+import { Router, provideRouter, withComponentInputBinding } from "@angular/router";
 import { userEvent } from "vitest/browser";
 
 import "@noldova/context.core";
@@ -112,6 +112,15 @@ describe("SiteDocsComponent", () => {
     expect(document.activeElement).toBe(link);
   });
 
+  it("marks the page that is open already as the shell comes", async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([...SiteDocsSampleFixture.ROUTES], withComponentInputBinding()), provideMarkdown()] });
+    await TestBed.inject(Router).navigateByUrl("/install#windows");
+    const fixture = TestBed.createComponent(SiteDocsHostComponent);
+    await fixture.whenStable();
+
+    expect(DomFixture.all(DomFixture.host(fixture), "#nol-site-docs-menu [aria-current=page]").map(t => t.textContent.trim())).toEqual(["Install"]);
+  });
+
   it("sets the root's header height as it first renders, before a frame lets the header's size be observed", () => {
     const root = document.documentElement;
     root.style.removeProperty(SiteDocsFixture.HEADER_HEIGHT);
@@ -174,6 +183,27 @@ describe("SiteDocsComponent", () => {
 
     await SiteDocsFixture.untilAsync(() => expect(button.getAttribute("aria-expanded")).toBe("false"));
     expect(document.activeElement).toBe(button);
+  });
+
+  it("closes the menu on Escape with the focus still on its button, and leaves the focus alone on Escape while it is closed", async () => {
+    await SiteDocsFixture.viewAsync(SiteDocsFixture.PHONE_WIDTH, SiteDocsFixture.PHONE_HEIGHT);
+    const host = DomFixture.host(await SiteDocsFixture.renderAsync("/"));
+    const menu = DomFixture.one(host, "#nol-site-docs-menu");
+    const button = DomFixture.one(host, "button.nol-site-docs-menu-button");
+
+    await userEvent.click(button);
+    await SiteDocsFixture.untilAsync(() => expect(getComputedStyle(menu).display).toBe("grid"));
+    expect(document.activeElement).toBe(button);
+    await userEvent.keyboard("{Escape}");
+    await SiteDocsFixture.untilAsync(() => expect([button.getAttribute("aria-expanded"), getComputedStyle(menu).display]).toEqual(["false", "none"]));
+    expect(document.activeElement).toBe(button);
+
+    await SiteDocsFixture.viewAsync(SiteDocsFixture.DESKTOP_WIDTH, SiteDocsFixture.DESKTOP_HEIGHT);
+    const link = SiteDocsFixture.byText(menu, "a", "Install");
+    await SiteDocsFixture.untilAsync(() => expect(getComputedStyle(menu).display).toBe("grid"));
+    link.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(link);
   });
 
   it.each([["another page", "Install"], ["the page already shown", SiteDocsSampleFixture.HOME]])(

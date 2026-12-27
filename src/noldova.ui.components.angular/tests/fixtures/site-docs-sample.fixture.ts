@@ -28,6 +28,12 @@ export class SiteDocsSampleFixture {
   public static readonly TEXT: string = SiteDocsSampleFixture.SECTIONS
     .map(t => [`${"#".repeat(t.depth + 2)} ${t.title}`, ...Array<string>(10).fill(SiteDocsSampleFixture.PARAGRAPH)].join("\n\n")).join("\n\n");
   public static readonly INSTALL_TEXT: string = `Install it from its page.\n\n## Windows\n\nRun the installer.\n\n## Checking a download\n\nEvery file on a release has a \`.sha256\` file beside it.`;
+  public static readonly LONG: string = "Field notes";
+  public static readonly LONG_LINK: string = "/field-notes";
+  // A second long page, with a heading named as the page's own anchor, one the page repeats and one that is code.
+  public static readonly LONG_TEXT: string = [
+    "## Docs main\n\nA heron.", "## Usage\n\nA bittern.", "## Usage\n\nA godwit.", "## `__init__`\n\nA dunlin."
+  ].map(t => [t, ...Array<string>(10).fill(SiteDocsSampleFixture.PARAGRAPH)].join("\n\n")).join("\n\n");
   public static readonly GROUPS: readonly SiteDocsGroup[] = [
     new SiteDocsGroup("Start", [
       new SiteDocsPage(SiteDocsSampleFixture.HOME, "", `See [Install](${SiteDocsSampleFixture.SITE}install).`),
@@ -45,7 +51,8 @@ export class SiteDocsSampleFixture {
       new SiteDocsPage("Keyboard shortcuts", "shortcuts", "Every shortcut."),
       new SiteDocsPage("Command line", "command-line", "Every command."),
       new SiteDocsPage("Privacy", "privacy", "What leaves the computer."),
-      new SiteDocsPage("Changelog", "changelog", "## 1.0\n\nThe first version.")
+      new SiteDocsPage("Changelog", "changelog", "## 1.0\n\nThe first version."),
+      new SiteDocsPage(SiteDocsSampleFixture.LONG, "field-notes", SiteDocsSampleFixture.LONG_TEXT)
     ])
   ];
   public static readonly PAGES: readonly SiteDocsPage[] = SiteDocsSampleFixture.GROUPS.flatMap(t => t.pages);

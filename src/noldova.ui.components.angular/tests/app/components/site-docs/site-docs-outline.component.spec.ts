@@ -308,6 +308,39 @@ describe("SiteDocsOutlineComponent", () => {
     expect(window.scrollY).toBe(0);
   });
 
+  const addHeading = (host: HTMLElement, title: string, place: InsertPosition): HTMLElement => {
+    const heading = document.createElement("p");
+    heading.className = "nol-markdown-heading";
+    heading.setAttribute("role", "heading");
+    heading.setAttribute("aria-level", "2");
+    heading.textContent = title;
+    DomFixture.one(host, "#your-first-chat").insertAdjacentElement(place, heading);
+    return heading;
+  };
+
+  it("reaches a section that comes to the page after its address, and leaves the reader's place alone once the reader has scrolled before that", async () => {
+    document.documentElement.style.overflowAnchor = "none";
+    try {
+      const host = DomFixture.host(await SiteDocsFixture.renderAsync(`${SiteDocsSampleFixture.LINK}#late-section`));
+      await settledAsync(host);
+      const late = addHeading(host, "Late section", "beforebegin");
+      await SiteDocsFixture.untilAsync(() => expect(Math.abs(late.getBoundingClientRect().top - bandBottom(host))).toBeLessThanOrEqual(1));
+
+      await TestBed.inject(Router).navigateByUrl(`${SiteDocsSampleFixture.LINK}#later-section`);
+      document.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+      window.scrollTo(0, 120);
+      addHeading(host, "Later section", "beforebegin");
+      await SiteDocsFixture.untilAsync(() => expect(titles(host)).toContain("Later section"));
+      expect(window.scrollY).toBe(120);
+
+      addHeading(host, "Last section", "beforebegin").style.paddingBlockStart = "20rem";
+      await SiteDocsFixture.untilAsync(() => expect(titles(host)).toContain("Last section"));
+      expect(window.scrollY).toBe(120);
+    } finally {
+      document.documentElement.style.removeProperty("overflow-anchor");
+    }
+  });
+
   it("stands 14rem wide to the right of the page at a desktop width, its title at its padding's edge inside the window, and is hidden at a phone width", async () => {
     await SiteDocsFixture.viewAsync(1920, 1080);
     const host = DomFixture.host(await SiteDocsFixture.renderAsync(SiteDocsSampleFixture.LINK));

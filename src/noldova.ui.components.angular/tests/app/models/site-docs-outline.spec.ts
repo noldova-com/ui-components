@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { SiteDocsFragments } from "../../../src/app/models/site-docs-fragments";
 import { SiteDocsOutline } from "../../../src/app/models/site-docs-outline";
 import { SiteDocsFixture } from "../../fixtures/site-docs.fixture";
 
@@ -50,13 +51,21 @@ describe("SiteDocsOutline", () => {
     const root = render(`${heading(2, "Usage")}${heading(2, "Usage")}${heading(2, "Notes", "notes")}${heading(2, "Notes")}${heading(2, "✓")}`);
 
     expect(SiteDocsOutline.read(root).map(t => t.id)).toEqual(["usage-1", "usage-2", "notes", "notes-1", "section"]);
+    expect(SiteDocsOutline.read(root).map(t => t.fragment)).toEqual(["usage", "usage-1", "notes", "notes-1", "section"]);
+  });
+
+  it("names no section as the page's own anchor", () => {
+    const root = render(`${heading(2, "Main")}${heading(2, "Main")}`);
+    root.id = "main";
+
+    expect(SiteDocsOutline.read(root).map(t => [t.fragment, t.id])).toEqual([["main-1", "main-1"], ["main-2", "main-2"]]);
   });
 
   it("names a heading as the documents check names its anchor: punctuation dropped, not turned into a dash, each space a dash, and a repeat -1, -2", () => {
     const root = render(`${heading(2, "A commit's details")}${heading(3, "A commit's details")}${heading(2, "Sign in — and out")}${heading(2, "Use snake_case, 2.0")}`);
 
     expect(SiteDocsOutline.read(root).map(t => t.id)).toEqual(["a-commits-details", "a-commits-details-1", "sign-in--and-out", "use-snake_case-20"]);
-    expect(SiteDocsOutline.idOf("Codex’s own “computer use”")).toBe("codexs-own-computer-use");
+    expect(SiteDocsFragments.of("Codex’s own “computer use”")).toBe("codexs-own-computer-use");
   });
 
   it("keeps the ids it gave when it reads the page again", () => {

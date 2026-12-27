@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <ng-content select="nol-site-header" />
-<nol-site-docs-pages-bar #pagesBar [controls]="partResources.menuId" [open]="isMenuOpen()" (openChange)="toggleMenu($event)" />
+<nol-site-docs-pages-bar #pagesBar [controls]="partResources.menuId" [open]="isMenuOpen()" (openChange)="toggleMenu($event)" (keydown.escape)="closeMenu()" />
 <div class="nol-site-docs-body">
   <nav class="nol-site-docs-menu" nolSiteDocsScrollContain [id]="partResources.menuId" [class.nol-site-docs-menu-open]="isMenuOpen()" [attr.aria-label]="partResources.menuLabel" (keydown.escape)="closeMenu()">
     @for (group of groups(); track group.label; let first = $first) {
@@ -16,15 +16,15 @@ LICENSE file in the root directory of this source tree.
       }
       <ul class="nol-site-docs-menu-list">
         @for (page of group.pages; track page.path) {
-          <li><a class="nol-site-docs-menu-link" [routerLink]="page.link" routerLinkActive="nol-site-docs-menu-current" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }"
-            (click)="choosePage()">{{ page.title }}</a></li>
+          <li><a class="nol-site-docs-menu-link" [nolSiteDocsLink]="page.link" [class.nol-site-docs-menu-current]="page.link === shownLink()"
+            [attr.aria-current]="page.link === shownLink() ? partResources.currentPage : null" (followed)="choosePage()">{{ page.title }}</a></li>
         }
       </ul>
     }
   </nav>
   <main #main class="nol-site-docs-main" [id]="contentId()" tabindex="-1">
     <div class="nol-site-docs-main-search">
-      <nol-site-docs-search [groups]="groups()" />
+      <nol-site-docs-search [groups]="groups()" [contentId]="contentId()" />
     </div>
     <ng-content />
   </main>

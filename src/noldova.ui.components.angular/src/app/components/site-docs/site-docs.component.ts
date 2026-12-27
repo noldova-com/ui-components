@@ -7,13 +7,15 @@
  */
 
 import { Component, DOCUMENT, DestroyRef, ElementRef, Injector, type Signal, type WritableSignal, afterNextRender, contentChild, effect, inject, input, signal, viewChild } from "@angular/core";
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { NavigationEnd, Router } from "@angular/router";
 
 import "@noldova/context.core";
 
 import type { SiteDocsGroup } from "../../models/site-docs-group.js";
+import { SiteDocsNavigator } from "../../services/site-docs-navigator.js";
 import { SectionHeaderComponent } from "../section-header/section-header.component.js";
 import { SiteHeaderComponent } from "../site-header/site-header.component.js";
+import { SiteDocsLinkDirective } from "./site-docs-link.directive.js";
 import { SiteDocsOutlineComponent } from "./site-docs-outline.component.js";
 import { SiteDocsPagesBarComponent } from "./site-docs-pages-bar.component.js";
 import { SiteDocsScrollContainDirective } from "./site-docs-scroll-contain.directive.js";
@@ -26,7 +28,7 @@ import { SiteDocsResources } from "./site-docs.resources.js";
     "class": "nol-site-docs",
     "(click)": "followLink($event)"
   },
-  imports: [RouterLink, RouterLinkActive, SectionHeaderComponent, SiteDocsOutlineComponent, SiteDocsPagesBarComponent, SiteDocsScrollContainDirective, SiteDocsSearchComponent],
+  imports: [SectionHeaderComponent, SiteDocsLinkDirective, SiteDocsOutlineComponent, SiteDocsPagesBarComponent, SiteDocsScrollContainDirective, SiteDocsSearchComponent],
   templateUrl: "./site-docs.component.html",
   styleUrl: "./site-docs.component.css"
 })
@@ -37,12 +39,12 @@ export class SiteDocsComponent {
   private static readonly PIXELS: string = "px";
   private static readonly LINK: string = "nol-site-header a, nol-site-footer a";
   private static readonly ROOT: string = "/";
-  private static readonly PRIMARY_BUTTON: number = 0;
 
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document: Document = inject(DOCUMENT);
   private readonly injector: Injector = inject(Injector);
   private readonly router: Router = inject(Router);
+  private readonly navigator: SiteDocsNavigator = inject(SiteDocsNavigator);
   private readonly pagesBarButton: Signal<SiteDocsPagesBarComponent> = viewChild.required(SiteDocsPagesBarComponent);
   private readonly header: Signal<SiteHeaderComponent> = contentChild.required(SiteHeaderComponent);
   private readonly headerElement: Signal<ElementRef<HTMLElement>> = contentChild.required(SiteHeaderComponent, { read: ElementRef });
@@ -50,6 +52,7 @@ export class SiteDocsComponent {
   private isHeadingToFocus: boolean = false;
 
   protected readonly partResources: typeof SiteDocsResources = SiteDocsResources;
+  protected readonly shownLink: Signal<string> = this.navigator.pageLink;
   protected readonly isMenuOpen: WritableSignal<boolean> = signal(false);
 
   public readonly groups = input.required<readonly SiteDocsGroup[]>();
@@ -103,16 +106,11 @@ export class SiteDocsComponent {
     if (!this.isMenuOpen())
       return;
     this.isMenuOpen.set(false);
-    queueMicrotask(() => {
-      if (Object.isNull(this.router.currentNavigation()))
-        this.focusHeadingAfterRender();
-      else
-        this.isHeadingToFocus = true;
-    });
+    this.isHeadingToFocus = true;
   }
 
   protected followLink(event: MouseEvent): void {
-    if (event.defaultPrevented || event.button !== SiteDocsComponent.PRIMARY_BUTTON || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    if (event.defaultPrevented || !SiteDocsLinkDirective.isPlain(event))
       return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>(SiteDocsComponent.LINK) : null;
     if (Object.isNull(link) || link.target !== String.empty || link.origin !== this.document.location.origin)
@@ -120,7 +118,7 @@ export class SiteDocsComponent {
     if (link.pathname === this.document.location.pathname && link.hash !== String.empty)
       return;
     event.preventDefault();
-    void this.router.navigateByUrl(SiteDocsComponent.pathOf(link.pathname) + link.search + link.hash);
+    void this.navigator.openAsync(this.navigator.treeOf(SiteDocsComponent.pathOf(link.pathname) + link.search + link.hash));
   }
 
   private focusHeadingAfterRender(): void {

@@ -7,18 +7,20 @@
  */
 
 import { Component, DOCUMENT, DestroyRef, ElementRef, type Signal, type WritableSignal, afterNextRender, afterRenderEffect, inject, input, signal, viewChild } from "@angular/core";
-import { NavigationEnd, Router, RouterLink } from "@angular/router";
+import { NavigationEnd, Router } from "@angular/router";
 
 import "@noldova/context.core";
 
 import { SiteDocsOutline } from "../../models/site-docs-outline.js";
 import type { SiteDocsOutlineEntry } from "../../models/site-docs-outline-entry.js";
+import { SiteDocsNavigator } from "../../services/site-docs-navigator.js";
+import { SiteDocsLinkDirective } from "./site-docs-link.directive.js";
 import { SiteDocsScrollContainDirective } from "./site-docs-scroll-contain.directive.js";
 import { SiteDocsResources } from "./site-docs.resources.js";
 
 @Component({
   selector: "nol-site-docs-outline",
-  imports: [SiteDocsScrollContainDirective, RouterLink],
+  imports: [SiteDocsLinkDirective, SiteDocsScrollContainDirective],
   templateUrl: "./site-docs-outline.component.html",
   styleUrl: "./site-docs-outline.component.css"
 })
@@ -39,7 +41,7 @@ export class SiteDocsOutlineComponent {
   protected readonly partResources: typeof SiteDocsResources = SiteDocsResources;
   protected readonly entries: WritableSignal<readonly SiteDocsOutlineEntry[]> = signal([]);
   protected readonly current: WritableSignal<SiteDocsOutlineEntry | null> = signal(null);
-  protected readonly pageLink: WritableSignal<string> = signal(SiteDocsResources.homeLink);
+  protected readonly pageLink: Signal<string> = inject(SiteDocsNavigator).pageLink;
   private readonly list: Signal<ElementRef<HTMLUListElement> | undefined> = viewChild("list", { read: ElementRef });
   private readonly marker: Signal<ElementRef<HTMLLIElement> | undefined> = viewChild("marker", { read: ElementRef });
 
@@ -51,6 +53,7 @@ export class SiteDocsOutlineComponent {
       const refresh = (): void => this.refresh();
       const markCurrent = (): void => this.markCurrent();
       const release = (): void => {
+        this.fragmentToReach = null;
         this.heldHeading = null;
       };
       const observer = new MutationObserver(refresh);
@@ -91,17 +94,9 @@ export class SiteDocsOutlineComponent {
     });
   }
 
-  protected follow(entry: SiteDocsOutlineEntry): void {
-    this.fragmentToReach = entry.id;
-    this.reachFragment();
-  }
-
   private arrive(url: string): void {
-    const tree = this.router.parseUrl(url);
-    this.fragmentToReach = tree.fragment;
+    this.fragmentToReach = this.router.parseUrl(url).fragment;
     this.heldHeading = null;
-    tree.fragment = null;
-    this.pageLink.set(this.router.serializeUrl(tree));
     this.refresh();
   }
 
@@ -113,7 +108,7 @@ export class SiteDocsOutlineComponent {
   }
 
   private reachFragment(): void {
-    const entry = this.entries().find(t => t.id === this.fragmentToReach);
+    const entry = this.entries().find(t => t.fragment === this.fragmentToReach);
     if (Object.isUndefined(entry))
       return;
     this.fragmentToReach = null;

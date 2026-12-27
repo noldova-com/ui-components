@@ -13,8 +13,8 @@ export class SiteDocsResources {
   public static readonly menuLabel: string = "Pages";
   public static readonly menuGroupLevel: number = 2;
   public static readonly menuGlyph: IconName = "toc";
-  public static readonly homeLink: string = "/";
   public static readonly onThisPageLabel: string = "On this page";
+  public static readonly currentPage: string = "page";
   public static readonly currentLocation: string = "location";
   public static readonly searchGlyph: IconName = "search";
   public static readonly searchLabel: string = "Search the docs";

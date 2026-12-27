@@ -6,16 +6,25 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { MarkdownIt } from "markdown-it";
+
+import { SiteDocsFragments } from "../../../src/app/models/site-docs-fragments";
 import { SiteDocsGroup } from "../../../src/app/models/site-docs-group";
-import { SiteDocsOutline } from "../../../src/app/models/site-docs-outline";
 import { SiteDocsPage } from "../../../src/app/models/site-docs-page";
 import { SiteDocsSearchIndex } from "../../../src/app/models/site-docs-search-index";
+import { LoadedMarkdownParser } from "../../fixtures/loaded-markdown-parser.fixture";
 import { SiteDocsSampleFixture } from "../../fixtures/site-docs-sample.fixture";
 
 describe("SiteDocsSearchIndex", () => {
-  const site = new SiteDocsSearchIndex(SiteDocsSampleFixture.GROUPS);
+  let parser: MarkdownIt;
+  let site: SiteDocsSearchIndex;
 
-  const of = (text: string, title: string = "Notes"): SiteDocsSearchIndex => new SiteDocsSearchIndex([new SiteDocsGroup("Reference", [new SiteDocsPage(title, "notes", text)])]);
+  beforeAll(async () => {
+    parser = await LoadedMarkdownParser.ofAsync();
+    site = new SiteDocsSearchIndex(SiteDocsSampleFixture.GROUPS, "docs-main", parser);
+  });
+
+  const of = (text: string, title: string = "Notes"): SiteDocsSearchIndex => new SiteDocsSearchIndex([new SiteDocsGroup("Reference", [new SiteDocsPage(title, "notes", text)])], "docs-main", parser);
 
   const titles = (query: string): readonly string[] => site.search(query).map(t => t.page.title);
 
@@ -46,7 +55,7 @@ describe("SiteDocsSearchIndex", () => {
     const index = new SiteDocsSearchIndex([new SiteDocsGroup("Start", [
       new SiteDocsPage("Once", "once", "A key."), new SiteDocsPage("Twice", "twice", "A key and a key."), new SiteDocsPage("Heading", "heading", "Opening.\n\n## The key\n\nText."),
       new SiteDocsPage("Key ring", "ring", "Rings.")
-    ]), new SiteDocsGroup("Keys", [new SiteDocsPage("Grouped", "grouped", "Other.")])]);
+    ]), new SiteDocsGroup("Keys", [new SiteDocsPage("Grouped", "grouped", "Other.")])], "docs-main", parser);
 
     expect(index.search("key").map(t => t.link)).toEqual(["/ring", "/grouped", "/heading#the-key", "/twice", "/once"]);
     expect(index.search("key").slice(0, 2).map(t => t.heading)).toEqual([null, null]);
@@ -67,7 +76,25 @@ describe("SiteDocsSearchIndex", () => {
 
     expect(new Set(site.sections.map(t => t.page))).toEqual(new Set(SiteDocsSampleFixture.PAGES));
     expect(sample.map(t => t.heading)).toEqual([null, ...SiteDocsSampleFixture.titles()]);
-    expect(sample.map(t => t.fragment)).toEqual([null, ...SiteDocsSampleFixture.titles().map(t => SiteDocsOutline.idOf(t))]);
+    expect(sample.map(t => t.fragment)).toEqual([null, ...SiteDocsSampleFixture.titles().map(t => SiteDocsFragments.of(t))]);
+  });
+
+  it("finds a page by its title and its group before the parser of its text is there", () => {
+    const index = new SiteDocsSearchIndex(SiteDocsSampleFixture.GROUPS, "docs-main", null);
+
+    expect(index.search("install").map(t => t.link)).toEqual(["/install"]);
+    expect(index.search("reference").length).toBeGreaterThan(1);
+    expect(index.search("sha256")).toEqual([]);
+  });
+
+  it("reads a heading as the page draws it: its code as written, its links and emphasis as words, no picture, and a line break without a space", () => {
+    const index = of("## `__init__` and [the **page**](https://example.com)![A shot](/a.png)\n\nOne.\n\nSet\nting\n---\n\nTwo\\\nlines");
+
+    expect(index.sections.map(t => [t.heading, t.fragment, t.text])).toEqual([[null, null, ""], ["__init__ and the page", "__init__-and-the-page", "One."], ["Setting", "setting", "Two lines"]]);
+  });
+
+  it("names no section as the page's own anchor", () => {
+    expect(of("## Docs main\n\nOne.").sections.map(t => t.fragment)).toEqual([null, "docs-main-1"]);
   });
 
   it("keeps the Markdown out of the text it searches: no links, images, emphasis, code marks or table rules", () => {

@@ -15,6 +15,7 @@ import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { SiteDocsPage } from "../../../../src/app/models/site-docs-page";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { EmulatedMediaFixture } from "../../../fixtures/emulated-media.fixture";
 import { SiteDocsSampleFixture } from "../../../fixtures/site-docs-sample.fixture";
 import { SiteDocsFixture } from "../../../fixtures/site-docs.fixture";
 
@@ -39,6 +40,7 @@ describe("SiteDocsPageComponent", () => {
   };
 
   afterEach(async () => {
+    await EmulatedMediaFixture.resetAsync();
     await SiteDocsFixture.resetAsync();
   });
 
@@ -61,23 +63,27 @@ describe("SiteDocsPageComponent", () => {
   it("gives a screenshot its dark twin beside it, and marks a twin that fails to load missing", async () => {
     const host = await renderAsync("![A shot](/screenshots/a-shot.png)");
     await SiteDocsFixture.untilAsync(() => expect(shots(host)).toEqual([
-      ["/screenshots/a-shot.png", "nol-site-docs-shot nol-site-docs-shot-light"],
-      ["/screenshots/a-shot-dark.png", "nol-site-docs-shot nol-site-docs-shot-dark"]
+      ["/screenshots/a-shot-dark.png", "nol-site-docs-shot nol-site-docs-shot-dark"],
+      ["/screenshots/a-shot.png", "nol-site-docs-shot nol-site-docs-shot-light"]
     ]));
 
     DomFixture.one(host, ".nol-site-docs-shot-dark").dispatchEvent(new Event("error"));
 
     expect(shots(host)).toEqual([
-      ["/screenshots/a-shot.png", "nol-site-docs-shot nol-site-docs-shot-light"],
-      ["/screenshots/a-shot-dark.png", "nol-site-docs-shot nol-site-docs-shot-dark nol-site-docs-shot-missing"]
+      ["/screenshots/a-shot-dark.png", "nol-site-docs-shot nol-site-docs-shot-dark nol-site-docs-shot-missing"],
+      ["/screenshots/a-shot.png", "nol-site-docs-shot nol-site-docs-shot-light"]
     ]);
   });
 
-  it("shows the light screenshot on a dark page whose twin fails to load, and otherwise the twin alone", async () => {
+  it.each([
+    ["the kept mode", (): Promise<void> => Promise.resolve(SiteDocsFixture.setMode(ThemeMode.Dark)), (): Promise<void> => Promise.resolve(SiteDocsFixture.setMode(ThemeMode.Light))],
+    ["the system", (): Promise<unknown> => EmulatedMediaFixture.emulateAsync("prefers-color-scheme", "dark"), (): Promise<unknown> => EmulatedMediaFixture.emulateAsync("prefers-color-scheme", "light")]
+  ])("shows one screenshot of the two: on a page dark by %s the twin, or the light one when that fails to load, and the light one on a light page", async (_case, darkAsync, lightAsync) => {
     const page = new SiteDocsPage("Shots", "shots", "![A shot](/screenshots/a-shot.png)");
     const host = DomFixture.host(await SiteDocsFixture.renderAsync(page.link, [SiteDocsSampleFixture.route(page)]));
     // The header sets the kept mode as it opens, so the test's own comes after it.
-    SiteDocsFixture.setMode(ThemeMode.Dark);
+    document.documentElement.removeAttribute("data-nol-theme-mode");
+    await darkAsync();
     const shown = (): readonly string[] => DomFixture.all(host, ".nol-site-docs-page img").filter(t => getComputedStyle(t).display !== "none").map(t => String(t.getAttribute("src")));
     await SiteDocsFixture.untilAsync(() => expect(host.querySelector(".nol-site-docs-shot-dark")).not.toBeNull());
     // The picture is lazy, so the test says that it failed; without that mark it is as one that loaded.
@@ -85,8 +91,10 @@ describe("SiteDocsPageComponent", () => {
     expect(shown()).toEqual(["/screenshots/a-shot.png"]);
 
     DomFixture.one(host, ".nol-site-docs-shot-dark").classList.remove("nol-site-docs-shot-missing");
-
     expect(shown()).toEqual(["/screenshots/a-shot-dark.png"]);
+
+    await lightAsync();
+    expect(shown()).toEqual(["/screenshots/a-shot.png"]);
   });
 
   it.each(["/brand/drawing.svg", "/brand/picture.png", "/screenshots/drawing.svg", "/screenshots/a-shot-dark.png"])("gives %s, not a light PNG screenshot, no dark twin", async source => {

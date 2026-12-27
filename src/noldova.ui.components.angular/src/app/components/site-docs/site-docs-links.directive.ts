@@ -14,6 +14,7 @@ import "@noldova/context.core";
 
 import { LinkGesture } from "../../enums/link-gesture.js";
 import type { LinkOpenEvent } from "../../models/link-open-event.js";
+import { SiteDocsNavigator } from "../../services/site-docs-navigator.js";
 import { MarkdownViewComponent } from "../markdown-view/markdown-view.component.js";
 
 @Directive({
@@ -25,6 +26,7 @@ export class SiteDocsLinksDirective {
   private static readonly SITE_PAGE: RegExp = /^([a-z0-9-]*)\/?(?:#(.+))?$/u;
 
   private readonly router: Router = inject(Router);
+  private readonly navigator: SiteDocsNavigator = inject(SiteDocsNavigator);
   private readonly location: Location = inject(Location);
   private readonly window: Window | null = inject(DOCUMENT).defaultView;
 
@@ -38,10 +40,7 @@ export class SiteDocsLinksDirective {
   private open(link: LinkOpenEvent): void {
     const page = this.pageOf(link.url);
     if (!Object.isNull(page) && link.gesture === LinkGesture.Plain) {
-      void this.router.navigateByUrl(page, { onSameUrlNavigation: "reload" }).then(isDone => {
-        if (isDone && !page.includes("#"))
-          this.window?.scrollTo(0, 0);
-      });
+      void this.navigator.openAsync(this.navigator.treeOf(page));
       return;
     }
     this.window?.open(Object.isNull(page) ? link.url : this.location.prepareExternalUrl(page), SiteDocsLinksDirective.NEW_TAB, SiteDocsLinksDirective.NO_OPENER);

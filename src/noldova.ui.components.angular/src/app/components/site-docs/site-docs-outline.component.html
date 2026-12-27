@@ -16,7 +16,7 @@ LICENSE file in the root directory of this source tree.
       @for (entry of entries(); track entry.id) {
         <li>
           <a class="nol-site-docs-outline-link" [class.nol-site-docs-outline-nested]="entry.depth === 1" [class.nol-site-docs-outline-current]="entry === current()"
-            [attr.aria-current]="entry === current() ? partResources.currentLocation : null" [routerLink]="pageLink()" [fragment]="entry.id" (click)="follow(entry)">{{ entry.title }}</a>
+            [attr.aria-current]="entry === current() ? partResources.currentLocation : null" [nolSiteDocsLink]="pageLink()" [section]="entry.fragment">{{ entry.title }}</a>
         </li>
       }
     </ul>

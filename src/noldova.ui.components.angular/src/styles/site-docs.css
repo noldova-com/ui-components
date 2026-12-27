@@ -82,7 +82,7 @@ nol-markdown-view.nol-site-docs-markdown {
 }
 
 :root[data-nol-theme-mode="Dark"] {
-  .nol-site-docs-shot-light:has(+ .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing)) {
+  .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing) + .nol-site-docs-shot-light {
     display: none;
   }
 
@@ -93,7 +93,7 @@ nol-markdown-view.nol-site-docs-markdown {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-nol-theme-mode="Light"]) {
-    .nol-site-docs-shot-light:has(+ .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing)) {
+    .nol-site-docs-shot-dark:not(.nol-site-docs-shot-missing) + .nol-site-docs-shot-light {
       display: none;
     }
 

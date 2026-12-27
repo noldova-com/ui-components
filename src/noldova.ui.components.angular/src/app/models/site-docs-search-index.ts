@@ -6,10 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import type { MarkdownIt } from "markdown-it";
+
 import "@noldova/context.core";
 
+import { MarkdownNodeKind } from "../enums/markdown-node-kind.js";
+import type { MarkdownNode } from "./markdown.node.js";
+import { MarkdownReader } from "./markdown.reader.js";
+import { SiteDocsFragments } from "./site-docs-fragments.js";
 import type { SiteDocsGroup } from "./site-docs-group.js";
-import { SiteDocsOutline } from "./site-docs-outline.js";
 import type { SiteDocsPage } from "./site-docs-page.js";
 import { SiteDocsSearchHit } from "./site-docs-search-hit.js";
 import { SiteDocsSearchResult } from "./site-docs-search-result.js";
@@ -19,16 +24,6 @@ import { SiteDocsSearchSnippetPart } from "./site-docs-search-snippet-part.js";
 export class SiteDocsSearchIndex {
   private static readonly LOCALE: string = "en";
   private static readonly WORDS: RegExp = /\S+/gu;
-  private static readonly LINE: RegExp = /\r?\n/u;
-  private static readonly FENCE: RegExp = /^\s*(?:```|~~~)/u;
-  private static readonly PAGE_TITLE: RegExp = /^# /u;
-  private static readonly SECTION_HEADING: RegExp = /^#{2,3} +(.+?)[ #]*$/u;
-  private static readonly IMAGE: RegExp = /!\[[^\]]*\]\([^)]*\)/gu;
-  private static readonly LINK: RegExp = /\[([^\]]*)\]\([^)]*\)/gu;
-  private static readonly MARKS: RegExp = /\*\*|__|`|(?<![\p{L}\p{N}])[*_]|[*_](?![\p{L}\p{N}])/gu;
-  private static readonly BLOCK_START: RegExp = /^\s*(?:>\s?|[-*+]\s+|\d+\.\s+|#{4,6}\s+)/u;
-  private static readonly TABLE_RULE: RegExp = /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/u;
-  private static readonly TABLE_BAR: RegExp = /\s*\|\s*/gu;
   private static readonly SPACES: RegExp = /\s+/gu;
   private static readonly SPECIAL: RegExp = /[.*+?^${}()|[\]\\]/gu;
   private static readonly WORD_EDGE: RegExp = /\s/u;
@@ -36,13 +31,19 @@ export class SiteDocsSearchIndex {
   private static readonly SNIPPET_LENGTH: number = 160;
   private static readonly ELLIPSIS: string = "…";
   private static readonly SPACE: string = " ";
-  private static readonly ID_SEPARATOR: string = "-";
-  private static readonly FIRST_SUFFIX: number = 1;
+  private static readonly SECTION_LEVELS: ReadonlySet<number> = new Set([2, 3]);
+  private static readonly TITLE_LEVEL: number = 1;
+  // The kinds of a page's text that stand apart from what is beside them, so a space parts their words.
+  private static readonly BLOCKS: ReadonlySet<MarkdownNodeKind> = new Set([MarkdownNodeKind.Paragraph, MarkdownNodeKind.Heading, MarkdownNodeKind.ListItem, MarkdownNodeKind.TaskItem,
+    MarkdownNodeKind.Code, MarkdownNodeKind.TableHeaderCell, MarkdownNodeKind.TableCell]);
 
   public readonly sections: readonly SiteDocsSearchSection[];
 
-  public constructor(groups: readonly SiteDocsGroup[]) {
-    this.sections = groups.flatMap(t => t.pages.flatMap(u => SiteDocsSearchIndex.sectionsOf(u, t.label)));
+  // Reads the pages with the parser that draws them, so a section's name here is the one its heading gets; without it only titles and groups are found.
+  public constructor(groups: readonly SiteDocsGroup[], contentId: string, parser: MarkdownIt | null) {
+    this.sections = groups.flatMap(t => t.pages.flatMap(u => Object.isNull(parser)
+      ? [new SiteDocsSearchSection(u, t.label, null, null, String.empty)]
+      : SiteDocsSearchIndex.sectionsOf(u, t.label, contentId, new MarkdownReader().read(parser, u.text, false))));
   }
 
   public search(query: string): readonly SiteDocsSearchResult[] {
@@ -70,56 +71,42 @@ export class SiteDocsSearchIndex {
     return this.sections.find(t => t.page === page && t.text !== String.empty)?.text ?? String.empty;
   }
 
-  private static sectionsOf(page: SiteDocsPage, group: string): readonly SiteDocsSearchSection[] {
+  private static sectionsOf(page: SiteDocsPage, group: string, contentId: string, nodes: readonly MarkdownNode[]): readonly SiteDocsSearchSection[] {
     const sections: SiteDocsSearchSection[] = [];
-    const taken = new Set<string>();
+    const fragments = new SiteDocsFragments(contentId);
     let heading: string | null = null;
     let fragment: string | null = null;
-    let lines: string[] = [];
-    let isInCode = false;
-    for (const line of page.text.split(SiteDocsSearchIndex.LINE)) {
-      if (SiteDocsSearchIndex.FENCE.test(line)) {
-        isInCode = !isInCode;
+    let text = String.empty;
+    const add = (): void => {
+      sections.push(new SiteDocsSearchSection(page, group, heading, fragment, text.replace(SiteDocsSearchIndex.SPACES, SiteDocsSearchIndex.SPACE).trim()));
+    };
+    for (const node of nodes) {
+      if (node.kind !== MarkdownNodeKind.Heading || !SiteDocsSearchIndex.SECTION_LEVELS.has(node.value)) {
+        if (node.kind !== MarkdownNodeKind.Heading || node.value !== SiteDocsSearchIndex.TITLE_LEVEL)
+          text += SiteDocsSearchIndex.textOf(node);
         continue;
       }
-      const match = isInCode ? null : SiteDocsSearchIndex.SECTION_HEADING.exec(line);
-      if (Object.isNull(match)) {
-        if (isInCode || !SiteDocsSearchIndex.PAGE_TITLE.test(line))
-          lines.push(line);
-        continue;
-      }
-      sections.push(new SiteDocsSearchSection(page, group, heading, fragment, SiteDocsSearchIndex.plainOf(lines)));
-      heading = SiteDocsSearchIndex.inlineOf(String(match[1]));
-      fragment = SiteDocsSearchIndex.freeId(SiteDocsOutline.idOf(heading), taken);
-      lines = [];
+      add();
+      heading = SiteDocsSearchIndex.wordsOf(node.children).trim();
+      fragment = fragments.take(heading);
+      text = String.empty;
     }
-    sections.push(new SiteDocsSearchSection(page, group, heading, fragment, SiteDocsSearchIndex.plainOf(lines)));
+    add();
     return sections;
   }
 
-  private static freeId(base: string, taken: Set<string>): string {
-    let id = base;
-    for (let suffix = SiteDocsSearchIndex.FIRST_SUFFIX; taken.has(id); suffix++)
-      id = `${base}${SiteDocsSearchIndex.ID_SEPARATOR}${suffix}`;
-    taken.add(id);
-    return id;
+  private static textOf(node: MarkdownNode): string {
+    if (node.kind === MarkdownNodeKind.Image)
+      return String.empty;
+    if (node.kind === MarkdownNodeKind.SoftBreak || node.kind === MarkdownNodeKind.HardBreak)
+      return SiteDocsSearchIndex.SPACE;
+    const text = node.text + node.children.map(t => SiteDocsSearchIndex.textOf(t)).join(String.empty);
+    return SiteDocsSearchIndex.BLOCKS.has(node.kind) ? `${SiteDocsSearchIndex.SPACE}${text}${SiteDocsSearchIndex.SPACE}` : text;
   }
 
-  private static plainOf(lines: readonly string[]): string {
-    return lines
-      .filter(t => !SiteDocsSearchIndex.TABLE_RULE.test(t))
-      .map(t => SiteDocsSearchIndex.inlineOf(t.replace(SiteDocsSearchIndex.BLOCK_START, String.empty).replace(SiteDocsSearchIndex.TABLE_BAR, SiteDocsSearchIndex.SPACE)))
-      .join(SiteDocsSearchIndex.SPACE)
-      .replace(SiteDocsSearchIndex.SPACES, SiteDocsSearchIndex.SPACE)
-      .trim();
-  }
-
-  private static inlineOf(markdown: string): string {
-    return markdown
-      .replace(SiteDocsSearchIndex.IMAGE, String.empty)
-      .replace(SiteDocsSearchIndex.LINK, "$1")
-      .replace(SiteDocsSearchIndex.MARKS, String.empty)
-      .trim();
+  // A heading's words as the page's element holds them, where a line break has no text.
+  private static wordsOf(nodes: readonly MarkdownNode[]): string {
+    return nodes.map(t => t.kind === MarkdownNodeKind.Image || t.kind === MarkdownNodeKind.SoftBreak ? String.empty : t.text + SiteDocsSearchIndex.wordsOf(t.children)).join(String.empty);
   }
 
   private static snippetOf(text: string, words: readonly string[]): readonly SiteDocsSearchSnippetPart[] {

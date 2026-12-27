@@ -14,7 +14,7 @@ LICENSE file in the root directory of this source tree.
   <ul #resultsList class="nol-site-docs-search-results" role="listbox" [id]="listId" [attr.aria-label]="partResources.searchResultsLabel">
     @for (result of results(); track result.page.path; let index = $index) {
       <li class="nol-site-docs-search-option" role="option" [id]="optionId(index)" [attr.aria-selected]="index === active()" (mouseenter)="active.set(index)">
-        <a class="nol-site-docs-search-result" tabindex="-1" [routerLink]="result.page.link" [fragment]="result.fragment ?? undefined" (click)="clear()">
+        <a class="nol-site-docs-search-result" tabindex="-1" [nolSiteDocsLink]="result.page.link" [section]="result.fragment" (followed)="clear()">
           <span class="nol-site-docs-search-title">{{ result.page.title }}</span>
           @if (result.heading; as heading) {
             <span class="nol-site-docs-search-section">{{ heading }}</span>

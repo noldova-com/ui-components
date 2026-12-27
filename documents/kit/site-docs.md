@@ -36,18 +36,23 @@ A result: its page's title in `text-strong` at the emphasis weight, and under it
 ## Surface and behavior
 
 The site projects its header, its router's outlet and its footer into the shell.
-A plain click on a header's or footer's link to a page of the site goes through the router; the page's own anchors, other sites and a click with a modifier stay the browser's.
+A plain click on a header's or footer's link to a page of the site goes through the router; the page's own anchors and other sites stay the browser's.
+A page chosen from the header, the footer, the menu, the search or the page's text opens at its top, and a section under the search, also when it is the one shown; the browser's back and forward keep the place they restore.
+A click with a modifier on any link of the shell is the browser's, and changes nothing on the page.
 
 The menu is a navigation landmark named Pages. It lists the site's groups, the first with no heading, and marks the shown page's link with `aria-current="page"` and the selected fill, `Highlight` in forced colors.
-Below 48rem the Pages button opens and closes it, and Escape closes it and returns the focus to the button; choosing a page closes it and moves the focus to the page's title.
+Below 48rem the Pages button opens and closes it, and Escape, pressed in it or on the button, closes it with the focus on the button; choosing a page closes it and moves the focus to the page's title.
 It and the header's own menu close each other.
 
 The search reads the pages' text in the browser, split at each heading of the second and third level, and finds a page when one of its sections, its title and its group together have every word typed, in any order and case.
 Pages whose title or group has every word come first and open at their top, then those with a heading that has them, then the rest by how often their text has the words; each page comes once, with its best section.
 It is a combobox with a listbox: the arrow keys choose a result, Enter opens it, and Escape closes the list and, pressed again, clears the text.
+The list closes too, and keeps the text, once the focus leaves the search, another page opens or a phone's reader scrolls the field under the header; typing or the down arrow opens it again.
+The keys an input method takes while it composes are left to it.
+It reads the text with the page's own Markdown parser, which `provideMarkdown()` gives; without one it finds titles and groups.
 
-The list On this page has the page's headings of the second and third level, each with an id made from its words, and isn't there for a page with none.
-A link puts its heading right under the search, or on a phone's width under the bar, and its id in the address; an address with an id does the same, and holds the heading there while the page above it loads, until the reader scrolls, presses a key or touches the page.
+The list On this page has the page's headings of the second and third level, each with a name made from its words, which its address and the search use, and isn't there for a page with none.
+A link puts its heading right under the search, or on a phone's width under the bar, and its name in the address; an address with a name does the same, and holds the heading there while the page above it loads, until the reader scrolls, presses a key or touches the page.
 The section being read is marked with `aria-current="location"` and a bar of `accent`, twice the border's width, which slides from link to link in 150ms, or moves at once when the system asks for less motion; in forced colors the link's own edge is `Highlight`.
 
 The page draws its Markdown with the kit's Markdown view. A link to a page of the site opens in the same tab through the router, and any other in a new tab.
