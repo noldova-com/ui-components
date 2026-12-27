@@ -4,6 +4,19 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.134
+
+Every line is about `@noldova/ui.components.angular`.
+
+- Terminal output and step rows have their final height at once in a virtual list, so the rows below them no longer move (#751).
+- In the address bar, the first Escape ends the edit when no list shows. The choice made with the arrow keys stays the same one when suggestions arrive above it, and calling `edit()` during an edit keeps the typed path (#969).
+- A Copy that still waits for its text ends when another message takes its place. Before, the new message could say "Copying message…", and the late text could replace what the person had copied since (#972).
+- In quick input, a new query shows its first result again. Before, the list could stay scrolled down, and Enter opened a result nobody could see (#974).
+- The menu key and Shift+F10 open only the inner menu when one context menu's host is inside another, as a right click does (#973).
+- Tab closes a popover from a group of radio buttons at its end, and Shift+Tab from one at its start (#970).
+- The slider reaches a decimal maximum, such as 0.3 with steps of 0.1, and disabling it during a drag ends the drag (#971).
+- A documentation site can take its menu, search, pages and outline from the kit: the new entry `@noldova/ui.components.angular/site/docs` has `SiteDocsComponent` and `SiteDocsPageComponent`, and `styles/site-docs.css` their look. It needs `@angular/router`, a new optional peer; an app that doesn't use the entry needs no router (#232).
+
 ## 0.0.133
 
 Every line is about `@noldova/ui.components.angular`.
