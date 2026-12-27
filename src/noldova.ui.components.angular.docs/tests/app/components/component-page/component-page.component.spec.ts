@@ -100,9 +100,10 @@ describe("ComponentPageComponent", () => {
     CheckboxComponent: {
       specimen: "Checkbox",
       controls: "nol-checkbox",
-      roles: ["label.nol-checkbox-label input[type=\"checkbox\"]", "input[type=\"checkbox\"].nol-checkbox-box[aria-disabled=\"true\"]", ".nol-checkbox-mark[aria-hidden=\"true\"]"],
+      roles: ["label.nol-checkbox-label input[type=\"checkbox\"]", "input[type=\"checkbox\"].nol-checkbox-box[aria-disabled=\"true\"]", "input[type=\"checkbox\"].nol-checkbox-box[aria-describedby=\"nol-docs-checkbox-note\"]",
+        ".nol-checkbox-mark[aria-hidden=\"true\"]"],
       keys: ["Tab", "Space"],
-      inputs: ["checked", "disabled", "label"],
+      inputs: ["checked", "disabled", "label", "describedBy"],
       outputs: ["checkedChange"]
     },
     SwitchComponent: {

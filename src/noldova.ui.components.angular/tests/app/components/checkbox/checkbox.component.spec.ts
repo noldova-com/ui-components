@@ -24,7 +24,7 @@ import { ScreenshotFixture } from "../../../fixtures/screenshot.fixture";
   imports: [CheckboxComponent],
   template: `
     <button type="button" class="before">Before</button>
-    <nol-checkbox class="labelled" [checked]="checked()" [disabled]="disabled()" (checkedChange)="changes.push($event)">Do not disturb</nol-checkbox>
+    <nol-checkbox class="labelled" [checked]="checked()" [disabled]="disabled()" [describedBy]="describedBy()" (checkedChange)="changes.push($event)">Do not disturb</nol-checkbox>
     <nol-checkbox class="bare" [checked]="true" label="Mute alerts" />
     <nol-checkbox class="wrapped" style="width: 9rem">A label that is far too long to fit the width its checkbox gives it</nol-checkbox>
     <nol-checkbox class="owned" [checked]="owned()" (checkedChange)="owned.set($event)">Owned</nol-checkbox>
@@ -35,6 +35,7 @@ class CheckboxHostComponent {
   public readonly checked = signal(false);
   public readonly disabled = signal(false);
   public readonly owned = signal(false);
+  public readonly describedBy = signal<string | null>(null);
   public readonly changes: boolean[] = [];
 }
 
@@ -131,6 +132,16 @@ describe("CheckboxComponent", () => {
     expect(page.getByRole("checkbox", { name: "Mute alerts" }).element()).toBe(box("bare"));
     expect([box("bare").getAttribute("aria-label"), box("labelled").hasAttribute("aria-label")]).toEqual(["Mute alerts", false]);
     expect(page.getByRole("checkbox", { name: "Do not disturb" }).element()).toBe(box("labelled"));
+  });
+
+  it("is described by the elements it is given, keeping its name, and by nothing when given none", () => {
+    render();
+    const unbound = box("labelled").getAttribute("aria-describedby");
+    fixture.componentInstance.describedBy.set("note warning");
+    fixture.detectChanges();
+
+    expect([unbound, box("labelled").getAttribute("aria-describedby"), box("bare").getAttribute("aria-describedby")]).toEqual([null, "note warning", null]);
+    expect(page.getByRole("checkbox", { name: "Do not disturb", exact: true }).element()).toBe(box("labelled"));
   });
 
   it("keeps focus on its box when it turns disabled while busy, marked aria-disabled, and changes nothing by key or pointer, ringed only on keyboard focus", async () => {

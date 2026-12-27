@@ -3658,6 +3658,13 @@ export declare class CheckboxComponent {
   public readonly label: InputSignal<string | null>;
 
   /**
+   * The id, or space-separated ids, of the elements that describe the box,
+   * such as its {@link FieldMessageComponent}, so a screen reader reads them
+   * with it; nothing describes it when null, the default.
+   */
+  public readonly describedBy: InputSignal<string | null>;
+
+  /**
    * Emits the value the person asks for each time they toggle the box; the
    * box keeps showing {@link CheckboxComponent.checked} until its owner binds
    * the new value, so a change the owner refuses never shows.

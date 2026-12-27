@@ -1,0 +1,10 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<nol-checkbox describedBy="nol-docs-checkbox-note" [checked]="signsCommits()" (checkedChange)="signsCommits.set($event)">Sign each commit</nol-checkbox>
+<nol-field-message id="nol-docs-checkbox-note" [kind]="kinds.Note">Uses the key your Git settings name.</nol-field-message>
