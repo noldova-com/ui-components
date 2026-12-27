@@ -139,6 +139,38 @@ describe("SiteDocsComponent", () => {
     expect(root.style.getPropertyValue(SiteDocsFixture.HEADER_HEIGHT)).toBe(`${height}px`);
   });
 
+  it("measures the header as folded when the window narrows, with no resize loop for the browser to report", async () => {
+    const host = DomFixture.host(await SiteDocsFixture.renderAsync(SiteDocsSampleFixture.LINK));
+    const header = DomFixture.one(host, "nol-site-header");
+    const bar = DomFixture.one(host, ".nol-site-docs-pages-bar");
+    const tall = document.head.appendChild(document.createElement("style"));
+    tall.textContent = "nol-site-header:not(.nol-site-header-collapsed) { padding-bottom: 1rem; }";
+    const wide = header.getBoundingClientRect().height;
+    let folded = wide;
+    const errors: string[] = [];
+    const keep = (event: ErrorEvent): void => {
+      errors.push(event.message);
+    };
+    window.addEventListener("error", keep);
+    try {
+      await SiteDocsFixture.viewAsync(SiteDocsFixture.PHONE_WIDTH, SiteDocsFixture.PHONE_HEIGHT);
+      await SiteDocsFixture.untilAsync(() => {
+        const headerHeight = header.getBoundingClientRect().height;
+        const barHeight = bar.getBoundingClientRect().height;
+        expect(barHeight).toBeGreaterThan(0);
+        expect(document.documentElement.style.getPropertyValue(SiteDocsFixture.HEADER_HEIGHT)).toBe(`${headerHeight + barHeight}px`);
+      });
+      folded = header.getBoundingClientRect().height;
+    }
+    finally {
+      window.removeEventListener("error", keep);
+      tall.remove();
+    }
+
+    expect(folded).toBeLessThan(wide);
+    expect(errors).toEqual([]);
+  });
+
   it("takes the header height off the root when it goes", async () => {
     const fixture = await SiteDocsFixture.renderAsync("/");
     const root = document.documentElement;

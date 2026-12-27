@@ -71,23 +71,27 @@ export class SiteDocsComponent {
     });
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => navigations.unsubscribe());
-    afterNextRender(() => {
-      const root = this.host.ownerDocument.documentElement;
-      const header = this.headerElement().nativeElement;
-      const bar = this.pagesBar().nativeElement;
-      const measure = (): void => {
-        if (header.isConnected)
-          root.style.setProperty(SiteDocsComponent.HEADER_HEIGHT, `${header.getBoundingClientRect().height + bar.getBoundingClientRect().height}${SiteDocsComponent.PIXELS}`);
-      };
-      measure();
-      const sizes = new ResizeObserver(measure);
-      sizes.observe(header);
-      sizes.observe(bar);
-      sizes.observe(this.host);
-      destroyRef.onDestroy(() => {
-        sizes.disconnect();
-        root.style.removeProperty(SiteDocsComponent.HEADER_HEIGHT);
-      });
+    // The header folds from its own size observer, so the shell starts its observer after it, in the last phase. It then measures
+    // the folded header in the same pass; the other way round the browser reports a resize loop.
+    afterNextRender({
+      read: () => {
+        const root = this.host.ownerDocument.documentElement;
+        const header = this.headerElement().nativeElement;
+        const bar = this.pagesBar().nativeElement;
+        const measure = (): void => {
+          if (header.isConnected)
+            root.style.setProperty(SiteDocsComponent.HEADER_HEIGHT, `${header.getBoundingClientRect().height + bar.getBoundingClientRect().height}${SiteDocsComponent.PIXELS}`);
+        };
+        measure();
+        const sizes = new ResizeObserver(measure);
+        sizes.observe(header);
+        sizes.observe(bar);
+        sizes.observe(this.host);
+        destroyRef.onDestroy(() => {
+          sizes.disconnect();
+          root.style.removeProperty(SiteDocsComponent.HEADER_HEIGHT);
+        });
+      }
     });
   }
 
