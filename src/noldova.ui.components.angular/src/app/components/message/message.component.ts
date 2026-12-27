@@ -58,6 +58,7 @@ import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Announcer } from "../../services/announcer.js";
 import { ClipboardWriter } from "../../services/clipboard-writer.js";
 import type { ClockTicker } from "../../services/clock-ticker.js";
+import { MessageActionsWait } from "../../services/message-actions-wait.js";
 import { SharedClock } from "../../services/shared-clock.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
@@ -280,6 +281,11 @@ export class MessageComponent implements IMessagePartSettings {
           this.filePathsChange.emit(paths);
         }
       });
+    });
+    const actionsWait = inject(MessageActionsWait);
+    effect(onCleanup => {
+      if (this.isRow() && this.continuation() && !this.actionsShown())
+        onCleanup(actionsWait.watch(this.host));
     });
     afterRenderEffect(() => this.announce(this.status()));
     afterRenderEffect(() => this.showFlash(this.flashStart()));

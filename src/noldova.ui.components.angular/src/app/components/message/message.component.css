@@ -786,7 +786,39 @@
   inset-inline-end: 0;
 }
 
-.nol-message:is(:hover, [data-nol-state="Hover"]):not(:where(.nol-message-holder):has(
+/* A row's continuation has no header beside which its actions could stand, so they stand above its first line, over the end of the message before it, on
+   a surface of their own. Hidden, they take no pointer, which belongs to that message. */
+@media (hover: hover) {
+  .nol-message-continuation:where(:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered, .nol-message-actions-shown)) > .nol-message-main {
+    > .nol-message-actions {
+      top: var(--nol-message-actions-top, calc(0px - var(--nol-icon-button-target) - 2 * var(--nol-border-width)));
+    }
+
+    > .nol-message-tools {
+      top: auto;
+      bottom: 100%;
+    }
+
+    > :is(.nol-message-actions, .nol-message-tools) {
+      border: var(--nol-border-width) solid var(--nol-card-border);
+      border-radius: var(--nol-radius-medium);
+      background-color: var(--nol-raised);
+      pointer-events: none;
+    }
+  }
+}
+
+/* Always shown, they would cover the message before it for good, so they stay in the corner and the text ends before them. */
+.nol-message-continuation.nol-message-actions-shown:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered) > .nol-message-main > .nol-message-content {
+  padding-inline-end: calc(var(--nol-message-action-count, 1) * (var(--nol-icon-button-target) + var(--nol-space-1)));
+}
+
+.nol-message-continuation.nol-message-actions-shown.nol-message-with-tools:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered) > .nol-message-main > .nol-message-content {
+  padding-inline-end: calc(var(--nol-message-tools-width, 0px) + var(--nol-space-1));
+}
+
+/* A message that the pointer only crosses on its way to the actions of the continuation after it waits with its own, which adds no weight here. */
+.nol-message:is(:hover, [data-nol-state="Hover"]):not(:where(.nol-message-actions-held)):not(:where(.nol-message-holder):has(
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > .nol-message:is(:hover, [data-nol-state="Hover"]),
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:is(:hover, [data-nol-state="Hover"]),
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > * > .nol-message:is(:hover, [data-nol-state="Hover"])
@@ -803,11 +835,13 @@
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:focus-within,
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > * > .nol-message:focus-within
 )),
+.nol-message-actions-waiting,
 .nol-message-actions-shown {
   > .nol-message-main {
     > :is(.nol-message-actions, .nol-message-footer, .nol-message-tools),
     > .nol-message-header > .nol-message-actions {
       opacity: 1;
+      pointer-events: auto;
     }
   }
 }
@@ -817,6 +851,7 @@
 .nol-message-main > .nol-message-header > .nol-message-actions:has(> [aria-expanded="true"], > * > [aria-expanded="true"], > * > * > [aria-expanded="true"]),
 :is(.nol-message-footer, .nol-message-tools):has(> .nol-message-footer-end > [data-nol-placement="End"]) {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* The places weigh nothing, so an icon in a footer that has a color of its own keeps it. */
@@ -834,6 +869,14 @@
 @media (hover: none) {
   :is(.nol-message-actions, .nol-message-footer, .nol-message-tools) {
     opacity: 1;
+  }
+
+  .nol-message-continuation:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered) > .nol-message-main > .nol-message-content {
+    padding-inline-end: calc(var(--nol-message-action-count, 1) * (var(--nol-icon-button-target) + var(--nol-space-1)));
+  }
+
+  .nol-message-continuation.nol-message-with-tools:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered) > .nol-message-main > .nol-message-content {
+    padding-inline-end: calc(var(--nol-message-tools-width, 0px) + var(--nol-space-1));
   }
 }
 
