@@ -92,6 +92,15 @@ describe("HeightLedger", () => {
     expect([estimated, ledger.expectedOf(0), ledger.expectedOf(1), ledger.expectedOf(3)]).toEqual([100, 0, 30, 40]);
   });
 
+  it("reaches past hidden rows by the estimate while no measured row takes space", () => {
+    const ledger = new HeightLedger(1000, 100);
+    ledger.measure(998, 0);
+    ledger.measure(999, 0);
+
+    const range = ledger.renderRangeFor(ledger.total - 300, 300, 400, 400, () => null, true);
+    expect([range.start, range.end]).toEqual([991, 1000]);
+  });
+
   it("fills a view held at the end of the rows from that end, by the measured rows' mean height", () => {
     const ledger = new HeightLedger(100, 100);
     ledger.measure(99, 20);

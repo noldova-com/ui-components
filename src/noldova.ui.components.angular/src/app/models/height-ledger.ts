@@ -105,14 +105,15 @@ export class HeightLedger {
   // margin of the start are all rendered: a scroll toward the start that brought them in later would find no padding above them to take their
   // change, and the list would set the scroll position at once, which stops a smooth scroll. Rows known to be hidden take no space, so the reach goes
   // past all of them at once, also where they start within a pixel past its end: each would else be rendered and measured on its own. Rows known to be
-  // shown count as the mean of the measured rows that take space. isHidden answers null for a row whose item isn't here. A view held at the end of the
-  // rows is filled from that end: rows below the estimate would else be reached a few at a time, as each render moves the view's start up.
+  // shown count as the mean of the measured rows that take space. isHidden answers null for a row whose item isn't here. While only hidden rows are
+  // measured, those rows count as the estimate. A view held at the end of the rows is filled from that end: rows below the estimate would else be reached
+  // a few at a time, as each render moves the view's start up.
   public renderRangeFor(scrollTop: number, viewport: number, before: number, after: number = before, isHidden: (index: number) => boolean | null = () => null,
     isEndHeld: boolean = false): VirtualRange {
     const range = this.rangeFor(scrollTop, viewport, before, after);
     if (this.measuredCount === 0)
       return range;
-    const typical = Math.max(1, this.measuredSum / this.measuredCount);
+    const typical = this.shownCount === 0 ? this.estimate : Math.max(1, this.measuredSum / this.measuredCount);
     const shown = this.shownCount === 0 ? this.estimate : this.measuredSum / this.shownCount;
     const expect = (hides: boolean | null): number => Object.isNull(hides) ? typical : hides ? 0 : shown;
     const heightAt = (index: number): number => this.measured[index] ?? expect(isHidden(index));
