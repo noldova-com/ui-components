@@ -56,6 +56,16 @@ class LookSwitch {
   }
 }
 
+class StepOpening {
+  public readonly name: string;
+  public readonly step: number;
+
+  public constructor(name: string, step: number) {
+    this.name = name;
+    this.step = step;
+  }
+}
+
 class DrawnPartRow {
   public readonly key: string;
   public readonly request: PermissionRequest;
@@ -99,6 +109,8 @@ const PARTS: readonly DrawnPart[] = [
   new DrawnPart("nested", "terminal output and step rows in a step that opens only once it finds its excerpt cut", "400px"),
   new DrawnPart("nested", "terminal output and step rows in a narrow step that opens only once it finds its excerpt cut", "180px")
 ];
+
+const OPENINGS: readonly StepOpening[] = [new StepOpening("closed", 70), new StepOpening("open and closed", 35)];
 
 const SWITCHES: readonly LookSwitch[] = [new LookSwitch("quiet", "call"), new LookSwitch("plain", "call"), new LookSwitch("call", "quiet")];
 
@@ -155,7 +167,8 @@ class DrawnPartsHostComponent {
   public readonly position: WritableSignal<VirtualListPosition | null> = signal(null);
   public readonly source: WritableSignal<ArrayVirtualListSource<DrawnPartRow>> = signal(DrawnPartsHostComponent.sourceOf(8000));
 
-  // Only every seventieth row is a shown and closed step row with a state, so a wider step gives a source of nothing else.
+  // Every thirty-fifth row is a shown step row with a state, open and closed in turn, and every seventieth a closed one, so a wider step gives a source
+  // of nothing else.
   public static sourceOf(estimate: number, step: number = 1): ArrayVirtualListSource<DrawnPartRow> {
     return new ArrayVirtualListSource(Array.from({ length: 60 }, (_, t) => new DrawnPartRow(t * step)), t => t.key, estimate);
   }
@@ -200,7 +213,7 @@ describe("The height a virtual list takes for the parts its own measure draws", 
     });
 
   // Opens a feed of step rows at its row 30.
-  async function openStepsAsync(width: string, isViewFirst: boolean, estimate: number): Promise<ComponentFixture<DrawnPartsHostComponent>> {
+  async function openStepsAsync(width: string, isViewFirst: boolean, estimate: number, step: number): Promise<ComponentFixture<DrawnPartsHostComponent>> {
     const fixture = TestBed.createComponent(DrawnPartsHostComponent);
     const host = fixture.componentInstance;
     host.kind.set("step");
@@ -209,56 +222,58 @@ describe("The height a virtual list takes for the parts its own measure draws", 
     host.listKind.set(VirtualListKind.Feed);
     host.viewFirst.set(isViewFirst);
     host.position.set(new VirtualListPosition(30, null, 0));
-    host.source.set(DrawnPartsHostComponent.sourceOf(estimate, 70));
+    host.source.set(DrawnPartsHostComponent.sourceOf(estimate, step));
     fixture.autoDetectChanges();
     await fixture.whenStable();
     await passAsync(fixture);
     return fixture;
   }
 
-  // Opens a narrow feed with the rows in its view only. Its source takes each row for as high as it is before its state moves below its words, so rows
-  // measured too early look right, and only their state's move can show the difference.
-  async function openViewFirstAsync(time: TestTimeSource): Promise<ComponentFixture<DrawnPartsHostComponent>> {
+  // Opens a narrow feed with the rows in its view only. Its source takes each closed row for as high as it is before its state moves below its words, so
+  // rows measured too early look right, and only their state's move can show the difference.
+  async function openViewFirstAsync(time: TestTimeSource, step: number): Promise<ComponentFixture<DrawnPartsHostComponent>> {
     TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
-    const wide = await openStepsAsync("900px", false, 40);
+    const wide = await openStepsAsync("900px", false, 40, step);
     const height = DomFixture.one(DomFixture.host(wide), "[data-nol-row=\"30\"]").getBoundingClientRect().height;
     wide.destroy();
-    return openStepsAsync("180px", true, height);
+    return openStepsAsync("180px", true, height, step);
   }
 
-  it("is the settled one at the end of each of an opening's frames that add narrow step rows around the view, and the rows in view stay", async () => {
-    const time = new TestTimeSource();
-    const fixture = await openViewFirstAsync(time);
-    const rows = new DrawnRowsFixture(DomFixture.host(fixture));
-    const opened = rows.placeOf("30");
-    expect(opened).toBeDefined();
-    expect(rows.placeOf("28")).toBeUndefined();
+  for (const { name, step } of OPENINGS)
+    it(`is the settled one at the end of each of an opening's frames that add narrow ${name} step rows around the view, and the rows in view stay`, async () => {
+      const time = new TestTimeSource();
+      const fixture = await openViewFirstAsync(time, step);
+      const rows = new DrawnRowsFixture(DomFixture.host(fixture));
+      const opened = rows.placeOf("30");
+      expect(opened).toBeDefined();
+      expect(rows.placeOf("28")).toBeUndefined();
 
-    for (let frame = 0; frame < 4; frame++) {
-      time.runFrames();
+      for (let frame = 0; frame < 4; frame++) {
+        time.runFrames();
 
-      expect(rows.placeOf("30")).toBe(opened);
+        expect(rows.placeOf("30")).toBe(opened);
+        await rows.expectStandingAsync(() => passAsync(fixture));
+        expect(rows.placeOf("30")).toBe(opened);
+      }
+      expect(rows.placeOf("28")).toBeDefined();
+    });
+
+  for (const { name, step } of OPENINGS)
+    it(`is the settled one at the end of a reader's early input that adds narrow ${name} step rows around the view, and the rows in view stay`, async () => {
+      const time = new TestTimeSource();
+      const fixture = await openViewFirstAsync(time, step);
+      const rows = new DrawnRowsFixture(DomFixture.host(fixture));
+      const opened = rows.placeOf("30");
+      expect(opened).toBeDefined();
+      expect(rows.placeOf("28")).toBeUndefined();
+
+      DomFixture.one(DomFixture.host(fixture), ".nol-virtual-list-viewport").dispatchEvent(new WheelEvent("wheel"));
+
+      expect([rows.placeOf("30"), time.frameCount]).toEqual([opened, 0]);
+      expect(rows.placeOf("28")).toBeDefined();
       await rows.expectStandingAsync(() => passAsync(fixture));
       expect(rows.placeOf("30")).toBe(opened);
-    }
-    expect(rows.placeOf("28")).toBeDefined();
-  });
-
-  it("is the settled one at the end of a reader's early input that adds narrow step rows around the view, and the rows in view stay", async () => {
-    const time = new TestTimeSource();
-    const fixture = await openViewFirstAsync(time);
-    const rows = new DrawnRowsFixture(DomFixture.host(fixture));
-    const opened = rows.placeOf("30");
-    expect(opened).toBeDefined();
-    expect(rows.placeOf("28")).toBeUndefined();
-
-    DomFixture.one(DomFixture.host(fixture), ".nol-virtual-list-viewport").dispatchEvent(new WheelEvent("wheel"));
-
-    expect([rows.placeOf("30"), time.frameCount]).toEqual([opened, 0]);
-    expect(rows.placeOf("28")).toBeDefined();
-    await rows.expectStandingAsync(() => passAsync(fixture));
-    expect(rows.placeOf("30")).toBe(opened);
-  });
+    });
 
   it("folds nothing in the header of a tool call it draws in a hidden row", async () => {
     const fixture = TestBed.createComponent(DrawnPartsHostComponent);
