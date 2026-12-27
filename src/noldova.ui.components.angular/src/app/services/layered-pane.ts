@@ -129,6 +129,7 @@ export class LayeredPane {
       .filter(t => t.scrollTop !== 0 || t.scrollLeft !== 0)
       .map(t => new ScrolledBox(t));
     events.move(() => to.append(host));
+    this.layers.tellMoved(host);
     if (host.hasAttribute(LayeredPaneResources.popoverAttribute) && this.overlay.hasAttached())
       host.showPopover();
     scrolled.forEach(t => t.restore());

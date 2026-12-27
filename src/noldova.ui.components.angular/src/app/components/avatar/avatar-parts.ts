@@ -9,9 +9,11 @@
 export class AvatarParts {
   public readonly host: HTMLElement;
   public readonly letters: HTMLElement;
+  public readonly observer: ResizeObserver;
 
-  public constructor(host: HTMLElement, letters: HTMLElement) {
+  public constructor(host: HTMLElement, letters: HTMLElement, observer: ResizeObserver) {
     this.host = host;
     this.letters = letters;
+    this.observer = observer;
   }
 }

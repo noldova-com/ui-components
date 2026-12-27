@@ -7,6 +7,7 @@
  */
 
 import type { OverlayRef } from "@angular/cdk/overlay";
+import { type Observable, Subject } from "rxjs";
 
 import "@noldova/context.core";
 
@@ -20,12 +21,18 @@ export class OverlayLayers {
   private readonly document: Document;
   private readonly timeSource: ITimeSource;
   private readonly panes: Set<LayeredPane> = new Set();
+  private readonly movedValue: Subject<Element> = new Subject<Element>();
   private events: LayerEvents | null = null;
 
   public constructor(layer: IOverlayLayer, document: Document, timeSource: ITimeSource) {
     this.layer = layer;
     this.document = document;
     this.timeSource = timeSource;
+  }
+
+  // What has just moved into another document, whose window lays it out from now on.
+  public get moved(): Observable<Element> {
+    return this.movedValue;
   }
 
   public paneOf(overlay: OverlayRef, takesFocus: boolean, moved: () => void): LayeredPane {
@@ -43,6 +50,10 @@ export class OverlayLayers {
       return box;
     const corner = this.cornerIn(element.ownerDocument);
     return new DOMRect(box.left - corner.left, box.top - corner.top, box.width, box.height);
+  }
+
+  public tellMoved(moved: Element): void {
+    this.movedValue.next(moved);
   }
 
   public open(pane: LayeredPane): void {

@@ -8,12 +8,14 @@
 
 import { isPlatformBrowser } from "@angular/common";
 import { DestroyRef, Injectable, PLATFORM_ID, inject } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 import "@noldova/context.core";
 
 import type { ICanvasContexts } from "../../interfaces/i-canvas-contexts.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
+import { OverlayLayerTokens } from "../../models/overlay-layer-tokens.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { AvatarFit } from "./avatar-fit.js";
 import { AvatarParts } from "./avatar-parts.js";
@@ -27,11 +29,13 @@ export class AvatarInitialsFitter {
   private readonly isInBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
   private readonly canvases: ICanvasContexts = inject(DocumentTokens.canvasContexts);
-  private observer: ResizeObserver | null = null;
+  // One for each document the avatars stand in: its own window tells of their sizes once it has laid them out, and another's too early.
+  private readonly started: WeakMap<Document, ResizeObserver> = new WeakMap();
   private context: CanvasRenderingContext2D | null | undefined;
 
   public constructor() {
-    inject(DestroyRef).onDestroy(() => this.observer?.disconnect());
+    inject(DestroyRef).onDestroy(() => new Set([...this.watched.values()].map(t => t.observer)).forEach(t => t.disconnect()));
+    inject(OverlayLayerTokens.layers)?.moved.pipe(takeUntilDestroyed()).subscribe(moved => this.follow(moved));
   }
 
   public measure(host: HTMLElement, letters: HTMLElement): number {
@@ -57,18 +61,19 @@ export class AvatarInitialsFitter {
   public watch(host: HTMLElement, letters: HTMLElement): void {
     if (!this.isInBrowser)
       return;
-    const parts = new AvatarParts(host, letters);
+    const parts = new AvatarParts(host, letters, this.observerFor(host));
     this.watched.set(host, parts);
     this.watched.set(letters, parts);
-    this.observing().observe(host);
-    this.observing().observe(letters);
+    parts.observer.observe(host);
+    parts.observer.observe(letters);
   }
 
   public unwatch(host: HTMLElement, letters: HTMLElement): void {
-    if (!this.isInBrowser)
+    const parts = this.watched.get(host);
+    if (Object.isUndefined(parts))
       return;
-    this.observing().unobserve(host);
-    this.observing().unobserve(letters);
+    parts.observer.unobserve(host);
+    parts.observer.unobserve(letters);
     this.watched.delete(host);
     this.watched.delete(letters);
   }
@@ -102,9 +107,22 @@ export class AvatarInitialsFitter {
     return (Math.sqrt(along * along - length * (offset.x * offset.x + offset.y * offset.y - radius * radius)) - along) / length;
   }
 
-  private observing(): ResizeObserver {
-    this.observer ??= this.observers.create(entries => this.refit(entries));
-    return this.observer;
+  private observerFor(host: HTMLElement): ResizeObserver {
+    const started = this.started.get(host.ownerDocument);
+    if (!Object.isUndefined(started))
+      return started;
+    const observer = this.observers.create(entries => this.refit(entries), host);
+    this.started.set(host.ownerDocument, observer);
+    return observer;
+  }
+
+  private follow(moved: Element): void {
+    for (const parts of new Set(this.watched.values())) {
+      if (!moved.contains(parts.host))
+        continue;
+      this.unwatch(parts.host, parts.letters);
+      this.watch(parts.host, parts.letters);
+    }
   }
 
   private refit(entries: readonly ResizeObserverEntry[]): void {
