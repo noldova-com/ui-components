@@ -70,6 +70,18 @@ describe("EmulatedMediaFixture", () => {
     expect([forced, unforced, changed, playwrightDefaults()]).toEqual([[true, true], [true, true], [true, true], [true, true]]);
   });
 
+  it("gives the page's fonts back after each change, so text keeps its font and its size", async () => {
+    const loaded = (): readonly string[] => [...document.fonts].filter(t => t.status === "loaded").map(t => `${t.family} ${t.weight} ${t.style}`).toSorted();
+    const before = loaded();
+
+    await ForcedColorsFixture.activateAsync();
+    const forced = loaded();
+    await ForcedColorsFixture.resetAsync();
+
+    expect(before.filter(t => t.includes("Noldova Sans")).length).toBeGreaterThan(0);
+    expect([forced, loaded()]).toEqual([before, before]);
+  });
+
   it("returns to no reduced motion and no forced colors on reset, whatever was emulated", async () => {
     await MotionFixture.reduceAsync();
     await ForcedColorsFixture.activateAsync();
