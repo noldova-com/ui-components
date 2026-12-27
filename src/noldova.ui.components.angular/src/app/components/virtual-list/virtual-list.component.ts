@@ -129,6 +129,9 @@ export class VirtualListComponent<T> {
   private pressedTop: number = 0;
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
+  // What focus landed on in a row, until the frame after, by which the scroll that brings it into view has told of itself.
+  private focused: Element | null = null;
+  private endFocusHold: (() => void) | null = null;
   private isPlaced: boolean = false;
   // Whether the place asked for may still be a feed's end, which the feed then follows: until the place's own row is measured, or can't be, and then only
   // while the place stays within the follow's reach of that end. The rows beside it never count, read or not. From then on a held row is let go by the
@@ -353,6 +356,7 @@ export class VirtualListComponent<T> {
       this.pressing.abort();
       this.inputs.abort();
       this.endClickHold?.();
+      this.endFocusHold?.();
       this.rest.end();
       this.endRelease?.();
       this.opening.end();
@@ -649,6 +653,8 @@ export class VirtualListComponent<T> {
       this.isPointerFocused.set(this.isPointing);
     }
     this.isPointing = false;
+    if (this.isFollowing() && event.target instanceof Element && this.list().nativeElement.contains(event.target))
+      this.holdFocused(event.target);
   }
 
   protected leave(event: FocusEvent): void {
@@ -1533,7 +1539,27 @@ export class VirtualListComponent<T> {
   }
 
   private isUnprompted(moved: number): boolean {
-    return !this.hasPersonInput && (this.isLatestAtStart() ? moved > 0 : moved < 0) && this.isFeed() && this.isFollowing() && Object.isNull(this.heldHeight());
+    return !this.hasPersonInput && (this.isLatestAtStart() ? moved > 0 : moved < 0) && this.isFeed() && this.isFollowing() && Object.isNull(this.heldHeight())
+      && !this.isFocusedShown();
+  }
+
+  // Whether the view moved to show what focus just landed on, as when a screen reader or an app focuses a control in a row outside the view: that move
+  // is made for the reader, so a feed that follows its end keeps it.
+  private isFocusedShown(): boolean {
+    if (Object.isNull(this.focused))
+      return false;
+    const view = this.viewport().nativeElement.getBoundingClientRect();
+    const box = this.focused.getBoundingClientRect();
+    return box.bottom > view.top && box.top < view.bottom;
+  }
+
+  private holdFocused(target: Element): void {
+    this.endFocusHold?.();
+    this.focused = target;
+    this.endFocusHold = this.timeSource.frame(() => {
+      this.endFocusHold = null;
+      this.focused = null;
+    });
   }
 
   private answered(event: Event): void {
