@@ -17,6 +17,7 @@ export class MessagePageResources {
   public static readonly messageAttachedSlotTitle: string = "A reply its reader stopped, with the stopped line attached under it";
   public static readonly messageGutterTitle: string = "A grouped reply that can't be copied, with a tool call's own action and a muted steps line";
   public static readonly messageJoinedTitle: string = "Three replies of one author that read as one, by followsText and followed";
+  public static readonly messagePanelTitle: string = "Rows with no padding of their own, in a panel, by padded";
   public static readonly messageShownTextTitle: string = "A reply still being written whose text so far opens whole, with only new text revealing";
   public static readonly keys: readonly DocsKey[] = [
     new DocsKey("Tab", "Moves the focus to the message's time, a link in its text and its actions; the actions are one Tab stop, onto the action focused last."),

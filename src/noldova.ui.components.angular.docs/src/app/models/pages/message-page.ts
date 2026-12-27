@@ -12,6 +12,7 @@ import { exampleFiles as messageConversationFiles } from "@docs-generated/exampl
 import { exampleFiles as messageGutterFiles } from "@docs-generated/examples/message-gutter-example.js";
 import { exampleFiles as messageJoinedFiles } from "@docs-generated/examples/message-joined-example.js";
 import { exampleFiles as messageMenuFiles } from "@docs-generated/examples/message-menu-example.js";
+import { exampleFiles as messagePanelFiles } from "@docs-generated/examples/message-panel-example.js";
 import { exampleFiles as messageRetryFiles } from "@docs-generated/examples/message-retry-example.js";
 import { exampleFiles as messageShownTextFiles } from "@docs-generated/examples/message-shown-text-example.js";
 
@@ -21,6 +22,7 @@ import { MessageConversationExampleComponent } from "../../components/message-co
 import { MessageGutterExampleComponent } from "../../components/message-gutter-example/message-gutter-example.component.js";
 import { MessageJoinedExampleComponent } from "../../components/message-joined-example/message-joined-example.component.js";
 import { MessageMenuExampleComponent } from "../../components/message-menu-example/message-menu-example.component.js";
+import { MessagePanelExampleComponent } from "../../components/message-panel-example/message-panel-example.component.js";
 import { MessageRetryExampleComponent } from "../../components/message-retry-example/message-retry-example.component.js";
 import { MessageShownTextExampleComponent } from "../../components/message-shown-text-example/message-shown-text-example.component.js";
 import { DocsComponentPage } from "../docs-component-page.js";
@@ -35,6 +37,7 @@ export class MessagePage {
     new DocsExample(MessagePageResources.messageAttachedSlotTitle, MessageAttachedSlotExampleComponent, messageAttachedSlotFiles),
     new DocsExample(MessagePageResources.messageGutterTitle, MessageGutterExampleComponent, messageGutterFiles),
     new DocsExample(MessagePageResources.messageJoinedTitle, MessageJoinedExampleComponent, messageJoinedFiles),
+    new DocsExample(MessagePageResources.messagePanelTitle, MessagePanelExampleComponent, messagePanelFiles),
     new DocsExample(MessagePageResources.messageShownTextTitle, MessageShownTextExampleComponent, messageShownTextFiles)
   ], GalleryMessageComponent, kitDocument, MessagePageResources.keys, MessagePageResources.roles);
 }

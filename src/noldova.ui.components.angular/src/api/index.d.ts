@@ -10313,6 +10313,18 @@ export declare class MessageComponent {
   public readonly layout: InputSignal<MessageLayout>;
 
   /**
+   * Whether a {@link MessageLayout.Row} message has padding and a start border
+   * of its own; true when not bound. With false its avatar starts at the
+   * message's own edges, for a panel that lists messages beside other content
+   * and spaces them itself, and `space-2` stands between the avatar and the
+   * text. The fill of a selected one, with its bar, and its flash then reach
+   * `space-1` beyond it above and below and `space-2` at its sides, without
+   * taking room, so the panel needs at least that much padding and `space-2`
+   * between its messages. Other layouts ignore it.
+   */
+  public readonly padded: InputSignal<boolean>;
+
+  /**
    * Whether a {@link MessageLayout.Gutter} message hangs its avatar, and a
    * continuation's time, in the margin before its text, for a host with room
    * there; false when not bound, when a small avatar leads the name line.

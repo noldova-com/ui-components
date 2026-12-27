@@ -25,6 +25,12 @@
   padding-top: 0;
 }
 
+.nol-message-unpadded {
+  gap: var(--nol-space-2);
+  padding: 0;
+  border-inline-start-width: 0;
+}
+
 .nol-message-column {
   padding: var(--nol-space-6) 0 0;
   border-inline-start-width: 0;
@@ -477,6 +483,32 @@
   box-shadow: none;
 }
 
+/* The fill, the bar and the flash reach into the room around the message, so they never touch its avatar and text and take no room of their own. */
+.nol-message-unpadded:is(.nol-message-selected, .nol-message-flashing) {
+  isolation: isolate;
+  background-color: transparent;
+}
+
+.nol-message-unpadded:is(.nol-message-selected, .nol-message-flashing)::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--nol-space-1) * -1) calc(var(--nol-space-2) * -1);
+  z-index: -1;
+  border-inline-start: calc(var(--nol-border-width) * 3) solid transparent;
+  pointer-events: none;
+}
+
+.nol-message-unpadded.nol-message-selected::before {
+  border-inline-start-color: var(--nol-accent);
+  background-color: var(--nol-selected);
+}
+
+.nol-message-unpadded.nol-message-selected.nol-message-raised-selection::before {
+  border-inline-start-color: transparent;
+  border-radius: var(--nol-radius-large);
+  background-color: var(--nol-raised);
+}
+
 .nol-message-flashing:not(.nol-message-bubble) {
   --nol-message-flash: color-mix(in srgb, var(--nol-accent) 18%, transparent);
 }
@@ -513,7 +545,8 @@
   --nol-message-flash: color-mix(in srgb, var(--nol-accent) 18%, var(--nol-raised));
 }
 
-.nol-message-flashing:not(.nol-message-bubble, .nol-message-column),
+.nol-message-flashing:not(.nol-message-bubble, .nol-message-column, .nol-message-unpadded),
+.nol-message-flashing.nol-message-unpadded::before,
 .nol-message-flashing.nol-message-column.nol-message-selected.nol-message-raised-selection:not(.nol-message-bubble),
 .nol-message-flashing.nol-message-column:not(.nol-message-bubble, .nol-message-selected.nol-message-raised-selection) .nol-message-main::before,
 .nol-message-flashing.nol-message-bubble .nol-message-content {
@@ -743,6 +776,16 @@
   opacity: 0;
 }
 
+.nol-message-unpadded > .nol-message-main > .nol-message-actions {
+  top: var(--nol-message-actions-top, 0);
+  inset-inline-end: var(--nol-message-actions-end, 0);
+}
+
+.nol-message-unpadded > .nol-message-main > .nol-message-tools {
+  top: 0;
+  inset-inline-end: 0;
+}
+
 .nol-message:is(:hover, [data-nol-state="Hover"]):not(:where(.nol-message-holder):has(
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > .nol-message:is(:hover, [data-nol-state="Hover"]),
   > :where(.nol-message-main) > :where(.nol-message-content) > :where(.nol-message-part) > * > .nol-message:is(:hover, [data-nol-state="Hover"]),
@@ -807,9 +850,19 @@
     border-inline-start-color: Canvas;
   }
 
+  .nol-message-unpadded.nol-message-flashing::before,
+  .nol-message-unpadded.nol-message-selected.nol-message-raised-selection::before {
+    border-inline-start-color: Canvas;
+  }
+
+  .nol-message-unpadded.nol-message-selected:not(.nol-message-raised-selection)::before {
+    border-inline-start-color: Highlight;
+  }
+
   .nol-message-column.nol-message-selected,
   .nol-message-guttered.nol-message-selected,
-  .nol-message-selected.nol-message-raised-selection {
+  .nol-message-selected.nol-message-raised-selection:not(.nol-message-unpadded),
+  .nol-message-unpadded.nol-message-selected.nol-message-raised-selection::before {
     outline: calc(var(--nol-border-width) * 2) solid Highlight;
     outline-offset: calc(var(--nol-border-width) * -2);
   }
@@ -820,6 +873,7 @@
   }
 
   .nol-message-flashing:not(.nol-message-bubble, .nol-message-column),
+  .nol-message-flashing.nol-message-unpadded::before,
   .nol-message-flashing.nol-message-column.nol-message-selected.nol-message-raised-selection:not(.nol-message-bubble),
   .nol-message-flashing.nol-message-bubble .nol-message-content {
     animation: none;
@@ -853,8 +907,12 @@
     }
   }
 
-  .nol-message-flashing:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered)::after {
+  .nol-message-flashing:not(.nol-message-bubble, .nol-message-column, .nol-message-unpadded, .nol-message-guttered)::after {
     inset-inline-start: calc(var(--nol-border-width) * -3);
+  }
+
+  .nol-message-flashing.nol-message-unpadded::after {
+    inset: calc(var(--nol-space-1) * -1) calc(var(--nol-space-2) * -1);
   }
 
   .nol-message-flashing.nol-message-selected.nol-message-raised-selection:not(.nol-message-bubble)::after,

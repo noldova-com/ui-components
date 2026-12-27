@@ -90,6 +90,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "class": "nol-message",
     "[class.nol-message-bubble]": "isBubble()",
     "[class.nol-message-column]": "isColumn()",
+    "[class.nol-message-unpadded]": "isRow() && !padded()",
     "[class.nol-message-guttered]": "isGutter()",
     "[class.nol-message-hanging]": "isGutter() && hanging()",
     "[class.nol-message-headless]": "isHeadless()",
@@ -227,6 +228,7 @@ export class MessageComponent implements IMessagePartSettings {
   public readonly labelId = input<string | null>(null);
   public readonly collapsedHeight = input<number | null>(null);
   public readonly layout = input<MessageLayout>(MessageLayout.Row);
+  public readonly padded = input<boolean>(true);
   public readonly hanging = input<boolean>(false);
   public readonly timeFormat = input<MessageTimeFormat>(MessageTimeFormat.Relative);
   public readonly twentyFourHour = input<boolean>(false);
