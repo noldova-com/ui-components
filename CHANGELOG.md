@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.135
+
+Every line is about `@noldova/ui.components.angular`.
+
+- Avatars, a menu's groups and its separators are measured by the window they stand in. Before, a mention list with avatars that opened in the app's layer reported a ResizeObserver loop (#964).
+- `nol-site-docs` measures its header after the header has folded, so a window that gets narrower no longer reports a ResizeObserver loop. It also sets the header's height before the page first scrolls to the section its address names (#232).
+
 ## 0.0.134
 
 Every line is about `@noldova/ui.components.angular`.
