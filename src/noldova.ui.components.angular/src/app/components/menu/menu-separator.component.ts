@@ -12,6 +12,8 @@ import "@noldova/context.core";
 
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
+import { FollowingResizeObserver } from "../../services/following-resize-observer.js";
+import { LayerMoves } from "../../services/layer-moves.js";
 import { MenuResources } from "./menu.resources.js";
 
 @Component({
@@ -25,6 +27,7 @@ import { MenuResources } from "./menu.resources.js";
 export class MenuSeparatorComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly moves: LayerMoves = inject(LayerMoves);
 
   public constructor() {
     const destroyRef = inject(DestroyRef);
@@ -33,10 +36,10 @@ export class MenuSeparatorComponent {
       if (Object.isNull(menu))
         return;
       // A row that is shown or hidden changes its size, whatever hides it, and the observers tell it before the next paint.
-      const sizes = this.observers.create(() => this.place(menu), menu);
+      const sizes = new FollowingResizeObserver(this.observers, this.moves, menu, () => this.place(menu));
       const watch = (): void => {
         this.place(menu);
-        sizes.disconnect();
+        sizes.clear();
         for (const row of menu.children)
           if (!row.matches(MenuResources.menuSeparatorSelector))
             sizes.observe(row);
@@ -46,7 +49,7 @@ export class MenuSeparatorComponent {
       watch();
       destroyRef.onDestroy(() => {
         rows.disconnect();
-        sizes.disconnect();
+        sizes.end();
       });
     });
   }

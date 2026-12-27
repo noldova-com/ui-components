@@ -13,6 +13,8 @@ import "@noldova/context.core";
 
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
+import { FollowingResizeObserver } from "../../services/following-resize-observer.js";
+import { LayerMoves } from "../../services/layer-moves.js";
 import { MenuGroupResources } from "./menu-group.resources.js";
 import { MenuItemRowComponent } from "./menu-item-row.component.js";
 
@@ -34,6 +36,7 @@ export class MenuGroupComponent {
   private readonly items = contentChildren<CdkMenuItem, ElementRef<HTMLElement>>(CdkMenuItem, { read: ElementRef });
   private readonly itemRows = contentChildren<MenuItemRowComponent, ElementRef<HTMLElement>>(MenuItemRowComponent, { read: ElementRef });
   private readonly observers: IResizeObservers = inject(ResizeTokens.observers);
+  private readonly moves: LayerMoves = inject(LayerMoves);
   private settled: number = 0;
 
   protected readonly labelId: string = `${MenuGroupResources.menuGroupLabelIdPrefix}${MenuGroupComponent.count++}`;
@@ -59,16 +62,16 @@ export class MenuGroupComponent {
       fit();
       this.showCurrent(rows, items);
       let frame: number | null = null;
-      const observer = this.observers.create(() => frame ??= requestAnimationFrame(() => {
+      const observer = new FollowingResizeObserver(this.observers, this.moves, rows, () => frame ??= requestAnimationFrame(() => {
         frame = null;
         fit();
-      }), rows);
+      }));
       for (const item of shown)
         observer.observe(item);
       onCleanup(() => {
         if (!Object.isNull(frame))
           cancelAnimationFrame(frame);
-        observer.disconnect();
+        observer.end();
         rows.classList.remove(MenuGroupResources.menuGroupScrollsClass);
         rows.style.maxHeight = String.empty;
       });

@@ -15,8 +15,8 @@ import "@noldova/context.core";
 import type { ICanvasContexts } from "../../interfaces/i-canvas-contexts.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
-import { OverlayLayerTokens } from "../../models/overlay-layer-tokens.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
+import { LayerMoves } from "../../services/layer-moves.js";
 import { AvatarFit } from "./avatar-fit.js";
 import { AvatarParts } from "./avatar-parts.js";
 import { AvatarPoint } from "./avatar-point.js";
@@ -35,7 +35,7 @@ export class AvatarInitialsFitter {
 
   public constructor() {
     inject(DestroyRef).onDestroy(() => new Set([...this.watched.values()].map(t => t.observer)).forEach(t => t.disconnect()));
-    inject(OverlayLayerTokens.layers)?.moved.pipe(takeUntilDestroyed()).subscribe(moved => this.follow(moved));
+    inject(LayerMoves).moved.pipe(takeUntilDestroyed()).subscribe(moved => this.follow(moved));
   }
 
   public measure(host: HTMLElement, letters: HTMLElement): number {

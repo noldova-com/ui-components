@@ -359,4 +359,23 @@ describe("Menus in the app's layer", () => {
 
     expect(observers.documents.slice(before).filter(t => t === layer.document).length).toBe(3);
   });
+
+  it("watches the group's rows and the separator's neighbours from the window they stand in, when the open menu leaves the layer and comes back", async () => {
+    layer.cover();
+    button("target").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 310 }));
+    await settledAsync();
+    const menu = DomFixture.oneOf(rowInLayer("context"), "nol-menu-group", HTMLElement);
+    const watched = [rowInLayer("copy"), DomFixture.oneOf(menu, "[nol-menu-item]", HTMLElement)];
+    const places = (): readonly string[] => watched.map(t => observers.documentsWatching(t).map(u => u === layer.document ? "layer" : "page").join());
+    const seen = [places()];
+
+    layer.areas.set([]);
+    await settledAsync();
+    seen.push(places());
+    layer.cover();
+    await settledAsync();
+    seen.push(places());
+
+    expect(seen).toEqual([["layer", "layer"], ["page", "page"], ["layer", "layer"]]);
+  });
 });

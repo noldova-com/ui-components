@@ -11,8 +11,12 @@ import { DOCUMENT, type EnvironmentProviders, inject, makeEnvironmentProviders }
 import type { IOverlayLayer } from "../interfaces/i-overlay-layer.js";
 import { ClockTokens } from "../models/clock-tokens.js";
 import { OverlayLayerTokens } from "../models/overlay-layer-tokens.js";
+import { LayerMoves } from "./layer-moves.js";
 import { OverlayLayers } from "./overlay-layers.js";
 
 export function provideOverlayLayer(layer: () => IOverlayLayer): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: OverlayLayerTokens.layers, useFactory: () => new OverlayLayers(layer(), inject(DOCUMENT), inject(ClockTokens.timeSource)) }]);
+  return makeEnvironmentProviders([{
+    provide: OverlayLayerTokens.layers,
+    useFactory: () => new OverlayLayers(layer(), inject(DOCUMENT), inject(ClockTokens.timeSource), inject(LayerMoves))
+  }]);
 }

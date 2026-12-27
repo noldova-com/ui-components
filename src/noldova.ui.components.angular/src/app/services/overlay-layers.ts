@@ -7,32 +7,28 @@
  */
 
 import type { OverlayRef } from "@angular/cdk/overlay";
-import { type Observable, Subject } from "rxjs";
 
 import "@noldova/context.core";
 
 import type { IOverlayLayer } from "../interfaces/i-overlay-layer.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { LayerEvents } from "./layer-events.js";
+import type { LayerMoves } from "./layer-moves.js";
 import { LayeredPane } from "./layered-pane.js";
 
 export class OverlayLayers {
   public readonly layer: IOverlayLayer;
   private readonly document: Document;
   private readonly timeSource: ITimeSource;
+  private readonly moves: LayerMoves;
   private readonly panes: Set<LayeredPane> = new Set();
-  private readonly movedValue: Subject<Element> = new Subject<Element>();
   private events: LayerEvents | null = null;
 
-  public constructor(layer: IOverlayLayer, document: Document, timeSource: ITimeSource) {
+  public constructor(layer: IOverlayLayer, document: Document, timeSource: ITimeSource, moves: LayerMoves) {
     this.layer = layer;
     this.document = document;
     this.timeSource = timeSource;
-  }
-
-  // What has just moved into another document, whose window lays it out from now on.
-  public get moved(): Observable<Element> {
-    return this.movedValue;
+    this.moves = moves;
   }
 
   public paneOf(overlay: OverlayRef, takesFocus: boolean, moved: () => void): LayeredPane {
@@ -53,7 +49,7 @@ export class OverlayLayers {
   }
 
   public tellMoved(moved: Element): void {
-    this.movedValue.next(moved);
+    this.moves.tell(moved);
   }
 
   public open(pane: LayeredPane): void {

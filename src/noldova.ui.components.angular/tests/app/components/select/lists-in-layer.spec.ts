@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { ApplicationRef, Component, EnvironmentInjector, createComponent, createEnvironmentInjector, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
@@ -221,6 +221,53 @@ describe("Lists in the app's layer", () => {
     }
     finally {
       windows.forEach(t => t.removeEventListener("error", listen));
+    }
+  });
+});
+
+describe("Lists in a layer that is provided below the root", () => {
+  afterEach(() => AppearanceFixture.reset());
+
+  it("measures an open mention list's avatars from the window they stand in, on its way to the layer and back", async () => {
+    AppearanceFixture.apply();
+    const layer = new FrameOverlayLayerFixture();
+    const observers = new WindowResizeObserversFixture();
+    TestBed.configureTestingModule({ providers: [{ provide: ResizeTokens.observers, useValue: observers }] });
+    const route = createEnvironmentInjector([provideOverlayLayer(() => layer)], TestBed.inject(EnvironmentInjector));
+    const app = TestBed.inject(ApplicationRef);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const shown = createComponent(LayerListHostComponent, { environmentInjector: route, hostElement: host });
+    app.attachView(shown.hostView);
+    const settledAsync = async (): Promise<void> => {
+      app.tick();
+      await app.whenStable();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    };
+    try {
+      await layer.readyAsync();
+      await settledAsync();
+      DomFixture.oneOf(host, "textarea", HTMLTextAreaElement).focus();
+      await userEvent.keyboard("@al");
+      await settledAsync();
+      const avatar = DomFixture.oneOf(document.body, ".cdk-overlay-container [role=option] nol-avatar", HTMLElement);
+      const parts = [avatar, ...avatar.querySelectorAll("span")].filter(t => observers.documentsWatching(t).length > 0);
+      const places = (): readonly string[] => parts.map(t => observers.documentsWatching(t).map(u => u === layer.document ? "layer" : "page").join());
+      const seen = [places()];
+
+      layer.cover();
+      await settledAsync();
+      seen.push(places());
+      layer.areas.set([]);
+      await settledAsync();
+      seen.push(places());
+
+      expect(seen).toEqual([["page", "page"], ["layer", "layer"], ["page", "page"]]);
+    }
+    finally {
+      shown.destroy();
+      route.destroy();
+      host.remove();
     }
   });
 });
