@@ -1217,11 +1217,13 @@ export class VirtualListComponent<T> {
     for (const step of [-1, 1]) {
       let room = reach;
       for (let index = step < 0 ? from - 1 : from; index >= 0 && index < source.length() && room > 0; index += step) {
-        const item = ledger.isMeasured(index, index + 1) ? undefined : cache.itemAt(index) ?? source.knownAt(index);
-        if (Object.isUndefined(item) && !ledger.isMeasured(index, index + 1))
-          break;
-        if (!Object.isUndefined(item) && hides(item))
-          ledger.measure(index, 0);
+        if (!ledger.isMeasured(index, index + 1)) {
+          const item = cache.itemAt(index) ?? source.knownAt(index);
+          if (Object.isUndefined(item))
+            break;
+          if (hides(item))
+            ledger.measure(index, 0);
+        }
         room -= ledger.expectedOf(index);
       }
     }

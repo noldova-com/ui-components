@@ -8,6 +8,7 @@
 
 import { Component, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
@@ -44,11 +45,11 @@ class KnownVirtualListSource extends ArrayVirtualListSource<string> {
   template: `
     <nol-virtual-list label="Messages" [kind]="kind" [viewFirst]="true" [position]="position()" [source]="source()">
       <ng-template [nolVirtualRow]="source()" [nolVirtualRowHidden]="hidden()" let-item>
-        <div class="message">{{ item }}</div>
+        <div class="message">{{ drawn(item) }}</div>
       </ng-template>
     </nol-virtual-list>
   `,
-  styles: "nol-virtual-list { width: 400px; height: 600px; --nol-virtual-list-slot-gap: 0px; } .message { box-sizing: border-box; height: 60px; overflow: hidden; }"
+  styles: "nol-virtual-list { width: 400px; height: 600px; --nol-virtual-list-slot-gap: 0px; } .message { box-sizing: border-box; height: var(--message-height, 60px); overflow: hidden; }"
 })
 class FoldedFeedHostComponent {
   public readonly list = viewChild.required<VirtualListComponent<string>>(VirtualListComponent);
@@ -57,6 +58,16 @@ class FoldedFeedHostComponent {
     new KnownVirtualListSource(Array.from({ length: count }, (_, t) => String(t))));
   public readonly position = signal<VirtualListPosition | null>(null);
   public readonly hidden = signal<(item: string) => boolean>(FoldedFeedHostComponent.foldedBut(null));
+
+  // The rows of each pass the list drew, a new one starting once a row is drawn again.
+  public readonly passes: Set<number>[] = [new Set()];
+
+  protected drawn(item: string): string {
+    if (this.passes.at(-1)?.has(Number(item)) === true)
+      this.passes.push(new Set());
+    this.passes.at(-1)?.add(Number(item));
+    return item;
+  }
 
   // Hides every row but the last of its group, in all groups but the opened one.
   public static foldedBut(opened: number | null): (item: string) => boolean {
@@ -120,6 +131,37 @@ describe("VirtualListComponent with rows it knows are hidden", () => {
 
     expect([...made].sort((a, b) => a - b)).toEqual([99, 199, 299, 399, 499, 599, 699, 799, 899, 999]);
     expect([shown(), viewport().scrollHeight]).toEqual([Array.from({ length: 10 }, (_, t) => `${t * groupSize + 99}@${t * height}`), 600]);
+  });
+
+  // The passes that drew other rows than the one before, each as far as it goes.
+  function drawnInPasses(): number[][] {
+    const passes = page.passes.map(t => [...t].sort((a, b) => a - b));
+    return passes.filter((t, index) => t.join() !== passes[index - 1]?.join());
+  }
+
+  async function openTallAsync(position: VirtualListPosition | null): Promise<void> {
+    document.documentElement.style.setProperty("--message-height", "200px");
+    onTestFinished(() => { document.documentElement.style.removeProperty("--message-height"); });
+    await openAsync(position);
+  }
+
+  it("draws the rows in view in the first pass as it opens at the end, with the hidden rows between them left out", async () => {
+    await openTallAsync(null);
+
+    expect(drawnInPasses()[0]).toEqual(expect.arrayContaining([799, 899, 999]));
+  });
+
+  it("draws the rows in view in the first pass as it opens at a row between hidden ones", async () => {
+    await openTallAsync(new VirtualListPosition(499, null, 0));
+
+    expect(drawnInPasses()[0]).toEqual(expect.arrayContaining([499, 599, 699]));
+  });
+
+  it("fills the view from the end in the second pass once it knows that the rows there are lower than estimated", async () => {
+    await openAsync(null, 9);
+
+    expect(shown().at(-1)).toBe("999@540");
+    expect(drawnInPasses()[1]).toEqual(expect.arrayContaining(Array.from({ length: 10 }, (_, t) => 990 + t)));
   });
 
   it("draws a row whose item isn't loaded, and leaves it out only once its item says it is hidden", async () => {

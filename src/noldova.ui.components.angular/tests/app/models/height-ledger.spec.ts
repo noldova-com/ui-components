@@ -82,6 +82,24 @@ describe("HeightLedger", () => {
     expect([estimated, ends]).toEqual([40, [559, 559, 549]]);
   });
 
+  it("expects the estimate of a row until one that takes space is measured, then their mean, and a measured row's own height", () => {
+    const ledger = new HeightLedger(4, 100);
+    ledger.measure(0, 0);
+    const estimated = ledger.expectedOf(3);
+    ledger.measure(1, 30);
+    ledger.measure(2, 50);
+
+    expect([estimated, ledger.expectedOf(0), ledger.expectedOf(1), ledger.expectedOf(3)]).toEqual([100, 0, 30, 40]);
+  });
+
+  it("fills a view held at the end of the rows from that end, by the measured rows' mean height", () => {
+    const ledger = new HeightLedger(100, 100);
+    ledger.measure(99, 20);
+    const top = ledger.total - 100;
+
+    expect([ledger.renderRangeFor(top, 100, 0), ledger.renderRangeFor(top, 100, 0, 0, () => null, true)].map(t => [t.start, t.end])).toEqual([[98, 100], [95, 100]]);
+  });
+
   it("takes a margin of its own for each side of the view, over measured rows and over rows not yet measured", () => {
     const ledger = new HeightLedger(100, 100);
     const unmeasured = [ledger.rangeFor(1500, 100, 100, 450), ledger.renderRangeFor(1500, 100, 450, 100)];
