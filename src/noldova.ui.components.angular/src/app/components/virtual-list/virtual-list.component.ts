@@ -41,6 +41,7 @@ import { VirtualListAnchor } from "../../models/virtual-list-anchor.js";
 import { VirtualListChoice } from "../../models/virtual-list-choice.js";
 import { VirtualListDrag } from "../../models/virtual-list-drag.js";
 import { VirtualListDragRow } from "../../models/virtual-list-drag-row.js";
+import { VirtualListFocusPlace } from "../../models/virtual-list-focus-place.js";
 import { VirtualListGap } from "../../models/virtual-list-gap.js";
 import { VirtualListPace } from "../../models/virtual-list-pace.js";
 import { VirtualListJump } from "../../models/virtual-list-jump.js";
@@ -129,9 +130,9 @@ export class VirtualListComponent<T> {
   private pressedTop: number = 0;
   private isClickStopped: boolean = false;
   private endClickHold: (() => void) | null = null;
-  // The top and bottom, in the rows, of what focus landed on outside the view, until the frame after, by which the scroll that brings it into view has
-  // told of itself. They are taken with the focus, since a row above that a render makes taller moves it before the list hears of that scroll.
-  private focused: readonly [number, number] | null = null;
+  // What focus landed on outside the view, until the frame after, by which the scroll that brings it into view has told of itself. Its place is taken
+  // with the focus, since a row above that a render makes taller moves it before the list hears of that scroll.
+  private focused: VirtualListFocusPlace | null = null;
   private endFocusHold: (() => void) | null = null;
   private isPlaced: boolean = false;
   // Whether the place asked for may still be a feed's end, which the feed then follows: until the place's own row is measured, or can't be, and then only
@@ -1550,12 +1551,10 @@ export class VirtualListComponent<T> {
     if (Object.isNull(this.focused))
       return false;
     const viewport = this.viewport().nativeElement;
-    const [top, bottom] = this.focused;
-    return bottom > viewport.scrollTop && top < viewport.scrollTop + viewport.clientHeight;
+    return this.focused.isShown(viewport.scrollTop, viewport.clientHeight);
   }
 
-  // What is whole in view where the list last saw the view, to the pixel the browser rounds a scroll by, needs no move to show, so a move that comes
-  // with its focus is the browser's, as a clamp is.
+  // What is whole in view where the list last saw the view needs no move to show, so a move that comes with its focus is the browser's, as a clamp is.
   private holdFocused(target: Element): void {
     this.endFocusHold?.();
     this.endFocusHold = null;
@@ -1564,10 +1563,10 @@ export class VirtualListComponent<T> {
     const zoom = ElementZoom.of(viewport);
     const box = target.getBoundingClientRect();
     const top = (box.top - viewport.getBoundingClientRect().top) / zoom + viewport.scrollTop;
-    const bottom = top + box.height / zoom;
-    if (top >= this.domTop - 1 && bottom <= this.domTop + viewport.clientHeight + 1)
+    const place = new VirtualListFocusPlace(top, top + box.height / zoom);
+    if (place.isWhole(this.domTop, viewport.clientHeight))
       return;
-    this.focused = [top, bottom];
+    this.focused = place;
     this.endFocusHold = this.timeSource.frame(() => {
       this.endFocusHold = null;
       this.focused = null;
