@@ -6,7 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { cdp } from "vitest/browser";
+import { onTestFinished } from "vitest";
+import { cdp, page } from "vitest/browser";
 
 import { EmulatedMediaFixture } from "./emulated-media.fixture";
 import { ForcedColorsFixture } from "./forced-colors.fixture";
@@ -70,16 +71,22 @@ describe("EmulatedMediaFixture", () => {
     expect([forced, unforced, changed, playwrightDefaults()]).toEqual([[true, true], [true, true], [true, true], [true, true]]);
   });
 
-  it("gives the page's fonts back after each change, so text keeps its font and its size", async () => {
-    const loaded = (): readonly string[] => [...document.fonts].filter(t => t.status === "loaded").map(t => `${t.family} ${t.weight} ${t.style}`).toSorted();
-    const before = loaded();
+  it("gives the page all its fonts back after each change, also when a change of its width took them before, so text keeps its font and its size", async () => {
+    const [width, height] = [window.innerWidth, window.innerHeight];
+    onTestFinished(() => page.viewport(width, height));
+    const states = (): readonly string[] => [...new Set([...document.fonts].map(t => t.status))];
 
     await ForcedColorsFixture.activateAsync();
-    const forced = loaded();
+    const forced = states();
+    await ForcedColorsFixture.resetAsync();
+    const reset = states();
+    await page.viewport(320, 600);
+    await ForcedColorsFixture.activateAsync();
+    const narrow = states();
     await ForcedColorsFixture.resetAsync();
 
-    expect(before.filter(t => t.includes("Noldova Sans")).length).toBeGreaterThan(0);
-    expect([forced, loaded()]).toEqual([before, before]);
+    expect(document.fonts.size).toBeGreaterThan(0);
+    expect([forced, reset, narrow]).toEqual([["loaded"], ["loaded"], ["loaded"]]);
   });
 
   it("returns to no reduced motion and no forced colors on reset, whatever was emulated", async () => {
