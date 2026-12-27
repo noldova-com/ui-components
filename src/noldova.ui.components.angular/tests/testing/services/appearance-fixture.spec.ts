@@ -112,6 +112,31 @@ describe("AppearanceFixture", () => {
     expect([revealed, area.hasAttribute(ScrollRevealResources.scrollingAttribute)]).toEqual([true, false]);
   });
 
+  it("gives the page a frame before it looks again, since the browser can still list a transition that has finished", async () => {
+    AppearanceFixture.apply();
+    const area = document.body.appendChild(document.createElement("div"));
+    area.style.cssText = "position: fixed; top: 0; left: 0; width: 200px; height: 120px; overflow: scroll;";
+    onTestFinished(() => area.remove());
+    const finished = area.animate({ opacity: [1, 1] }, 1);
+    await finished.finished;
+    const most = 100;
+    let looks = 0;
+    let isFramed = false;
+    area.getAnimations = (): Animation[] => {
+      if (isFramed || looks === most)
+        return Element.prototype.getAnimations.call(area);
+      if (looks++ === 0)
+        requestAnimationFrame(() => {
+          isFramed = true;
+        });
+      return [finished];
+    };
+
+    await AppearanceFixture.expectThumbRevealsOnHoverAsync(area);
+
+    expect([looks, isFramed]).toEqual([1, true]);
+  });
+
   for (const [what, hold, still] of [
     ["a scroll's reveal", (area: HTMLElement): void => area.setAttribute(ScrollRevealResources.scrollingAttribute, String.empty), `showed a scroll's reveal, [${ScrollRevealResources.scrollingAttribute}]`],
     ["a transition", (area: HTMLElement): void => void area.animate({ opacity: [1, 0] }, 60_000), "ran a transition"]

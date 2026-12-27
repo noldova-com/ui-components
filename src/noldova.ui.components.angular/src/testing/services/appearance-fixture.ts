@@ -155,17 +155,19 @@ export class AppearanceFixture {
   }
 
   // Waits until a scroll area shows no scroll's reveal, which [data-nol-scrolling] keeps for a second after a scroll, and runs no transition,
-  // such as its thumb's color, which moves with no change to the document. It checks again as the attribute goes and as the running
-  // transitions end, and fails at its limit, naming what still ran.
+  // such as its thumb's color, which moves with no change to the document. It checks again as the attribute goes and in the frame after the running
+  // transitions end, and fails at its limit, naming what still ran. The browser can list a finished transition until its next frame, so checking
+  // again at once would find it forever and never let the page go on, the limit's timer included.
   private static settledAsync(area: Element): Promise<void> {
     const attribute = ScrollRevealResources.scrollingAttribute;
     return new Promise((resolve, reject) => {
+      let isOver = false;
       const check = (): void => {
-        if (area.hasAttribute(attribute))
+        if (isOver || area.hasAttribute(attribute))
           return;
         const running = area.getAnimations();
         if (running.length > 0) {
-          void Promise.allSettled(running.map(t => t.finished)).then(check);
+          void Promise.allSettled(running.map(t => t.finished)).then(() => requestAnimationFrame(check));
           return;
         }
         stop();
@@ -178,6 +180,7 @@ export class AppearanceFixture {
         reject(new Error(`The scroll area still ${still} after ${AppearanceFixture.SETTLE_LIMIT} ms.`));
       }, AppearanceFixture.SETTLE_LIMIT);
       const stop = (): void => {
+        isOver = true;
         clearTimeout(deadline);
         mutations.disconnect();
       };
