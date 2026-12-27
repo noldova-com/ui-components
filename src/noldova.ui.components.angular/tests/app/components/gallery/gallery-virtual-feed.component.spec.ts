@@ -145,7 +145,7 @@ describe("GalleryVirtualFeedComponent", () => {
     source.advance(GalleryResources.feedReadDelay);
     await settleAsync();
     const quick = shown(fast);
-    source.advance(Resources.virtualListSlowRead);
+    source.advance(Resources.lateSpinnerDelay);
     await settleAsync();
     const waiting = [shown(fast), shown(slow)];
     source.advance(GalleryResources.feedSlowDelay);

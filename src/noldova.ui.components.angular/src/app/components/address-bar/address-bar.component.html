@@ -86,7 +86,7 @@ LICENSE file in the root directory of this source tree.
           <button type="button" nol-menu-item [label]="partResources.addressNoChildren" [disabled]="true"></button>
         }
       } @else {
-        <button type="button" nol-menu-item [label]="partResources.addressLoading" [disabled]="true"><nol-spinner nolMenuItemLead [isDelayed]="false" /></button>
+        <button type="button" nol-menu-item class="nol-address-bar-loading" label="" [attr.aria-label]="partResources.addressLoading" [disabled]="true"><nol-late-spinner nolMenuItemLead /></button>
       }
     </nol-menu>
   }

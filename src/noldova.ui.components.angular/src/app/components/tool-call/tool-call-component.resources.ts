@@ -116,7 +116,6 @@ export class ToolCallComponentResources {
   public static readonly toolCallOutputFailed: string = "The output couldn't load.";
   public static readonly toolCallFullOutputLabel: string = "Show full output";
   public static readonly toolCallFullOutputLoading: string = "Loading full output";
-  public static readonly toolCallFullOutputSpinnerDelay: number = 1000;
   public static readonly toolCallFullOutputFailed: string = "The full output couldn't load.";
   public static readonly toolCallRetryLabel: string = "Retry";
   public static readonly toolCallCancelGlyph: IconName = "stop_circle";

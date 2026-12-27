@@ -164,6 +164,24 @@
   color: var(--nol-text-muted);
 }
 
+/* As high as a note's one line, also while empty. */
+.nol-diff-note-pending {
+  display: flex;
+  position: relative;
+  box-sizing: content-box;
+  align-items: center;
+  height: 1lh;
+}
+
+.nol-diff-note-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .nol-diff-note + .nol-diff-note-detail {
   padding-top: 0;
 }

@@ -36,7 +36,7 @@ import { IconButtonComponent } from "../icon-button/icon-button.component.js";
 import { MenuItemComponent } from "../menu/menu-item.component.js";
 import { MenuTriggerDirective } from "../menu/menu-trigger.directive.js";
 import { MenuComponent } from "../menu/menu.component.js";
-import { SpinnerComponent } from "../spinner/spinner.component.js";
+import { LateSpinnerComponent } from "../spinner/late-spinner.component.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { AddressBarResources } from "./address-bar.resources.js";
 import { DomResources } from "../../../dom-resources.js";
@@ -44,7 +44,7 @@ import { Resources } from "../../../resources.js";
 
 @Component({
   selector: "nol-address-bar",
-  imports: [CompletionListComponent, FieldMessageComponent, IconButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective, SpinnerComponent, TooltipDirective],
+  imports: [CompletionListComponent, FieldMessageComponent, IconButtonComponent, LateSpinnerComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective, TooltipDirective],
   templateUrl: "./address-bar.component.html",
   styleUrl: "./address-bar.component.css",
   host: {

@@ -213,16 +213,16 @@ describe("VirtualListCache", () => {
     expect(Array.from({ length: 100 }, (_, t) => cache.itemAt(400 + t))).toEqual(Array.from({ length: 100 }, (_, t) => `item ${400 + t}`));
   });
 
-  it("marks a page slow once its read has taken 250 ms, until the read answers, fails or stops, and never a page read sooner", async () => {
+  it("marks a page slow once its read has taken a second, until the read answers, fails or stops, and never a page read sooner", async () => {
     const source = new VirtualListSourceFixture(300);
     const cache = createCache(source);
     cache.request(200, 250);
     await source.readAt(0).answerAsync();
-    time.advance(250);
+    time.advance(1000);
     const quick = [cache.isSlow(200), time.timerCount];
 
     cache.request(0, 150);
-    time.advance(249);
+    time.advance(999);
     const early = [cache.isSlow(0), cache.isSlow(149)];
     const revision = cache.revision();
     time.advance(1);

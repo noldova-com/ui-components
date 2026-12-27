@@ -189,13 +189,11 @@ LICENSE file in the root directory of this source tree.
               [nolToolCallCodeSettled]="!isRunning()" (scroll)="follow(output)" (keydown)="keepKey($event)">@if (segments(); as parts) {@for (part of parts; track $index) {<span [style]="part.style">{{ part.text }}</span>}} @else if (!isInBrowser || outputCode() === null) {<ng-container>{{ shownOutput() }}</ng-container>}</pre>
           }
           @if (isRestLoading()) {
-            <div class="nol-tool-call-loading nol-tool-call-loading-rest">
+            <div class="nol-tool-call-loading">
               @if (isRestLate()) {
-                <nol-spinner [label]="partResources.toolCallFullOutputLoading" />
+                <nol-spinner [label]="call().hasMoreOutput ? partResources.toolCallFullOutputLoading : partResources.toolCallOutputLoading" />
               }
             </div>
-          } @else if (lacksRest() && call().outputState === states.Loading) {
-            <div class="nol-tool-call-loading"><nol-spinner /><span>{{ partResources.toolCallOutputLoading }}</span></div>
           } @else if (lacksRest() && call().outputState === states.Failed) {
             <div class="nol-tool-call-load-failed">
               <span>{{ call().hasMoreOutput ? partResources.toolCallFullOutputFailed : partResources.toolCallOutputFailed }}</span>

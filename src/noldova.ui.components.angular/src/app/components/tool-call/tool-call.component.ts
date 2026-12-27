@@ -170,7 +170,7 @@ export class ToolCallComponent {
   protected readonly isOutputFocusable: Signal<boolean> = computed(() => this.hasScrollAreas() ? this.outputOverflows() : this.isScrolling());
   protected readonly isCut: Signal<boolean> = computed(() => !this.isScrolling() && this.lines().length > this.outputLines());
   protected readonly lacksRest: Signal<boolean> = computed(() => this.call().hasMoreOutput || this.lines().length === 0);
-  protected readonly isRestLoading: Signal<boolean> = computed(() => this.call().hasMoreOutput && this.call().outputState === ToolCallOutputState.Loading);
+  protected readonly isRestLoading: Signal<boolean> = computed(() => this.lacksRest() && this.call().outputState === ToolCallOutputState.Loading);
   protected readonly isRestLate: WritableSignal<boolean> = signal(false);
   protected readonly fullResizesRow: Signal<string> = computed(() => this.isCut() ? String.empty : Resources.resizesRowLater);
   protected readonly copyOutputLabels: Signal<Readonly<Record<CopyState, string>>> = computed(() =>
@@ -284,7 +284,7 @@ export class ToolCallComponent {
       if (!this.isRestLoading())
         this.isRestLate.set(false);
       else if (!untracked(this.isRestLate))
-        onCleanup(this.timeSource.after(() => this.isRestLate.set(true), ToolCallComponentResources.toolCallFullOutputSpinnerDelay));
+        onCleanup(this.timeSource.after(() => this.isRestLate.set(true), Resources.lateSpinnerDelay));
     });
     effect(() => {
       const call = this.call();

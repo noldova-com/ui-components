@@ -48,6 +48,7 @@ import { ChipComponent } from "../chip/chip.component.js";
 import { DiffCodeDirective } from "./diff-code.directive.js";
 import { DiffViewResources } from "./diff-view.resources.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
+import { LateSpinnerComponent } from "../spinner/late-spinner.component.js";
 import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import { ToolbarButtonComponent } from "../toolbar-button/toolbar-button.component.js";
 import { ToolbarItemDirective } from "../toolbar/toolbar-item.directive.js";
@@ -56,7 +57,7 @@ import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 
 @Component({
   selector: "nol-diff-view",
-  imports: [ButtonComponent, ChipComponent, DiffCodeDirective, IconButtonComponent, TemplateViewDirective, ToolbarButtonComponent, ToolbarDirective, ToolbarItemDirective, TooltipDirective],
+  imports: [ButtonComponent, ChipComponent, DiffCodeDirective, IconButtonComponent, LateSpinnerComponent, TemplateViewDirective, ToolbarButtonComponent, ToolbarDirective, ToolbarItemDirective, TooltipDirective],
   templateUrl: "./diff-view.component.html",
   styleUrl: "./diff-view.component.css",
   encapsulation: ViewEncapsulation.None,

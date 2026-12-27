@@ -269,6 +269,12 @@
   width: calc(2 * var(--nol-tab-inset));
 }
 
+/* An empty row holds the focus only for the keyboard and screen readers, and its fill would look like something to press. */
+.nol-address-bar-loading:is(:focus-visible, [data-nol-state="Focus"])::before {
+  outline: none;
+  background-color: transparent;
+}
+
 .nol-address-bar-empty {
   box-sizing: border-box;
   padding-block: var(--nol-menu-padding);

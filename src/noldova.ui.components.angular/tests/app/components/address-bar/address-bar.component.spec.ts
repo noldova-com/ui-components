@@ -9,6 +9,7 @@
 import { Component, Injector, type WritableSignal, afterNextRender, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
+import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { AddressBarComponent } from "../../../../src/app/components/address-bar/address-bar.component";
@@ -295,17 +296,19 @@ describe("AddressBarComponent", () => {
     expect(bar().scrollWidth).toBeLessThanOrEqual(bar().clientWidth);
   });
 
-  it("lists a chevron's folder children in a menu, Loading until they come, the one on the path checked, and turns the chevron down while open", async () => {
+  it("lists a chevron's folder children in a menu, an empty row named Loading until they come, the one on the path checked, and turns the chevron down while open", async () => {
     await userEvent.click(DomFixture.at(chevrons(), 2));
-    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => t.textContent?.trim())).toEqual(["Loading"]));
+    await DomChangeFixture.untilAsync(() => expect(menuRows().map(t => [t.textContent?.trim(), t.getAttribute("aria-label")])).toEqual([["", "Loading"]]));
     const loading = DomFixture.at(menuRows(), 0);
+    const { height } = loading.getBoundingClientRect();
     const glyph = getComputedStyle(DomFixture.one(DomFixture.at(chevrons(), 2), ".nol-address-bar-chevron-glyph")).rotate;
     fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander"),
       new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components")]);
     await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(2));
 
-    expect([fixture.componentInstance.asked, loading.matches(":disabled, [aria-disabled=\"true\"]"), DomFixture.all(loading, "nol-spinner").length, glyph])
-      .toEqual([["D:\\Projects\\noldova"], true, 1, "90deg"]);
+    expect([fixture.componentInstance.asked, loading.matches(":disabled, [aria-disabled=\"true\"]"), DomFixture.all(loading, "nol-late-spinner").length, DomFixture.all(loading, "nol-spinner").length, glyph])
+      .toEqual([["D:\\Projects\\noldova"], true, 1, 0, "90deg"]);
+    expect(DomFixture.at(menuRows(), 0).getBoundingClientRect().height).toBe(height);
     expect(menuRows().map(t => [t.textContent?.replace(/check/gu, String.empty).trim(), t.getAttribute("aria-checked")])).toEqual([["commander", "false"], ["ui-components", "true"]]);
     await userEvent.click(DomFixture.at(menuRows(), 0));
     expect(fixture.componentInstance.navigated).toEqual(["D:\\Projects\\noldova\\commander"]);
@@ -321,7 +324,7 @@ describe("AddressBarComponent", () => {
       else
         await userEvent.click(chevron);
       await settleAsync();
-      const first = document.activeElement?.textContent?.trim();
+      const first = document.activeElement?.getAttribute("aria-label");
       fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander"),
         new AddressSegment("ui-components", "D:\\Projects\\noldova\\ui-components")]);
       await DomChangeFixture.untilAsync(() => expect(menuRows().length).toBe(2));
@@ -334,6 +337,28 @@ describe("AddressBarComponent", () => {
       await settleAsync();
       expect([menuRows().length, document.activeElement]).toEqual([0, chevron]);
     });
+
+  it("draws no fill and no outline on the empty row that holds the focus while folders load, also in forced colors, and the fill again on the row that follows", async () => {
+    const mark = (row: HTMLElement): readonly string[] => [getComputedStyle(row, "::before").backgroundColor, getComputedStyle(row, "::before").outlineStyle];
+    const chevron = DomFixture.at(chevrons(), 2);
+    chevron.focus();
+    await userEvent.keyboard("{Enter}");
+    await settleAsync();
+    const loading = DomFixture.at(menuRows(), 0);
+    const isFocused = loading.matches(":focus-visible");
+    const plain = mark(loading);
+    onTestFinished(async () => {
+      await ForcedColorsFixture.resetAsync();
+    });
+    await ForcedColorsFixture.activateAsync();
+    const forced = getComputedStyle(loading, "::before").outlineStyle;
+    await ForcedColorsFixture.resetAsync();
+    fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander")]);
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.textContent).toContain("commander"));
+
+    expect([isFocused, plain, forced, mark(DomFixture.at(menuRows(), 0))[0] === "rgba(0, 0, 0, 0)"])
+      .toEqual([true, ["rgba(0, 0, 0, 0)", "none"], "none", false]);
+  });
 
   it("closes a chevron's menu on Escape while it shows Loading, with the focus back on the chevron, and keeps it closed once its rows come", async () => {
     await userEvent.click(DomFixture.at(chevrons(), 2));
@@ -363,7 +388,7 @@ describe("AddressBarComponent", () => {
     const before = DomFixture.one(document, ".before");
     fixture.componentInstance.answer([new AddressSegment("commander", "D:\\Projects\\noldova\\commander")]);
     await Promise.resolve();
-    const loading = menuRows().map(t => t.textContent?.trim());
+    const loading = menuRows().map(t => t.getAttribute("aria-label"));
     before.focus();
     await renderedAsync();
 

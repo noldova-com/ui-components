@@ -208,8 +208,21 @@
 }
 
 .nol-virtual-list-status-shown {
+  display: flex;
+  position: relative;
+  box-sizing: content-box;
+  align-items: center;
+  height: 1lh;
   padding: var(--nol-space-2);
-  color: var(--nol-text-muted);
+}
+
+.nol-virtual-list-status-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .nol-virtual-list-failure {

@@ -24,6 +24,7 @@ import { DiffSide } from "../../../../src/app/enums/diff-side";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { VirtualListKind } from "../../../../src/app/enums/virtual-list-kind";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
+import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { CodeHighlighterTokens } from "../../../../src/app/models/code-highlighter-tokens";
 import { CodeToken } from "../../../../src/app/models/code-token";
 import { DiffAddedLine } from "../../../../src/app/models/diff-added-line";
@@ -39,6 +40,7 @@ import { DiffHunks } from "../../../../src/app/models/diff-hunks";
 import { DiffLinePairs } from "../../../../src/app/models/diff-line-pairs";
 import { DiffLineReference } from "../../../../src/app/models/diff-line-reference";
 import { DiffPending } from "../../../../src/app/models/diff-pending";
+import { DiffReadFailure } from "../../../../src/app/models/diff-read-failure";
 import { DiffRemovedLine } from "../../../../src/app/models/diff-removed-line";
 import type { DiffReviewRequest } from "../../../../src/app/models/diff-review-request";
 import { DiffUnnumberedLine } from "../../../../src/app/models/diff-unnumbered-line";
@@ -53,6 +55,7 @@ import { DomChangeFixture } from "../../../fixtures/dom-change.fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
+import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 const firstHunk = new DiffHunk("h1", 10, 3, 10, 4, [
   new DiffContextLine(10, 10, "const a = 1;"),
@@ -587,6 +590,22 @@ describe("DiffViewComponent", () => {
     toggle().click();
     await fixture.whenStable();
     expect([[...host.collapsed()], toggle().getAttribute("aria-expanded"), hunks().length]).toEqual([[], "true", 2]);
+  });
+
+  it("leaves a pending file's line empty for a second, then shows a spinner alone in it, named for screen readers, as high as a line of text", async () => {
+    const time = new TestTimeSource();
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }] });
+    await renderAsync(t => t.files.set([lazy(new DiffPending())]));
+    const line = find(".nol-diff-note-pending");
+    const name = DomFixture.one(line, ".nol-diff-note-name").getBoundingClientRect();
+    await changeAsync(() => time.advance(999));
+    const early = [DomFixture.all(line, "nol-spinner").length, line.getBoundingClientRect().height];
+    await changeAsync(() => time.advance(1));
+    const late = [DomFixture.all(line, "nol-spinner").length, line.getBoundingClientRect().height];
+    await changeAsync(() => host.files.set([lazy(new DiffReadFailure("No."))]));
+    const { height } = find(".nol-diff-note").getBoundingClientRect();
+
+    expect([early, late, name.width, name.height]).toEqual([[0, height], [1, height], 1, 1]);
   });
 
   it("asks once for a pending file's changes when it is shown expanded, or when it is expanded, and again once it is pending after loading", async () => {

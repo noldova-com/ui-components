@@ -375,7 +375,7 @@ export class Resources {
   public static readonly blurEvent: "blur" = "blur";
   public static readonly pointerMoveEvent: "pointermove" = "pointermove";
   public static readonly treeZoomInterval: number = 16;
-  public static readonly virtualListSlowRead: number = 250;
+  public static readonly lateSpinnerDelay: number = 1000;
   public static readonly virtualListRowAttribute: string = "data-nol-row";
   public static readonly rowAnsweredEvent: string = "nol-row-answered";
   public static readonly resizesRowLater: string = "later";

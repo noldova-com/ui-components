@@ -1178,11 +1178,11 @@ describe("ToolCallComponent", () => {
     expect([Math.sign(down), Math.sign(pageUp), topAfterPageUp, Math.sign(up)]).toEqual([1, -1, 0, -1]);
   });
 
-  it("shows a spinner and Loading output while its output loads, with no live region of its own", async () => {
+  it("leaves the output's row empty while its output starts to load, without a word", async () => {
     await renderAsync(callOf({ outputState: ToolCallOutputState.Loading }), t => t.views.set(ToolCallViews.empty.withExpanded(t.call(), true)));
 
-    expect([DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-loading nol-spinner") !== null, find(".nol-tool-call-loading").textContent, DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-result .nol-tool-call-copy")])
-      .toEqual([true, "Loading output", null]);
+    expect([find(".nol-tool-call-loading").childElementCount, find(".nol-tool-call-loading").textContent.trim(), DomFixture.maybe(DomFixture.host(fixture), ".nol-tool-call-result .nol-tool-call-copy")])
+      .toEqual([0, "", null]);
     expect(findAll("[role=status], [aria-live]")).toEqual([]);
   });
 

@@ -48,7 +48,11 @@ LICENSE file in the root directory of this source tree.
     @if (isOpen) {
       <div class="nol-diff-file-body">
         @if (file.content.stateText; as text) {
-          <p class="nol-diff-note" [class.nol-diff-note-pending]="file.content.isPending">{{ text }}</p>
+          @if (file.content.isPending) {
+            <div class="nol-diff-note nol-diff-note-pending"><nol-late-spinner /><span class="nol-diff-note-name">{{ text }}</span></div>
+          } @else {
+            <p class="nol-diff-note">{{ text }}</p>
+          }
         }
         @if (binary?.detail; as detail) {
           <p class="nol-diff-note nol-diff-note-detail">{{ detail }}</p>

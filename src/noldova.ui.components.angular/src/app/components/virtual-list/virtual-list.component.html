@@ -36,7 +36,7 @@ LICENSE file in the root directory of this source tree.
 @if (!isFeed()) {
   <div class="nol-virtual-list-status" [class.nol-virtual-list-edge-end]="gap()?.isAtStart === false" [class.nol-virtual-list-status-shown]="gap()?.isFailed === false && gap()?.isSlow">
     @if (gap()?.isFailed === false && gap()?.isSlow) {
-      {{ partResources.virtualListLoading }}
+      <nol-spinner /><span class="nol-virtual-list-status-name">{{ partResources.virtualListLoading }}</span>
     }
   </div>
 }

@@ -64,6 +64,7 @@ import { VirtualListSelectionResources } from "../../services/virtual-list-selec
 import { ButtonComponent } from "../button/button.component.js";
 import { FieldMessageComponent } from "../field-message/field-message.component.js";
 import { IconButtonComponent } from "../icon-button/icon-button.component.js";
+import { SpinnerComponent } from "../spinner/spinner.component.js";
 import { TemplateViewDirective } from "../template-view/template-view.directive.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { VirtualListResources } from "./virtual-list.resources.js";
@@ -72,7 +73,7 @@ import { VirtualRowLightViewDirective } from "./virtual-row-light-view.directive
 
 @Component({
   selector: "nol-virtual-list",
-  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, TemplateViewDirective, TooltipDirective, VirtualRowLightViewDirective],
+  imports: [ButtonComponent, FieldMessageComponent, IconButtonComponent, SpinnerComponent, TemplateViewDirective, TooltipDirective, VirtualRowLightViewDirective],
   templateUrl: "./virtual-list.component.html",
   styleUrl: "./virtual-list.component.css"
 })

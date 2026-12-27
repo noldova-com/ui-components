@@ -65,7 +65,7 @@ describe("GalleryNavigationComponent's specimens", () => {
     await DomChangeFixture.untilAsync(() => expect([!Object.isNullOrUndefined(list("Default")?.querySelector("[role=option]")),
       list("Loading")?.querySelector("[role=listbox]")?.getAttribute("aria-busy"),
       !Object.isNullOrUndefined(list("Error")?.querySelector(".nol-virtual-list-failure"))]).toEqual([true, "true", true]));
-    time.advance(Resources.virtualListSlowRead);
+    time.advance(Resources.lateSpinnerDelay);
     await fixture.whenStable();
     const [items, loading, failing] = [list("Default"), list("Loading"), list("Error")];
     const options = [...DomFixture.present(items).querySelectorAll("[role=option]")];

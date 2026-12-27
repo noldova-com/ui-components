@@ -227,7 +227,7 @@ export class VirtualListCache<T> implements IVirtualListObserver {
     const start = page * VirtualListCacheResources.virtualListPageSize;
     const read = new VirtualListPageRead<T>(start, Math.min(start + VirtualListCacheResources.virtualListPageSize, this.source.length()), this.updates);
     this.loading.set(page, read);
-    this.reveals.set(page, this.timeSource.after(() => this.reveal(page), Resources.virtualListSlowRead));
+    this.reveals.set(page, this.timeSource.after(() => this.reveal(page), Resources.lateSpinnerDelay));
     try {
       void this.source.readAsync(read.start, read.end, read.controller.signal).then(
         t => this.receive(page, read, t),

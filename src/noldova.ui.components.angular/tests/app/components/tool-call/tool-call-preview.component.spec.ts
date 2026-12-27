@@ -147,6 +147,21 @@ describe("ToolCallComponent, with the start of its output", () => {
     expect(DomFixture.one(spinner, ".nol-spinner-label").getBoundingClientRect().width).toBe(1);
   });
 
+  for (const look of ["card", "quiet", "plain"])
+    it(`shows a spinner alone, named for screen readers, once output it holds nothing of has loaded for a second, in a row as high as before and as its failure's, in the ${look} look`, async () => {
+      await renderAsync(callOf({ outputState: ToolCallOutputState.Loading }), look);
+      await passAsync(999);
+      const early = [rest().childElementCount, rest().textContent.trim()];
+      const { height } = rest().getBoundingClientRect();
+      await passAsync(1);
+      const late = [rest().childElementCount, DomFixture.one(rest(), "nol-spinner[role=status]").textContent.trim(), DomFixture.one(rest(), ".nol-spinner-label").getBoundingClientRect().width];
+      const heights = [rest().getBoundingClientRect().height];
+      await showAsync(callOf({ outputState: ToolCallOutputState.Failed }));
+      heights.push(rest().getBoundingClientRect().height);
+
+      expect([early, late, heights]).toEqual([[0, ""], [1, "Loading output", 1], [height, height]]);
+    });
+
   it("waits a second again after each part that comes in time, then keeps the spinner until the rest has ended", async () => {
     await renderAsync(startOf(30, ToolCallOutputState.Loading));
     await passAsync(900);

@@ -2011,18 +2011,20 @@ describe("VirtualListComponent", () => {
     expect([afterOpening, document.activeElement === search]).toEqual([[true, "true"], true]);
   });
 
-  it("shows rows not yet loaded as blank space hidden from assistive technology, with the Tab stop kept, and says it is loading once their read has taken 250 ms", async () => {
+  it("shows rows not yet loaded as blank space hidden from assistive technology, with the Tab stop kept, and says it is loading once their read has taken a second", async () => {
     const source = new VirtualListSourceFixture(200, 30);
     await renderAsync(source);
     const [first, second] = options();
     const quiet = [status().textContent?.trim(), listbox().getAttribute("aria-busy")];
     const blank = [first?.getAttribute("aria-hidden"), first?.tabIndex, second?.getAttribute("aria-hidden"), second?.hasAttribute("tabindex"), first?.parentElement?.style.height];
-    time.advance(249);
+    time.advance(999);
     await settleAsync();
     const waited = status().textContent?.trim();
     time.advance(1);
     await settleAsync();
     const loading = [status().textContent?.trim(), listbox().getAttribute("aria-busy"), status().classList.contains("nol-virtual-list-edge-end")];
+    const name = DomFixture.one(status(), ".nol-virtual-list-status-name").getBoundingClientRect();
+    expect([DomFixture.all(status(), "nol-spinner").length, name.width, name.height, status().querySelector("[role=status]")]).toEqual([1, 1, 1, null]);
     const announceAsync = vi.spyOn(TestBed.inject(LiveAnnouncer), "announce");
 
     await source.readAt(0).answerAsync();
@@ -2040,7 +2042,7 @@ describe("VirtualListComponent", () => {
     await settleAsync();
 
     await scrollAsync(1400);
-    time.advance(250);
+    time.advance(1000);
     await settleAsync();
 
     expect([status().textContent?.trim(), status().classList.contains("nol-virtual-list-edge-end")]).toEqual(["Loading…", true]);
@@ -2059,7 +2061,7 @@ describe("VirtualListComponent", () => {
     const edge = failure()?.classList.contains("nol-virtual-list-edge-end");
     await userEvent.click(DomFixture.one(DomFixture.present(failure()), "button"));
     await fixture.whenStable();
-    time.advance(250);
+    time.advance(1000);
     await settleAsync();
     const retried = [failure(), status().textContent?.trim()];
     await source.readAt(source.reads.length - 1).answerAsync();
@@ -2073,7 +2075,7 @@ describe("VirtualListComponent", () => {
   it("says a feed's items couldn't load with a Retry button when their read fails, though it showed no loading line", async () => {
     const source = new VirtualListSourceFixture(200, 30);
     await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
-    time.advance(250);
+    time.advance(1000);
     await settleAsync();
     const waited = [viewport().getAttribute("aria-busy"), element().querySelector(".nol-virtual-list-status"), failure()];
 
@@ -2122,7 +2124,7 @@ describe("VirtualListComponent", () => {
     const announceAsync = vi.spyOn(TestBed.inject(LiveAnnouncer), "announce").mockReturnValue(new Promise(() => undefined));
     host.list().focus();
     await settleAsync();
-    time.advance(250);
+    time.advance(1000);
     await settleAsync();
 
     await source.readAt(0).refuseAsync(new Error("The store went away."));
@@ -2236,7 +2238,7 @@ describe("VirtualListComponent", () => {
     expect(failure()?.classList.contains("nol-virtual-list-edge-end")).toBe(true);
   });
 
-  it("holds the focus on a row not yet loaded that a key reaches, says it is loading once its read has taken 250 ms, and keeps the focus there once the row loads", async () => {
+  it("holds the focus on a row not yet loaded that a key reaches, says it is loading once its read has taken a second, and keeps the focus there once the row loads", async () => {
     const source = new VirtualListSourceFixture(200, 30);
     await renderAsync(source);
     await source.readAt(0).answerAsync();
@@ -2246,7 +2248,7 @@ describe("VirtualListComponent", () => {
 
     await pressAsync("{End}");
     const quiet = announceAsync.mock.calls.length;
-    time.advance(250);
+    time.advance(1000);
     await settleAsync();
     const waiting = [quiet, focusedPlace(), document.activeElement?.getAttribute("aria-hidden"), host.activations.length, [...announceAsync.mock.calls]];
     await pressAsync("{Enter}");

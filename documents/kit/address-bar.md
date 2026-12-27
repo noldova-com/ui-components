@@ -46,7 +46,7 @@ While editing, the field has the focus border; while the app reports an error, t
 At rest the bar is a toolbar, named by its `label`, of a button per segment, the last marked `aria-current="location"`, with a chevron button between each two, named "Folders in" and the earlier segment's name.
 A segment's tooltip is its full path, and a click on it reports `navigated` with that path.
 One tab stop sits on the current segment, or on the item the focus last left; Left and Right move it across the More button, the segments and the chevrons, swapped in a right-to-left layout, and Home and End move it to the first and the last.
-A chevron opens a [menu](menu.md) of its segment's children, which the app's `childrenOf` gives: a disabled Loading row with a spinner until they come, then a row per child, the one on the path checked; a disabled No folders row when there are none or the promise rejects.
+A chevron opens a [menu](menu.md) of its segment's children, which the app's `childrenOf` gives: until they come a disabled row, empty but for a small spinner after a second and named Loading for screen readers, with no highlight while it holds the focus, then a row per child, the one on the path checked; a disabled No folders row when there are none or the promise rejects.
 The menu takes the focus as it opens, on the Loading row until the rows come, then on the row on the path or the first one, unless the focus has left the menu meanwhile; Escape closes it at any time, with the focus back on the chevron.
 An answer that comes after another chevron opened is dropped.
 While its menu is open the chevron turns down.
