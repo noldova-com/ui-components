@@ -9011,9 +9011,9 @@ export declare class MenuBarItemComponent {
    * The letter or digit that opens the item's menu with Alt, such as `f` for
    * Alt+F, or null, the default, for none. On Windows and Linux the bar
    * underlines its first place in the label, whatever its case, while Alt
-   * alone is held or the keyboard is on the bar, and the item names the key in
-   * `aria-keyshortcuts`; on macOS it does neither. The app opens the menu
-   * itself on the key, such as with {@link MenuTriggerDirective.openFocusing}.
+   * alone is held or the keyboard is on the bar, and the item adds the key to
+   * its `aria-keyshortcuts`, after the app's own; on macOS it does neither.
+   * The app opens the menu itself on the key, such as with {@link MenuTriggerDirective.openFocusing}.
    */
   public readonly accessLetter: InputSignal<string | null>;
 

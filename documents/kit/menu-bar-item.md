@@ -17,5 +17,5 @@ Panel.
 
 Toolbar hover while hovered or while its menu is open; keyboard focus outline; a disabled item stays focusable and dims its label but not its focus outline, and under forced colors draws its label in `GrayText`; opens its menu below it, aligned with its start; shows no chevron.
 An item names its access letter with `accessLetter`, such as `f` for Alt+F, and the app opens its menu on that key itself.
-On Windows and Linux the item names that key in `aria-keyshortcuts`, and its accessible name stays the whole label.
+On Windows and Linux the item adds that key to its `aria-keyshortcuts`, after any the app gives it, and its accessible name stays the whole label.
 While the bar shows the letters, the first place of that letter in the label, whatever its case, has an underline as thick as the `border-width` token, in the label's own color, and nothing moves; a letter the label doesn't hold shows none.

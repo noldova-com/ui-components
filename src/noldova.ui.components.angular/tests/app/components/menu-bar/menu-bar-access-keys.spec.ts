@@ -23,23 +23,29 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
   imports: [MenuBarComponent, MenuBarItemComponent],
   template: `
     <nol-menu-bar label="Menus">
-      <button type="button" nol-menu-bar-item class="file" label="File" [accessLetter]="fileKey()"></button>
-      <button type="button" nol-menu-bar-item class="format" label="Format" accessLetter="O"></button>
-      <button type="button" nol-menu-bar-item class="help" label="Help" accessLetter="z"></button>
-      <button type="button" nol-menu-bar-item class="view" label="View"></button>
+      @if (isFileShown()) {
+        <button type="button" nol-menu-bar-item class="file" label="File" [accessLetter]="fileKey()" [attr.aria-keyshortcuts]="fileShortcut()"></button>
+      }
+      <button type="button" nol-menu-bar-item class="format" label="Format" [accessLetter]="hasOthers() ? 'O' : null"></button>
+      <button type="button" nol-menu-bar-item class="help" label="Help" [accessLetter]="hasOthers() ? 'z' : null"></button>
+      <button type="button" nol-menu-bar-item class="view" label="View" aria-keyshortcuts="F10" [accessLetter]="viewKey()"></button>
     </nol-menu-bar>
     <button type="button" class="elsewhere">Elsewhere</button>
   `
 })
 class LettersHostComponent {
   public readonly fileKey = signal<string | null>("f");
+  public readonly viewKey = signal<string | null>(null);
+  public readonly fileShortcut = signal<string | null>(null);
+  public readonly isFileShown = signal(true);
+  public readonly hasOthers = signal(true);
 }
 
 describe("MenuBarComponent's access letters", () => {
   let fixture: ComponentFixture<LettersHostComponent>;
 
   afterEach(async () => {
-    await userEvent.keyboard("{/Alt}{/Shift}{/Control}");
+    await userEvent.keyboard("{/x}{/Alt}{/Shift}{/Control}");
     fixture.destroy();
     AppearanceFixture.reset();
   });
@@ -57,6 +63,15 @@ describe("MenuBarComponent's access letters", () => {
 
   function item(name: string): HTMLElement {
     return DomFixture.one(DomFixture.host(fixture), `.${name}`);
+  }
+
+  async function setAsync(change: (host: LettersHostComponent) => void): Promise<void> {
+    change(fixture.componentInstance);
+    await fixture.whenStable();
+  }
+
+  function shortcutOf(name: string): string | null {
+    return item(name).getAttribute("aria-keyshortcuts");
   }
 
   function shortcuts(): (string | null)[] {
@@ -126,8 +141,18 @@ describe("MenuBarComponent's access letters", () => {
     await DomChangeFixture.untilAsync(() => expect(underlined()).toEqual([]));
   });
 
-  it("shows no underlines while an item has the focus from a press of the mouse", async () => {
+  it("keeps the underlines when an app moves the focus to the bar on Alt alone after a press of the mouse", async () => {
     await renderAsync(false);
+    await userEvent.click(item("elsewhere"));
+    await userEvent.keyboard("{Alt>}{/Alt}");
+    item("file").focus();
+
+    await DomChangeFixture.untilAsync(() => expect(underlined()).toEqual(["F", "o"]));
+  });
+
+  it("shows no underlines while an item has the focus from a press of the mouse, also after a key", async () => {
+    await renderAsync(false);
+    await userEvent.keyboard("{Alt>}{/Alt}");
     await userEvent.click(item("file"));
     await fixture.whenStable();
 
@@ -139,7 +164,7 @@ describe("MenuBarComponent's access letters", () => {
     await pressAsync("{Alt>}", ["F", "o"]);
 
     expect(await AccessibilityFixture.namesAsync("menuitem")).toEqual(["File", "Format", "Help", "View"]);
-    expect(shortcuts()).toEqual(["Alt+F", "Alt+O", "Alt+Z", null]);
+    expect(shortcuts()).toEqual(["Alt+F", "Alt+O", "Alt+Z", "F10"]);
   });
 
   it("shows none and names no key on macOS, also with the keyboard on the bar", async () => {
@@ -148,8 +173,59 @@ describe("MenuBarComponent's access letters", () => {
     item("file").focus();
     await fixture.whenStable();
 
-    expect([underlined(), shortcuts()]).toEqual([[], [null, null, null, null]]);
+    expect([underlined(), shortcuts()]).toEqual([[], [null, null, null, "F10"]]);
   });
+
+  it("keeps the underlines away when Shift is let go before the key pressed with it", async () => {
+    await renderAsync(false);
+    await pressAsync("{Alt>}", ["F", "o"]);
+    await userEvent.keyboard("{Shift>}{x>}{/Shift}");
+    await fixture.whenStable();
+
+    expect(underlined()).toEqual([]);
+    await pressAsync("{/x}{/Alt}{Alt>}", ["F", "o"]);
+  });
+
+  it("follows the bar's only letter while the keyboard stays on the bar", async () => {
+    await renderAsync(false);
+    await setAsync(t => {
+      t.hasOthers.set(false);
+      t.fileKey.set(null);
+    });
+    item("view").focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    const seen: string[][] = [];
+    for (const change of [(t: LettersHostComponent) => t.fileKey.set("f"), (t: LettersHostComponent) => t.fileKey.set(null), (t: LettersHostComponent) => t.fileKey.set("f"),
+      (t: LettersHostComponent) => t.isFileShown.set(false), (t: LettersHostComponent) => t.isFileShown.set(true)]) {
+      await setAsync(change);
+      seen.push(underlined());
+    }
+
+    expect(seen).toEqual([["F"], [], ["F"], [], ["F"]]);
+    expect(document.activeElement).toBe(item("help"));
+  });
+
+  for (const isApple of [false, true])
+    it(`keeps the shortcuts an app gives an item, ${isApple ? "alone on macOS" : "before its letter's key"}`, async () => {
+      await renderAsync(isApple);
+      const added = (own: string, key: string): string => isApple ? own : `${own} ${key}`;
+      await setAsync(t => {
+        t.viewKey.set("v");
+        t.fileShortcut.set("F9");
+      });
+      const named = [shortcutOf("view"), shortcutOf("file")];
+      await setAsync(t => t.fileShortcut.set("F8"));
+      const changed = shortcutOf("file");
+      await setAsync(t => {
+        t.viewKey.set(null);
+        t.fileKey.set(null);
+      });
+      const cleared = [shortcutOf("view"), shortcutOf("file")];
+      await setAsync(t => t.fileShortcut.set(null));
+
+      expect([named, changed]).toEqual([[added("F10", "Alt+V"), added("F9", "Alt+F")], added("F8", "Alt+F")]);
+      expect([cleared, shortcutOf("file")]).toEqual([["F10", "F8"], null]);
+    });
 
   it("follows a changed letter, and shows none once an item names none", async () => {
     await renderAsync(false);
