@@ -4,6 +4,17 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.137
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A tool call can hold only the start of a long output: with the new `hasMoreOutput` of `ToolCall`, its card has Show full output, which shows what the call holds and asks for the rest through `outputRequest`. The rest can come in parts, and grows in the reader's place (#436).
+- Markdown source colors more of its marks: those of bold, italic and struck text, of lists, and a link or an image as a whole. The number signs of a heading take the heading's color, and a Markdown document's variables have their own color in its source (#602).
+- A place whose content still loads shows no word for it any more. It stays empty for the first second, then a small spinner stands there alone, named only for screen readers. This is so for a tool call's output, a file of the diff view, a list's edge and the address bar's menu of folders (#1012).
+- A virtual list draws the rows in its view at once as it opens, also among hidden rows and rows lower than estimated, so a long list shows sooner. Rows in view keep their exact place while rows above them get their height (#1016).
+- A feed that follows its end no longer scrolls away from a control that a screen reader or an app focuses above the view (#667).
+- For tests: `AppearanceFixture.expectThumbRevealsOnHoverAsync` can no longer freeze the page when a transition has just finished (#1021).
+
 ## 0.0.136
 
 Every line is about `@noldova/ui.components.angular`.
