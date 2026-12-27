@@ -4,6 +4,18 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.136
+
+Every line is about `@noldova/ui.components.angular`.
+
+- In the row layout, a continuation's actions show above its first line on hover, on a raised background of their own. Before, they covered the end of that line and took the clicks there. On the way up to them, the message before doesn't show its own (#1007).
+- A message in the row layout can drop its own padding with `padded` set to false, for a panel or a card that lists messages and spaces them itself (#29).
+- Several messages of one author can read as one in the gutter layout: `followsText` starts a continuation one paragraph gap below the text above it, and `followed` goes on the message above (#598).
+- A menu bar item takes `accessLetter`, the letter that opens its menu with Alt. On Windows and Linux the bar underlines it while Alt is held or the keyboard is on the bar, and the item names the key for screen readers; the app still opens the menu on the key. The item's own `aria-keyshortcuts` is now an input (#389).
+- A checkbox takes `describedBy`, the ids of the elements that describe it, such as its field message, so a screen reader reads them with the box (#333).
+- A popover opened from the keyboard stays open while the focus is in a menu or another popover opened from inside it. Before, both closed, so a menu in a card couldn't be used from the keyboard (#997).
+- A Markdown view looks its settings up once for each part of its text instead of eight times, so long texts draw with less work. Nothing changes in how the text looks (#1001).
+
 ## 0.0.135
 
 Every line is about `@noldova/ui.components.angular`.
