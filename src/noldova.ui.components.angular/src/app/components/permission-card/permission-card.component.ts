@@ -206,7 +206,10 @@ export class PermissionCardComponent {
       this.template();
       this.detailLines();
       this.drawnMeasures?.add(() => {
-        const isWrapped = this.readWrapped(this.detailsText()?.nativeElement);
+        const text = this.detailsText()?.nativeElement;
+        if (Object.isUndefined(text) || text.getClientRects().length === 0)
+          return null;
+        const isWrapped = this.readWrapped(text);
         return () => this.showWrapped(isWrapped);
       });
     });
@@ -295,8 +298,8 @@ export class PermissionCardComponent {
     this.showWrapped(this.readWrapped(text));
   }
 
-  private readWrapped(text: HTMLElement | undefined): boolean {
-    if (Object.isUndefined(text) || text.getClientRects().length === 0)
+  private readWrapped(text: HTMLElement): boolean {
+    if (text.getClientRects().length === 0)
       return untracked(this.isWrapped);
     // An app's own details needn't end at a whole line, so any part past the fold counts, but not the half pixel offsetHeight may round up by.
     const line = Number.parseFloat(getComputedStyle(text).lineHeight);

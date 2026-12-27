@@ -28,6 +28,10 @@ export class DrawnRowsFixture {
     this.watch.observe(root, { childList: true, subtree: true });
   }
 
+  public placeOf(row: string): string | undefined {
+    return this.places().get(row);
+  }
+
   public settleAsync(passAsync: () => Promise<void>): Promise<void> {
     return LayoutSettleFixture.settledAsync("the rows' places", () => JSON.stringify([...this.places()]), passAsync);
   }

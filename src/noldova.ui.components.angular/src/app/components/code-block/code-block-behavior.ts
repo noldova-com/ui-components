@@ -150,7 +150,9 @@ export class CodeBlockBehavior {
       return;
     this.showLines();
     this.drawnMeasures?.add(() => {
-      const height = this.elements.body().nativeElement.offsetHeight > 0 ? this.readScrollbar() : null;
+      if (this.elements.body().nativeElement.offsetHeight === 0)
+        return null;
+      const height = this.readScrollbar();
       return () => {
         this.showScrollbar(height);
         return false;
@@ -211,9 +213,7 @@ export class CodeBlockBehavior {
   }
 
   // Writes the height at once too, since the list measures the row before the binding is drawn.
-  private showScrollbar(height: string | null): void {
-    if (Object.isNull(height))
-      return;
+  private showScrollbar(height: string): void {
     this.scrollbarHeight.set(height);
     this.host.style.setProperty(DomResources.codeScrollbarHeightProperty, height);
   }

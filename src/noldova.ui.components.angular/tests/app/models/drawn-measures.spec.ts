@@ -57,4 +57,40 @@ describe("DrawnMeasures", () => {
     expect(asked).toEqual([true, false]);
     expect(writes).toEqual(["still", "redrawn", "last"]);
   });
+
+  it("reads a part that isn't laid out again after each redraw, until it is shown", () => {
+    const calls: string[] = [];
+    const measures = new DrawnMeasures();
+    let left = 2;
+    const redraw = (): boolean => {
+      left--;
+      if (left > 0)
+        measures.add(() => redraw);
+      return true;
+    };
+    measures.add(() => {
+      calls.push(left > 0 ? "hidden" : "shown");
+      return left > 0 ? null : (): boolean => false;
+    });
+    measures.add(() => redraw);
+
+    const asked = [measures.measure(), measures.isReadDue(), measures.measure(), measures.measure(), measures.measure()];
+
+    expect(asked).toEqual([true, true, true, false, false]);
+    expect(calls).toEqual(["hidden", "hidden", "shown"]);
+  });
+
+  it("drops a part that isn't laid out once nothing is drawn again", () => {
+    let reads = 0;
+    const measures = new DrawnMeasures();
+    measures.add(() => {
+      reads++;
+      return null;
+    });
+
+    const asked = [measures.measure(), measures.isReadDue(), measures.measure()];
+
+    expect(asked).toEqual([false, false, false]);
+    expect(reads).toBe(1);
+  });
 });

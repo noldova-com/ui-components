@@ -53,7 +53,9 @@ export class TerminalOutputComponent {
     // A virtual list measures a row as soon as it has drawn it, so the lines take their height first. One that isn't laid out yet takes it once it is.
     effect(() => {
       this.drawnMeasures?.add(() => {
-        const row = this.glyphs().nativeElement.offsetHeight > 0 ? this.readRow() : null;
+        if (this.glyphs().nativeElement.offsetHeight === 0)
+          return null;
+        const row = this.readRow();
         return () => {
           this.showDrawnRow(row);
           return false;
@@ -92,9 +94,7 @@ export class TerminalOutputComponent {
     this.follower.see(body);
   }
 
-  private showDrawnRow(row: string | null): void {
-    if (Object.isNull(row))
-      return;
+  private showDrawnRow(row: string): void {
     this.row.set(row);
     this.host.style.setProperty(TerminalOutputResources.terminalOutputRowProperty, row);
   }

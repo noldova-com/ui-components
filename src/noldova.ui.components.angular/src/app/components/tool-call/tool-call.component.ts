@@ -459,7 +459,7 @@ export class ToolCallComponent {
       this.isFitQueued = false;
       const header = this.header()?.nativeElement;
       const fit = Object.isUndefined(header) ? null : this.readFit(header);
-      return () => !Object.isNull(fit) && this.showDrawnFit(fit);
+      return Object.isNull(fit) ? null : () => this.showDrawnFit(fit);
     });
   }
 

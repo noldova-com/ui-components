@@ -1970,7 +1970,11 @@ export class VirtualListComponent<T> {
     this.padRows(rowsTop);
     if (this.drawnMeasures.isReadDue())
       this.takeMeasuredClamp(viewport);
-    this.drawnMeasures.measure();
+    // The rows an opening adds are measured within its step, before the page renders again, so what their parts' measures show is drawn first.
+    if (this.drawnMeasures.measure() && this.isGrowing) {
+      this.changeDetector.detectChanges();
+      this.settleDrawn();
+    }
     if (this.viewHeight() === 0 && viewport.clientHeight > 0) {
       this.viewHeight.set(VirtualListComponent.heightOf(viewport));
       this.correct();

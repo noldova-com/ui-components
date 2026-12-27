@@ -116,9 +116,11 @@ export class StepRowComponent {
     this.isMeasureQueued = true;
     this.drawnMeasures?.add(() => {
       this.isMeasureQueued = false;
-      const show = this.host.offsetWidth > 0 ? this.read() : null;
+      if (this.host.offsetWidth === 0)
+        return null;
+      const show = this.read();
       return () => {
-        const isChanged = show?.() ?? false;
+        const isChanged = show();
         if (isChanged)
           this.queueMeasure();
         return isChanged;
