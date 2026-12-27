@@ -2665,7 +2665,7 @@ describe("VirtualListComponent", () => {
         AppearanceFixture.expectPixels(releasedOffset, offset);
       });
 
-    it("stays busy and shows no loading line when a read of rows in view has stalled for 250 ms, after a fast wheel stops over them", async () => {
+    it("stays busy and shows no loading line when a read of rows in view has stalled for a second, after a fast wheel stops over them", async () => {
       const source = new VirtualListSourceFixture(10_000, 30);
       await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
       for (const read of [...source.reads])
@@ -2678,6 +2678,8 @@ describe("VirtualListComponent", () => {
 
       for (let frame = 0; frame < 16; frame++)
         await frameAsync();
+      time.advance(Resources.lateSpinnerDelay);
+      await settleAsync();
 
       expect([blankInView() > 0, viewport().getAttribute("aria-busy"), element().querySelector(".nol-virtual-list-status"), failure()]).toEqual([true, "true", null, null]);
       expect(element().textContent).not.toContain(VirtualListResources.virtualListLoading);

@@ -127,7 +127,7 @@ describe("GalleryVirtualFeedComponent", () => {
     expect(feed().getAttribute("aria-busy")).toBe("false");
   });
 
-  it("reads older messages at a local store's speed, and shows a slow source in a cell of its own, marked with a class of its own, whose feed stays busy without a loading line once a read has taken 250 ms", async () => {
+  it("reads older messages at a local store's speed, and shows a slow source in a cell of its own, marked with a class of its own, whose feed stays busy without a loading line once a read has taken a second", async () => {
     const source = await renderOnSourceAsync(GalleryResources.text.defaultState, GalleryResources.text.virtualFeedSlow);
     const cell = (caption: string): HTMLElement => DomFixture.one(element(), `.nol-gallery-specimen[aria-label="Virtual feed"] nol-gallery-cell[aria-label="${caption}"]`);
     const fast = cell("Default");

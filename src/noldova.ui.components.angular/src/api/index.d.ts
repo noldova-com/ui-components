@@ -1306,9 +1306,9 @@ export declare enum ToolCallOutputState {
 
   /**
    * The app is loading the output, or its rest for a call that has more
-   * output than it holds; the card shows a spinner and Loading output. For
-   * a rest, the row under what the card has stays empty, and shows a spinner
-   * alone once nothing has come for a second.
+   * output than it holds. The row under what the card has, or in its place,
+   * stays empty, and shows a spinner alone once nothing has come for a
+   * second; the spinner's name is only for screen readers.
    */
   Loading = "Loading",
 
@@ -2945,9 +2945,10 @@ export declare class AddressBarComponent {
 
   /**
    * Gives the children of the location at a path, for a chevron's menu,
-   * which shows Loading until they come and No folders when there are none or the
-   * promise rejects. An answer that comes after another chevron opened is
-   * dropped.
+   * which keeps an empty row until they come, with a spinner alone in it
+   * after a second, named for screen readers only, and shows No folders when
+   * there are none or the promise rejects. An answer that comes after another
+   * chevron opened is dropped.
    */
   public readonly childrenOf: InputSignal<(path: string) => Promise<readonly AddressSegment[]>>;
 
@@ -5651,7 +5652,8 @@ export declare abstract class DiffContent {
 
   /**
    * The line shown in the file's body to say what it holds, or null for
-   * none.
+   * none. While the content is pending, a spinner stands in its place after
+   * a second, and only screen readers get the line.
    */
   public readonly stateText: string | null;
 
@@ -18278,12 +18280,14 @@ export declare class VirtualListJump {
  * article itself has focus, so controls inside an article keep their keys.
  * Ctrl+Home and Ctrl+End move the focus to before and after the feed.
  *
- * Once a read of rows in view has taken 250 ms, either kind says so in a
- * status line, and announces it if the focused row is among them, so a
- * source that answers quickly never shows it; when a read fails, it says
- * and announces that the items couldn't load and offers Retry. Retry chosen
- * from the keyboard moves the focus into the list, to a row in view without
- * scrolling, and back to Retry when that read fails again.
+ * Once a read of rows in view has taken a second, an options list shows a
+ * spinner alone at the edge of those rows, named for screen readers only,
+ * and announces that they load if the focused row is among them, so a
+ * source that answers quickly never shows it; a feed shows nothing for it
+ * and stays busy. When a read fails, either kind says and announces that
+ * the items couldn't load and offers Retry. Retry chosen from the keyboard
+ * moves the focus into the list, to a row in view without scrolling, and
+ * back to Retry when that read fails again.
  *
  * A feed with the keyboard focus rings its view, inside its edges, in the
  * accent color, or `Highlight` under forced colors, and no article shows a
