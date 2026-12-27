@@ -2920,7 +2920,54 @@ describe("VirtualListComponent", () => {
 
       expect([Math.round(viewport().scrollTop) - before, isJumpShown()]).toEqual([0, false]);
     });
+
+    for (const isChangeFirst of [true, false])
+      for (const [size, words] of [["as tall as before", "news"], ["taller", "long ".repeat(60)]] as const)
+        it(`keeps what focus landed on in ${order} feed when its newest row is reported as changed right ${isChangeFirst ? "before" : "after"} the focus, ${size}`, async () => {
+          const source = numbered(1000);
+          await renderFeedAsync(source, null, latest);
+          const isNewestFirst = latest === VirtualListEdge.Start;
+          const newest = isNewestFirst ? 0 : 999;
+          const change = (): void => source.replace(newest, [`${words} ${newest}`]);
+          const rows = articles();
+          const control = DomFixture.one(DomFixture.present((isNewestFirst ? rows.at(-1) : rows[0]) ?? null), ".reply");
+          const isShown = (): boolean => {
+            const [view, box] = [viewport().getBoundingClientRect(), control.getBoundingClientRect()];
+            return control.isConnected && box.top >= view.top - 1 && box.bottom <= view.bottom + 1;
+          };
+          const wasShown = isShown();
+
+          if (isChangeFirst)
+            change();
+          control.focus();
+          const at = control.getBoundingClientRect().top;
+          if (!isChangeFirst)
+            change();
+          await settleAsync();
+          await settleAsync();
+
+          expect([wasShown, isShown(), Math.round(control.getBoundingClientRect().top - at), feed.positions.at(-1)?.isFollowing]).toEqual([false, true, 0, false]);
+        });
   }
+
+  it("goes back to the end of a following feed when the browser clamps its scroll by more than the follow's reach, the content grows back before the clamp's scroll event, and focus landed on a control already in view", async () => {
+    await renderFeedAsync(numbered(1000));
+    const rows = DomFixture.one(element(), ".nol-virtual-list-rows");
+    const end = viewport().scrollTop;
+    const isWhole = (row: HTMLElement): boolean => row.getBoundingClientRect().top >= viewport().getBoundingClientRect().top;
+    const control = DomFixture.one(DomFixture.present(articles().find(isWhole) ?? null), ".reply");
+
+    control.focus({ preventScroll: true });
+    Object.assign(rows.style, { boxSizing: "border-box", height: `${rows.offsetHeight - 150}px`, overflow: "hidden" });
+    const clamped = end - viewport().scrollTop;
+    Object.assign(rows.style, { boxSizing: String.empty, height: String.empty, overflow: String.empty });
+    viewport().dispatchEvent(new Event("scroll"));
+    const box = control.getBoundingClientRect();
+    const isInView = box.top < viewport().getBoundingClientRect().bottom;
+    await settleAsync();
+
+    expect([Math.round(clamped), isInView, Math.round(fromEnd()), isJumpShown()]).toEqual([150, true, 0, false]);
+  });
 
   for (const [order, latest] of [["an oldest-first", VirtualListEdge.End], ["a newest-first", VirtualListEdge.Start]] as const)
     for (const [name, input] of [["wheel", (): Event => new WheelEvent("wheel")], ["key", (): Event => new KeyboardEvent("keydown", { key: "Shift" })],
