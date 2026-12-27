@@ -33,9 +33,9 @@ export class SiteDocsSearchIndex {
   private static readonly SPACE: string = " ";
   private static readonly SECTION_LEVELS: ReadonlySet<number> = new Set([2, 3]);
   private static readonly TITLE_LEVEL: number = 1;
-  // The kinds of a page's text that stand apart from what is beside them, so a space parts their words.
-  private static readonly BLOCKS: ReadonlySet<MarkdownNodeKind> = new Set([MarkdownNodeKind.Paragraph, MarkdownNodeKind.Heading, MarkdownNodeKind.ListItem, MarkdownNodeKind.TaskItem,
-    MarkdownNodeKind.Code, MarkdownNodeKind.TableHeaderCell, MarkdownNodeKind.TableCell]);
+  // The kinds of a page's text that part the words around them, so a space stands there.
+  private static readonly SPACED: ReadonlySet<MarkdownNodeKind> = new Set([MarkdownNodeKind.Paragraph, MarkdownNodeKind.Heading, MarkdownNodeKind.ListItem, MarkdownNodeKind.TaskItem,
+    MarkdownNodeKind.Code, MarkdownNodeKind.TableHeaderCell, MarkdownNodeKind.TableCell, MarkdownNodeKind.SoftBreak, MarkdownNodeKind.HardBreak]);
 
   public readonly sections: readonly SiteDocsSearchSection[];
 
@@ -80,28 +80,29 @@ export class SiteDocsSearchIndex {
     const add = (): void => {
       sections.push(new SiteDocsSearchSection(page, group, heading, fragment, text.replace(SiteDocsSearchIndex.SPACES, SiteDocsSearchIndex.SPACE).trim()));
     };
-    for (const node of nodes) {
-      if (node.kind !== MarkdownNodeKind.Heading || !SiteDocsSearchIndex.SECTION_LEVELS.has(node.value)) {
-        if (node.kind !== MarkdownNodeKind.Heading || node.value !== SiteDocsSearchIndex.TITLE_LEVEL)
-          text += SiteDocsSearchIndex.textOf(node);
-        continue;
+    // A heading in a quote or a list starts a section too, as the outline lists it.
+    const read = (node: MarkdownNode): void => {
+      if (node.kind === MarkdownNodeKind.Heading && SiteDocsSearchIndex.SECTION_LEVELS.has(node.value)) {
+        add();
+        heading = SiteDocsSearchIndex.wordsOf(node.children).trim();
+        fragment = fragments.take(heading);
+        text = String.empty;
+        return;
       }
-      add();
-      heading = SiteDocsSearchIndex.wordsOf(node.children).trim();
-      fragment = fragments.take(heading);
-      text = String.empty;
-    }
+      if (node.kind === MarkdownNodeKind.Image)
+        return;
+      const edge = SiteDocsSearchIndex.edgeOf(node);
+      text += edge + node.text;
+      node.children.forEach(read);
+      text += edge;
+    };
+    nodes.filter(t => t.kind !== MarkdownNodeKind.Heading || t.value !== SiteDocsSearchIndex.TITLE_LEVEL).forEach(read);
     add();
     return sections;
   }
 
-  private static textOf(node: MarkdownNode): string {
-    if (node.kind === MarkdownNodeKind.Image)
-      return String.empty;
-    if (node.kind === MarkdownNodeKind.SoftBreak || node.kind === MarkdownNodeKind.HardBreak)
-      return SiteDocsSearchIndex.SPACE;
-    const text = node.text + node.children.map(t => SiteDocsSearchIndex.textOf(t)).join(String.empty);
-    return SiteDocsSearchIndex.BLOCKS.has(node.kind) ? `${SiteDocsSearchIndex.SPACE}${text}${SiteDocsSearchIndex.SPACE}` : text;
+  private static edgeOf(node: MarkdownNode): string {
+    return SiteDocsSearchIndex.SPACED.has(node.kind) ? SiteDocsSearchIndex.SPACE : String.empty;
   }
 
   // A heading's words as the page's element holds them, where a line break has no text.

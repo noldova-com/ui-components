@@ -52,7 +52,7 @@ export class SiteDocsComponent {
   private isHeadingToFocus: boolean = false;
 
   protected readonly partResources: typeof SiteDocsResources = SiteDocsResources;
-  protected readonly shownLink: Signal<string> = this.navigator.pageLink;
+  protected readonly shownPath: Signal<string> = this.navigator.pagePath;
   protected readonly isMenuOpen: WritableSignal<boolean> = signal(false);
 
   public readonly groups = input.required<readonly SiteDocsGroup[]>();

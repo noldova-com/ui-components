@@ -16,8 +16,8 @@ LICENSE file in the root directory of this source tree.
       }
       <ul class="nol-site-docs-menu-list">
         @for (page of group.pages; track page.path) {
-          <li><a class="nol-site-docs-menu-link" [nolSiteDocsLink]="page.link" [class.nol-site-docs-menu-current]="page.link === shownLink()"
-            [attr.aria-current]="page.link === shownLink() ? partResources.currentPage : null" (followed)="choosePage()">{{ page.title }}</a></li>
+          <li><a class="nol-site-docs-menu-link" [nolSiteDocsLink]="page.link" [class.nol-site-docs-menu-current]="page.link === shownPath()"
+            [attr.aria-current]="page.link === shownPath() ? partResources.currentPage : null" (followed)="choosePage()">{{ page.title }}</a></li>
         }
       </ul>
     }

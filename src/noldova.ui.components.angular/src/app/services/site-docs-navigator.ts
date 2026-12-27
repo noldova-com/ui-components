@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { DOCUMENT, Injectable, type Signal, type WritableSignal, inject, signal } from "@angular/core";
+import { DOCUMENT, Injectable, type Signal, type WritableSignal, computed, inject, signal } from "@angular/core";
 import { NavigationEnd, Router, type UrlTree } from "@angular/router";
 
 import "@noldova/context.core";
@@ -21,6 +21,9 @@ export class SiteDocsNavigator {
 
   // The shown page's address without its section, empty before the first page.
   public readonly pageLink: Signal<string> = this.shownLink.asReadonly();
+
+  // The same without its query, as a page of the menu names itself.
+  public readonly pagePath: Signal<string> = computed(() => this.pathOf(this.shownLink()));
 
   public constructor() {
     this.router.events.subscribe(event => {
@@ -40,6 +43,12 @@ export class SiteDocsNavigator {
     const isOpened = await this.router.navigateByUrl(tree, { onSameUrlNavigation: "reload" });
     if (isOpened && Object.isNull(tree.fragment))
       this.window?.scrollTo(0, 0);
+  }
+
+  private pathOf(link: string): string {
+    const tree = this.router.parseUrl(link);
+    tree.queryParams = {};
+    return this.router.serializeUrl(tree);
   }
 
   private linkOf(url: string): string {

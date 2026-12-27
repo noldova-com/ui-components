@@ -112,13 +112,19 @@ describe("SiteDocsComponent", () => {
     expect(document.activeElement).toBe(link);
   });
 
-  it("marks the page that is open already as the shell comes", async () => {
+  it.each(["/install#windows", "/install?from=home", "/install?from=home#windows"])("marks the page that is open already at %s as the shell comes, and keeps it marked from section to section", async url => {
     TestBed.configureTestingModule({ providers: [provideRouter([...SiteDocsSampleFixture.ROUTES], withComponentInputBinding()), provideMarkdown()] });
-    await TestBed.inject(Router).navigateByUrl("/install#windows");
+    await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(SiteDocsHostComponent);
     await fixture.whenStable();
+    const host = DomFixture.host(fixture);
+    const marked = (): readonly (readonly string[])[] => ["[aria-current=page]", ".nol-site-docs-menu-current"].map(t => DomFixture.all(host, `#nol-site-docs-menu ${t}`).map(u => u.textContent.trim()));
 
-    expect(DomFixture.all(DomFixture.host(fixture), "#nol-site-docs-menu [aria-current=page]").map(t => t.textContent.trim())).toEqual(["Install"]);
+    expect(marked()).toEqual([["Install"], ["Install"]]);
+    (await SiteDocsFixture.untilAsync(() => SiteDocsFixture.byText(host, ".nol-site-docs-outline-link", "Checking a download"))).click();
+    await SiteDocsFixture.routedAsync(`${url.replace(/#.*/u, "")}#checking-a-download`);
+    await fixture.whenStable();
+    expect(marked()).toEqual([["Install"], ["Install"]]);
   });
 
   it("sets the root's header height as it first renders, before a frame lets the header's size be observed", () => {

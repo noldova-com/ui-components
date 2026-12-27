@@ -7,7 +7,7 @@
  */
 
 import { Component, DOCUMENT, DestroyRef, ElementRef, type Signal, type WritableSignal, afterNextRender, afterRenderEffect, inject, input, signal, viewChild } from "@angular/core";
-import { NavigationEnd, Router } from "@angular/router";
+import { NavigationEnd, NavigationStart, Router } from "@angular/router";
 
 import "@noldova/context.core";
 
@@ -35,6 +35,7 @@ export class SiteDocsOutlineComponent {
 
   private readonly document: Document = inject(DOCUMENT);
   private readonly router: Router = inject(Router);
+  private isGoingBack: boolean = false;
   private fragmentToReach: string | null = null;
   private heldHeading: HTMLElement | null = null;
 
@@ -65,7 +66,9 @@ export class SiteDocsOutlineComponent {
       for (const name of SiteDocsOutlineComponent.READER_INPUTS)
         this.document.addEventListener(name, release, { capture: true, passive: true });
       const navigations = this.router.events.subscribe(event => {
-        if (event instanceof NavigationEnd)
+        if (event instanceof NavigationStart)
+          this.isGoingBack = !Object.isNullOrUndefined(event.restoredState);
+        else if (event instanceof NavigationEnd)
           this.arrive(event.urlAfterRedirects);
       });
       destroyRef.onDestroy(() => {
@@ -94,8 +97,9 @@ export class SiteDocsOutlineComponent {
     });
   }
 
+  // Back and forward come with the place the browser restores, so their section isn't reached again.
   private arrive(url: string): void {
-    this.fragmentToReach = this.router.parseUrl(url).fragment;
+    this.fragmentToReach = this.isGoingBack ? null : this.router.parseUrl(url).fragment;
     this.heldHeading = null;
     this.refresh();
   }

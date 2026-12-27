@@ -93,6 +93,12 @@ describe("SiteDocsSearchIndex", () => {
     expect(index.sections.map(t => [t.heading, t.fragment, t.text])).toEqual([[null, null, ""], ["__init__ and the page", "__init__-and-the-page", "One."], ["Setting", "setting", "Two lines"]]);
   });
 
+  it("starts a section at a heading in a quote or a list too, and names each in the page's order", () => {
+    const index = of("Opening.\n\n> Before.\n>\n> ## Usage\n>\n> Quoted.\n\nAfter.\n\n- One\n- ## Usage\n\n  Listed.\n\n1. > ### Tools\n   >\n   > Deep.\n\n## Usage\n\nLast.");
+
+    expect(index.sections.map(t => [t.fragment, t.text])).toEqual([[null, "Opening. Before."], ["usage", "Quoted. After. One"], ["usage-1", "Listed."], ["tools", "Deep."], ["usage-2", "Last."]]);
+  });
+
   it("names no section as the page's own anchor", () => {
     expect(of("## Docs main\n\nOne.").sections.map(t => t.fragment)).toEqual([null, "docs-main-1"]);
   });

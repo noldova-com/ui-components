@@ -77,13 +77,18 @@ describe("SiteDocsComponent's navigation", () => {
 
     it.each([
       ["heron", "Docs main", "docs-main-1"],
-      ["bittern", "Usage", "usage"],
-      ["godwit", "Usage", "usage-1"],
+      ["curlew", "Usage", "usage"],
+      ["plover", "Usage", "usage-1"],
+      ["whimbrel", "Usage", "usage-2"],
+      ["dotterel", "Usage", "usage-2"],
+      ["bittern", "Usage", "usage-3"],
+      ["godwit", "Usage", "usage-4"],
       ["dunlin", "__init__", "__init__"]
     ])("leads from %s to the section that holds it, and again once the reader has scrolled away", async (word, title, fragment) => {
       const host = DomFixture.host(await SiteDocsFixture.renderAsync(SiteDocsSampleFixture.LINK));
       const reachedAsync = (): Promise<void> => SiteDocsFixture.untilAsync(() => {
-        const heading = DomFixture.all(host, ".nol-markdown-heading").find(t => t.nextElementSibling?.textContent?.includes(word));
+        const text = DomFixture.all(host, ".nol-site-docs-page-body p").find(t => t.textContent.includes(word));
+        const heading = DomFixture.all(host, ".nol-markdown-heading").findLast(t => text && t.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING);
         expect(heading?.textContent?.trim()).toBe(title);
         expect(Math.abs(Number(heading?.getBoundingClientRect().top) - bandBottom(host))).toBeLessThanOrEqual(1);
       });
@@ -130,6 +135,41 @@ describe("SiteDocsComponent's navigation", () => {
     } finally {
       scrolled.mockRestore();
     }
+  });
+
+  it.each([["back", "docs-main-1"], ["forward", "__init__"]] as const)("leaves the place to the browser on the way %s to a section, also as the page grows, and reaches the section once it is chosen again", async (way, fragment) => {
+    await SiteDocsFixture.viewAsync(1440, 900);
+    const host = DomFixture.host(await SiteDocsFixture.renderAsync(SiteDocsSampleFixture.LONG_LINK));
+    TestBed.inject(Router).setUpLocationChangeListener();
+    const chooseAsync = async (title: string, name: string): Promise<void> => {
+      const link = await SiteDocsFixture.untilAsync(() => SiteDocsFixture.byText(host, outlineLinks, title));
+      link.click();
+      await SiteDocsFixture.routedAsync(`${SiteDocsSampleFixture.LONG_LINK}#${name}`);
+    };
+    const goAsync = async (to: "back" | "forward", name: string): Promise<void> => {
+      TestBed.inject(Location)[to]();
+      await SiteDocsFixture.routedAsync(`${SiteDocsSampleFixture.LONG_LINK}#${name}`);
+      await TestBed.inject(ApplicationRef).whenStable();
+    };
+    await chooseAsync("Docs main", "docs-main-1");
+    await chooseAsync("__init__", "__init__");
+    if (way === "forward")
+      await goAsync("back", "docs-main-1");
+    scrollDown();
+    const reached = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    try {
+      await goAsync(way, fragment);
+      expect(window.scrollY).toBe(PLACE);
+      DomFixture.one(host, "main h1").style.paddingBlockStart = "20rem";
+      document.fonts.dispatchEvent(new Event("loadingdone"));
+      expect(reached).not.toHaveBeenCalled();
+    } finally {
+      reached.mockRestore();
+    }
+    const title = fragment === "__init__" ? fragment : "Docs main";
+    await chooseAsync(title, fragment);
+    await SiteDocsFixture.untilAsync(() => expect(Math.abs(SiteDocsFixture.byText(host, ".nol-markdown-heading", title).getBoundingClientRect().top - bandBottom(host))).toBeLessThanOrEqual(1));
   });
 
   it.each([

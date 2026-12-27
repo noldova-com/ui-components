@@ -37,14 +37,14 @@ A result: its page's title in `text-strong` at the emphasis weight, and under it
 
 The site projects its header, its router's outlet and its footer into the shell.
 A plain click on a header's or footer's link to a page of the site goes through the router; the page's own anchors and other sites stay the browser's.
-A page chosen from the header, the footer, the menu, the search or the page's text opens at its top, and a section under the search, also when it is the one shown; the browser's back and forward keep the place they restore.
+A page chosen from the header, the footer, the menu, the search or the page's text opens at its top, and a section under the search, also when it is the one shown; the browser's back and forward keep the place they restore, also to a section.
 A click with a modifier on any link of the shell is the browser's, and changes nothing on the page.
 
 The menu is a navigation landmark named Pages. It lists the site's groups, the first with no heading, and marks the shown page's link with `aria-current="page"` and the selected fill, `Highlight` in forced colors.
 Below 48rem the Pages button opens and closes it, and Escape, pressed in it or on the button, closes it with the focus on the button; choosing a page closes it and moves the focus to the page's title.
 It and the header's own menu close each other.
 
-The search reads the pages' text in the browser, split at each heading of the second and third level, and finds a page when one of its sections, its title and its group together have every word typed, in any order and case.
+The search reads the pages' text in the browser, split at each heading of the second and third level, also one in a quote or a list, and finds a page when one of its sections, its title and its group together have every word typed, in any order and case.
 Pages whose title or group has every word come first and open at their top, then those with a heading that has them, then the rest by how often their text has the words; each page comes once, with its best section.
 It is a combobox with a listbox: the arrow keys choose a result, Enter opens it, and Escape closes the list and, pressed again, clears the text.
 The list closes too, and keeps the text, once the focus leaves the search, another page opens or a phone's reader scrolls the field under the header; typing or the down arrow opens it again.
