@@ -9,7 +9,9 @@
 import { EnvironmentInjector, PLATFORM_ID, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
+import { CodeTokenKind } from "../../../src/app/enums/code-token-kind";
 import { MarkdownMarkKind } from "../../../src/app/enums/markdown-mark-kind";
+import { CodeHighlights } from "../../../src/app/services/code-highlights";
 import { MarkdownHighlights } from "../../../src/app/services/markdown-highlights";
 import { CodeHighlightsFixture } from "../../fixtures/code-highlights.fixture";
 
@@ -28,6 +30,15 @@ describe("MarkdownHighlights", () => {
 
     expect([Object.values(MarkdownMarkKind).map(t => MarkdownHighlights.nameOf(t)), registered, names.some(t => CSS.highlights.has(t))])
       .toEqual([names, [true, true], false]);
+  });
+
+  it("draws a variable above the code's colors, also when those register again later", () => {
+    TestBed.inject(MarkdownHighlights);
+    TestBed.inject(CodeHighlights);
+
+    const code = Object.values(CodeTokenKind).map(t => CSS.highlights.get(CodeHighlights.nameOf(t))?.priority);
+
+    expect([CSS.highlights.get(MarkdownHighlights.nameOf(MarkdownMarkKind.Variable))?.priority, [...new Set(code)]]).toEqual([1, [0]]);
   });
 
   it("adds ranges to their kind's highlight and takes back only those its removal names", () => {

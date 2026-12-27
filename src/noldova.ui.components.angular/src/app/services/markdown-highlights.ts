@@ -66,6 +66,7 @@ export class MarkdownHighlights {
       [MarkdownMarkKind.Change]: new Highlight(),
       [MarkdownMarkKind.Variable]: new Highlight()
     });
+    set.highlights[MarkdownMarkKind.Variable].priority = MarkdownHighlightsResources.markdownVariableHighlightPriority;
     for (const kind of Object.values(MarkdownMarkKind))
       CSS.highlights.set(MarkdownHighlights.nameOf(kind), set.highlights[kind]);
     MarkdownHighlights.shared.set(page, set);
