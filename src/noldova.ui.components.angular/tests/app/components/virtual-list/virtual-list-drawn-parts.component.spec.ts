@@ -10,6 +10,8 @@ import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { PermissionCardComponent } from "../../../../src/app/components/permission-card/permission-card.component";
+import { StepRowComponent } from "../../../../src/app/components/step-row/step-row.component";
+import { TerminalOutputComponent } from "../../../../src/app/components/terminal-output/terminal-output.component";
 import { ToolCallComponent } from "../../../../src/app/components/tool-call/tool-call.component";
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";
 import { VirtualRowDirective } from "../../../../src/app/components/virtual-list/virtual-row.directive";
@@ -19,6 +21,7 @@ import { ToolCallStatus } from "../../../../src/app/enums/tool-call-status";
 import { ArrayVirtualListSource } from "../../../../src/app/models/array-virtual-list-source";
 import { PermissionRequest } from "../../../../src/app/models/permission-request";
 import { PermissionRequester } from "../../../../src/app/models/permission-requester";
+import { TerminalOutputLine } from "../../../../src/app/models/terminal-output-line";
 import { ToolCall } from "../../../../src/app/models/tool-call";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
@@ -54,6 +57,9 @@ class DrawnPartRow {
   public readonly request: PermissionRequest;
   public readonly call: ToolCall;
   public readonly deep: ToolCall;
+  public readonly lines: readonly TerminalOutputLine[];
+  public readonly state: string | null;
+  public readonly isOpen: boolean;
   public readonly isHidden: boolean;
 
   public constructor(at: number) {
@@ -66,6 +72,9 @@ class DrawnPartRow {
       { error: "Stopped", startedAt: new Date(0), endedAt: new Date(83000), children: at % 3 === 0 ? [child] : [] });
     this.deep = Array.from({ length: 5 }, (_, t) => 5 - t).reduce((inner, t) => new ToolCall(`${this.key} level ${t}`,
       "Search the project's folder for every settings file", ToolCallKind.Search, ToolCallStatus.Failed, { error: "Stopped", children: [inner] }), child);
+    this.lines = Array.from({ length: 1 + 5 * (at % 4) }, (_, t) => new TerminalOutputLine(`${this.key} line ${t} of the build's output`));
+    this.state = at % 5 === 4 ? null : "Finished in 83 s";
+    this.isOpen = at % 2 === 1;
     this.isHidden = at % 7 === 6;
   }
 }
@@ -77,22 +86,40 @@ const PARTS: readonly DrawnPart[] = [
   new DrawnPart("call", "tool calls in a narrow place", "180px"),
   new DrawnPart("deep", "tool calls deep in tool calls", "400px"),
   new DrawnPart("deep", "tool calls deep in tool calls in a narrow place", "180px", "8000px"),
-  new DrawnPart("plain", "plain tool calls", "400px")
+  new DrawnPart("plain", "plain tool calls", "400px"),
+  new DrawnPart("terminal", "terminal output", "400px"),
+  new DrawnPart("terminal", "terminal output in a narrow place", "180px"),
+  new DrawnPart("step", "step rows", "400px"),
+  new DrawnPart("step", "step rows with no room for their state beside their words", "180px")
 ];
 
 const SWITCHES: readonly LookSwitch[] = [new LookSwitch("quiet", "call"), new LookSwitch("plain", "call"), new LookSwitch("call", "quiet")];
 
 @Component({
-  imports: [PermissionCardComponent, ToolCallComponent, VirtualListComponent, VirtualRowDirective],
+  imports: [PermissionCardComponent, StepRowComponent, TerminalOutputComponent, ToolCallComponent, VirtualListComponent, VirtualRowDirective],
   template: `
     <nol-virtual-list label="Turns" [source]="source" [style.width]="width()" [style.height]="height()">
       <ng-template [nolVirtualRow]="source" let-item>
         <p>{{ item.key }}</p>
         <div [hidden]="item.isHidden">
-          @if (kind() === "card") {
-            <nol-permission-card [request]="item.request" />
-          } @else {
-            <nol-tool-call [call]="kind() === 'deep' ? item.deep : item.call" [plain]="kind() === 'plain'" [quiet]="kind() === 'quiet'" />
+          @switch (kind()) {
+            @case ("card") {
+              <nol-permission-card [request]="item.request" />
+            }
+            @case ("terminal") {
+              <nol-terminal-output [lines]="item.lines" />
+            }
+            @case ("step") {
+              <nol-step-row icon="search" label="Search the project's folder for every settings file" [expanded]="item.isOpen">
+                @if (item.state; as state) {
+                  <span nolStepRowEnd style="white-space: nowrap">{{ state }}</span>
+                }
+                <p>{{ item.key }}</p>
+              </nol-step-row>
+            }
+            @default {
+              <nol-tool-call [call]="kind() === 'deep' ? item.deep : item.call" [plain]="kind() === 'plain'" [quiet]="kind() === 'quiet'" />
+            }
           }
         </div>
       </ng-template>

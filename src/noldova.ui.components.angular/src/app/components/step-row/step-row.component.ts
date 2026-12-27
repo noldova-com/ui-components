@@ -12,8 +12,10 @@ import { Component, DestroyRef, ElementRef, Injector, type Signal, ViewEncapsula
 
 import "@noldova/context.core";
 
+import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { IconName } from "../../models/icon-name.js";
 import { OverlaySide } from "../../models/overlay-side.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { StepRowResources } from "./step-row.resources.js";
 
@@ -37,6 +39,7 @@ export class StepRowComponent {
 
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector: Injector = inject(Injector);
+  private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
   private readonly toggleElement: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("toggleElement");
   private readonly sizer: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>("sizer");
   private readonly labelText: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("title");
@@ -44,6 +47,7 @@ export class StepRowComponent {
   private readonly arrow: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("arrow");
   private readonly end: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("end");
   private readonly isCut: WritableSignal<boolean> = signal(false);
+  private isMeasureQueued: boolean = false;
   private readonly hasLines: Signal<boolean> = computed(() => [this.label(), this.excerpt() ?? String.empty].some(t => t.includes(StepRowResources.lineBreak)));
 
   protected readonly resources: typeof StepRowResources = StepRowResources;
@@ -78,6 +82,14 @@ export class StepRowComponent {
           sizes.observe(part);
       this.measure();
     });
+    effect(() => {
+      this.label();
+      this.excerpt();
+      this.icon();
+      this.isOpen();
+      this.opens();
+      this.queueMeasure();
+    });
     inject(DestroyRef).onDestroy(() => sizes.disconnect());
     effect(() => {
       this.opens();
@@ -96,7 +108,30 @@ export class StepRowComponent {
       afterNextRender(() => this.toggleElement()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
+  // A virtual list measures a row as soon as it has drawn it, so what stands after the words takes its line first. The look that changes gives the words
+  // other room, so the row is measured again until nothing changes.
+  private queueMeasure(): void {
+    if (this.isMeasureQueued)
+      return;
+    this.isMeasureQueued = true;
+    this.drawnMeasures?.add(() => {
+      this.isMeasureQueued = false;
+      const show = this.host.offsetWidth > 0 ? this.read() : null;
+      return () => {
+        const isChanged = show?.() ?? false;
+        if (isChanged)
+          this.queueMeasure();
+        return isChanged;
+      };
+    });
+  }
+
   private measure(): void {
+    this.read()();
+  }
+
+  // Returns the write, which tells whether the row's look changed.
+  private read(): () => boolean {
     const width = (element: HTMLElement): number => element.getBoundingClientRect().width;
     const title = this.labelText().nativeElement;
     const heading = title.parentElement as HTMLElement;
@@ -110,12 +145,17 @@ export class StepRowComponent {
     const isStacked = ends.length > 0 && before + floor + endNeed > room;
     const sizer = this.sizer()?.nativeElement;
     const words = before + (sizer ?? title).scrollWidth + (Object.isUndefined(excerpt) ? 0 : gap + excerpt.scrollWidth);
-    this.hasEnd.set(ends.length > 0);
-    this.isStacked.set(isStacked);
-    if (Object.isUndefined(sizer))
-      this.isCut.set(ends.length > 0 ? [title, excerpt].some(t => !Object.isUndefined(t) && t.scrollWidth > t.clientWidth) : words > room + 1);
-    else
-      this.isCut.set(words > room - StepRowResources.openSlack - (ends.length === 0 ? 0 : isStacked ? this.arrow().nativeElement.offsetWidth + gap : endNeed));
+    const hasEnd = ends.length > 0;
+    const isCut = Object.isUndefined(sizer)
+      ? hasEnd ? [title, excerpt].some(t => !Object.isUndefined(t) && t.scrollWidth > t.clientWidth) : words > room + 1
+      : words > room - StepRowResources.openSlack - (!hasEnd ? 0 : isStacked ? this.arrow().nativeElement.offsetWidth + gap : endNeed);
+    return () => {
+      const isChanged = hasEnd !== this.hasEnd() || isStacked !== this.isStacked() || isCut !== this.isCut();
+      this.hasEnd.set(hasEnd);
+      this.isStacked.set(isStacked);
+      this.isCut.set(isCut);
+      return isChanged;
+    };
   }
 
   private static partsOf(element: HTMLElement): readonly HTMLElement[] {

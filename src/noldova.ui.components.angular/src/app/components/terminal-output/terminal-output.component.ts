@@ -6,16 +6,18 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, DestroyRef, ElementRef, type Signal, ViewEncapsulation, type WritableSignal, afterNextRender, afterRenderEffect, computed, inject,
+import { Component, DestroyRef, ElementRef, type Signal, ViewEncapsulation, type WritableSignal, afterNextRender, afterRenderEffect, computed, effect, inject,
   input, signal, viewChild } from "@angular/core";
 
 import "@noldova/context.core";
 
+import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { TerminalOutputLine } from "../../models/terminal-output-line.js";
 import { TerminalOutputPalette } from "../../models/terminal-output-palette.js";
 import { TerminalOutputSegment } from "../../models/terminal-output-segment.js";
 import { ScrollEndFollower } from "../../models/scroll-end-follower.js";
 import { ThemeChangeWatch } from "../../models/theme-change-watch.js";
+import { VirtualListTokens } from "../../models/virtual-list-tokens.js";
 import { Resources } from "../../../resources.js";
 import { DomResources } from "../../../dom-resources.js";
 import { TerminalOutputResources } from "./terminal-output.resources.js";
@@ -32,6 +34,7 @@ import { TerminalOutputResources } from "./terminal-output.resources.js";
 })
 export class TerminalOutputComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly drawnMeasures: DrawnMeasures | null = inject(VirtualListTokens.drawnMeasures, { optional: true });
   private readonly body: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("body");
   private readonly sample: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("sample");
   private readonly glyphs: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>("glyphs");
@@ -47,6 +50,16 @@ export class TerminalOutputComponent {
 
   public constructor() {
     const destroyRef = inject(DestroyRef);
+    // A virtual list measures a row as soon as it has drawn it, so the lines take their height first. One that isn't laid out yet takes it once it is.
+    effect(() => {
+      this.drawnMeasures?.add(() => {
+        const row = this.glyphs().nativeElement.offsetHeight > 0 ? this.readRow() : null;
+        return () => {
+          this.showDrawnRow(row);
+          return false;
+        };
+      });
+    });
     afterNextRender(() => {
       const forced = matchMedia(DomResources.forcedColorsQuery);
       const repaint = (): void => {
@@ -54,7 +67,7 @@ export class TerminalOutputComponent {
       };
       const restyle = (): void => {
         repaint();
-        this.row.set(`${String(this.measureRow())}px`);
+        this.row.set(this.readRow());
       };
       const sizes = new ResizeObserver(restyle);
       sizes.observe(this.sample().nativeElement, { box: TerminalOutputResources.terminalOutputSampleBox });
@@ -79,9 +92,16 @@ export class TerminalOutputComponent {
     this.follower.see(body);
   }
 
-  private measureRow(): number {
+  private showDrawnRow(row: string | null): void {
+    if (Object.isNull(row))
+      return;
+    this.row.set(row);
+    this.host.style.setProperty(TerminalOutputResources.terminalOutputRowProperty, row);
+  }
+
+  private readRow(): string {
     const height = Math.ceil(this.glyphs().nativeElement.getBoundingClientRect().height);
     const factor = Number.parseFloat(getComputedStyle(this.body().nativeElement).getPropertyValue(TerminalOutputResources.terminalOutputLineHeightToken));
-    return Math.floor(Math.ceil(height * devicePixelRatio) * factor) / devicePixelRatio;
+    return `${String(Math.floor(Math.ceil(height * devicePixelRatio) * factor) / devicePixelRatio)}px`;
   }
 }
