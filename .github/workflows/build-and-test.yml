@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test
-    uses: noldova-com/.github/.github/workflows/build-and-test.yml@9e81310696b70f1624deae6c94c227384f5f83dc # v2.71.0
+    uses: noldova-com/.github/.github/workflows/build-and-test.yml@0468d3450b814272fe950698a77e196b689e71ed # trial of .github pull request 137
     permissions:
       contents: read
       packages: read
