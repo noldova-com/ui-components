@@ -15,6 +15,7 @@ import { MessageActionDirective } from "../../../../src/app/components/message/m
 import { MessageComponent } from "../../../../src/app/components/message/message.component";
 import { MessageFooterEndDirective } from "../../../../src/app/components/message/message-footer-end.directive";
 import { MessageAuthorKind } from "../../../../src/app/enums/message-author-kind";
+import { MessageFooterPlacement } from "../../../../src/app/enums/message-footer-placement";
 import { MessageAuthor } from "../../../../src/app/models/message-author";
 import type { MessageBlock } from "../../../../src/app/models/message-block";
 import { MessageText } from "../../../../src/app/models/message-text";
@@ -33,7 +34,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
           <button type="button" nol-icon-button nolMessageAction icon="history" label="Rewind to here" [attr.aria-expanded]="expanded()"></button>
         }
         @if (hasEnd()) {
-          <button type="button" nol-icon-button nolMessageFooterEnd icon="query_stats" label="Show stats"></button>
+          <button type="button" nol-icon-button nolMessageFooterEnd [nolMessageFooterEndPlacement]="placement()" icon="query_stats" label="Show stats"></button>
         }
       </nol-message>
     </div>
@@ -50,6 +51,7 @@ class ContinuationHostComponent {
   public readonly actionsShown: WritableSignal<boolean> = signal(false);
   public readonly actionsTop: WritableSignal<string | null> = signal(null);
   public readonly expanded: WritableSignal<boolean> = signal(false);
+  public readonly placement: WritableSignal<MessageFooterPlacement> = signal(MessageFooterPlacement.AfterTime);
   public readonly direction: WritableSignal<string> = signal("ltr");
 }
 
@@ -182,10 +184,25 @@ describe("MessageComponent as a row's continuation with actions", () => {
     expect(find(".nol-message-actions").getBoundingClientRect().top - find("nol-message").getBoundingClientRect().top).toBeCloseTo(6, 1);
   });
 
+  it("keeps its tools in the corner while an item placed at the footer's end always shows, and ends its text before them", async () => {
+    await renderAsync(t => {
+      t.hasEnd.set(true);
+      t.placement.set(MessageFooterPlacement.End);
+    });
+    await DomChangeFixture.untilAsync(() => expect(find("nol-message").style.getPropertyValue("--nol-message-tools-width")).not.toBe(""));
+    const tools = find(".nol-message-tools");
+
+    expect(getComputedStyle(tools).opacity).toBe("1");
+    expect(tools.getBoundingClientRect().top).toBeGreaterThanOrEqual(find("nol-message").getBoundingClientRect().top);
+    expect(firstLine().right).toBeLessThan(tools.getBoundingClientRect().left);
+    expect(getComputedStyle(tools).borderTopWidth).toBe("0px");
+  });
+
   it("keeps its text as wide as the message allows when it has no actions", async () => {
     await renderAsync(t => {
       t.copyable.set(false);
       t.hasAction.set(false);
+      t.actionsShown.set(true);
     });
 
     expect(getComputedStyle(find(".nol-message-content")).paddingInlineEnd).toBe("0px");

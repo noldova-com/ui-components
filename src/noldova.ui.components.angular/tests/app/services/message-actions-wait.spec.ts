@@ -81,6 +81,15 @@ describe("MessageActionsWait", () => {
     expect([hidden, isWaiting()]).toEqual([false, false]);
   });
 
+  it("ends the wait as soon as the pointer moves over the actions", () => {
+    leave(message, {});
+    const waiting = isWaiting();
+    DomFixture.one(message, ".nol-message-actions")
+      .dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: message.getBoundingClientRect().top - 10 }));
+
+    expect([waiting, isWaiting(), time.timerCount]).toEqual([true, false, 0]);
+  });
+
   it("ends the wait when a move comes from the document itself", () => {
     leave(message, {});
     const waiting = isWaiting();

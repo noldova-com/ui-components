@@ -19,6 +19,7 @@ import { ButtonVariant } from "../../enums/button-variant.js";
 import { CopyState } from "../../enums/copy-state.js";
 import { MessageAuthorKind } from "../../enums/message-author-kind.js";
 import { MessageBlockKind } from "../../enums/message-block-kind.js";
+import { MessageFooterPlacement } from "../../enums/message-footer-placement.js";
 import { MessageLayout } from "../../enums/message-layout.js";
 import { MessageSelectionLook } from "../../enums/message-selection-look.js";
 import { MessageStatus } from "../../enums/message-status.js";
@@ -102,6 +103,7 @@ import { MessageSlotDirective } from "./message-slot.directive.js";
     "[class.nol-message-raised-selection]": "isRaisedSelection()",
     "[class.nol-message-flashing]": "flashStart() !== null",
     "[class.nol-message-with-tools]": "isRow() && hasFooterEnd()",
+    "[class.nol-message-cornered]": "isCornered()",
     "[class.nol-message-system]": "author().kind === authorKinds.System",
     "[style.--nol-message-collapsed-height]": "collapsedLength()",
     "[style.--nol-message-action-count]": "actionItems().length + (copyable() ? 1 : 0)",
@@ -190,6 +192,10 @@ export class MessageComponent implements IMessagePartSettings {
   protected readonly isCopied: Signal<boolean> = computed(() => this.copyState() === CopyState.Copied);
   protected readonly actionItems: Signal<readonly ToolbarItemDirective[]> = computed(() => this.actions().map(t => t.item));
   protected readonly hasFooterEnd: Signal<boolean> = computed(() => this.footerEnds().length > 0);
+  protected readonly isRowContinuation: Signal<boolean> = computed(() => this.isRow() && this.continuation());
+  // An item at the footer's end always shows, and the actions beside it stay where it is.
+  protected readonly isCornered: Signal<boolean> = computed(() =>
+    this.isRowContinuation() && (this.actionsShown() || this.footerEnds().some(t => t.placement() === MessageFooterPlacement.End)));
   protected readonly shownTime: Signal<string> = computed(() =>
     this.timeFormat() === MessageTimeFormat.Clock ? this.formats().clock?.(this.time()) ?? this.times().clockOf(this.time()) : this.times().relativeOf(this.time(), this.clock.now()));
   protected readonly gutterTime: Signal<string> = computed(() =>
@@ -284,7 +290,7 @@ export class MessageComponent implements IMessagePartSettings {
     });
     const actionsWait = inject(MessageActionsWait);
     effect(onCleanup => {
-      if (this.isRow() && this.continuation() && !this.actionsShown())
+      if (this.isRowContinuation() && !this.isCornered())
         onCleanup(actionsWait.watch(this.host));
     });
     afterRenderEffect(() => this.announce(this.status()));

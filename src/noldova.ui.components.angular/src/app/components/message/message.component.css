@@ -789,7 +789,7 @@
 /* A row's continuation has no header beside which its actions could stand, so they stand above its first line, over the end of the message before it, on
    a surface of their own. Hidden, they take no pointer, which belongs to that message. */
 @media (hover: hover) {
-  .nol-message-continuation:where(:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered, .nol-message-actions-shown)) > .nol-message-main {
+  .nol-message-continuation:where(:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered, .nol-message-cornered)) > .nol-message-main {
     > .nol-message-actions {
       top: var(--nol-message-actions-top, calc(0px - var(--nol-icon-button-target) - 2 * var(--nol-border-width)));
     }
@@ -809,11 +809,11 @@
 }
 
 /* Always shown, they would cover the message before it for good, so they stay in the corner and the text ends before them. */
-.nol-message-continuation.nol-message-actions-shown:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered) > .nol-message-main > .nol-message-content {
+.nol-message-cornered > .nol-message-main > .nol-message-content {
   padding-inline-end: calc(var(--nol-message-action-count, 1) * (var(--nol-icon-button-target) + var(--nol-space-1)));
 }
 
-.nol-message-continuation.nol-message-actions-shown.nol-message-with-tools:not(.nol-message-bubble, .nol-message-column, .nol-message-guttered) > .nol-message-main > .nol-message-content {
+.nol-message-cornered.nol-message-with-tools > .nol-message-main > .nol-message-content {
   padding-inline-end: calc(var(--nol-message-tools-width, 0px) + var(--nol-space-1));
 }
 

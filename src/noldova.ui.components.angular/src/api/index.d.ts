@@ -10251,10 +10251,11 @@ export declare class MessageComponent {
   /**
    * How far below the message's top edge its top actions stand, as a CSS
    * length, such as `calc(var(--nol-space-2) + 0.25rem)`, or null, the
-   * default, for 0.25rem, or 0 in a row with `padded` off. The top actions
-   * are the row layout's and those of a column message with both its header
-   * and its footer off, so an app that shows its author inside the content,
-   * such as a plan card's own header, can center them on that header's line.
+   * default, for 0.25rem, 0 in a row with `padded` off, or above a row's
+   * continuation, unless its actions always show. The top actions are the row
+   * layout's and those of a column message with both its header and its
+   * footer off, so an app that shows its author inside the content, such as a
+   * plan card's own header, can center them on that header's line.
    * Actions in a header or a footer row keep their place, and so do a row's
    * actions that share their corner with content the app puts at the footer's
    * end.
@@ -10280,7 +10281,8 @@ export declare class MessageComponent {
    * the action is hovered or has the keyboard focus, so a list of compact
    * messages, such as an app's plan cards, keeps what stands beside the
    * actions in one place from row to row. A footer that holds them shows
-   * with them.
+   * with them. A row's continuation then keeps them in its top end corner
+   * instead of above it, and its text ends before them.
    */
   public readonly actionsShown: InputSignal<boolean>;
 
