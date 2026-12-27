@@ -226,12 +226,17 @@ describe("HeightLedger", () => {
     expect([kept, moved, back, placesOf()]).toEqual([[340, 100, 99.75, 100], [540, 100, 100, 99.75], [340, 100, 99.75, 100], [240.25, 100, 40.25, 100]]);
   });
 
-  it("leaves the total as it is for a measured row", () => {
-    const ledger = new HeightLedger(2, 100);
-    ledger.measure(0, 40.25);
-    ledger.level(0, 0);
+  it("keeps the total's part of a pixel in the last row not measured before measured ones, and above the first row when all are measured", () => {
+    const ledger = new HeightLedger(4, 100);
+    ledger.measure(1, 0);
+    ledger.measure(2, 0);
+    ledger.measure(3, 40.25);
+    ledger.level(2, 0);
+    const before = [ledger.total, ledger.heightOf(0), ledger.heightOf(2)];
+    ledger.measure(0, 60);
+    ledger.level(2, 0);
 
-    expect([ledger.total, ledger.heightOf(0)]).toEqual([140.25, 40.25]);
+    expect([before, [ledger.total, ledger.offsetOf(0), ledger.heightOf(0)]]).toEqual([[140, 99.75, 0], [101, 0.75, 60]]);
   });
 
   it("keeps the total's part of a pixel in a space above the first row, until it is leveled again or every row goes", () => {

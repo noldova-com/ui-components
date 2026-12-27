@@ -52,12 +52,13 @@ export class HeightLedger {
     return this.measured[index] ?? (this.shownCount === 0 ? this.estimate : this.measuredSum / this.shownCount);
   }
 
-  // Takes a row not measured yet for a part of a pixel more or less than the estimate, so that the total keeps the given part of a pixel. Before the first
-  // row, a space of less than a pixel above it does the same. With a measured row the total stays as it is. Rows that come or go leave that part where it
-  // is, since the rows in view would move by it.
-  public level(index: number, part: number): void {
-    if (index >= 0 && !Object.isUndefined(this.measured[index]))
-      return;
+  // Takes the last row not measured yet, up to the given one, for a part of a pixel more or less than the estimate, so that the total keeps the given part of
+  // a pixel. With every row there measured, as hidden ones are, a space of less than a pixel above the first row does the same. Rows that come or go leave
+  // that part where it is, since the rows in view would move by it.
+  public level(last: number, part: number): void {
+    let index = last;
+    while (index >= 0 && !Object.isUndefined(this.measured[index]))
+      index--;
     this.unlevel();
     const by = part - HeightLedger.partOf(this.total);
     if (index < 0) {

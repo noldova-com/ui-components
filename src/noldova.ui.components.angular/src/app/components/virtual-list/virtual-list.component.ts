@@ -1856,7 +1856,9 @@ export class VirtualListComponent<T> {
     let hasLanded = false;
     let kept: VirtualListAnchor | null = null;
     const seenEnd = this.targetTop() + this.viewHeight();
-    const endPart = this.isGrowing && this.endTop() > 0 && this.endTop() - this.scrollTop() < 1 ? HeightLedger.partOf(ledger.total) : null;
+    const endPart = (this.isGrowing || !this.isPlaced && !isEndHeld) && this.endTop() > 0 && this.endTop() - this.scrollTop() < 1 ? HeightLedger.partOf(ledger.total) : null;
+    const firstSeen = ledger.indexAt(this.scrollTop());
+    let isViewChanged = false;
     let filled = 0;
     for (const { target, contentRect } of entries) {
       if (target === viewport) {
@@ -1877,6 +1879,7 @@ export class VirtualListComponent<T> {
       const isSeen = index >= this.anchor.index && ledger.isMeasured(index, index + 1) && ledger.offsetOf(index) < seenEnd;
       if (isItem && ledger.measure(index, VirtualListComponent.heightOf(target))) {
         isChanged = true;
+        isViewChanged ||= index >= firstSeen;
         const isFilling = VirtualListComponent.isFilling(target);
         if (isSeen && isFilling)
           filled += ledger.heightOf(index) - height;
@@ -1892,14 +1895,18 @@ export class VirtualListComponent<T> {
       this.isRowMeasured = true;
       hasLanded ||= !cache.isPlaced(index);
       this.endRemeasure(index);
-      isChanged = ledger.measure(index, 0) || isChanged;
+      if (ledger.measure(index, 0)) {
+        isChanged = true;
+        isViewChanged ||= index >= firstSeen;
+      }
     }
     if (hasLanded)
       cache.placeAll();
     if (!isChanged)
       return false;
     // The list's end is a whole pixel, so rows with parts of one drawn above the view would move those in it by the part the total gains or loses.
-    if (!Object.isNull(endPart))
+    // Once a row in view changed as well, the list goes to its new end.
+    if (!Object.isNull(endPart) && (this.isGrowing || !isViewChanged))
       ledger.level(start - 1, endPart);
     if (this.latestDistance < 0)
       this.latestDistance = 0;

@@ -189,6 +189,29 @@ describe("VirtualListComponent with rows a part of a pixel tall", () => {
       .toEqual([[0, 0], 0, true, []]);
   });
 
+  it("moves no row in view of a feed at its end by a part of a pixel when a row above the view grows by one", async () => {
+    const created = TestBed.createComponent(FractionalRowsHostComponent);
+    created.componentInstance.source.insert(0, Array.from({ length: 200 }, (_, t) => `older ${t}`));
+    created.autoDetectChanges();
+    await created.whenStable();
+    const viewport = DomFixture.one(DomFixture.host(created), ".nol-virtual-list-viewport");
+    const settledAsync = (what: string): Promise<void> => LayoutSettleFixture.settledAsync(what,
+      () => `${viewport.scrollTop} ${viewport.scrollHeight}`, () => RenderedFrameFixture.nextAsync());
+    const lastTop = (): number => DomFixture.one(viewport, "[data-nol-row=\"221\"]").getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+    await settledAsync("The opened feed");
+    const above = DomFixture.all(viewport, ".reply").filter(t => t.getBoundingClientRect().bottom < viewport.getBoundingClientRect().top).slice(-1);
+    const places = [lastTop()];
+    const height = viewport.scrollHeight;
+    for (const grown of ["47.1px", "57.4px"]) {
+      above.forEach(t => { t.style.height = grown; });
+      await settledAsync(`The feed with a row above the view ${grown} high`);
+      places.push(lastTop());
+    }
+
+    expect([viewport.scrollHeight - height > 15, viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop]).toEqual([true, 0]);
+    expect(places.map(t => Math.abs(t - (places[0] ?? 0)) < 1 / 32)).toEqual([true, true, true]);
+  });
+
   const lists = [new ListCase("a feed whose latest end is its end", VirtualListKind.Feed, VirtualListEdge.End),
     new ListCase("a feed whose latest end is its start", VirtualListKind.Feed, VirtualListEdge.Start), new ListCase("an options list", VirtualListKind.Options, VirtualListEdge.End)];
   const views = [new ViewCase(1, 300), new ViewCase(1, 300.4), new ViewCase(1.5, 300.4), new ViewCase(2, 300.4)];
