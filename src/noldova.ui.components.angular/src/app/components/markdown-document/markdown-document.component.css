@@ -47,7 +47,12 @@
   white-space: nowrap;
 }
 
-.nol-markdown-document ::highlight(nol-markdown-variable) {
+/* In the source a variable takes a code color like the marks around it; the preview fills it, since its text has no colors of its own. */
+.nol-code-block-body ::highlight(nol-markdown-variable) {
+  color: var(--nol-code-variable);
+}
+
+.nol-markdown-document-preview ::highlight(nol-markdown-variable) {
   background-color: var(--nol-selected);
   color: var(--nol-text-strong);
 }

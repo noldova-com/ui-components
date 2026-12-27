@@ -263,4 +263,12 @@ describe("MarkdownDocumentComponent", () => {
 
     expect([...CSS.highlights.get("nol-markdown-variable") ?? []]).toEqual([]);
   });
+
+  it("draws a variable in a code color without a background in the source, and on the selected background in the preview", async () => {
+    await renderAsync();
+    const looks = [".nol-code-block-body", ".nol-markdown-document-preview"].map(t => styleRuleOf(`${t} ::highlight(nol-markdown-variable)`)?.style)
+      .map(t => [t?.color, t?.backgroundColor]);
+
+    expect(looks).toEqual([["var(--nol-code-variable)", ""], ["var(--nol-text-strong)", "var(--nol-selected)"]]);
+  });
 });

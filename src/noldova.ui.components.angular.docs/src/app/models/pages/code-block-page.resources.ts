@@ -12,6 +12,7 @@ export class CodeBlockPageResources {
   public static readonly title: string = "Code block";
   public static readonly componentName: string = "CodeBlockComponent";
   public static readonly codeBlockCopyTitle: string = "Code with its language, to wrap or copy";
+  public static readonly codeBlockMarkdownTitle: string = "Markdown source, its marks and links in color";
   public static readonly codeBlockRunTitle: string = "A shell command its owner runs";
   public static readonly keys: readonly DocsKey[] = [
     new DocsKey("Tab", "Moves the focus into the block's actions, onto the one focused last, and then past them: the actions are one Tab stop."),

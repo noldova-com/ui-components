@@ -84,4 +84,39 @@ describe("CodeTokenizer", () => {
 
     expect([...source].map((t, index) => colored.has(index) ? t : " ").join("").trim().split(/ {2,}/u)).toEqual(["`@<name>`", "``a`b``", "`x`", "`y`"]);
   });
+
+  for (const [name, source, expected] of [
+    ["the marks of bold, italic and struck text as keywords, their text plain", "a **b** __c__ *d* _e_ ~~f~~",
+      [["**", CodeTokenKind.Keyword], ["**", CodeTokenKind.Keyword], ["__", CodeTokenKind.Keyword], ["__", CodeTokenKind.Keyword], ["*", CodeTokenKind.Keyword],
+        ["*", CodeTokenKind.Keyword], ["_", CodeTokenKind.Keyword], ["_", CodeTokenKind.Keyword], ["~~", CodeTokenKind.Keyword], ["~~", CodeTokenKind.Keyword]]],
+    ["a heading with its number signs, before and after it, as one kind", "## a ##\n\nb", [["## a ##", CodeTokenKind.Meta]]],
+    ["a list's bullets and numbers as control words, a nested item's included", "- a\n  * b\n+ c\n\nd\n\n1. e\n2. f",
+      [["-", CodeTokenKind.Control], ["*", CodeTokenKind.Control], ["+", CodeTokenKind.Control], ["1.", CodeTokenKind.Control], ["2.", CodeTokenKind.Control]]],
+    ["a link's text and address with their brackets as a type, its title as a string", "a [b c](https://example.com/d \"e\") f",
+      [["[b c](https://example.com/d", CodeTokenKind.Type], ["\"e\"", CodeTokenKind.String], [")", CodeTokenKind.Type]]],
+    ["an image as a type, its exclamation mark included", "![a](b.png)", [["![a](b.png)", CodeTokenKind.Type]]],
+    ["an address in angle brackets as a type", "a <https://example.com/b> c", [["<https://example.com/b>", CodeTokenKind.Type]]],
+    ["a link to a reference and the reference's own line as a type", "[a][b]\n\n[b]: https://example.com/c",
+      [["[a][b]", CodeTokenKind.Type], ["[b]", CodeTokenKind.Type], ["https://example.com/c", CodeTokenKind.Type]]],
+    ["code and bold text inside a link by their own kinds", "[`a` b **c**](d)",
+      [["[", CodeTokenKind.Type], ["`a`", CodeTokenKind.String], ["b", CodeTokenKind.Type], ["**", CodeTokenKind.Keyword], ["c", CodeTokenKind.Type], ["**", CodeTokenKind.Keyword], ["](d)", CodeTokenKind.Type]]]
+  ] as const)
+    it(`colors in Markdown source ${name}`, async () => {
+      const tokenizer = new CodeTokenizer(shiki, CodeTokenizer.primitiveOf(shiki, engine));
+      await tokenizer.loadAsync((await import("@shikijs/langs/markdown")).default);
+      const tokens = tokenizer.tokenize(source, "markdown", Resources.codeNoTokenizeTimeLimit);
+      tokenizer.dispose();
+
+      const joined: [string, CodeTokenKind][] = [];
+      let end = 0;
+      for (const token of tokens) {
+        const last = joined.at(-1);
+        if (last !== undefined && last[1] === token.kind && token.start === end)
+          last[0] += token.text;
+        else
+          joined.push([token.text, token.kind]);
+        end = token.start + token.text.length;
+      }
+      expect(joined.map(([text, kind]) => [text.trim(), kind])).toEqual(expected);
+    });
 });

@@ -36,13 +36,13 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-code-header-raised` | `code-header-raised`, fallback `code-header` | #F2F2F2 | #343434 | A code header on a raised or selected row, one step apart from the row in dark; muted text keeps 4.5:1 on it |
 | `--nol-attachment` | `attachment`, fallback `raised` | #F2F2F2 | #2B2B2B | A file attachment's surface; text, muted text and icons keep their contrast on it |
 | `--nol-code-comment` | `code-comment` | #008000 | #6C9B57 | Comments in code; at least 4.5:1 on the code surface |
-| `--nol-code-keyword` | `code-keyword` | #0000FF | #569CD6 | Keywords, storage words and language constants in code; at least 4.5:1 on the code surface |
-| `--nol-code-control` | `code-control` | #AF00DB | #C586C0 | Control keywords in code, such as `if`, `return` and `import`; at least 4.5:1 on the code surface |
-| `--nol-code-string` | `code-string` | #A31515 | #CE9178 | Strings in code, and a diff's removed lines; at least 4.5:1 on the code surface |
+| `--nol-code-keyword` | `code-keyword` | #0000FF | #569CD6 | Keywords, storage words and language constants in code, and the marks of bold, italic and struck text in Markdown; at least 4.5:1 on the code surface |
+| `--nol-code-control` | `code-control` | #AF00DB | #C586C0 | Control keywords in code, such as `if`, `return` and `import`, and list marks in Markdown; at least 4.5:1 on the code surface |
+| `--nol-code-string` | `code-string` | #A31515 | #CE9178 | Strings in code, inline code in Markdown, and a diff's removed lines; at least 4.5:1 on the code surface |
 | `--nol-code-number` | `code-number` | #098154 | #B5CEA8 | Numbers and units in code, and a diff's added lines; at least 4.5:1 on the code surface |
-| `--nol-code-type` | `code-type` | #247A93 | #4EC9B0 | Types, classes and namespaces in code; at least 4.5:1 on the code surface |
+| `--nol-code-type` | `code-type` | #247A93 | #4EC9B0 | Types, classes and namespaces in code, and links in Markdown; at least 4.5:1 on the code surface |
 | `--nol-code-function` | `code-function` | #795E26 | #DCDCAA | Functions in code; at least 4.5:1 on the code surface |
-| `--nol-code-variable` | `code-variable` | #001080 | #9CDCFE | Variables, parameters, properties and attributes in code; at least 4.5:1 on the code surface |
+| `--nol-code-variable` | `code-variable` | #001080 | #9CDCFE | Variables, parameters, properties and attributes in code, and a Markdown document's own variables in its source; at least 4.5:1 on the code surface |
 | `--nol-code-regex` | `code-regex` | #811F3F | #D16969 | Regular expressions in code; at least 4.5:1 on the code surface |
 | `--nol-code-meta` | `code-meta` | #800000 | #D7BA7D | Tags, decorators, preprocessor lines, headings and a diff's headers in code; at least 4.5:1 on the code surface |
 | `--nol-text` | `text` | #3B3B3B | #BDBDBD | Ordinary text, selected-tab labels and text-button labels |
