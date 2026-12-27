@@ -18,6 +18,15 @@ export class OverlayOriginsService {
     this.origins.set(pane, origin);
   }
 
+  public leadsTo(element: Element, containers: readonly Element[]): boolean {
+    for (let at: Element | null = element; !Object.isNull(at); at = this.originOf(at)) {
+      const inside = at;
+      if (containers.some(t => t.contains(inside)))
+        return true;
+    }
+    return false;
+  }
+
   public originOf(element: Element): Element | null {
     for (let at = element.parentElement; !Object.isNull(at); at = at.parentElement) {
       const origin = this.origins.get(at);

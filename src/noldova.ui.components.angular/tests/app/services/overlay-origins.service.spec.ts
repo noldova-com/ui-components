@@ -27,4 +27,19 @@ describe("OverlayOriginsService", () => {
 
     expect([origins.originOf(row), origins.originOf(inner), origins.originOf(outer), origins.originOf(parent)]).toEqual([latest, parent, null, null]);
   });
+
+  it("tells whether an element is inside a container, itself or through the panes opened from it", () => {
+    const origins = TestBed.inject(OverlayOriginsService);
+    const card = document.createElement("div");
+    const control = document.createElement("button");
+    const pane = document.createElement("div");
+    const row = document.createElement("button");
+    const other = document.createElement("button");
+    card.append(control);
+    pane.append(row);
+    origins.remember(pane, control);
+
+    expect([origins.leadsTo(control, [other, card]), origins.leadsTo(row, [card]), origins.leadsTo(row, [other]), origins.leadsTo(other, [card])])
+      .toEqual([true, true, false, false]);
+  });
 });

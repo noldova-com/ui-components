@@ -28,6 +28,7 @@ import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { HoverPopoverTracker } from "../../services/hover-popover-tracker.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
+import { OverlayOriginsService } from "../../services/overlay-origins.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
@@ -58,6 +59,7 @@ export class PopoverTriggerDirective {
   private readonly document: Document = inject(DOCUMENT);
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly popovers: HoverPopoverTracker = inject(HoverPopoverTracker);
+  private readonly origins: OverlayOriginsService = inject(OverlayOriginsService);
   private readonly pace: TooltipPace = inject(TooltipPace);
   private readonly focus: FocusMonitor = inject(FocusMonitor);
   private readonly open: WritableSignal<boolean> = signal(false);
@@ -157,7 +159,7 @@ export class PopoverTriggerDirective {
     if (!this.isHeldByFocus || this.isPinned || Object.isNull(pane))
       return;
     const target = event.relatedTarget;
-    if (!(target instanceof Node && (this.host.contains(target) || pane.element.contains(target))))
+    if (!(target instanceof Element && this.origins.leadsTo(target, [this.host, pane.element])))
       this.close();
   }
 

@@ -19,7 +19,7 @@ export class HoverPopoverTracker {
 
   public track(pane: HTMLElement, owner: HTMLElement, dismiss: () => void): void {
     this.panes.set(pane, trigger => {
-      if (!this.contains(pane, owner, trigger))
+      if (!this.origins.leadsTo(trigger, [pane, owner]))
         dismiss();
     });
   }
@@ -31,13 +31,5 @@ export class HoverPopoverTracker {
   public dismissOthers(trigger: HTMLElement): void {
     for (const dismissIfUnrelated of this.panes.values())
       dismissIfUnrelated(trigger);
-  }
-
-  private contains(pane: HTMLElement, owner: HTMLElement, trigger: HTMLElement): boolean {
-    for (let at: Element | null = trigger; !Object.isNull(at); at = this.origins.originOf(at)) {
-      if (pane.contains(at) || owner.contains(at))
-        return true;
-    }
-    return false;
   }
 }
