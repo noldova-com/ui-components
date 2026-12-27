@@ -34,6 +34,7 @@ import { MarkdownPieces } from "../../models/markdown-pieces.js";
 import { MarkdownPlainText } from "../../models/markdown-plain-text.js";
 import { MarkdownReveal } from "../../models/markdown-reveal.js";
 import { MarkdownShellRunner } from "../../models/markdown-shell-runner.js";
+import { MarkdownViewContext } from "../../models/markdown-view-context.js";
 import { MarkdownViewTokens } from "../../models/markdown-view-tokens.js";
 import { MediaTokens } from "../../models/media-tokens.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
@@ -62,7 +63,8 @@ import { MarkdownViewNodesComponent } from "./markdown-view-nodes.component.js";
   { provide: MarkdownViewTokens.shellRunner, useFactory: (): MarkdownShellRunner => {
     const view = inject(MarkdownViewComponent);
     return new MarkdownShellRunner(computed(() => view.shellRuns() && !view.streaming()), t => view.shellRun.emit(t), inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
-  } }, { provide: ShellRunBlocks, useFactory: (): ShellRunBlocks => inject(ShellRunBlocks, { skipSelf: true, optional: true }) ?? new ShellRunBlocks() }],
+  } }, { provide: MarkdownViewContext, useFactory: (): MarkdownViewContext => new MarkdownViewContext() },
+  { provide: ShellRunBlocks, useFactory: (): ShellRunBlocks => inject(ShellRunBlocks, { skipSelf: true, optional: true }) ?? new ShellRunBlocks() }],
   host: {
     "class": "nol-markdown-view",
     "[class.nol-markdown-gradual]": "gradual()",

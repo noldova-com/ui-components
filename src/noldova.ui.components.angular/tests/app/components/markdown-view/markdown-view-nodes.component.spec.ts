@@ -14,6 +14,7 @@ import { MarkdownViewNodesComponent } from "../../../../src/app/components/markd
 import { MarkdownNodeKind } from "../../../../src/app/enums/markdown-node-kind";
 import { MarkdownNode } from "../../../../src/app/models/markdown.node";
 import { MarkdownShellRunner } from "../../../../src/app/models/markdown-shell-runner";
+import { MarkdownViewContext } from "../../../../src/app/models/markdown-view-context";
 import { MarkdownViewTokens } from "../../../../src/app/models/markdown-view-tokens";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 
@@ -27,7 +28,8 @@ class MarkdownViewNodesHostComponent {
 }
 
 describe("MarkdownViewNodesComponent", () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: MarkdownViewTokens.shellRunner, useValue: new MarkdownShellRunner(signal(false), () => undefined, document.createElement("div")) }] }));
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: MarkdownViewContext, useFactory: (): MarkdownViewContext => new MarkdownViewContext() },
+    { provide: MarkdownViewTokens.shellRunner, useValue: new MarkdownShellRunner(signal(false), () => undefined, document.createElement("div")) }] }));
 
   const text = (value: string): MarkdownNode => MarkdownNode.textOf(MarkdownNodeKind.Text, value);
 
