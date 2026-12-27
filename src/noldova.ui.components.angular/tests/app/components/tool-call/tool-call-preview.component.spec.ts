@@ -278,7 +278,16 @@ describe("ToolCallComponent, with the start of its output", () => {
     expect([idle, maybe(".nol-tool-call-more"), rest().getBoundingClientRect().height]).toEqual([[null, "Show full output"], null, 24]);
   });
 
-  it("tells its row that it resizes at once while lines are held back, and later, once the answer is drawn, when it shows them all", async () => {
+  for (const [look, status] of [["quiet", ToolCallStatus.Succeeded], ["quiet", ToolCallStatus.Failed], ["plain", ToolCallStatus.Failed]] as const)
+    it(`follows a running call's start to the last line of the whole output it ends with, in the ${look} look, ${status}`, async () => {
+      await renderAsync(startOf(60, ToolCallOutputState.Idle, ToolCallStatus.Running), look);
+      await showAsync(callOf({ output: linesOf(80) }, status));
+
+      expect(output().scrollTop).toBeGreaterThan(0);
+      expect(output().scrollHeight - output().clientHeight - output().scrollTop).toBeLessThan(1);
+    });
+
+  it("tells its row that it resizes at once while lines are held back, and later, once new output or the failure is drawn, when it shows them all", async () => {
     let answers = 0;
     await renderAsync(startOf(30));
     find("nol-tool-call").addEventListener("nol-row-answered", () => answers++);
@@ -290,8 +299,16 @@ describe("ToolCallComponent, with the start of its output", () => {
     await showAsync(startOf(30));
     await pressAsync(more());
     await showAsync(startOf(30, ToolCallOutputState.Loading));
+    const loading = answers;
+    await showAsync(startOf(40, ToolCallOutputState.Loading));
+    const part = answers;
+    await showAsync(startOf(40, ToolCallOutputState.Failed));
+    await pressAsync(more());
+    await showAsync(startOf(40, ToolCallOutputState.Loading));
+    const retried = answers;
+    await showAsync(startOf(40, ToolCallOutputState.Failed));
 
-    expect([cut, asked, early, answers]).toEqual(["", "later", 0, 1]);
+    expect([cut, asked, early, loading, part, retried, answers]).toEqual(["", "later", 0, 0, 1, 1, 2]);
   });
 
   it("shows output that is whole but still marked as loading without a word about it", async () => {

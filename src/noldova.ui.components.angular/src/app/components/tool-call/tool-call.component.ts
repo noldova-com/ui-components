@@ -106,6 +106,7 @@ export class ToolCallComponent {
   private readonly copyTimers: Map<WritableSignal<CopyState>, () => void> = new Map();
   private isDestroyed: boolean = false;
   private lastCall: ToolCall | null = null;
+  private lastOutput: string | null = null;
   private isRetryingFromFocus: boolean = false;
   private readonly answer: RowAnswer = new RowAnswer(this.host, this.injector);
   private isRetryLoading: boolean = false;
@@ -293,9 +294,13 @@ export class ToolCallComponent {
         this.announcer.announce(ToolCallComponentResources.formatToolCallEnded(call.title, this.shownStatusLabel()), AnnouncementPoliteness.Polite,
           { key: ToolCallComponentResources.formatToolCallEndedKey(call.id, call.status) });
     });
+    // A call that only says its output loads isn't the answer to a request yet: the part that comes with it or after it, the whole or the failure is.
     effect(() => {
-      this.call();
-      untracked(() => this.answer.arrive());
+      const { output, outputState } = this.call();
+      const isNew = output !== this.lastOutput;
+      this.lastOutput = output;
+      if (isNew || outputState !== ToolCallOutputState.Loading)
+        untracked(() => this.answer.arrive());
     });
     afterNextRender(() => {
       const call = this.call();
@@ -457,7 +462,7 @@ export class ToolCallComponent {
       this.followedArea = area;
       this.follower = new ScrollEndFollower(ToolCallComponentResources.toolCallFollowDistance);
     }
-    if (this.call().hasMoreOutput)
+    if (this.call().hasMoreOutput && this.call().hasEnded)
       this.startedArea = area;
     if (!Object.isNull(area) && (this.isRunning() || (area !== this.startedArea && (this.isQuiet() || this.call().status === ToolCallStatus.Failed))))
       this.follower.follow(area);

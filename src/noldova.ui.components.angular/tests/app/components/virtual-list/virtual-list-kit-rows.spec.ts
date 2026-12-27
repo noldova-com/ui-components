@@ -37,6 +37,10 @@ const failed = new ToolCall("call-3", "Read b.ts", ToolCallKind.Read, ToolCallSt
 const answered = new ToolCall("call-3", "Read b.ts", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: Array.from({ length: 8 }, (_, t) => `line ${t + 1}`).join("\n") });
 const unasked = new ToolCall("call-4", "Read c.ts", ToolCallKind.Read, ToolCallStatus.Succeeded);
 const told = new ToolCall("call-4", "Read c.ts", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: Array.from({ length: 8 }, (_, t) => `line ${t + 1}`).join("\n") });
+const lines = (count: number): string => Array.from({ length: count }, (_, t) => `line ${t + 1}`).join("\n");
+const startIn = (outputState: ToolCallOutputState): ToolCall =>
+  new ToolCall("call-5", "Read d.ts", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: lines(5), hasMoreOutput: true, outputState });
+const whole = new ToolCall("call-5", "Read d.ts", ToolCallKind.Read, ToolCallStatus.Succeeded, { output: lines(18) });
 const parent = new ToolCall("call-2", "Run the checks", ToolCallKind.RunCommand, ToolCallStatus.Succeeded, {
   children: Array.from({ length: 25 }, (_, t) => new ToolCall(`child-${t}`, `Read ${t}.ts`, ToolCallKind.Read, ToolCallStatus.Succeeded))
 });
@@ -61,6 +65,9 @@ function fileWith(context: number): DiffFile {
             }
             @case ("ask") {
               <nol-tool-call [call]="asked()" [(views)]="views" (outputRequest)="answer.set(askedAnswer)" />
+            }
+            @case ("start") {
+              <nol-tool-call [call]="started()" [(views)]="views" (outputRequest)="load()" />
             }
             @case ("children") {
               <nol-tool-call [call]="parent" [(views)]="views" />
@@ -90,13 +97,18 @@ class KitRowFeedHostComponent {
 
   public readonly subject: WritableSignal<string> = signal("call");
   public readonly source = new ArrayVirtualListSource([...Array.from({ length: 30 }, (_, t) => `item ${t}`), "subject"], t => t, 26);
-  public readonly views: WritableSignal<ToolCallViews> = signal(ToolCallViews.empty.withExpanded(call, true).withExpanded(parent, true).withExpanded(failed, true));
+  public readonly views: WritableSignal<ToolCallViews> = signal(ToolCallViews.empty.withExpanded(call, true).withExpanded(parent, true).withExpanded(failed, true).withExpanded(whole, true));
   public readonly retried: WritableSignal<ToolCall> = signal(failed);
   public readonly files: WritableSignal<readonly DiffFile[]> = signal([fileWith(0)]);
   public readonly asked: WritableSignal<ToolCall> = signal(unasked);
+  public readonly started: WritableSignal<ToolCall> = signal(startIn(ToolCallOutputState.Idle));
   public readonly answer: WritableSignal<(() => void) | null> = signal(null);
   protected readonly retriedAnswer = (): void => this.retried.set(answered);
   protected readonly askedAnswer = (): void => this.asked.set(told);
+  protected readonly load = (): void => {
+    this.started.set(startIn(ToolCallOutputState.Loading));
+    this.answer.set(() => this.started.set(whole));
+  };
   protected readonly filesAnswer = (): void => this.files.set([fileWith(6)]);
 }
 
@@ -124,19 +136,23 @@ describe("VirtualListComponent with the kit's rows", () => {
       });
   }
 
-  const cases: readonly (readonly [string, string, string, string])[] = [
+  const cases: readonly (readonly [string, string, string, string, ToolCallOutputState?])[] = [
     ["a tool call's Show all lines", "call", ".nol-tool-call-more", ""],
     ["a tool call's Show more", "children", ".nol-tool-call-more", ""],
     ["a tool call's Retry, whose output the app gives after the click's frames", "retry", ".nol-tool-call-more", "later"],
     ["a tool call's chevron on a call with no output, which the app gives after the click's frames", "ask", ".nol-tool-call-toggle", "later"],
+    ["a tool call's Show full output, whose rest comes after the call has said for some frames that it loads", "start", ".nol-tool-call-more", "later"],
+    ["a tool call's Retry under the start of its output, whose rest comes after the call has said for some frames that it loads", "start", ".nol-tool-call-more", "later",
+      ToolCallOutputState.Failed],
     ["a diff's hunk expander, whose context the app adds after the click's frames", "diff", ".nol-diff-expand", "later"],
     ["a code block's wrap toggle", "code", ".nol-code-block-wrap", ""]
   ];
-  for (const [name, kind, selector, mark] of cases)
+  for (const [name, kind, selector, mark, state = ToolCallOutputState.Idle] of cases)
     it(`keeps a row at the end of a following feed in place when ${name} grows it, and pushes the feed's end out of view`, async () => {
       AppearanceFixture.apply();
       fixture = TestBed.createComponent(KitRowFeedHostComponent);
       fixture.componentInstance.subject.set(kind);
+      fixture.componentInstance.started.set(startIn(state));
       await settleAsync();
       const [top, height, end] = [subject().getBoundingClientRect().top, subject().getBoundingClientRect().height, fromEnd()];
 
