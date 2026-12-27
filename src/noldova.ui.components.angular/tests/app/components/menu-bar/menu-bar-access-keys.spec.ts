@@ -6,8 +6,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { Component, EnvironmentInjector, createComponent, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { userEvent } from "vitest/browser";
 
 import { MenuBarItemComponent } from "../../../../src/app/components/menu-bar/menu-bar-item.component";
@@ -24,10 +25,10 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
   template: `
     <nol-menu-bar label="Menus">
       @if (isFileShown()) {
-        <button type="button" nol-menu-bar-item class="file" label="File" [accessLetter]="fileKey()" [attr.aria-keyshortcuts]="fileShortcut()"></button>
+        <button type="button" nol-menu-bar-item class="file" label="File" [accessLetter]="fileKey()" [aria-keyshortcuts]="fileShortcut()"></button>
       }
       <button type="button" nol-menu-bar-item class="format" label="Format" [accessLetter]="hasOthers() ? 'O' : null"></button>
-      <button type="button" nol-menu-bar-item class="help" label="Help" [accessLetter]="hasOthers() ? 'z' : null"></button>
+      <button type="button" nol-menu-bar-item class="help" label="Help" [accessLetter]="hasOthers() ? 'z' : null" [attr.aria-keyshortcuts]="helpShortcut()"></button>
       <button type="button" nol-menu-bar-item class="view" label="View" aria-keyshortcuts="F10" [accessLetter]="viewKey()"></button>
     </nol-menu-bar>
     <button type="button" class="elsewhere">Elsewhere</button>
@@ -37,6 +38,7 @@ class LettersHostComponent {
   public readonly fileKey = signal<string | null>("f");
   public readonly viewKey = signal<string | null>(null);
   public readonly fileShortcut = signal<string | null>(null);
+  public readonly helpShortcut = signal<string | null>(null);
   public readonly isFileShown = signal(true);
   public readonly hasOthers = signal(true);
 }
@@ -159,6 +161,36 @@ describe("MenuBarComponent's access letters", () => {
     expect([document.activeElement, underlined()]).toEqual([item("file"), []]);
   });
 
+  it("follows the last input on the item that has the focus, from the keyboard to the mouse and back", async () => {
+    await renderAsync(false);
+    await userEvent.keyboard("{Alt>}{/Alt}");
+    item("file").focus();
+    await DomChangeFixture.untilAsync(() => expect(underlined()).toEqual(["F", "o"]));
+    await userEvent.click(item("file"));
+    await DomChangeFixture.untilAsync(() => expect(underlined()).toEqual([]));
+
+    await userEvent.keyboard("{Alt>}{/Alt}");
+    item("file").focus();
+    await fixture.whenStable();
+    expect([document.activeElement, underlined()]).toEqual([item("file"), ["F", "o"]]);
+  });
+
+  for (const isMouse of [false, true])
+    it(`shows the bar's only letter ${isMouse ? "no more once the mouse pressed the bar" : "again"} when it comes back after Alt alone moved the focus to the bar`, async () => {
+      await renderAsync(false);
+      await setAsync(t => t.hasOthers.set(false));
+      await userEvent.click(item("elsewhere"));
+      await userEvent.keyboard("{Alt>}{/Alt}");
+      item("file").focus();
+      await DomChangeFixture.untilAsync(() => expect(underlined()).toEqual(["F"]));
+      await setAsync(t => t.fileKey.set(null));
+      if (isMouse)
+        await userEvent.click(item("file"));
+      await setAsync(t => t.fileKey.set("f"));
+
+      expect([document.activeElement, underlined()]).toEqual([item("file"), isMouse ? [] : ["F"]]);
+    });
+
   it("reads each label as one name to a screen reader, with the letter's key beside it", async () => {
     await renderAsync(false);
     await pressAsync("{Alt>}", ["F", "o"]);
@@ -225,6 +257,49 @@ describe("MenuBarComponent's access letters", () => {
 
       expect([named, changed]).toEqual([[added("F10", "Alt+V"), added("F9", "Alt+F")], added("F8", "Alt+F")]);
       expect([cleared, shortcutOf("file")]).toEqual([["F10", "F8"], null]);
+    });
+
+  for (const isApple of [false, true])
+    it(`tells the app's own key from the same key of a letter ${isApple ? "on macOS" : "on Windows and Linux"}`, async () => {
+      await renderAsync(isApple);
+      await setAsync(t => t.fileShortcut.set("Alt+F F9"));
+      const both = shortcutOf("file");
+      await setAsync(t => t.fileShortcut.set(null));
+      await setAsync(t => {
+        t.fileShortcut.set("Alt+F");
+        t.fileKey.set(null);
+      });
+
+      expect([both, shortcutOf("file")]).toEqual(["Alt+F F9", "Alt+F"]);
+    });
+
+  it("leaves alone the attribute an app binds itself on an item with no letter", async () => {
+    await renderAsync(false);
+    fixture.destroy();
+    fixture = TestBed.createComponent(LettersHostComponent);
+    await setAsync(t => {
+      t.hasOthers.set(false);
+      t.helpShortcut.set("F1");
+    });
+
+    expect(shortcutOf("help")).toBe("F1");
+  });
+
+  for (const isApple of [false, true])
+    it(`names the letter's key ${isApple ? "no more on macOS" : "once"} on a prerendered item that has it already`, async () => {
+      await renderAsync(isApple);
+      const host = document.createElement("button");
+      host.setAttribute("aria-keyshortcuts", "Alt+F");
+      const shown = createComponent(MenuBarItemComponent, {
+        environmentInjector: TestBed.inject(EnvironmentInjector), elementInjector: fixture.debugElement.query(By.directive(MenuBarComponent)).injector, hostElement: host
+      });
+      shown.setInput("label", "File");
+      shown.setInput("accessLetter", "f");
+      shown.changeDetectorRef.detectChanges();
+      const named = host.getAttribute("aria-keyshortcuts");
+      shown.destroy();
+
+      expect(named).toBe(isApple ? null : "Alt+F");
     });
 
   it("follows a changed letter, and shows none once an item names none", async () => {

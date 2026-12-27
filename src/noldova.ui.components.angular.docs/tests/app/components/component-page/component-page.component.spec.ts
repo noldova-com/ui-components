@@ -242,7 +242,7 @@ describe("ComponentPageComponent", () => {
       controls: "button[nol-menu-bar-item]",
       roles: ["button[nol-menu-bar-item][role=\"menuitem\"]", "button[nol-menu-bar-item][aria-haspopup=\"menu\"][aria-expanded=\"false\"]", "button[nol-menu-bar-item] .nol-menu-bar-item-label"],
       keys: ["Enter", "Space", "Arrow Down", "Arrow Up", "A letter", "Escape"],
-      inputs: ["label", "accessLetter"],
+      inputs: ["label", "accessLetter", "aria-keyshortcuts"],
       outputs: []
     },
     DialogComponent: {

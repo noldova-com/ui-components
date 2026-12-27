@@ -27,8 +27,7 @@ import { MenuAccessKeysResources } from "../../services/menu-access-keys.resourc
 export class MenuBarItemComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly hasLetter: Signal<boolean> = computed(() => !Object.isNull(this.accessLetter()));
-  private appShortcuts: string | null = null;
-  private shownShortcuts: string | null = null;
+  private showsShortcuts: boolean = false;
 
   protected readonly bar: CdkMenuBar = inject(CdkMenuBar);
   protected readonly item: CdkMenuItem = inject(CdkMenuItem, { self: true });
@@ -37,25 +36,29 @@ export class MenuBarItemComponent {
 
   public readonly label = input.required<string>();
   public readonly accessLetter = input<string | null>(null);
+  public readonly keyShortcuts = input<string | null>(null, { alias: "aria-keyshortcuts" });
 
   public constructor() {
     effect(() => this.item.typeaheadLabel = this.label());
+    effect(() => this.showShortcuts());
     effect(onCleanup => {
       if (this.hasLetter())
         onCleanup(this.accessKeys.addLetter());
     });
   }
 
-  // The app may give the item shortcuts of its own, as an attribute or a binding, so the letter's key joins what stands there.
-  protected ngDoCheck(): void {
-    const current = this.host.getAttribute(MenuAccessKeysResources.keyShortcutsAttribute);
-    if (current !== this.shownShortcuts)
-      this.appShortcuts = current;
-    const shortcuts = [this.appShortcuts, this.accessKeys.shortcutOf(this.accessLetter())].filter(t => !Object.isNull(t));
-    this.shownShortcuts = shortcuts.length === 0 ? null : shortcuts.join(MenuAccessKeysResources.keyShortcutSeparator);
-    if (Object.isNull(this.shownShortcuts))
+  // The app's own keys come as an input, so they never mix with the letter's key, also not in a prerendered page. An item that never had
+  // either leaves the attribute alone, for an app that binds it itself.
+  private showShortcuts(): void {
+    const own = this.keyShortcuts();
+    if (!this.hasLetter() && Object.isNull(own) && !this.showsShortcuts)
+      return;
+    this.showsShortcuts = true;
+    const named = [own, this.accessKeys.shortcutOf(this.accessLetter())].filter(t => !Object.isNull(t));
+    const keys = new Set(named.flatMap(t => t.split(MenuAccessKeysResources.keyShortcutSeparator)).filter(t => t !== String.empty));
+    if (keys.size === 0)
       this.host.removeAttribute(MenuAccessKeysResources.keyShortcutsAttribute);
-    else if (this.shownShortcuts !== current)
-      this.host.setAttribute(MenuAccessKeysResources.keyShortcutsAttribute, this.shownShortcuts);
+    else
+      this.host.setAttribute(MenuAccessKeysResources.keyShortcutsAttribute, [...keys].join(MenuAccessKeysResources.keyShortcutSeparator));
   }
 }

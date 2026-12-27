@@ -15,6 +15,7 @@ export class MenuAccessKeysResources {
   public static readonly pointerdownEvent: "pointerdown" = "pointerdown";
   public static readonly focusinEvent: "focusin" = "focusin";
   public static readonly focusoutEvent: "focusout" = "focusout";
+  public static readonly focusWithinSelector: string = ":focus-within";
   public static readonly keyboardFocusSelector: string = ":focus-visible";
 
   public static formatShortcut(letter: string): string {

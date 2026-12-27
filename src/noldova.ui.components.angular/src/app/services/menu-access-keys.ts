@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { DOCUMENT, ElementRef, Injectable, type Signal, type WritableSignal, computed, inject, signal } from "@angular/core";
+import { DOCUMENT, DestroyRef, ElementRef, Injectable, type Signal, type WritableSignal, computed, inject, signal } from "@angular/core";
 
 import "@noldova/context.core";
 
@@ -32,41 +32,59 @@ export class MenuAccessKeys {
 
   public readonly isShown: Signal<boolean> = computed(() => this.isHeld() || this.isFocused());
 
+  public constructor() {
+    inject(DestroyRef).onDestroy(() => this.listening?.abort());
+  }
+
   public shortcutOf(letter: string | null): string | null {
     return this.system.isApple || Object.isNull(letter) ? null : MenuAccessKeysResources.formatShortcut(letter);
   }
 
-  // Counts an item that names a letter until the returned function is called. A bar without one listens to nothing.
+  // Counts an item that names a letter until the returned function is called. A bar without one listens to nothing once the keyboard is off it:
+  // until then only the listeners know that it is, for a letter that comes back.
   public addLetter(): () => void {
     this.letterCount++;
     if (this.letterCount === 1)
       this.start();
     return () => {
       this.letterCount--;
-      if (this.letterCount === 0)
-        this.stop();
+      this.stopUnused();
     };
   }
 
   private start(): void {
-    if (this.system.isApple || Object.isNull(this.window))
+    if (this.system.isApple || Object.isNull(this.window) || !Object.isNull(this.listening))
       return;
     this.listening = new AbortController();
     const options = { capture: true, signal: this.listening.signal };
     this.isKeyLast = false;
     this.window.addEventListener(DomResources.keydownEvent, t => this.press(t), options);
     this.window.addEventListener(MenuAccessKeysResources.keyupEvent, t => this.release(t), options);
-    this.window.addEventListener(MenuAccessKeysResources.pointerdownEvent, () => this.isKeyLast = false, options);
+    this.window.addEventListener(MenuAccessKeysResources.pointerdownEvent, t => this.point(t), options);
     this.window.addEventListener(Resources.blurEvent, () => this.forgetKeys(), { signal: this.listening.signal });
     this.bar.addEventListener(MenuAccessKeysResources.focusinEvent, () => this.isFocused.set(this.isKeyLast || this.hasKeyboard()), options);
-    this.bar.addEventListener(MenuAccessKeysResources.focusoutEvent, () => this.isFocused.set(false), options);
+    this.bar.addEventListener(MenuAccessKeysResources.focusoutEvent, () => this.leave(), options);
     this.isFocused.set(this.hasKeyboard());
   }
 
-  private stop(): void {
+  private stopUnused(): void {
+    if (this.letterCount > 0 || this.isFocused())
+      return;
     this.listening?.abort();
+    this.listening = null;
     this.forgetKeys();
+  }
+
+  private leave(): void {
     this.isFocused.set(false);
+    this.stopUnused();
+  }
+
+  // A press on the item that has the focus moves no focus, yet hands the bar to the mouse, as a key hands it back.
+  private point(event: Event): void {
+    this.isKeyLast = false;
+    if (event.composedPath().includes(this.bar))
+      this.leave();
   }
 
   private forgetKeys(): void {
@@ -81,6 +99,8 @@ export class MenuAccessKeys {
 
   private press(event: KeyboardEvent): void {
     this.isKeyLast = true;
+    if (this.bar.matches(MenuAccessKeysResources.focusWithinSelector))
+      this.isFocused.set(true);
     if (!MenuAccessKeysResources.modifierKeys.has(event.key)) {
       this.pressedKeys.add(event.code);
       this.isAltUsed = true;
