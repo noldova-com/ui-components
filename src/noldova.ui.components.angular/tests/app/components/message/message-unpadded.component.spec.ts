@@ -146,6 +146,28 @@ describe("MessageComponent as a row with no padding of its own", () => {
       expect(box(".nol-message-header > .nol-message-time").right).toBeLessThan(actions.left);
     });
 
+  for (const isForced of [false, true])
+    it(`draws the fill and the flash behind the text and over the panel, and lets the pointer through${isForced ? ", also under forced colors" : ""}`, async () => {
+      if (isForced)
+        await ForcedColorsFixture.activateAsync();
+      await renderAsync();
+      const read = (): string[] => [message().isolation, around("::before").content, around("::before").position, around("::before").zIndex, around("::before").pointerEvents];
+      const behind = ["isolate", "\"\"", "absolute", "-1", "none"];
+      const seen: string[][] = [];
+      await changeAsync(t => t.flashStart.set(new Date()));
+      seen.push(read());
+      await changeAsync(t => t.flashStart.set(null));
+      for (const look of [MessageSelectionLook.Bar, MessageSelectionLook.Raised]) {
+        await changeAsync(t => {
+          t.selected.set(true);
+          t.selectionLook.set(look);
+        });
+        seen.push(read());
+      }
+
+      expect(seen).toEqual([behind, behind, behind]);
+    });
+
   for (const direction of ["ltr", "rtl"])
     it(`fills a selected message 0.25rem beyond it above and below and 0.5rem at its sides, its accent bar at the start, and moves nothing, in ${direction}`, async () => {
       await renderAsync(t => t.direction.set(direction));

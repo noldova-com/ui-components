@@ -10229,8 +10229,8 @@ export declare class MessageComponent {
    * plan card's own header; with its footer off too, its actions show at its
    * top end, as the row layout's do, over the content's first line, so
    * the app keeps that corner of its content clear. A person's message in
-   * a column has no header either way. The row and bubble layouts always
-   * show theirs.
+   * a column has no header either way, nor does a continuation in a row. The
+   * other rows always show theirs.
    */
   public readonly header: InputSignal<boolean>;
 
@@ -10251,21 +10251,25 @@ export declare class MessageComponent {
   /**
    * How far below the message's top edge its top actions stand, as a CSS
    * length, such as `calc(var(--nol-space-2) + 0.25rem)`, or null, the
-   * default, for 0.25rem. The top actions are the row layout's and those of a
-   * column message with both its header and its footer off, so an app that
-   * shows its author inside the content, such as a plan card's own header,
-   * can center them on that header's line. Actions in a header or a footer
-   * row keep their place.
+   * default, for 0.25rem, or 0 in a row with `padded` off. The top actions
+   * are the row layout's and those of a column message with both its header
+   * and its footer off, so an app that shows its author inside the content,
+   * such as a plan card's own header, can center them on that header's line.
+   * Actions in a header or a footer row keep their place, and so do a row's
+   * actions that share their corner with content the app puts at the footer's
+   * end.
    */
   public readonly actionsTop: InputSignal<string | null>;
 
   /**
    * How far from the message's end edge its top actions stand, as a CSS
    * length, such as `calc(var(--nol-space-2) + 0.5rem)`, or null, the
-   * default, for 0.5rem. It moves the same actions as `actionsTop`, so an app
-   * that shows its author inside the content, such as a plan card's own
-   * header, can set the actions' gap to that header's end. Actions in a
-   * header or a footer row keep their place.
+   * default, for 0.5rem, or 0 in a row with `padded` off. It moves the same
+   * actions as `actionsTop`, so an app that shows its author inside the
+   * content, such as a plan card's own header, can set the actions' gap to
+   * that header's end. Actions in a header or a footer row keep their place,
+   * and so do a row's actions that share their corner with content the app
+   * puts at the footer's end.
    */
   public readonly actionsEnd: InputSignal<string | null>;
 
