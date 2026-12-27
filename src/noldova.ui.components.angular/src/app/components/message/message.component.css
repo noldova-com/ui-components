@@ -137,11 +137,11 @@
   font-size: var(--nol-text-small);
 }
 
-.nol-message-guttered .nol-message-gutter {
+.nol-message-guttered > .nol-message-gutter {
   align-items: center;
 }
 
-.nol-message-guttered .nol-message-gutter > .nol-message-time {
+.nol-message-guttered > .nol-message-gutter > .nol-message-time {
   line-height: calc(var(--nol-text-message) * var(--nol-line-message));
   white-space: nowrap;
   opacity: 0;
@@ -151,7 +151,7 @@
   --nol-message-actions-end: 0px;
 }
 
-.nol-message-hanging .nol-message-gutter {
+.nol-message-hanging > .nol-message-gutter {
   position: absolute;
   top: calc(var(--nol-message-sender-gap) + (var(--nol-pointer-target) - var(--nol-avatar)) / 2);
   inset-inline-end: calc(100% + var(--nol-space-3));
@@ -159,11 +159,11 @@
   width: calc(var(--nol-avatar) * 2);
 }
 
-.nol-message-hanging.nol-message-continuation .nol-message-gutter {
+.nol-message-hanging.nol-message-continuation > .nol-message-gutter {
   top: 0;
 }
 
-.nol-message-hanging .nol-message-gutter > .nol-message-time {
+.nol-message-hanging > .nol-message-gutter > .nol-message-time {
   max-width: 100%;
   overflow: hidden;
 }
@@ -283,7 +283,7 @@
   padding-top: var(--nol-message-text-gap);
 }
 
-.nol-message-hanging.nol-message-follows-text .nol-message-gutter {
+.nol-message-hanging.nol-message-follows-text > .nol-message-gutter {
   top: var(--nol-message-text-gap);
 }
 

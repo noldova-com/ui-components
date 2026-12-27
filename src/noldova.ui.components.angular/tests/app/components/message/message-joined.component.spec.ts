@@ -49,6 +49,31 @@ class JoinedHostComponent {
   public readonly footer: WritableSignal<boolean> = signal(false);
 }
 
+@Component({
+  imports: [MessageComponent, MessageSlotDirective],
+  template: `
+    <div style="width: 40rem; margin-inline: 6rem">
+      <nol-message class="outer" [layout]="layouts.Gutter" [hanging]="true" [author]="author" [time]="time" [blocks]="outer" [continuation]="true" [footer]="false"
+        [followsText]="joined()">
+        <ng-template nolMessageSlot="said">
+          <nol-message class="inner" [layout]="layout()" [hanging]="true" [author]="author" [time]="time" [blocks]="words" [continuation]="continuation()" [footer]="false" />
+        </ng-template>
+      </nol-message>
+      <nol-message class="alone" [layout]="layout()" [hanging]="true" [author]="author" [time]="time" [blocks]="words" [continuation]="continuation()" [footer]="false" />
+    </div>
+  `
+})
+class NestedJoinedHostComponent {
+  public readonly layouts: typeof MessageLayout = MessageLayout;
+  public readonly author: MessageAuthor = new MessageAuthor("ada", "Ada", MessageAuthorKind.Agent);
+  public readonly time: Date = new Date(Date.now() - 120_000);
+  public readonly outer: readonly MessageBlock[] = [new MessageText("Then **more**"), new MessageSlot("said")];
+  public readonly words: readonly MessageBlock[] = [new MessageText("Also check the tests.")];
+  public readonly layout: WritableSignal<MessageLayout> = signal(MessageLayout.Gutter);
+  public readonly continuation: WritableSignal<boolean> = signal(false);
+  public readonly joined: WritableSignal<boolean> = signal(false);
+}
+
 class JoinedFixture {
   public readonly fixture: ComponentFixture<JoinedHostComponent>;
 
@@ -156,6 +181,29 @@ describe("MessageComponent read on from the one above it", () => {
 
     AppearanceFixture.expectPixels(offset(), apart);
   });
+
+  for (const layout of [MessageLayout.Gutter, MessageLayout.Row])
+    for (const continues of layout === MessageLayout.Row ? [false] : [false, true])
+      it(`leaves the ${continues ? "time" : "avatar"} of a message in its slot, in the layout ${layout}, where it stands in a message alone`, async () => {
+        AppearanceFixture.apply();
+        const created = TestBed.createComponent(NestedJoinedHostComponent);
+        created.componentInstance.layout.set(layout);
+        created.componentInstance.continuation.set(continues);
+        const boxOf = (selector: string): DOMRect => DomFixture.one(DomFixture.host(created), selector).getBoundingClientRect();
+        const offsetIn = (name: string): DOMPoint => {
+          const message = boxOf(name);
+          const shown = boxOf(`${name} > .nol-message-gutter > ${continues ? ".nol-message-time" : ".nol-message-avatar"}`);
+          return new DOMPoint(shown.left - message.left, shown.top - message.top);
+        };
+        for (const joined of [false, true]) {
+          created.componentInstance.joined.set(joined);
+          await created.whenStable();
+          const [inner, alone] = [offsetIn(".inner"), offsetIn(".alone")];
+
+          AppearanceFixture.expectPixels(inner.x, alone.x);
+          AppearanceFixture.expectPixels(inner.y, alone.y);
+        }
+      });
 
   it("changes nothing in a message with a name line, above a footer line or in another layout", async () => {
     const shown = await JoinedFixture.renderAsync(t => {
