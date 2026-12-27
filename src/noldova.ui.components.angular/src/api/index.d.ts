@@ -16153,7 +16153,9 @@ export declare class TimeFormats {
  * such as a native view. Menus, context menus, {@link SelectComponent}, the
  * address bar's list and the mention list then use it, and an
  * {@link AnchoredOverlay} that asks for it. Without these providers they all
- * stay in the page, and the app's bundle holds none of the layer's code.
+ * stay in the page, and the app's bundle leaves the layer's code out. Avatars
+ * and menus always bring a small service that would tell them of a move between
+ * the page and a layer; it does nothing without one.
  *
  * @param layer Returns the app's layer, called once in an injection context,
  * when the first part of the kit that can use it is made.
