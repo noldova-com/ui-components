@@ -71,21 +71,21 @@ export class SiteDocsComponent {
     });
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => navigations.unsubscribe());
-    // The header folds from its own size observer, so the shell starts its observer after it, in the last phase. It then measures
-    // the folded header in the same pass; the other way round the browser reports a resize loop.
+    const root = this.host.ownerDocument.documentElement;
+    const measure = (): void => {
+      const header = this.headerElement().nativeElement;
+      if (header.isConnected)
+        root.style.setProperty(SiteDocsComponent.HEADER_HEIGHT, `${header.getBoundingClientRect().height + this.pagesBar().nativeElement.getBoundingClientRect().height}${SiteDocsComponent.PIXELS}`);
+    };
+    // The height is set in an earlier phase than the outline's, whose first scroll to a section needs it. The header folds from its
+    // own size observer, so the shell starts its observer after it, in the last phase, and measures the folded header in the same
+    // pass; the other way round the browser reports a resize loop.
     afterNextRender({
+      write: () => measure(),
       read: () => {
-        const root = this.host.ownerDocument.documentElement;
-        const header = this.headerElement().nativeElement;
-        const bar = this.pagesBar().nativeElement;
-        const measure = (): void => {
-          if (header.isConnected)
-            root.style.setProperty(SiteDocsComponent.HEADER_HEIGHT, `${header.getBoundingClientRect().height + bar.getBoundingClientRect().height}${SiteDocsComponent.PIXELS}`);
-        };
-        measure();
         const sizes = new ResizeObserver(measure);
-        sizes.observe(header);
-        sizes.observe(bar);
+        sizes.observe(this.headerElement().nativeElement);
+        sizes.observe(this.pagesBar().nativeElement);
         sizes.observe(this.host);
         destroyRef.onDestroy(() => {
           sizes.disconnect();

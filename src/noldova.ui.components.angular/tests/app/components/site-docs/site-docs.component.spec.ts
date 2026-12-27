@@ -12,6 +12,7 @@ import { userEvent } from "vitest/browser";
 
 import "@noldova/context.core";
 
+import { MarkdownParser } from "../../../../src/app/services/markdown.parser";
 import { provideMarkdown } from "../../../../src/app/services/provide-markdown";
 import { DomFixture } from "../../../fixtures/dom.fixture";
 import { SiteDocsHostComponent } from "../../../fixtures/site-docs-host.component";
@@ -139,7 +140,30 @@ describe("SiteDocsComponent", () => {
     expect(root.style.getPropertyValue(SiteDocsFixture.HEADER_HEIGHT)).toBe(`${height}px`);
   });
 
+  it("sets the header height before it first scrolls to a section that is there from the start", async () => {
+    const root = document.documentElement;
+    root.style.removeProperty(SiteDocsFixture.HEADER_HEIGHT);
+    TestBed.configureTestingModule({ providers: [provideRouter([...SiteDocsSampleFixture.ROUTES], withComponentInputBinding()), provideMarkdown()] });
+    await TestBed.inject(MarkdownParser).parserAsync();
+    await TestBed.inject(Router).navigateByUrl(`${SiteDocsSampleFixture.LINK}#your-first-chat`);
+    const heights: string[] = [];
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
+      heights.push(root.style.getPropertyValue(SiteDocsFixture.HEADER_HEIGHT));
+    });
+    try {
+      TestBed.createComponent(SiteDocsHostComponent).detectChanges();
+    }
+    finally {
+      scroll.mockRestore();
+    }
+
+    expect(heights).not.toEqual([]);
+    expect(heights).not.toContain(String());
+  });
+
   it("measures the header as folded when the window narrows, with no resize loop for the browser to report", async () => {
+    // The header also folds when fonts load. That can come before the sizes are observed and would hide the order this test is about.
+    const fonts = vi.spyOn(document.fonts, "addEventListener").mockReturnValue(undefined);
     const host = DomFixture.host(await SiteDocsFixture.renderAsync(SiteDocsSampleFixture.LINK));
     const header = DomFixture.one(host, "nol-site-header");
     const bar = DomFixture.one(host, ".nol-site-docs-pages-bar");
@@ -164,6 +188,7 @@ describe("SiteDocsComponent", () => {
     }
     finally {
       window.removeEventListener("error", keep);
+      fonts.mockRestore();
       tall.remove();
     }
 
