@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.138
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A panel card can paint no background, so what it lies on shows, such as a see-through window: set its `surface` to the new `PanelSurface.Clear`. Its border, corners, text color and clipping stay the same (#1027).
+- A tooltip shows each line of its text and of its description on a line of its own, so an app can list a few short lines in one. Before, a line end became a space. Line ends and spaces before and after the text add nothing (#1031).
+
 ## 0.0.137
 
 Every line is about `@noldova/ui.components.angular`.
