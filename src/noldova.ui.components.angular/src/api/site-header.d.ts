@@ -17,7 +17,7 @@ import type { InputSignal, ModelSignal } from "@angular/core";
  * It takes its width from the block it is in, such as the page's body, and
  * lays itself out by that width, never by its content's.
  *
- * The theme switch offers Light, Dark and System, saves the choice in
+ * The theme switch offers System, Light and Dark, saves the choice in
  * `localStorage` under `noldova-theme` as `light`, `dark` or `system`, and
  * sets `data-nol-theme-mode` on the root element, or removes it for System;
  * with nothing saved it follows the system. It applies the saved choice

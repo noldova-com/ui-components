@@ -22,7 +22,7 @@ export class SiteHeaderPageResources {
   public static readonly roles: readonly string[] = [
     "It is the page's banner landmark; its links are a navigation landmark named Site, and the current page's link is marked aria-current=\"page\".",
     "On a phone, the menu button is named Menu and says whether the menu is open and which element it controls; the search button, there when the site gives a search, is named Search and says the same of the search.",
-    "The theme switch is a radio group named Theme, offering Light, Dark and System.",
+    "The theme switch is a radio group named Theme, offering System, Light and Dark.",
     "Each social link is named by its label, which its tooltip shows; its icon, and Download's, are hidden from assistive technology."
   ];
 }

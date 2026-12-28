@@ -10,7 +10,7 @@ import { ModePreference } from "../../enums/mode-preference.js";
 import type { IconName } from "../../models/icon-name.js";
 
 export class SiteThemeSwitchResources {
-  public static readonly order: readonly ModePreference[] = [ModePreference.Light, ModePreference.Dark, ModePreference.System];
+  public static readonly order: readonly ModePreference[] = [ModePreference.System, ModePreference.Light, ModePreference.Dark];
   public static readonly storageKey: string = "noldova-theme";
   public static readonly modeAttribute: string = "data-nol-theme-mode";
   public static readonly pendingValue: string = "";

@@ -82,11 +82,11 @@ describe("SiteThemeSwitchComponent", () => {
     AppearanceFixture.reset();
   });
 
-  it("offers Light, Dark and System in that order, as a group named Theme of icon pills named by their titles", async () => {
+  it("offers System, Light and Dark in that order, as a group named Theme of icon pills named by their titles", async () => {
     await renderAsync();
 
     expect(DomFixture.one(switchHost(), "[role=radiogroup]").getAttribute("aria-label")).toBe("Theme");
-    expect(pills().map(t => [t.getAttribute("aria-label"), t.textContent?.trim()])).toEqual([["Light", "light_mode"], ["Dark", "dark_mode"], ["System", "desktop_windows"]]);
+    expect(pills().map(t => [t.getAttribute("aria-label"), t.textContent?.trim()])).toEqual([["System", "desktop_windows"], ["Light", "light_mode"], ["Dark", "dark_mode"]]);
   });
 
   it("shows each pill's title as its tooltip on hover, with the tooltip's engine loaded once the switch renders", async () => {
@@ -102,7 +102,7 @@ describe("SiteThemeSwitchComponent", () => {
       }));
     }
 
-    expect(shown).toEqual(["Light", "Dark", "System"]);
+    expect(shown).toEqual(["System", "Light", "Dark"]);
   });
 
   it("follows the system with nothing saved", async () => {

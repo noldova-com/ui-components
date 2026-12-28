@@ -44,7 +44,7 @@ Under forced colors the wordmark, the product's name and the social icons are `L
 
 ## Theme switch
 
-Icon-only [choice pills](choice-pills.md) named Theme, offering Light, Dark and System in that order, on the raised color with the large radius and 0.1875rem padding (`--nol-site-theme-switch-padding`).
+Icon-only [choice pills](choice-pills.md) named Theme, offering System, Light and Dark in that order, on the raised color with the large radius and 0.1875rem padding (`--nol-site-theme-switch-padding`).
 In the bar its track stands as high as the Download button, 2rem, with the small radius, as Download's, so each pill is that less the padding, 1.625rem square, with the hover radius, 0.1875rem, to fit inside the track's corner; on its own each pill is 2rem square (`--nol-site-theme-pill`) with the medium radius; each has a 1.125rem glyph (`--nol-site-header-icon`) in `text-muted`; the chosen one sits on the panel color with a `0 1px 3px` widget shadow, its glyph in the accent color.
 Where the pointer target is larger than the pill, each pill's box is the target, its face centred in it, so the boxes are the hit areas and never cover each other. Below a 16px root text size the bar's pills are smaller than the 24px pointer target, which wins; the switch's padding gives way first, so the track stays as high as Download down to a 13px root and stands taller only below that.
 The switch is centred on the social links and the Download button, and stays in the bar on a phone.
