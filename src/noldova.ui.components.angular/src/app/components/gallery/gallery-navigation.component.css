@@ -96,7 +96,8 @@
 }
 
 .nol-gallery-card-ground {
-  width: fit-content;
+  box-sizing: border-box;
+  width: 100%;
   padding: var(--nol-space-3);
   background-color: var(--nol-selected);
 }
@@ -105,4 +106,8 @@
   width: 12.5rem;
   padding: var(--nol-space-3);
   box-sizing: border-box;
+}
+
+.nol-gallery-card-ground > .nol-gallery-card {
+  width: 100%;
 }

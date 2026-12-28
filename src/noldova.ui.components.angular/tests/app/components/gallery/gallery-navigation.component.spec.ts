@@ -117,4 +117,26 @@ describe("GalleryNavigationComponent's specimens", () => {
         expect(color(clear)).toBe("rgba(0, 0, 0, 0)");
         expect([color(card("Shell surface")), color(card("Panel surface")), "rgba(0, 0, 0, 0)"]).not.toContain(ground);
       });
+
+  for (const theme of AppearanceFixture.themes)
+    for (const mode of AppearanceFixture.modes)
+      for (const width of ["60rem", "8rem"])
+        it(`keeps the clear panel card's ground in its cell and the card inside its padding at ${width}, in the ${theme.id} theme in ${mode} mode`, async () => {
+          fixture = await GalleryFixture.showSectionAsync(GalleryPanelCardComponent);
+          AppearanceFixture.apply(theme, mode);
+          const host = DomFixture.host(fixture);
+          host.style.display = "block";
+          host.style.width = width;
+          const cell = DomFixture.present(host.querySelector<HTMLElement>("nol-gallery-cell[aria-label=\"Clear surface\"]"));
+          const card = DomFixture.present(cell.querySelector<HTMLElement>("nol-panel-card"));
+          const ground = DomFixture.present(card.parentElement);
+          const [outer, middle, inner] = [cell, ground, card].map(t => t.getBoundingClientRect());
+          const padding = parseFloat(getComputedStyle(ground).paddingLeft);
+
+          expect(padding).toBeGreaterThan(0);
+          expect([middle?.left, middle?.right]).toEqual([outer?.left, outer?.right]);
+          for (const [edge, sign] of [["left", 1], ["top", 1], ["right", -1], ["bottom", -1]] as const)
+            expect(((inner?.[edge] ?? 0) - (middle?.[edge] ?? 0)) * sign, edge).toBeCloseTo(padding, 1);
+          expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+        });
 });
