@@ -147,13 +147,14 @@ describe("TooltipComponent", () => {
       expect([getComputedStyle(title).color, getComputedStyle(below).color]).toEqual([ForcedColorsFixture.resolve("CanvasText"), ForcedColorsFixture.resolve("CanvasText")]);
     });
 
-  it("keeps its plain layout for an empty description", async () => {
-    AppearanceFixture.apply();
-    const element = await showAsync("Split the group to the right", "");
+  for (const [name, blank] of [["empty", ""], ["only spaces and line ends", " \n \n"]] as const)
+    it(`keeps its plain layout for a description that is ${name}`, async () => {
+      AppearanceFixture.apply();
+      const element = await showAsync("Split the group to the right", blank);
 
-    expect(element.querySelectorAll(".nol-tooltip-title, .nol-tooltip-description")).toHaveLength(0);
-    AppearanceFixture.expectLook(getComputedStyle(element).paddingTop, DefaultTheme.theme, "tooltip-padding", "padding-top", "padding");
-  });
+      expect(element.querySelectorAll(".nol-tooltip-title, .nol-tooltip-description")).toHaveLength(0);
+      AppearanceFixture.expectLook(getComputedStyle(element).paddingTop, DefaultTheme.theme, "tooltip-padding", "padding-top", "padding");
+    });
 
   for (const mode of AppearanceFixture.modes)
     it(`keeps its muted description at least 4.5:1 against its surface in ${mode} mode`, async () => {
