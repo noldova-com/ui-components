@@ -468,6 +468,66 @@ describe("VirtualListComponent", () => {
     expect([before, scrolled, still, viewport().classList.contains("nol-virtual-list-scrolling")]).toEqual([false, true, true, false]);
   });
 
+  describe("with the scroll's event still to come", () => {
+    const isMarked = (): boolean => viewport().classList.contains("nol-virtual-list-scrolling");
+    let isHeld: boolean;
+    let held: number;
+
+    const hold = (event: Event): void => {
+      if (!isHeld)
+        return;
+      event.stopImmediatePropagation();
+      held++;
+    };
+
+    function movePointer(): void {
+      viewport().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, movementY: 2 }));
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => {
+      isHeld = true;
+      held = 0;
+      window.addEventListener("scroll", hold, { capture: true });
+    });
+
+    afterEach(() => window.removeEventListener("scroll", hold, { capture: true }));
+
+    it("marks its view as scrolling when it scrolls to its end itself, until the pointer moves", async () => {
+      await renderFeedAsync();
+      const opened = isMarked();
+      movePointer();
+      const moved = isMarked();
+      feed.list().reveal(10, VirtualListAlign.Start);
+      await settleAsync();
+      const revealed = isMarked();
+      movePointer();
+
+      expect([viewport().scrollTop > 0, held > 0]).toEqual([true, true]);
+      expect([opened, moved, revealed, isMarked()]).toEqual([true, false, true, false]);
+    });
+
+    it("marks no view that its own scroll leaves in its place", async () => {
+      await renderFeedAsync(numbered(3));
+      feed.list().reveal(1, VirtualListAlign.Start);
+      await settleAsync();
+
+      expect([viewport().scrollTop, held, isMarked()]).toEqual([0, 0, false]);
+    });
+
+    it("marks its view for a person's own scroll only once its event comes", async () => {
+      await renderAsync();
+      viewport().scrollTop = 300;
+      await settleAsync();
+      const before = [held > 0, isMarked()];
+      isHeld = false;
+      viewport().dispatchEvent(new Event("scroll"));
+      await settleAsync();
+
+      expect([before, viewport().scrollTop, isMarked()]).toEqual([[true, false], 300, true]);
+    });
+  });
+
   it("measures each row it renders, gives its template that height, and keeps the estimate for rows it never rendered", async () => {
     await renderAsync(new ArrayVirtualListSource([`${"long ".repeat(40)}item`, ...Array.from({ length: 999 }, (_, t) => `item ${t + 1}`)], t => t, 100));
     const slots = options().map(t => t.parentElement as HTMLElement);
