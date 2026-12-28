@@ -260,7 +260,7 @@ describe("CanvasComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`fills a pane flush with no border or radius on the panel surface once it says so, and has its card border and the window surface by default, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`fills a pane flush with no border, radius or surface of its own once it says so, its toolbar, hint and map on the panel surface, and has its card border and the window surface by default, in the ${theme.id} theme in ${mode} mode`, async () => {
         AppearanceFixture.apply(theme, mode);
         const look = (): readonly (string | number)[] => {
           const style = getComputedStyle(canvas());
@@ -270,8 +270,10 @@ describe("CanvasComponent", () => {
         host.flush.set(true);
         fixture.detectChanges();
         await fixture.whenStable();
+        const panel = AppearanceFixture.readColor(theme, mode, "panel");
 
-        expect([card[0], card[3], look()]).toEqual(["solid", AppearanceFixture.readColor(theme, mode, "window"), ["none", 0, 0, AppearanceFixture.readColor(theme, mode, "panel"), 0]]);
+        expect([card[0], card[3], look()]).toEqual(["solid", AppearanceFixture.readColor(theme, mode, "window"), ["none", 0, 0, "rgba(0, 0, 0, 0)", 0]]);
+        expect([tools(), hint(), map()].map(t => getComputedStyle(t).backgroundColor)).toEqual([panel, panel, panel]);
         AppearanceFixture.expectPixels(Number(card[1]), AppearanceFixture.measureLook("border-width"));
         AppearanceFixture.expectPixels(Number(card[2]), AppearanceFixture.measureLook("radius-large"));
       });

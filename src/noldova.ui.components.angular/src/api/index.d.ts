@@ -3511,9 +3511,9 @@ export declare class CanvasComponent {
   public readonly controlsPlacement: InputSignal<CanvasControlsPlacement>;
 
   /**
-   * Whether the canvas fills a pane flush: no border or radius, on the panel
-   * surface, `--nol-panel`, rather than the window surface inside a card
-   * border. False when not bound.
+   * Whether the canvas fills a pane flush: no border, radius or surface of its
+   * own, so the pane's shows through it, rather than the window surface inside
+   * a card border. False when not bound.
    */
   public readonly isFlush: InputSignal<boolean>;
 
