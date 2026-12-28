@@ -46,6 +46,9 @@ describe("The kit's icon font", () => {
   });
 
   it("draws the icons that stood out closer to the others, and a plain mark as before", () => {
-    expect(["hub", "play_arrow", "layers", "close"].map(longestSide)).toEqual([19.5, 15, 19.5, 12.75]);
+    // In the original font these are 23.5, 10.7, 16.2 and 12.7; Linux measures up to 0.7 more than macOS.
+    const sizes = [["hub", 18.8], ["play_arrow", 14.95], ["layers", 19.1], ["close", 12.7]] as const;
+
+    expect(sizes.filter(([name, size]) => Math.abs(longestSide(name) - size) >= 1)).toEqual([]);
   });
 });
