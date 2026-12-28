@@ -10,7 +10,7 @@ Preferred width `quick-input-width`, 40rem, capped at the nearest size container
 
 ## Text role
 
-Panel; details, group headings and the footer small; matches and group headings semibold; details, keys, group headings, the footer, the field's glyph and the empty text muted; a key in a key cap of `quick-input-key-text`, 0.6875rem, on the `quick-input-label-line` line, with the hover radius and a `--nol-quick-input-key-border` border.
+Panel; details, group headings and the footer small; matches and group headings semibold; details, keys, group headings, the footer and the empty text muted; the field's glyph and the items' icons in `icon-color`, and the active item's in `menu-text`; a key in a key cap of `quick-input-key-text`, 0.6875rem, on the `quick-input-label-line` line, with the hover radius and a `--nol-quick-input-key-border` border.
 
 ## Surface and behavior
 

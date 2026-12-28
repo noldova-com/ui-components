@@ -56,13 +56,13 @@
 .nol-select-icon,
 .nol-select-option-icon {
   flex: none;
-  color: var(--nol-select-icon-color, currentColor);
+  color: var(--nol-select-icon-color, var(--nol-icon-color));
   font-size: var(--nol-icon);
 }
 
 .nol-select-arrow {
   flex: none;
-  color: var(--nol-text);
+  color: var(--nol-icon-color);
   font-size: var(--nol-icon);
 }
 
@@ -148,6 +148,7 @@
 .nol-select-option[aria-selected="true"],
 .nol-select-option.cdk-option-active {
   --nol-text-muted: var(--nol-list-active-text);
+  --nol-icon-color: var(--nol-list-active-text);
 
   color: var(--nol-list-active-text);
 

@@ -141,10 +141,6 @@ button.nol-tool-call-toggle:is(:hover, [data-nol-state="Hover"])::before,
   flex: 0 1000000 auto;
 }
 
-.nol-tool-call-names-state > .nol-tool-call-header > .nol-tool-call-toggle > :is(.nol-tool-call-twistie, .nol-tool-call-kind) {
-  color: inherit;
-}
-
 .nol-tool-call-note {
   color: var(--nol-text-muted);
 
@@ -807,7 +803,7 @@ button.nol-tool-call-quiet-toggle::after {
 .nol-tool-call-quiet-name > .nol-tool-call-twistie {
   display: none;
   margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
-  color: var(--nol-text-muted);
+  color: var(--nol-icon-color);
 }
 
 .nol-tool-call-quiet-header:hover .nol-tool-call-twistie,

@@ -75,7 +75,7 @@
   justify-self: start;
   width: var(--nol-quick-input-glyph);
   margin-inline: calc(var(--nol-border-width) + var(--nol-quick-input-field-padding));
-  color: var(--nol-text-muted);
+  color: var(--nol-icon-color);
   font-size: var(--nol-quick-input-glyph);
   pointer-events: none;
 }
@@ -211,6 +211,7 @@
 
 .nol-quick-input-option[aria-selected="true"] {
   --nol-text-muted: var(--nol-menu-text);
+  --nol-icon-color: var(--nol-menu-text);
 
   &::before {
     background-color: var(--nol-selected);
@@ -237,6 +238,7 @@
 
 .nol-quick-input-icon {
   flex: none;
+  color: var(--nol-icon-color);
   width: var(--nol-icon);
   font-size: var(--nol-icon);
 }

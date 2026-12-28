@@ -92,6 +92,12 @@
   color: var(--nol-text-muted);
 }
 
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  :host(.nol-section-header-collapsible:is(:hover, [data-nol-state="Hover"])) .nol-section-header-toggle {
+    --nol-icon-color: var(--nol-text);
+  }
+}
+
 .nol-section-header-toggle {
   display: flex;
   flex: auto;
@@ -128,11 +134,15 @@
 .nol-section-header-caret {
   flex: none;
   margin-block: calc((var(--nol-line-label) - var(--nol-section-header-caret)) / 2);
-  color: inherit;
+  color: var(--nol-icon-color);
   font-size: var(--nol-section-header-caret);
   font-weight: normal;
   letter-spacing: normal;
   text-transform: none;
+}
+
+:host(.nol-section-header-quiet) .nol-section-header-caret {
+  color: inherit;
 }
 
 :host(.nol-section-header-collapsed) .nol-section-header-caret {

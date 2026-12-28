@@ -146,7 +146,7 @@
 
 .nol-address-bar-chevron {
   width: var(--nol-icon);
-  color: var(--nol-text-muted);
+  color: var(--nol-icon-color);
 }
 
 .nol-address-bar-chevron-glyph {

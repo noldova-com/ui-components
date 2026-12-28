@@ -684,7 +684,7 @@ describe("LinkReferenceChipComponent", () => {
       expect([duration, action].map(t => [getComputedStyle(t).paddingLeft, getComputedStyle(t).paddingRight, getComputedStyle(t).borderTopLeftRadius, getComputedStyle(t).backgroundColor]))
         .toEqual([[`${pixels(0.625)}px`, `${pixels(0.625)}px`, `${pixels(0.25)}px`, hover], [`${pixels(0.625)}px`, `${pixels(0.625)}px`, `${pixels(0.25)}px`, hover]]);
       expect([getComputedStyle(action).color, getComputedStyle(action).textDecorationLine, getComputedStyle(action).columnGap, getComputedStyle(glyph).fontSize, getComputedStyle(glyph).color])
-        .toEqual([muted, "none", `${pixels(0.375)}px`, `${pixels(1)}px`, muted]);
+        .toEqual([muted, "none", `${pixels(0.375)}px`, `${pixels(1)}px`, AppearanceFixture.readColor(DefaultTheme.theme, mode, "icon-color")]);
     });
 
   it("wraps a place too long for the top row, keeping the badge and the age on its first line", async () => {

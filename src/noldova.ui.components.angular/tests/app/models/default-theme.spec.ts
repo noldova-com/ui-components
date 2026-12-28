@@ -310,7 +310,7 @@ describe("DefaultTheme contrast", () => {
     ...on("terminal-dark-foreground", [["terminal-dark-background"]], textRatio),
     ...on("terminal-dark-selection-foreground", [["terminal-dark-background", "terminal-dark-selection"]], textRatio),
     ...darkAnsi.flatMap(t => on(t, [["terminal-dark-background"]], textRatio)),
-    ...on("icon-color", [["window"], ["panel"], ["menu"], ["attachment"], ["window", "hover"], ["window", "selected"], ["window", "toolbar-hover"], ["panel", "toolbar-hover"]], partRatio),
+    ...on("icon-color", [["window"], ["panel"], ["menu"], ["attachment"], ["raised"], ["card"], ["dialog"], ["quick-input"], ["code"], ["code-header"], ["code-header-raised"], ["input"], ["dropdown"], ["dropdown-list"], ["hover-widget"], ["notification"], ["title-bar"], ["window", "hover"], ["panel", "hover"], ["window", "selected"], ["panel", "selected"], ["window", "selected-inactive"], ["panel", "selected-inactive"], ["window", "toolbar-hover"], ["panel", "toolbar-hover"], ["raised", "toolbar-hover"], ["dialog", "toolbar-hover"], ["window", "selected", "toolbar-hover"], ["panel", "selected", "toolbar-hover"]], partRatio),
     ...on("accent", [["window"], ["panel"], ["raised"], ["dialog"], ["menu"], ["quick-input"], ["input"], ["window", "selected"], ["window", "toolbar-hover"], ["panel", "toolbar-hover"], ["raised", "toolbar-hover"], ["dialog", "toolbar-hover"]], partRatio),
     ...on("sash-active", [["window"]], partRatio),
     ...on("progress", [["window"], ["panel"]], partRatio),

@@ -24,7 +24,7 @@ A TypeScript or JavaScript file whose name ends in `.test` or `.spec` before its
 A name with nothing before that ending, such as `test.ts` or `.test.ts`, isn't one.
 With `isFolder` on, the badge draws the folder mark whatever the name is, since only the app can tell that a path such as `icon-preview` is a folder.
 
-Each type's color is one of the avatar pairs, `avatar-<color>` and `avatar-<color>-text`: on a square, the letters or the glyph are in the pair's letter color on its fill, at 4.5:1 or more; a glyph alone is in the letter color on the surface, at 3:1 or more; the plain file is in the muted text color.
+Each type's color is one of the avatar pairs, `avatar-<color>` and `avatar-<color>-text`: on a square, the letters or the glyph are in the pair's letter color on its fill, at 4.5:1 or more; a glyph alone is in the letter color on the surface, at 3:1 or more; the plain file and the folder are in `icon-color`.
 In forced colors the system's colors replace them, and a square takes a 1px `CanvasText` border, so its shape stays.
 
 ## Marks

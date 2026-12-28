@@ -224,7 +224,7 @@ describe("AddressBarComponent", () => {
         AppearanceFixture.expectPixels(second.right - label.right, AppearanceFixture.measureLook("field-padding"));
         AppearanceFixture.expectPixels(chevron.width, AppearanceFixture.measureLook("icon"));
         AppearanceFixture.expectPixels(chevron.left, first.right);
-        expect(getComputedStyle(DomFixture.at(chevrons(), 0)).color).toBe(textColor("--nol-text-muted"));
+        expect(getComputedStyle(DomFixture.at(chevrons(), 0)).color).toBe(textColor("--nol-icon-color"));
         expect([getComputedStyle(DomFixture.at(segments(), 2)).backgroundColor, getComputedStyle(DomFixture.at(segments(), 1)).backgroundColor])
           .toEqual([color("--nol-toolbar-hover"), "rgba(0, 0, 0, 0)"]);
       });

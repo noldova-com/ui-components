@@ -23,7 +23,7 @@ The commands' scripts are in the package's `scripts/`, and its Angular workspace
 ## Symbol font
 
 The site loads the kit's `styles/kit-without-symbol-font.css` and its own subset of Material Symbols Rounded, `public/assets/fonts/material-symbols-<SHA-256>.woff2`, with its notice and license in `public/assets/licenses`, rather than the whole font, as [KIT.md](KIT.md) says.
-`scripts/docs/docs-symbols.ts` reads the site's `src/`, the kit's gallery source the site renders and the `glyphs.json` the kit's source gives, written to `_build/docs-symbols`, and leaves the icon chooser's list out: only its page shows it, and `src/styles.css` gives its glyphs the whole font from `node_modules/material-symbols` under a family of their own, which the build copies to `media/`.
+`scripts/docs/docs-symbols.ts` reads the site's `src/`, the kit's gallery source the site renders and the `glyphs.json` the kit's source gives, written to `_build/docs-symbols`, and leaves the icon chooser's list out: only its page shows it, and `src/styles.css` gives its glyphs the kit's whole font from `assets/fonts` under a family of their own, which the build copies to `media/`.
 The docs package's scripts load the kit's `scripts/source-imports.ts`, which resolves the kit source's `.js` imports to its `.ts` files.
 
 ## Generated sources

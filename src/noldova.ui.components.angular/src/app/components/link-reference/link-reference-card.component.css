@@ -206,6 +206,7 @@
 }
 
 .nol-link-reference-card-glyph {
+  color: var(--nol-icon-color);
   font-size: var(--nol-icon);
 }
 

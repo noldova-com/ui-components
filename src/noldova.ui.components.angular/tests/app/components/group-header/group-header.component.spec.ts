@@ -432,14 +432,16 @@ describe("GroupHeaderComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`takes its title's label text at 600 in text-strong, its count in text-muted, its twistie's icon color, and its hover fill and radius from the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`takes its title's label text at 600 in text-strong, its count in text-muted, its twistie's icon color, the text's under the pointer, and its hover fill and radius from the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
         const title = getComputedStyle(part("recent", ".nol-group-header-title"));
         const count = getComputedStyle(part("recent", ".nol-group-header-count"));
+        const twistie = getComputedStyle(part("recent", ".nol-group-header-twistie"));
+        const rest = twistie.color;
         header("recent").setAttribute("data-nol-state", "Hover");
 
         expect([title.color, title.fontWeight, count.color, count.fontWeight]).toEqual([AppearanceFixture.readColor(theme, mode, "text-strong"), "500", AppearanceFixture.readColor(theme, mode, "text-muted"), "400"]);
-        expect(getComputedStyle(part("recent", ".nol-group-header-twistie")).color).toBe(AppearanceFixture.readColor(theme, mode, "icon-color"));
+        expect([rest, twistie.color]).toEqual([AppearanceFixture.readColor(theme, mode, "icon-color"), AppearanceFixture.readColor(theme, mode, "text")]);
         AppearanceFixture.expectPixels(Number.parseFloat(title.fontSize), AppearanceFixture.measureLook("text-label"));
         AppearanceFixture.expectPixels(Number.parseFloat(title.lineHeight), AppearanceFixture.measureLook("line-label"));
         AppearanceFixture.expectPixels(Number.parseFloat(count.fontSize), AppearanceFixture.measureLook("text-label"));

@@ -20,7 +20,7 @@
  * on the page that shows it. */
 @font-face {
   font-family: "Material Symbols Rounded Whole";
-  src: url("../../../node_modules/material-symbols/material-symbols-rounded.woff2") format("woff2");
+  src: url("../../../assets/fonts/material-symbols-rounded.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: block;

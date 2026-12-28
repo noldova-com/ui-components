@@ -34,7 +34,7 @@ The segments' menus keep the menu's own radius.
 
 ## Text role
 
-Panel, in the input's text color, or with `canEdit` false the earlier segments muted and the current one in `text-strong`; chevrons muted; the rest of an active choice's label after the typed text muted.
+Panel, in the input's text color, or with `canEdit` false the earlier segments muted and the current one in `text-strong`; chevrons in `icon-color`; the rest of an active choice's label after the typed text muted.
 The list's active row takes the list's active fill, `list-active`, with `list-active-text` on its label, icon and Remove button; a row under the pointer takes the hover fill.
 A recent location's Remove button is named "Remove", the path, then "from history".
 

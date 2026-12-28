@@ -22,7 +22,7 @@ describe("IconButtonComponent's tab action size", () => {
   });
 
   for (const mode of AppearanceFixture.modes)
-    it(`is a tab action's slot across with a tab close's hover fill, size and radius, on the plain glyph, in ${mode} mode`, async () => {
+    it(`is a tab action's slot across with a tab close's hover fill, size and radius, on the plain glyph in the text's color, in ${mode} mode`, async () => {
       const view = TabActionFixture.render(mode);
       const action = view.button("action");
       const box = action.getBoundingClientRect();
@@ -42,7 +42,7 @@ describe("IconButtonComponent's tab action size", () => {
       AppearanceFixture.expectPixels(glyph.left + glyph.width / 2, box.left + box.width / 2);
       AppearanceFixture.expectPixels(glyph.top + glyph.height / 2, box.top + box.height / 2);
       AppearanceFixture.expectPixels(glyph.width, AppearanceFixture.measureLook("icon"));
-      expect([actionHover, getComputedStyle(action).color]).toEqual([closeHover, getComputedStyle(view.button("plain")).color]);
+      expect([actionHover, getComputedStyle(action).color]).toEqual([closeHover, AppearanceFixture.readColor(DefaultTheme.theme, mode, "text")]);
       expect(actionHover).not.toBe("rgba(0, 0, 0, 0)");
     });
 

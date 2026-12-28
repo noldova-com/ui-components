@@ -1,0 +1,30 @@
+{
+  "hub": 80,
+  "groups": 87,
+  "repeat_on": 88,
+  "folder_copy": 90,
+  "difference": 90,
+  "computer": 90,
+  "light_mode": 90,
+  "match_word": 91,
+  "join": 92,
+  "inventory_2": 93,
+
+  "search": 110,
+  "find_replace": 110,
+  "zoom_in": 110,
+  "zoom_out": 110,
+  "build": 110,
+  "restart_alt": 110,
+  "sync": 112,
+  "match_case": 112,
+  "download": 112,
+  "refresh": 114,
+  "filter_alt": 115,
+  "undo": 115,
+  "star": 115,
+  "layers": 118,
+
+  "stop": 118,
+  "play_arrow": 140
+}

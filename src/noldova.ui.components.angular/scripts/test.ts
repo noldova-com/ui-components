@@ -20,6 +20,7 @@ import { TestTimes } from "./angular/test-times.ts";
 import { AngularNewestCheck } from "./checks/angular-newest-check.ts";
 import { BrowserApiCheck } from "./checks/browser-api-check.ts";
 import { FailureScreenshotCheck } from "./checks/failure-screenshot-check.ts";
+import { IconFontCheck } from "./checks/icon-font-check.ts";
 import { IconNamesCheck } from "./checks/icon-names-check.ts";
 import type { ICheck } from "./checks/interfaces/i-check.ts";
 import { KitBundleCheck } from "./checks/kit-bundle-check.ts";
@@ -144,6 +145,7 @@ export class Test extends Script {
       await this.runCheckAsync(new ProductNamesCheck(Test.ROOT, new ProcessRunner()));
       await this.runCheckAsync(new PollBoundCheck(Test.ROOT));
       await this.runCheckAsync(new IconNamesCheck(Test.ROOT));
+      await this.runCheckAsync(new IconFontCheck(Test.ROOT));
       await this.runCheckAsync(new PartGlyphsCheck(Test.ROOT));
       await this.runCheckAsync(new FailureScreenshotCheck(Test.ROOT, new ProcessRunner()));
       if (process.platform === Test.KIT_CHECK_PLATFORM && process.arch === Test.KIT_CHECK_ARCHITECTURE) {

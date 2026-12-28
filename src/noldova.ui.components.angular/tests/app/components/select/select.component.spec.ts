@@ -517,7 +517,7 @@ describe("SelectComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`draws an option's icon before its title, a small space from it and centred on its line, in its swatch, its custom color or the text color, in its list and on its button, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`draws an option's icon before its title, a small space from it and centred on its line, in its swatch, its custom color or the icon color, in its list and on its button, in the ${theme.id} theme in ${mode} mode`, async () => {
         render(theme, mode);
         renderIcons();
         const chosen = DomFixture.one(DomFixture.host(fixture), ".nol-select-icon");
@@ -528,11 +528,10 @@ describe("SelectComponent", () => {
         const icons = options().map(t => t.querySelector<HTMLElement>(".nol-select-option-icon"));
         for (const row of options().slice(0, 3))
           expectIconBeforeTitle(DomFixture.oneOf(row, ".nol-select-option-icon", HTMLElement), DomFixture.oneOf(row, ".nol-select-option-title", HTMLElement));
-        const lab = DomFixture.oneOf(DomFixture.at(options(), 2), ".nol-select-option-title", HTMLElement);
 
         expect(shown).toEqual(["groups", resolve("--nol-swatch-teal")]);
         expect(icons.map(t => t?.textContent?.trim())).toEqual(["groups", "construction", "science", undefined]);
-        expect(icons.slice(1, 3).map(t => Object.isNull(t) ? null : getComputedStyle(t).color)).toEqual([rgbOf("#c2410c"), getComputedStyle(lab).color]);
+        expect(icons.slice(1, 3).map(t => Object.isNull(t) ? null : getComputedStyle(t).color)).toEqual([rgbOf("#c2410c"), AppearanceFixture.readColor(theme, mode, "icon-color")]);
       });
 
   it("draws an option's icon in the system text color its title takes in forced colors, before the title as in the other modes", async () => {

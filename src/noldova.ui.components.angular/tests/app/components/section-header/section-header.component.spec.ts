@@ -375,7 +375,7 @@ describe("SectionHeaderComponent when collapsible", () => {
         AppearanceFixture.expectLook(`${glyph.height}px`, theme, "section-header-caret", "height");
         AppearanceFixture.expectPixels(glyph.top + glyph.height / 2, text.top + lineHeight() / 2);
         expect([getComputedStyle(caret()).color, getComputedStyle(toggle()).color, getComputedStyle(toggle()).fontWeight, getComputedStyle(header()).backgroundColor])
-          .toEqual([AppearanceFixture.readColor(theme, mode, "text-strong"), AppearanceFixture.readColor(theme, mode, "text-strong"), "500", "rgba(0, 0, 0, 0)"]);
+          .toEqual([AppearanceFixture.readColor(theme, mode, "icon-color"), AppearanceFixture.readColor(theme, mode, "text-strong"), "500", "rgba(0, 0, 0, 0)"]);
       });
 
   it("draws its caret in the header's text color under forced colors, at the same size and place", async () => {
@@ -532,7 +532,7 @@ describe("SectionHeaderComponent in uppercase", () => {
       .toEqual(["uppercase", "none", "normal", "keyboard_arrow_down", "true"]);
     expect(spacing(toggle)).toBeCloseTo(0.05, 3);
     AppearanceFixture.expectPixels(box(caret).width, AppearanceFixture.measureLook("section-header-caret"));
-    expect(getComputedStyle(caret).color).toBe(getComputedStyle(toggle).color);
+    expect(getComputedStyle(caret).color).toBe(AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "icon-color"));
     AppearanceFixture.expectPixels(box(caret).left - box(part("chats", ".nol-section-header-label")).right, AppearanceFixture.measureLook("space-1"));
     AppearanceFixture.expectPixels(box(header("chats")).height, box(header("plain")).height);
   });

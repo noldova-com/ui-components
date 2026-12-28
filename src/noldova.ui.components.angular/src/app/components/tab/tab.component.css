@@ -120,6 +120,10 @@
   color: var(--nol-icon-color);
 }
 
+.nol-tab:is(.nol-tab-selected, :hover, [data-nol-state="Hover"]) :is(.nol-tab-icon, .nol-tab-image, .nol-tab-marker[data-nol-tone="Neutral"]) {
+  color: var(--nol-text);
+}
+
 .nol-tab-marker,
 .nol-tab-leading {
   flex: none;
@@ -319,7 +323,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--nol-icon-color);
   visibility: hidden;
 }
 

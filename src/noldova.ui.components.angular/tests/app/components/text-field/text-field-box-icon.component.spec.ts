@@ -84,7 +84,7 @@ describe("TextFieldBoxComponent's leading icon", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`draws the glyph inside the field's border at its start, 1rem square and centred, in the muted text colour, the field padding from the border, the text starting the space-2 step after it and running to the field padding at its end, the field keeping its size, in the ${theme.id} theme in ${mode} mode`, () => {
+      it(`draws the glyph inside the field's border at its start, 1rem square and centred, in the icon color, the field padding from the border, the text starting the space-2 step after it and running to the field padding at its end, the field keeping its size, in the ${theme.id} theme in ${mode} mode`, () => {
         render(theme, mode);
         const at = place("search");
         const plain = element(".before").getBoundingClientRect();
@@ -98,7 +98,7 @@ describe("TextFieldBoxComponent's leading icon", () => {
         AppearanceFixture.expectPixels(at.glyph.top - at.field.top, at.field.bottom - at.glyph.bottom);
         AppearanceFixture.expectPixels(at.textStart - at.glyph.right, AppearanceFixture.measureLook("space-2"));
         AppearanceFixture.expectPixels(at.field.right - at.border - at.textEnd, padding);
-        expect([glyph("search").textContent?.trim(), getComputedStyle(glyph("search")).color]).toEqual(["search", AppearanceFixture.readColor(theme, mode, "text-muted")]);
+        expect([glyph("search").textContent?.trim(), getComputedStyle(glyph("search")).color]).toEqual(["search", AppearanceFixture.readColor(theme, mode, "icon-color")]);
       });
 
   const offsets = (at: Placement): number[] => [at.field.width, at.field.height, at.glyph.left - at.field.left, at.glyph.top - at.field.top, at.textStart - at.field.left, at.field.right - at.textEnd];
@@ -117,7 +117,7 @@ describe("TextFieldBoxComponent's leading icon", () => {
         const off = place("quiet");
 
         expect([style.borderTopColor, style.backgroundColor, getComputedStyle(glyph("quiet")).color]).toEqual([
-          "rgba(0, 0, 0, 0)", AppearanceFixture.readColor(theme, mode, "window"), AppearanceFixture.readColor(theme, mode, "text-muted")
+          "rgba(0, 0, 0, 0)", AppearanceFixture.readColor(theme, mode, "window"), AppearanceFixture.readColor(theme, mode, "icon-color")
         ]);
         expectOffsets(off, place("search"));
         await ForcedColorsFixture.activateAsync();

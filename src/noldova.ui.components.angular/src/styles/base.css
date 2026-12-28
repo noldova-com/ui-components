@@ -188,6 +188,24 @@ body {
   user-select: none;
 }
 
+/* Icons are softer than the text beside them, and the icons of a button or a tab that is under the pointer, on or open take the text's
+ * color. One that is on keeps it when it is disabled, and fades as a whole. The rule weighs nothing, so a part or an app that gives the button an icon color of its own keeps it. The kit's tab and menu item
+ * color their own icons, since a selected tab's close glyph stays soft and a menu's text has a color of its own. */
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  :where(button, [role="button"], [role="tab"]):where(:not(.nol-tab, [role^="menuitem"])):where(:is(:hover, [data-nol-state="Hover"]):not(:disabled, [aria-disabled="true"]), [aria-pressed="true"], [aria-selected="true"], [aria-haspopup][aria-expanded="true"]) {
+    --nol-icon-color: var(--nol-text);
+  }
+}
+
+/* Whoever asks for more contrast gets icons as strong as the names beside them. The painter writes a theme's colors on the element itself,
+ * which only an important rule passes. */
+@media (forced-colors: none) and (prefers-contrast: more) {
+  :root,
+  .nol-theme-scope {
+    --nol-icon-color: var(--nol-text-strong) !important;
+  }
+}
+
 /* Content projected into a disabled icon button, such as a view badge, fades as the button's own face does; the button's styles reach
  * only its own template. */
 @media (forced-colors: none) {

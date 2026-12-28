@@ -10,9 +10,11 @@ import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { ToolCallComponent } from "../../../../src/app/components/tool-call/tool-call.component";
+import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { ToolCallKind } from "../../../../src/app/enums/tool-call-kind";
 import { ToolCallStatus } from "../../../../src/app/enums/tool-call-status";
 import type { IToolCallOptions } from "../../../../src/app/interfaces/i-tool-call-options";
+import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { ToolCall } from "../../../../src/app/models/tool-call";
 import { ToolCallViews } from "../../../../src/app/models/tool-call-views";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -133,11 +135,12 @@ describe("ToolCallComponent, the state after the title", () => {
       expect([errors, states]).toEqual(look === "quiet" ? [[error], []] : [[], [true]]);
     });
 
-  it("gives the icon, the twistie and the state the title's color, and shows nothing else at the row's end", async () => {
+  it("gives the state the title's color, the icon and the twistie the icon color, and shows nothing else at the row's end", async () => {
     await renderAsync(short, ToolCallStatus.Failed, { error: "exit code 1", output: "ok", startedAt: new Date(0), endedAt: new Date(1200) });
     const colors = [".nol-tool-call-title", ".nol-tool-call-ending", ".nol-tool-call-kind", ".nol-tool-call-twistie"].map(t => getComputedStyle(find(t)).color);
+    const [text, icon] = ["text", "icon-color"].map(t => AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, t));
 
-    expect(new Set(colors).size).toBe(1);
+    expect(colors).toEqual([text, text, icon, icon]);
     expect([all(".nol-tool-call-status").length, all(".nol-tool-call-status-glyph").length, all(".nol-tool-call-duration").length, all("nol-spinner").length]).toEqual([0, 0, 0, 0]);
     expect(find(".nol-tool-call-hidden-text").getBoundingClientRect().width).toBeLessThanOrEqual(1);
   });

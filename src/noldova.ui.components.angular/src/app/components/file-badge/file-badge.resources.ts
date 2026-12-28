@@ -13,6 +13,6 @@ export class FileBadgeResources {
     return `var(--nol-avatar-${hue})`;
   }
   public static formatFileBadgeColor(hue: string | null): string {
-    return Object.isNull(hue) ? "var(--nol-text-muted)" : `var(--nol-avatar-${hue}-text)`;
+    return Object.isNull(hue) ? "var(--nol-icon-color)" : `var(--nol-avatar-${hue}-text)`;
   }
 }

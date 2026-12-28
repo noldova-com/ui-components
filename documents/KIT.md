@@ -49,7 +49,7 @@ The default theme's grays for surfaces, borders, hover, selection and the focuse
 | `--nol-text-strong` | `text-strong`, fallback `text` | #3B3B3B | #CCCCCC | Names, bold text and headings: a message's author, a dialog's title, a section header, a group header's title, a configuration table's heading and header row, a permission card's heading and high risk, Markdown's headings, bold text and table headers outside a link or a quote, which keep the link's or the quote's color, and the Gallery's scope titles and section names |
 | `--nol-text-muted` | `text-muted` | #616161 | #9D9D9D | Secondary text on normal surfaces |
 | `--nol-text-faint` | `text-faint`, fallback `text-muted` | #727272 | #818181 | Fine print, such as a site footer's trademark notice, and a quiet section header's label: the dimmest gray that keeps 4.5:1 on `window` |
-| `--nol-icon-color` | `icon-color`, fallback `text` | #3B3B3B | #CCCCCC | Interface icons |
+| `--nol-icon-color` | `icon-color`, fallback `text` | #737373 | #8F8F8F | Interface icons, softer than the text beside them, so the words come first; at least 3:1 on every surface and state they appear on |
 | `--nol-card-border` | `card-border`, fallback `widget-border` | #E5E5E5 | #252525 | Decorative panel border |
 | `--nol-border` | `border` | #E5E5E5 | #2B2B2B | Dock strip separators and other functional borders |
 | `--nol-accent` | `accent` | #005FB8 | #4DAAFC | Focus and active resize indicators |
@@ -247,9 +247,18 @@ Its rows are xterm's at `--nol-line-terminal`, 1.3, the terminal's line height: 
 Text is Regular, 400, and emphasis, such as names, headings, titles, badges and matches, is `--nol-weight-emphasis`, Medium, 500; no control hard-codes an emphasis weight.
 Text set in capitals, such as an uppercase section header, is `--nol-text-small`, 0.75rem and never under 12px, as the label size, with `--nol-letter-spacing-caps`, 0.05em, between its letters; no control hard-codes either.
 The kit's fonts are Noldova Sans Regular, Italic, Medium, Medium Italic, Semibold and Semibold Italic, and Noldova Mono Regular, Medium and Semibold; Semibold, 600, `--nol-weight-strong`, stays for an app that asks for it and for the byline avatar's initial.
-Noldova Sans is derived from Inter and Noldova Mono from Inconsolata, kept in `assets/fonts`, and the icons are Material Symbols' rounded set, which `kit.css` imports from its package, each drawn at one optical size, weight, fill and grade, `"opsz" 24, "wght" 300, "FILL" 0, "GRAD" 0`, whatever its size, so every icon's stroke matches the text's; the README's [License](../README.md#license) table records each font and icon set with its license and obligations, as [Noldova's code standard](https://github.com/noldova-com/.github/blob/main/standards/CODE.md#licenses) asks.
+Noldova Sans is derived from Inter and Noldova Mono from Inconsolata, kept in `assets/fonts`, and the icons are Material Symbols' rounded set in the kit's own copy, `assets/fonts/material-symbols-rounded.woff2`, which `kit.css` loads, each drawn at one optical size, weight, fill and grade, `"opsz" 24, "wght" 300, "FILL" 0, "GRAD" 0`, whatever its size, so every icon's stroke matches the text's; the README's [License](../README.md#license) table records each font and icon set with its license and obligations, as [Noldova's code standard](https://github.com/noldova-com/.github/blob/main/standards/CODE.md#licenses) asks.
 Every input, model and constructor that takes an icon takes an `IconName`, one of the package's names, so a misspelt name fails the type check; the kit draws only those names, never an alias the font draws as well, such as `expand_more` for `keyboard_arrow_down`.
+In the kit's copy the icons look alike in size: those that stood out are drawn larger or smaller in the same box, with lines as thick as the others', and a name the font doesn't have shows as an icon and never as a word.
+The copy has one optical size, weight and grade, so only the fill can be set; [the icon font's README](../src/noldova.ui.components.angular/scripts/icon-font/README.md) has the rule, the table of sizes and how the font is made again.
 An icon is text in the icon font, its name, so `.material-symbols-rounded` takes itself out of a selection: text selected and copied across an icon holds no icon name.
+
+Every icon a part draws takes `--nol-icon-color`, and an app's own icon takes it with `color: var(--nol-icon-color)`.
+In any button or tab that is under the pointer, pressed, selected or has its menu open, `kit.css` sets the token to the text's color, so an icon in it needs no rule of its own; one that is on keeps that color when it is disabled, and fades as a whole; a part or an app that sets the token on that button itself keeps its color.
+A selected tab's close glyph stays soft until the pointer is on it, a menu item's icon takes `menu-text`, and an icon in the list's active row takes `list-active-text`.
+An icon beside a labelled [button's](kit/button.md) text keeps the label's color, and an icon that means something, such as a state, a warning, an error or a file type, keeps its own.
+A theme, or an app on any element, can set the color itself.
+Where the person asks for more contrast, icons take `text-strong` whatever the theme gives, and forced colors keep the system's colors.
 
 Shadows are shared tokens: `--nol-shadow-large` is 0 0 0.75rem at 14% black, `--nol-shadow-xlarge` is 0 0 1.25rem at 15% black, and `--nol-widget-shadow` colors the select list's shadow.
 Overlays and drag ghosts take the shadow their row below gives them, and panel cards and cards take none.
@@ -288,12 +297,14 @@ A compact row, as tall as an icon button, takes `--nol-icon-button`, 1.5rem, for
 
 ## Icons a site subsets
 
-`kit.css` loads the whole Material Symbols font, about 5.4 MB, so a site that draws a few dozen glyphs, such as a website or a documentation site, serves a subset of it instead, holding only the glyphs its pages and parts draw.
+`kit.css` loads the whole icon font, about 0.6 MB, so a site that draws a few dozen glyphs, such as a website or a documentation site, serves a subset of it instead, holding only the glyphs its pages and parts draw.
 
 The kit's build writes the glyphs its parts draw, from the kit's source, to the package's `glyphs.json`, exported as `@noldova/ui.components.angular/glyphs.json`, as the README's [Part glyphs](../README.md#part-glyphs) check reads them; nobody keeps it by hand.
 It is `{ "parts": { "<class name>": ["<glyph>", …], … }, "models": { … } }`: for each part the package's entries export, by its class name, such as `SiteHeaderComponent`, the sorted names of the glyphs it can draw, those of the kit's parts it shows included, and the same for each other class they export that holds glyphs, a model such as `LinkReferenceAction`, whose list holds the glyph it defaults to, `open_in_new`.
 A glyph the site passes to a part, such as an icon button's `icon` or a `SiteAction`'s, is in no list.
 The icon chooser's and the gallery's lists hold every name of the set, since they can draw any of them.
+
+A subset comes from Google's font, so its icons keep their original sizes.
 
 A site gets its subset from the entry `@noldova/ui.components.angular/symbols`, a Node.js tool that loads in no browser:
 - Its `MaterialSymbols` takes where the site keeps its subset as a `MaterialSymbolsSite`, whose defaults a site overrides in a class of its own, and fails with a `MaterialSymbolsException`, a `UiComponentsException`.

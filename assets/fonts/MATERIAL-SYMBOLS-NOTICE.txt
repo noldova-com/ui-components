@@ -1,0 +1,2 @@
+material-symbols-rounded.woff2 is a changed copy of the Material Symbols Rounded font by Google, from https://github.com/google/material-design-icons, under the Apache License 2.0 in MATERIAL-SYMBOLS-LICENSE.txt.
+Noldova changed it: it keeps one optical size, weight and grade, some icons are drawn larger or smaller so that all look alike in size, and a name the font doesn't have shows as an icon.

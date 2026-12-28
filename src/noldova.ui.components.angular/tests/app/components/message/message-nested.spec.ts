@@ -259,17 +259,16 @@ describe("MessageComponent inside another message's slot", () => {
       });
 
   for (const name of ["outer", "inner"])
-    it(`gives a hovered icon its own color in the footer that actionsShown keeps in sight, for the ${name === "outer" ? "message in the gutter" : "person's bubble"}`, async () => {
+    it(`gives a hovered icon the text's color in the footer that actionsShown keeps in sight, for the ${name === "outer" ? "message in the gutter" : "person's bubble"}`, async () => {
       AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Dark);
       await renderAsync(new PartsCase("a footer", MessageLayout.Gutter, MessageLayout.Column, MessageAuthorKind.Person, true, false, ".nol-message-footer"));
       await setAsync(t => t.shown.set(name));
       await userEvent.hover(find(`.${name}-menu`));
       const icon = getComputedStyle(find(`.${name}-menu`));
       const message = getComputedStyle(find(`.${name}`));
-      const color = icon.getPropertyValue("--nol-icon-color");
-      const [own, text] = [message.getPropertyValue("--nol-message-icon-color"), message.getPropertyValue("--nol-text")];
+      const [color, text, faint] = [icon.getPropertyValue("--nol-icon-color"), message.getPropertyValue("--nol-text"), message.getPropertyValue("--nol-text-faint")];
       await leaveAsync();
 
-      expect([color, color === text]).toEqual([own, false]);
+      expect([color, color === faint]).toEqual([text, false]);
     });
 });

@@ -124,11 +124,11 @@ describe("QuickInputComponent as a search palette", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`shows its glyph muted inside the field's padding, its query a padding after it, left to right and right to left, in the ${theme.id} theme in ${mode} mode`, async () => {
+      it(`shows its glyph in the icon color inside the field's padding, its query a padding after it, left to right and right to left, in the ${theme.id} theme in ${mode} mode`, async () => {
         await renderAsync(theme, mode);
         const style = getComputedStyle(glyph() as HTMLElement);
 
-        expect([(glyph() as HTMLElement).textContent?.trim(), (glyph() as HTMLElement).getAttribute("aria-hidden"), style.color]).toEqual(["search", "true", AppearanceFixture.readColor(theme, mode, "text-muted")]);
+        expect([(glyph() as HTMLElement).textContent?.trim(), (glyph() as HTMLElement).getAttribute("aria-hidden"), style.color]).toEqual(["search", "true", AppearanceFixture.readColor(theme, mode, "icon-color")]);
         AppearanceFixture.expectLook(style.fontSize, theme, "quick-input-glyph", "font-size");
         expectGlyphGeometry();
         expectGlyphGeometry("rtl");

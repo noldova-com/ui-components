@@ -41,7 +41,7 @@
   align-self: center;
   justify-self: start;
   margin-inline: calc(var(--nol-border-width) + var(--nol-field-padding));
-  color: var(--nol-text-muted);
+  color: var(--nol-icon-color);
   pointer-events: none;
 }
 

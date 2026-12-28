@@ -42,7 +42,7 @@ In a right-to-left layout the text is at the left.
 ## A glyph at the field's start
 
 A one-line field can show a decorative glyph inside it at its start, such as a search field's `search`: `nol-text-field-box` takes the glyph's Material Symbols name as its `icon`, and holds the `input[nol-text-field]`, and may hold a button or end text after it as above.
-The glyph is 1rem, in the theme's muted text color, centred on the field's line, and starts the field padding inside the input's border; the input's text starts the `space-2` step (0.5rem by default) after it.
+The glyph is 1rem, in `icon-color`, centred on the field's line, and starts the field padding inside the input's border; the input's text starts the `space-2` step (0.5rem by default) after it.
 Without a button or end text, the text runs to the field padding at the field's end, with no room kept for a button.
 The field keeps its height, border, focus look and width; a null or empty `icon` shows no glyph, and the text starts where a plain field's does.
 With end text, the glyph's room counts too, so the typed text still keeps its 4rem and the end text is cut sooner.

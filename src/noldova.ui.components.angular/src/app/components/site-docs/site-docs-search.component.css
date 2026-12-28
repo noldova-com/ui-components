@@ -16,7 +16,7 @@
   position: absolute;
   inset-block-start: calc((var(--nol-site-docs-search-height) - var(--nol-icon)) / 2);
   inset-inline-start: var(--nol-space-4);
-  color: var(--nol-text-muted);
+  color: var(--nol-icon-color);
   pointer-events: none;
 }
 

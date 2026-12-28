@@ -65,7 +65,7 @@
 :host-context(.nol-choice-pills-pending):host-context(:root[data-nol-theme-mode="Light"]) .nol-choice-pill[data-nol-value="Light"] .nol-choice-pill-glyph,
 :host-context(.nol-choice-pills-pending):host-context(:root[data-nol-theme-mode="Dark"]) .nol-choice-pill[data-nol-value="Dark"] .nol-choice-pill-glyph,
 :host-context(.nol-choice-pills-pending):host-context(:root:not([data-nol-theme-mode])) .nol-choice-pill[data-nol-value="System"] .nol-choice-pill-glyph {
-  color: var(--nol-choice-pill-selected-icon, var(--nol-icon-color));
+  color: var(--nol-choice-pill-selected-icon, var(--nol-text));
 
   @media (forced-colors: active) {
     color: inherit;

@@ -860,7 +860,7 @@
   > :where(.nol-message-header, .nol-message-footer, .nol-message-tools) > .nol-message-actions {
     --nol-icon-color: var(--nol-text-muted);
 
-    .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"]) {
+    .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"], [aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) {
       --nol-icon-color: var(--nol-text);
     }
   }
@@ -964,10 +964,6 @@
   }
 }
 
-.nol-message {
-  --nol-message-icon-color: var(--nol-icon-color);
-}
-
 :is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer {
   color: var(--nol-text-faint);
 }
@@ -980,6 +976,6 @@
   --nol-icon-color: var(--nol-text-faint);
 }
 
-:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"]) {
-  --nol-icon-color: var(--nol-message-icon-color);
+:is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"], [aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) {
+  --nol-icon-color: var(--nol-text);
 }

@@ -12,14 +12,14 @@ A list that gives its rows a gap of its own leaves it out after a header.
 
 ## Text role
 
-Label, at the emphasis weight, in `text-strong`.
+Label, at the emphasis weight, in `text-strong`; a collapsible one's caret in `icon-color`.
 
 ## Uppercase
 
 A header the owner marks uppercase reads as a group heading over rows whose own text is in the same case, such as an Explorer's Pinned, Projects and Chats.
 
 - Its label is in capitals at `--nol-text-small`, 0.75rem and never under 12px, at the emphasis weight, in `text` rather than `text-strong`, with `--nol-letter-spacing-caps`, 0.05em, between its letters.
-- Its icon keeps its glyph, size, color and place, and its caret its glyph, size and place in the label's `text` color, and its height and insets are a header's without it.
+- Its icon keeps its glyph, size, color and place, and its caret its glyph, size, color and place, and its height and insets are a header's without it.
 - The capitals are only its look: the label's text, and what a screen reader reads, are as the owner gives them.
 - Under forced colors the label takes the system's text color, at the same size, case and spacing.
 - Without it, the header is as above.

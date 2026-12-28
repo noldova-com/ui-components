@@ -29,7 +29,7 @@ The status text goes, and the time taken is short plain text with tabular digits
 While running, the time taken counts up each second from one clock the kit shares among every running card, in plain text that is never announced; once the call ends it shows the time it took, in the app's locale.
 With `stateAfterTitle`, which nested cards take too, a card says how its call stands after its title, after a ` · ` separator and in the title's color, as in "Check the links · Failed (exit code 1)", and nothing once it is done.
 An error of one line and at most 40 characters stands in brackets there and alone gives the card nothing to open; any other error stands in the body.
-The kind's icon and the twistie take the title's color, and the header's end shows no status, time, Depth or nested count; the toggle's description still names the state, Depth and the count. A title too long for its row is cut before the state is, and an open one wraps with the state after it.
+The header's end shows no status, time, Depth or nested count; the toggle's description still names the state, Depth and the count. A title too long for its row is cut before the state is, and an open one wraps with the state after it.
 `plain` and `quiet` go before `stateAfterTitle`, and it goes before `compact`.
 A failed call opens by default, with its error first.
 A card asks its owner for output it doesn't hold when it first shows open and when the person opens it.
