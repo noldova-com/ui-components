@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.139
+
+Every line is about `@noldova/ui.components.angular`.
+
+- Icons are softer than the words beside them: `--nol-icon-color` is lighter in the light theme and darker in the dark one, and keeps a contrast of 3:1 or more. An icon takes the text's color while its button or tab is under the pointer, pressed, selected or has its menu open. Where the person asks for more contrast, icons are as strong as the strongest text, and forced colors stay as they were. An icon that an app draws with a color of its own keeps that color; give it `--nol-icon-color` to match (#1036).
+- Icons look the same size: the kit ships its own copy of the icon font, with 26 icons drawn a little larger or smaller, each in the same box as before. The font is 0.6 MB, where it was 5.4 MB, and has one weight, grade and optical size: `font-variation-settings` can still fill an icon, but no longer make it bolder. A site with its own small font from Google keeps the old sizes (#1037).
+
 ## 0.0.138
 
 Every line is about `@noldova/ui.components.angular`.
