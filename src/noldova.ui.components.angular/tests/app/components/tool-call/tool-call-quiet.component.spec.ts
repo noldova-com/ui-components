@@ -18,6 +18,7 @@ import { ToolCallKind } from "../../../../src/app/enums/tool-call-kind";
 import { ToolCallOutputState } from "../../../../src/app/enums/tool-call-output-state";
 import { ToolCallStatus } from "../../../../src/app/enums/tool-call-status";
 import type { IToolCallOptions } from "../../../../src/app/interfaces/i-tool-call-options";
+import { ClockTokens } from "../../../../src/app/models/clock-tokens";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { ToolCall } from "../../../../src/app/models/tool-call";
 import { ToolCallInput } from "../../../../src/app/models/tool-call-input";
@@ -28,6 +29,7 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
 import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { LayoutSettleFixture } from "../../../fixtures/layout-settle.fixture";
 import { RenderedFrameFixture } from "../../../fixtures/rendered-frame.fixture";
+import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 @Component({
   imports: [ToolCallComponent],
@@ -190,6 +192,8 @@ describe("ToolCallComponent, quiet", () => {
   });
 
   it("gives a long title the arrow's room until the pointer is over the row, and cuts it at the time", async () => {
+    // The title's tooltip would open over the button below once the pointer has rested on the row, so its time stands still here.
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
     await renderAsync([new ToolCall("one", "Compare the new coastal survey with the map of last year", ToolCallKind.RunCommand, ToolCallStatus.Succeeded, { startedAt: start, endedAt: end })]);
     const title = find(".nol-tool-call-title");
     const width = box(title).width;
