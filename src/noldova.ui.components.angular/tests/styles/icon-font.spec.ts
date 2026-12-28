@@ -43,6 +43,7 @@ describe("The kit's icon font", () => {
 
   it("draws a name it doesn't have as an icon, cut to its box, and never as a word", () => {
     expect([pictureOf("zzz_no_such_icon") === pictureOf(unknown), pictureOf("Zzz9") === pictureOf(unknown), pictureOf("close") === pictureOf(unknown)]).toEqual([true, true, false]);
+    expect(pictureOf("close_zzz")).toBe(pictureOf("close"));
   });
 
   it("draws the icons that stood out closer to the others, and a plain mark as before", () => {

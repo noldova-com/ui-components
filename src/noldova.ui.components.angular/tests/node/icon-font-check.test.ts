@@ -17,7 +17,8 @@ import { describe, it } from "node:test";
 import { IconFontCheck } from "../../scripts/checks/icon-font-check.ts";
 
 class IconFontCheckResult {
-  public static readonly FILES: readonly string[] = [...IconFontCheck.FILES, `${IconFontCheck.SITE_FONTS}/material-symbols-12345678.woff2`];
+  public static readonly SITE_FONT: string = `${IconFontCheck.SITE_FONTS}/material-symbols-12345678.woff2`;
+  public static readonly FILES: readonly string[] = [...IconFontCheck.FILES, IconFontCheckResult.SITE_FONT];
 
   public readonly isPassed: boolean;
   public readonly output: string;
@@ -36,9 +37,9 @@ class IconFontCheckResult {
       if (changed !== null)
         files.set(changed, text);
       for (const [name, content] of files) {
+        await mkdir(path.dirname(path.join(root, name)), { recursive: true });
         if (content === null)
           continue;
-        await mkdir(path.dirname(path.join(root, name)), { recursive: true });
         await writeFile(path.join(root, name), content);
       }
       let output = "";
@@ -66,6 +67,12 @@ describe("The icon font check", () => {
     const result = await IconFontCheckResult.runAsync(file, "new");
 
     assert.deepEqual([result.isPassed, result.output.startsWith(`${file} differ from ${IconFontCheck.RECORD};`)], [false, true]);
+  });
+
+  it("fails and names the documentation site's font once its folder no longer holds it", async () => {
+    const result = await IconFontCheckResult.runAsync(IconFontCheckResult.SITE_FONT, null);
+
+    assert.deepEqual([result.isPassed, result.output.startsWith(`${IconFontCheckResult.SITE_FONT} differ from ${IconFontCheck.RECORD};`)], [false, true]);
   });
 
   for (const file of IconFontCheck.FILES) {

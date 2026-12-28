@@ -50,9 +50,9 @@
   align-self: stretch;
 }
 
-@media (forced-colors: none) and (not (prefers-contrast: more)) {
+@media (forced-colors: none) {
   :host(:is(:hover, [data-nol-state="Hover"])) .nol-group-header-toggle {
-    --nol-icon-color: var(--nol-text);
+    --nol-icon-color: var(--nol-icon-color-on, var(--nol-text));
   }
 }
 

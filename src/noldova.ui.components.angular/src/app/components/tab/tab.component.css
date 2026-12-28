@@ -120,8 +120,9 @@
   color: var(--nol-icon-color);
 }
 
-.nol-tab:is(.nol-tab-selected, :hover, [data-nol-state="Hover"]) :is(.nol-tab-icon, .nol-tab-image, .nol-tab-marker[data-nol-tone="Neutral"]) {
-  color: var(--nol-text);
+.nol-tab:is(.nol-tab-selected, :hover, [data-nol-state="Hover"]) :is(.nol-tab-icon, .nol-tab-image, .nol-tab-marker[data-nol-tone="Neutral"]),
+.nol-tab.nol-tab-dimmed :is(.nol-tab-icon, .nol-tab-image, .nol-tab-status[data-nol-tone="Neutral"]) {
+  color: var(--nol-icon-color-on, var(--nol-text));
 }
 
 .nol-tab-marker,

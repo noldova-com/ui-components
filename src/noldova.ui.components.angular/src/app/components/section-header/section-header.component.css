@@ -92,9 +92,9 @@
   color: var(--nol-text-muted);
 }
 
-@media (forced-colors: none) and (not (prefers-contrast: more)) {
+@media (forced-colors: none) {
   :host(.nol-section-header-collapsible:is(:hover, [data-nol-state="Hover"])) .nol-section-header-toggle {
-    --nol-icon-color: var(--nol-text);
+    --nol-icon-color: var(--nol-icon-color-on, var(--nol-text));
   }
 }
 

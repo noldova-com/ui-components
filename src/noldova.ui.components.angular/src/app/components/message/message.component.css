@@ -861,7 +861,7 @@
     --nol-icon-color: var(--nol-text-muted);
 
     .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"], [aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) {
-      --nol-icon-color: var(--nol-text);
+      --nol-icon-color: var(--nol-icon-color-on, var(--nol-text));
     }
   }
 }
@@ -977,5 +977,5 @@
 }
 
 :is(.nol-message-guttered, .nol-message-column.nol-message-bubble) .nol-message-footer .nol-icon-button:is(:hover, :focus-visible, [data-nol-state="Hover"], [data-nol-state="Focus"], [aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) {
-  --nol-icon-color: var(--nol-text);
+  --nol-icon-color: var(--nol-icon-color-on, var(--nol-text));
 }

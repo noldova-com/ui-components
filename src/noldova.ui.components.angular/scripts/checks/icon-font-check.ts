@@ -24,7 +24,7 @@ export class IconFontCheck implements ICheck {
     `${IconFontCheck.FOLDER}/sizes.json`,
     "assets/fonts/material-symbols-rounded.woff2"
   ];
-  // The documentation site's font is named by its SHA-256, so the folder says which file it is.
+  // The documentation site's font is named by its SHA-256, so the record and the folder say which file it is, and must say the same.
   public static readonly SITE_FONTS: string = "src/noldova.ui.components.angular.docs/public/assets/fonts";
   private static readonly ENCODING: BufferEncoding = "utf8";
 
@@ -40,7 +40,7 @@ export class IconFontCheck implements ICheck {
     const record = JsonFields.parse(await readFile(path.join(this.root, IconFontCheck.RECORD), IconFontCheck.ENCODING), IconFontCheck.RECORD);
     const changed: string[] = [];
     const site = (await readdir(path.join(this.root, IconFontCheck.SITE_FONTS))).sort().map(t => `${IconFontCheck.SITE_FONTS}/${t}`);
-    for (const file of [...IconFontCheck.FILES, ...site])
+    for (const file of new Set([...IconFontCheck.FILES, ...record.names(), ...site]))
       if (!record.has(file) || !existsSync(path.join(this.root, file)) || record.text(file) !== await this.digestAsync(file))
         changed.push(file);
     output.write(changed.length === 0

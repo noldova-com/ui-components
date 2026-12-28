@@ -159,11 +159,11 @@
     color: var(--nol-icon-color);
   }
 
-  :host(:is(:not([aria-disabled="true"]):is(:hover, [data-nol-state="Hover"], [aria-expanded="true"]), :focus-visible, [data-nol-state="Focus"], [aria-current="true"])) :is(.nol-menu-item-icon, .nol-menu-item-chevron) {
-    color: var(--nol-menu-text);
+  :host(:not(.nol-menu-item-danger):is(:not([aria-disabled="true"]):is(:hover, [data-nol-state="Hover"], [aria-expanded="true"]), :focus-visible, [data-nol-state="Focus"], [aria-current="true"])) :is(.nol-menu-item-icon, .nol-menu-item-chevron) {
+    color: var(--nol-icon-color-on, var(--nol-menu-text));
   }
 
-  :host-context(.nol-menu-pointer-still):hover:not(:is(:focus-visible, [data-nol-state="Focus"]), [aria-expanded="true"], [aria-current="true"]) :is(.nol-menu-item-icon, .nol-menu-item-chevron) {
+  :host-context(.nol-menu-pointer-still):hover:not(.nol-menu-item-danger, :is(:focus-visible, [data-nol-state="Focus"]), [aria-expanded="true"], [aria-current="true"]) :is(.nol-menu-item-icon, .nol-menu-item-chevron) {
     color: var(--nol-icon-color);
   }
 

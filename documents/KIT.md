@@ -255,10 +255,10 @@ An icon is text in the icon font, its name, so `.material-symbols-rounded` takes
 
 Every icon a part draws takes `--nol-icon-color`, and an app's own icon takes it with `color: var(--nol-icon-color)`.
 In any button or tab that is under the pointer, pressed, selected or has its menu open, `kit.css` sets the token to the text's color, so an icon in it needs no rule of its own; one that is on keeps that color when it is disabled, and fades as a whole; a part or an app that sets the token on that button itself keeps its color.
-A selected tab's close glyph stays soft until the pointer is on it, a menu item's icon takes `menu-text`, and an icon in the list's active row takes `list-active-text`.
+A selected tab's close glyph stays soft until the pointer is on it, a menu item's icon takes `menu-text`, or the error color all the time in an item that deletes, and an icon in the list's active row takes `list-active-text`.
 An icon beside a labelled [button's](kit/button.md) text keeps the label's color, and an icon that means something, such as a state, a warning, an error or a file type, keeps its own.
 A theme, or an app on any element, can set the color itself.
-Where the person asks for more contrast, icons take `text-strong` whatever the theme gives, and forced colors keep the system's colors.
+Where the person asks for more contrast, icons take `text-strong` whatever the theme gives, also under the pointer, on or open, and forced colors keep the system's colors.
 
 Shadows are shared tokens: `--nol-shadow-large` is 0 0 0.75rem at 14% black, `--nol-shadow-xlarge` is 0 0 1.25rem at 15% black, and `--nol-widget-shadow` colors the select list's shadow.
 Overlays and drag ghosts take the shadow their row below gives them, and panel cards and cards take none.

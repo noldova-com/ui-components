@@ -31,6 +31,7 @@ A tab may show a work dot (`workDot`) in place of both: a 0.5rem dot centred in 
 A tab may have a note (`note`), a text that says what it has for the person that can wait: it shows the same dot, with `workDot` or without, in `--nol-accent`, still, or pulsing while the tab works, and the accessible name ends with the text; a tab that works stays busy.
 Waiting for the person comes before the note, in the look and in the name, and the note comes before the plain working look.
 A tab may be dimmed (`dimmed`), with the reason, such as "asleep": its icon, image or status glyph and its title are drawn at 60 %, and the reason joins the accessible name right after the title; its marker, badge, dot or spinner and close button aren't dimmed, nor is the field while the title is edited.
+Its icon, image glyph or neutral status glyph is dimmed from the text's color, not from the softer icon color, so it keeps 3:1.
 Under forced colors a dimmed tab's icon and title take `GrayText` at full strength, and the selected tab stays as it is.
 The image shows once it has loaded; its glyph, or `public` when the app gives an image without one, stands in its place while there is no image, while it loads, after it fails, and in forced colors, in the icon color.
 A status glyph is in its tone's status color, `--nol-status-ok` or `--nol-status-failed`, or the tab's text color, and its description joins the accessible name after the title.

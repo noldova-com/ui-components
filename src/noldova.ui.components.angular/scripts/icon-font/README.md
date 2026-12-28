@@ -30,4 +30,4 @@ After `npm run symbols` there, which downloads Google's drawings for the icons t
 `record.json` holds the SHA-256 of the files the font was made from, of the font and of the site's.
 The Icon font check of `npm test` fails when one of them has changed, such as after a new version of `material-symbols`, until the font is made again.
 
-A name the font doesn't have shows as one icon, a question mark in a box, and never as a word.
+A name the font doesn't have shows as one icon and never as a word: a question mark in a box, or the icon whose name it begins with, such as `close` for `close_zzz`.
