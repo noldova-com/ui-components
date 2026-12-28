@@ -17,7 +17,7 @@ The overview map stands `space-2` inside the canvas's bottom-right corner: its d
 On a canvas too narrow for that, the map narrows, keeping its proportions, to stand `space-2` inside each side, or with `controlsPlacement` Floating, `space-3`; its boxes' and rectangle's radii narrow with it.
 Fit leaves the band of the toolbar and the hint at the top and, while the map shows, the map as it is drawn clear, from `space-2` above its top, so a map the content's proportions or a narrow canvas make shorter than 7rem leaves Fit the room it doesn't take, and `space-2` at each side, so no item stands under either.
 With `controlsPlacement` Floating, for a canvas that fills a whole pane, the controls float in its bottom-right corner instead: the toolbar `space-3`, 0.75rem, inside the corner, the map `space-3` above it at the same inset, and no hint; a toolbar that wraps keeps `space-3` from each side, its rows ending at its right. On a canvas too short for the map above the toolbar's rows, the map hides, rather than pass the canvas's top, until the canvas has room for it again; its button stays pressed and takes the focus the map held, and Fit treats the hidden map as absent. In either placement the map also hides, the same way, where it would leave Fit no room to keep the content clear of the controls even at its smallest zoom, 25%, as at the canvas's 12rem minimum height for content in four rows of cards; content wide enough to draw the map short can leave Fit room there, and the map then shows. Fit then leaves `space-3` at the top and each side clear, and at the bottom the band of the toolbar and, while the map shows, the map as it is drawn, from `space-3` above its top.
-With `isFlush`, a canvas that fills a pane has no border or radius and stands on the panel surface rather than the window surface.
+With `isFlush`, a canvas that fills a pane has no border or radius and paints no surface of its own: the pane's shows through it, also when an app draws its window see-through, while the toolbar, the hint and the map keep the panel surface. The pane gives the ground, as a [panel card](panel-card.md) does.
 
 ## Text role
 
@@ -25,7 +25,7 @@ Code, in the mono font, for the zoom percentage; small, in the muted text color,
 
 ## Surface and behavior
 
-The canvas is the window surface with a dot grid, which moves with a pan and keeps its size at every zoom: by default 1px dots in the menu border color every 1.5rem, which its owner can change with `dotSize`, `dotGap` and `dotColor`; the toolbar and the map are the panel surface.
+The canvas is the window surface, or with `isFlush` its pane's, with a dot grid, which moves with a pan and keeps its size at every zoom: by default 1px dots in the menu border color every 1.5rem, which its owner can change with `dotSize`, `dotGap` and `dotColor`; the toolbar and the map are the panel surface.
 On the map, each item is a box in the badge color with a 1px radius, and the visible area a 1px rectangle in the accent color with a 0.125rem radius. An item is an element marked with `nolCanvasItem` and declared inside the canvas, in its content or in a component the content renders, at any depth, while it renders inside the canvas; its box follows it as it is added, removed, resized or moved, measured at most once a frame however many changes the frame brings, and the map redraws only when a box changed.
 Under forced colors, the borders are `CanvasText`, the grid goes, the map's boxes are `GrayText` and its rectangle a 2px `Highlight` line on `Canvas`.
 
