@@ -858,7 +858,13 @@ export declare enum PanelSurface {
    * The panel background, for cards in the middle of the window, such as its
    * document groups; the default.
    */
-  Panel = "Panel"
+  Panel = "Panel",
+
+  /**
+   * No background, so what the card lies on shows, for a card on a
+   * background the app already paints, such as one of a see-through window.
+   */
+  Clear = "Clear"
 }
 
 /**
@@ -11391,7 +11397,7 @@ export declare class OverlaySide {
 
 /**
  * A panel card, `nol-panel-card`: a bordered card with large rounded corners
- * that clips its content to them, on the shell's surface or the panel's.
+ * that clips its content to them, on the shell's surface, the panel's or none.
  * The window's tab groups are panel cards, on the shell surface in a dock
  * and on the panel surface in the middle.
  *

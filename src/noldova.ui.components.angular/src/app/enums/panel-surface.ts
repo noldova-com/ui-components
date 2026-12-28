@@ -8,5 +8,6 @@
 
 export enum PanelSurface {
   Shell = "Shell",
-  Panel = "Panel"
+  Panel = "Panel",
+  Clear = "Clear"
 }

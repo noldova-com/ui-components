@@ -22,3 +22,7 @@
 :host(.nol-panel-card-shell) {
   background-color: var(--nol-window);
 }
+
+:host(.nol-panel-card-clear) {
+  background-color: transparent;
+}

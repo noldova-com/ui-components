@@ -15,11 +15,13 @@ import { PanelSurface } from "../../enums/panel-surface.js";
   templateUrl: "./panel-card.component.html",
   styleUrl: "./panel-card.component.css",
   host: {
-    "[class.nol-panel-card-shell]": "isShell()"
+    "[class.nol-panel-card-shell]": "isShell()",
+    "[class.nol-panel-card-clear]": "isClear()"
   }
 })
 export class PanelCardComponent {
   protected readonly isShell: Signal<boolean> = computed(() => this.surface() === PanelSurface.Shell);
+  protected readonly isClear: Signal<boolean> = computed(() => this.surface() === PanelSurface.Clear);
 
   public readonly surface = input<PanelSurface>(PanelSurface.Panel);
 }

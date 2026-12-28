@@ -15,3 +15,4 @@ Inherited.
 ## Surface and behavior
 
 The panel surface, or the shell surface when the owner asks for it.
+Asked for a clear surface, the card paints no background, so what it lies on shows through; its border, corners and text stay the same.

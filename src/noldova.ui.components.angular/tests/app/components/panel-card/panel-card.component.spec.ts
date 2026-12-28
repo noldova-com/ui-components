@@ -21,27 +21,34 @@ import { DomFixture } from "../../../fixtures/dom.fixture";
   template: `
     <nol-panel-card class="panel"><p>Content</p></nol-panel-card>
     <nol-panel-card class="shell" [surface]="shellSurface">Dock</nol-panel-card>
+    <nol-panel-card class="clear" [surface]="clearSurface">Strip</nol-panel-card>
   `
 })
 class PanelCardHostComponent {
   protected readonly shellSurface: PanelSurface = PanelSurface.Shell;
+  protected readonly clearSurface: PanelSurface = PanelSurface.Clear;
 }
 
 describe("PanelCardComponent", () => {
   afterEach(() => AppearanceFixture.reset());
 
-  function render(): readonly [HTMLElement, HTMLElement] {
+  function render(): readonly [HTMLElement, HTMLElement, HTMLElement] {
     const fixture = TestBed.createComponent(PanelCardHostComponent);
     fixture.detectChanges();
     const root: HTMLElement = DomFixture.host(fixture);
-    return [root.querySelector<HTMLElement>("nol-panel-card.panel") ?? root, root.querySelector<HTMLElement>("nol-panel-card.shell") ?? root];
+    return [
+      root.querySelector<HTMLElement>("nol-panel-card.panel") ?? root,
+      root.querySelector<HTMLElement>("nol-panel-card.shell") ?? root,
+      root.querySelector<HTMLElement>("nol-panel-card.clear") ?? root
+    ];
   }
 
   it("projects its content", () => {
-    const [panel, shell] = render();
+    const [panel, shell, clear] = render();
 
     expect(panel.textContent).toBe("Content");
     expect(shell.textContent).toBe("Dock");
+    expect(clear.textContent).toBe("Strip");
   });
 
   for (const mode of AppearanceFixture.modes)
@@ -57,6 +64,18 @@ describe("PanelCardComponent", () => {
         expect(panel?.color).toBe(AppearanceFixture.readColor(theme, mode, "text"));
         AppearanceFixture.expectLook(panel?.borderTopWidth ?? "", theme, "border-width", "border-top-width");
         AppearanceFixture.expectLook(panel?.borderTopLeftRadius ?? "", theme, "radius-large", "border-top-left-radius");
+      });
+
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`paints no background on a clear surface and keeps the rest of its look in the ${theme.id} theme in ${mode} mode`, () => {
+        AppearanceFixture.apply(theme, mode);
+
+        const [panel, , clear] = render().map(t => getComputedStyle(t));
+
+        expect(clear?.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        for (const property of ["border-top-width", "border-top-color", "border-top-left-radius", "color", "overflow-x"])
+          expect(clear?.getPropertyValue(property), property).toBe(panel?.getPropertyValue(property));
       });
 
   for (const panelSize of AppearanceFixture.panelSizes)
