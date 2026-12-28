@@ -9,6 +9,7 @@
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import { GalleryPanelCardComponent } from "../../../../src/app/components/gallery/gallery-panel-card.component";
 import { GallerySitePartsComponent } from "../../../../src/app/components/gallery/gallery-site-parts.component";
 import { GalleryToolbarButtonComponent } from "../../../../src/app/components/gallery/gallery-toolbar-button.component";
 import { GalleryTreeComponent } from "../../../../src/app/components/gallery/gallery-tree.component";
@@ -101,4 +102,19 @@ describe("GalleryNavigationComponent's specimens", () => {
       for (const control of busy)
         GalleryFixture.expectSpinnerCentred(control);
     });
+
+  for (const theme of AppearanceFixture.themes)
+    for (const mode of AppearanceFixture.modes)
+      it(`shows a clear panel card on a ground that no other surface has, in the ${theme.id} theme in ${mode} mode`, async () => {
+        fixture = await GalleryFixture.showSectionAsync(GalleryPanelCardComponent);
+        AppearanceFixture.apply(theme, mode);
+        const card = (caption: string): HTMLElement => DomFixture.present(DomFixture.host(fixture).querySelector<HTMLElement>(`nol-gallery-cell[aria-label="${caption}"] nol-panel-card`));
+        const color = (element: Element): string => getComputedStyle(element).backgroundColor;
+
+        const clear = card("Clear surface");
+        const ground = color(DomFixture.present(clear.parentElement));
+
+        expect(color(clear)).toBe("rgba(0, 0, 0, 0)");
+        expect([color(card("Shell surface")), color(card("Panel surface")), "rgba(0, 0, 0, 0)"]).not.toContain(ground);
+      });
 });

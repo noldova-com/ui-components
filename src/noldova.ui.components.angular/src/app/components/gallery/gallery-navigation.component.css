@@ -95,6 +95,12 @@
   background-color: var(--nol-raised);
 }
 
+.nol-gallery-card-ground {
+  width: fit-content;
+  padding: var(--nol-space-3);
+  background-color: var(--nol-selected);
+}
+
 .nol-gallery-card {
   width: 12.5rem;
   padding: var(--nol-space-3);
