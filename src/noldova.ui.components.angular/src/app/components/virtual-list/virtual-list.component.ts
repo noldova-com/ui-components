@@ -158,6 +158,8 @@ export class VirtualListComponent<T> {
   private partGap: number = 0;
   private align: VirtualListAlign | null = null;
   private domTop: number = 0;
+  // Where the list's own scroll left the view it marked as scrolling, until the browser tells of that scroll.
+  private markedTop: number | null = null;
   // A clamp taken while following a feed's end, which the checker looks at again once the frame is laid out.
   private isClampFollowed: boolean = false;
   // A clamp of the view or of the list's own write while following no end, until the list has put the row it holds back where it was: the measure of the
@@ -528,8 +530,10 @@ export class VirtualListComponent<T> {
   }
 
   protected onScroll(): void {
-    this.isScrolling.set(true);
     const viewport = this.viewport().nativeElement;
+    if (viewport.scrollTop !== this.markedTop)
+      this.isScrolling.set(true);
+    this.markedTop = null;
     this.keepClamp(viewport);
     const top = viewport.scrollTop;
     const moved = top - this.domTop;
@@ -1830,13 +1834,15 @@ export class VirtualListComponent<T> {
   }
 
   // The browser tells of the list's own scroll only a frame later, after the rows drawn with it are styled, so a scroll that moves the view marks it
-  // here, or each of those rows would be styled a second time.
+  // here, or each of those rows would be styled a second time. That event then marks nothing, since the pointer can have moved since.
   private writeScroll(viewport: HTMLElement, top: number): void {
     const before = viewport.scrollTop;
     viewport.scrollTop = top;
     this.domTop = viewport.scrollTop;
-    if (this.domTop !== before)
-      this.isScrolling.set(true);
+    if (this.domTop === before)
+      return;
+    this.markedTop = this.domTop;
+    this.isScrolling.set(true);
   }
 
   // The browser scrolls to whole pixels of the screen and drops the rest of the place it is given, and each write would move the rows by such a rest.

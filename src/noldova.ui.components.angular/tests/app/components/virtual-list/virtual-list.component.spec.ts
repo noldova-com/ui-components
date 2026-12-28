@@ -474,7 +474,7 @@ describe("VirtualListComponent", () => {
     let held: number;
 
     const hold = (event: Event): void => {
-      if (!isHeld)
+      if (!isHeld || event.target !== viewport())
         return;
       event.stopImmediatePropagation();
       held++;
@@ -482,6 +482,12 @@ describe("VirtualListComponent", () => {
 
     function movePointer(): void {
       viewport().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, movementY: 2 }));
+      fixture.detectChanges();
+    }
+
+    function tellScroll(): void {
+      isHeld = false;
+      viewport().dispatchEvent(new Event("scroll"));
       fixture.detectChanges();
     }
 
@@ -493,18 +499,33 @@ describe("VirtualListComponent", () => {
 
     afterEach(() => window.removeEventListener("scroll", hold, { capture: true }));
 
-    it("marks its view as scrolling when it scrolls to its end itself, until the pointer moves", async () => {
+    it("marks its view as scrolling in the turn in which it scrolls itself, until the pointer moves", async () => {
       await renderFeedAsync();
       const opened = isMarked();
       movePointer();
       const moved = isMarked();
+      const top = viewport().scrollTop;
+      feed.list().reveal(10, VirtualListAlign.Start);
+      TestBed.inject(ApplicationRef).tick();
+      const revealed = [viewport().scrollTop < top, isMarked()];
+      movePointer();
+
+      expect([top > 0, held > 0]).toEqual([true, true]);
+      expect([opened, moved, revealed, isMarked()]).toEqual([true, false, [true, true], false]);
+    });
+
+    it("stays unmarked when the event of its own scroll comes after the pointer moved, and is marked by the next scroll", async () => {
+      await renderFeedAsync();
+      movePointer();
       feed.list().reveal(10, VirtualListAlign.Start);
       await settleAsync();
       const revealed = isMarked();
       movePointer();
+      tellScroll();
+      const told = isMarked();
+      await scrollAsync(viewport().scrollTop + 60);
 
-      expect([viewport().scrollTop > 0, held > 0]).toEqual([true, true]);
-      expect([opened, moved, revealed, isMarked()]).toEqual([true, false, true, false]);
+      expect([revealed, told, isMarked()]).toEqual([true, false, true]);
     });
 
     it("marks no view that its own scroll leaves in its place", async () => {
@@ -520,8 +541,7 @@ describe("VirtualListComponent", () => {
       viewport().scrollTop = 300;
       await settleAsync();
       const before = [held > 0, isMarked()];
-      isHeld = false;
-      viewport().dispatchEvent(new Event("scroll"));
+      tellScroll();
       await settleAsync();
 
       expect([before, viewport().scrollTop, isMarked()]).toEqual([[true, false], 300, true]);
