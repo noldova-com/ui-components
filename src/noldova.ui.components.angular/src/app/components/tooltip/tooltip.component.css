@@ -20,6 +20,7 @@
   font-size: var(--nol-text-label);
   line-height: var(--nol-line-tooltip);
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 :host(.nol-tooltip-described) {

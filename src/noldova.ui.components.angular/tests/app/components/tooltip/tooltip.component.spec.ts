@@ -108,6 +108,31 @@ describe("TooltipComponent", () => {
       });
 
   for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`shows each line of its text and description on a line of its own, without empty lines at their ends, with the ${theme.id} theme in ${mode} mode`, async () => {
+        AppearanceFixture.apply(theme, mode);
+        const plain = await showAsync("\n\nWork, in use: week 40%.\nPersonal: week 60%.\nSpare: full.\n\n");
+        const style = getComputedStyle(plain);
+        const line = Number.parseFloat(style.lineHeight);
+        const range = document.createRange();
+        range.selectNodeContents(plain);
+        const lines = [...range.getClientRects()].filter(t => t.width > 0);
+        const box = plain.getBoundingClientRect();
+        const inset = Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.paddingTop);
+
+        expect(lines).toHaveLength(3);
+        for (const [index, shown] of lines.entries()) {
+          AppearanceFixture.expectPixels(shown.left - box.left, Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft));
+          AppearanceFixture.expectPixels((shown.top + shown.bottom) / 2 - box.top, inset + (index + 0.5) * line);
+        }
+        AppearanceFixture.expectPixels(box.height, 3 * line + 2 * inset);
+
+        const described = await showAsync("\nSplit right\nSplit down\n\n", "\n\nTo the right\nBelow\n\n");
+        for (const part of [".nol-tooltip-title", ".nol-tooltip-description"])
+          AppearanceFixture.expectPixels(DomFixture.one(described, part).getBoundingClientRect().height, 2 * line);
+      });
+
+  for (const mode of AppearanceFixture.modes)
     it(`keeps its description padding and width under forced colors, its title and description both in the system text color, in ${mode} mode`, async () => {
       AppearanceFixture.apply(DefaultTheme.theme, mode);
       await ForcedColorsFixture.activateAsync();

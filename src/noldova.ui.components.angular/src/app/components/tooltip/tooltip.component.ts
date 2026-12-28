@@ -24,5 +24,7 @@ export class TooltipComponent {
   public readonly text = input.required<string>();
   public readonly description = input<string | null>(null);
 
-  protected readonly isDescribed: Signal<boolean> = computed(() => (this.description() ?? String.empty).length > 0);
+  protected readonly trimmedText: Signal<string> = computed(() => this.text().trim());
+  protected readonly trimmedDescription: Signal<string> = computed(() => (this.description() ?? String.empty).trim());
+  protected readonly isDescribed: Signal<boolean> = computed(() => this.trimmedDescription().length > 0);
 }

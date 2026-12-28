@@ -11,6 +11,8 @@ Up to 43.75rem wide, clamped to the overlay bounds; 0.125rem vertical/0.5rem hor
 With a description: up to 18rem wide, where the description wraps, clamped to the overlay bounds; 0.5rem vertical/0.75rem horizontal padding; the text as the title on its first line and the description on the lines below it, with no gap between them.
 The width and padding are the theme's `--nol-tooltip-description-width` and `--nol-tooltip-description-padding`; a tooltip without a description, or with an empty one, keeps `--nol-tooltip-width` and `--nol-tooltip-padding`.
 
+Each line of the text, and of the description, stands on a line of its own, and a line longer than the tooltip wraps; line ends before and after them add no empty lines.
+
 ## Text role
 
 Label, tooltip line height, in the text color; with a description, the title keeps that role and the description takes the label size and tooltip line height in the muted text color.
