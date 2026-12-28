@@ -1,6 +1,7 @@
 {
   "node_modules/material-symbols/material-symbols-rounded.woff2": "0865c62d7fda358cd4cdb77792b758afa66fae2c4159fa3fb04a2c1d05700e9e",
-  "src/noldova.ui.components.angular/scripts/icon-font/build.py": "8262d5641f2d13283ea9c73d1eff0f4d9bf57563b203d52a14c10948b60311a9",
+  "src/noldova.ui.components.angular/scripts/icon-font/build.py": "09fceb762d87633cf88e69f348cbfe298717b92b11a128ec4e6dc9c6de5d2c67",
   "src/noldova.ui.components.angular/scripts/icon-font/sizes.json": "669d3cf7e65792cb4802c83333a408f6b733b62497d5f36ef34057206a8e3a4e",
-  "assets/fonts/material-symbols-rounded.woff2": "5e80c67cc98c07ca36ee5438b211a0fedafd2d82d1596aab6d6d9edf520d5cb6"
+  "assets/fonts/material-symbols-rounded.woff2": "5e80c67cc98c07ca36ee5438b211a0fedafd2d82d1596aab6d6d9edf520d5cb6",
+  "src/noldova.ui.components.angular.docs/public/assets/fonts/material-symbols-381dbbc9.woff2": "381dbbc94d6578b320563a9b1bc6a47b2b1cad30c67fe87a8ad74be8998f6ba0"
 }

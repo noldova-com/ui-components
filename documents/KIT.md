@@ -304,7 +304,7 @@ It is `{ "parts": { "<class name>": ["<glyph>", …], … }, "models": { … } }
 A glyph the site passes to a part, such as an icon button's `icon` or a `SiteAction`'s, is in no list.
 The icon chooser's and the gallery's lists hold every name of the set, since they can draw any of them.
 
-A subset comes from Google's font, so its icons keep their original sizes.
+A subset comes from Google's font, so its icons keep their original sizes; only the kit's docs site takes the kit's drawings, as [DOCS-SITE.md](DOCS-SITE.md) says.
 
 A site gets its subset from the entry `@noldova/ui.components.angular/symbols`, a Node.js tool that loads in no browser:
 - Its `MaterialSymbols` takes where the site keeps its subset as a `MaterialSymbolsSite`, whose defaults a site overrides in a class of its own, and fails with a `MaterialSymbolsException`, a `UiComponentsException`.

@@ -8,7 +8,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import type { Writable } from "node:stream";
 
@@ -24,6 +24,8 @@ export class IconFontCheck implements ICheck {
     `${IconFontCheck.FOLDER}/sizes.json`,
     "assets/fonts/material-symbols-rounded.woff2"
   ];
+  // The documentation site's font is named by its SHA-256, so the folder says which file it is.
+  public static readonly SITE_FONTS: string = "src/noldova.ui.components.angular.docs/public/assets/fonts";
   private static readonly ENCODING: BufferEncoding = "utf8";
 
   private readonly root: string;
@@ -37,11 +39,12 @@ export class IconFontCheck implements ICheck {
   public async runAsync(output: Writable): Promise<boolean> {
     const record = JsonFields.parse(await readFile(path.join(this.root, IconFontCheck.RECORD), IconFontCheck.ENCODING), IconFontCheck.RECORD);
     const changed: string[] = [];
-    for (const file of IconFontCheck.FILES)
+    const site = (await readdir(path.join(this.root, IconFontCheck.SITE_FONTS))).sort().map(t => `${IconFontCheck.SITE_FONTS}/${t}`);
+    for (const file of [...IconFontCheck.FILES, ...site])
       if (!record.has(file) || !existsSync(path.join(this.root, file)) || record.text(file) !== await this.digestAsync(file))
         changed.push(file);
     output.write(changed.length === 0
-      ? "The kit's icon font was made from the installed icon package and its table of sizes.\n"
+      ? "The kit's icon font was made from the installed icon package and its table of sizes, and the documentation site's from the kit's.\n"
       : `${changed.join(", ")} differ from ${IconFontCheck.RECORD}; make the font again as ${IconFontCheck.FOLDER}/README.md says, and commit it with its record.\n`);
     return changed.length === 0;
   }

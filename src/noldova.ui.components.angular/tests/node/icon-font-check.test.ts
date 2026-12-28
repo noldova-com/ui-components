@@ -17,6 +17,8 @@ import { describe, it } from "node:test";
 import { IconFontCheck } from "../../scripts/checks/icon-font-check.ts";
 
 class IconFontCheckResult {
+  public static readonly FILES: readonly string[] = [...IconFontCheck.FILES, `${IconFontCheck.SITE_FONTS}/material-symbols-12345678.woff2`];
+
   public readonly isPassed: boolean;
   public readonly output: string;
 
@@ -29,8 +31,8 @@ class IconFontCheckResult {
   public static async runAsync(changed: string | null, text: string | null, unrecorded: string | null = null): Promise<IconFontCheckResult> {
     const root = await mkdtemp(path.join(tmpdir(), "icon-font-check-"));
     try {
-      const record = Object.fromEntries(IconFontCheck.FILES.filter(t => t !== unrecorded).map(t => [t, createHash("sha256").update(t).digest("hex")]));
-      const files = new Map<string, string | null>([...IconFontCheck.FILES.map((t): [string, string] => [t, t]), [IconFontCheck.RECORD, JSON.stringify(record)]]);
+      const record = Object.fromEntries(IconFontCheckResult.FILES.filter(t => t !== unrecorded).map(t => [t, createHash("sha256").update(t).digest("hex")]));
+      const files = new Map<string, string | null>([...IconFontCheckResult.FILES.map((t): [string, string] => [t, t]), [IconFontCheck.RECORD, JSON.stringify(record)]]);
       if (changed !== null)
         files.set(changed, text);
       for (const [name, content] of files) {
@@ -57,6 +59,13 @@ class IconFontCheckResult {
 describe("The icon font check", () => {
   it("passes while the font and what it was made from are as recorded", async () => {
     assert.equal((await IconFontCheckResult.runAsync(null, null)).isPassed, true);
+  });
+
+  it("fails and names the documentation site's font once it is one the script didn't cut", async () => {
+    const file = `${IconFontCheck.SITE_FONTS}/material-symbols-87654321.woff2`;
+    const result = await IconFontCheckResult.runAsync(file, "new");
+
+    assert.deepEqual([result.isPassed, result.output.startsWith(`${file} differ from ${IconFontCheck.RECORD};`)], [false, true]);
   });
 
   for (const file of IconFontCheck.FILES) {

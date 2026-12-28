@@ -7,6 +7,7 @@
 import copy
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,11 @@ SOURCE = ROOT / "node_modules/material-symbols/material-symbols-rounded.woff2"
 TARGET = ROOT / "assets/fonts/material-symbols-rounded.woff2"
 # The files the font is made from and the font itself, each with its SHA-256, which the Icon font check compares.
 RECORD = FOLDER / "record.json"
+# The documentation site, which serves only the icons its pages draw.
+SITE = ROOT / "src/noldova.ui.components.angular.docs"
+SITE_FONTS = SITE / "public/assets/fonts"
+SITE_NOTICE = SITE / "public/assets/licenses/README.txt"
+SITE_STYLES = SITE / "src/styles.css"
 WEIGHT = 300
 BOX = 24
 # Its height is the thickness of a line.
@@ -167,6 +173,42 @@ def draw_unknown(font, glyph):
         feature.LookupCount = len(feature.LookupListIndex)
 
 
+def cut_for_site():
+    """Puts the kit's drawings in the site's font: the icons the site's notice names, never filled."""
+    font = instancer.instantiateVariableFont(TTFont(TARGET, recalcTimestamp=False), {"FILL": 0})
+    names = names_of(font)
+    notice = SITE_NOTICE.read_text(encoding="utf-8")
+    wanted = re.search(r"icon_names=([a-z0-9_,]+)", notice).group(1).split(",")
+    missing = [t for t in wanted if t not in names]
+    if missing:
+        raise ValueError(f"The kit's font lacks {', '.join(missing)}.")
+    kept = {names[t] for t in wanted}
+    # The letters stay, so every icon they still spell would stay too.
+    for lookup in font["GSUB"].table.LookupList.Lookup:
+        for table in lookup.SubTable:
+            table = getattr(table, "ExtSubTable", table)
+            if table.LookupType == 4:
+                left = {first: [t for t in ligatures if t.LigGlyph in kept] for first, ligatures in table.ligatures.items()}
+                table.ligatures = {first: ligatures for first, ligatures in left.items() if ligatures}
+    options = subset.Options(layout_features=["*"], flavor="woff2", recalc_timestamp=False)
+    cut = subset.Subsetter(options)
+    cut.populate(unicodes=[t for t in font.getBestCmap() if t < 128])
+    cut.subset(font)
+    made = SITE_FONTS / "material-symbols.woff2"
+    font.flavor = "woff2"
+    font.save(made)
+    usual = r"material-symbols-[0-9a-f]{8}\.woff2"
+    for old in SITE_FONTS.iterdir():
+        if re.fullmatch(usual, old.name):
+            old.unlink()
+    result = made.rename(SITE_FONTS / f"material-symbols-{digest(made)[:8]}.woff2")
+    notice = re.sub(r"(?m)^SHA-256: [0-9a-f]{64}", f"SHA-256: {digest(result)}", notice)
+    SITE_NOTICE.write_bytes(re.sub(usual, result.name, notice).encode())
+    SITE_STYLES.write_bytes(re.sub(usual, result.name, SITE_STYLES.read_text(encoding="utf-8")).encode())
+    print(f"The site's font holds {len(wanted)} icons in {result.stat().st_size} bytes.")
+    return result
+
+
 def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
@@ -193,7 +235,7 @@ def build():
     draw_unknown(result, names[UNKNOWN])
     result.flavor = "woff2"
     result.save(TARGET)
-    files = [SOURCE, FOLDER / "build.py", FOLDER / "sizes.json", TARGET]
+    files = [SOURCE, FOLDER / "build.py", FOLDER / "sizes.json", TARGET, cut_for_site()]
     record = {t.relative_to(ROOT).as_posix(): digest(t) for t in files}
     RECORD.write_bytes((json.dumps(record, indent=2) + "\n").encode())
 

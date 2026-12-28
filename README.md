@@ -167,7 +167,7 @@ Its Node.js test, `src/noldova.ui.components.angular/tests/node/browser-api-chec
 
 ### Icon font
 
-The icon font check, `src/noldova.ui.components.angular/scripts/checks/icon-font-check.ts`, fails when the installed `material-symbols` font, the script or the table of sizes that make the kit's icon font, or the font itself isn't the one the font's record names, so a new version of the icons can't leave the kit's copy behind; [the icon font's README](src/noldova.ui.components.angular/scripts/icon-font/README.md) says how it is made again.
+The icon font check, `src/noldova.ui.components.angular/scripts/checks/icon-font-check.ts`, fails when the installed `material-symbols` font, the script or the table of sizes that make the kit's icon font, the font itself or the docs site's font cut from it isn't the one the font's record names, so a new version of the icons can't leave the kit's copy behind; [the icon font's README](src/noldova.ui.components.angular/scripts/icon-font/README.md) says how it is made again.
 
 ### Part glyphs
 

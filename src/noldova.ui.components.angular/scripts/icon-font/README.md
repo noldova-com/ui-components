@@ -21,8 +21,13 @@ The box, the width and the names stay the same, so nothing in a window moves.
 
 ## Build
 
-It needs the repository's `npm ci` and Python with `fonttools` and `brotli`, both under the MIT License, which only this script uses: `python build.py`.
-`record.json` holds the SHA-256 of the files the font was made from and of the font.
+It needs the repository's `npm ci` and Python with `fonttools` 4.60.1 and `brotli` 1.1.0, both under the MIT License: `python build.py`.
+They are used only by hand, on a test machine, when the font is made again; the kit, the apps and CI never depend on them.
+
+It also cuts the documentation site's font from the kit's: the icons named in the site's `public/assets/licenses/README.txt`, so its pages show the kit's sizes and weight.
+After `npm run symbols` there, which downloads Google's drawings for the icons the site shows, run `build.py` again.
+
+`record.json` holds the SHA-256 of the files the font was made from, of the font and of the site's.
 The Icon font check of `npm test` fails when one of them has changed, such as after a new version of `material-symbols`, until the font is made again.
 
 A name the font doesn't have shows as one icon, a question mark in a box, and never as a word.
