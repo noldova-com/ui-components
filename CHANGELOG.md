@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.140
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A canvas with `isFlush` paints no background of its own: the color of the pane it fills shows through it, also when an app draws its window see-through. The toolbar, the hint and the map keep theirs. A pane with a flush canvas now needs a background of its own, such as `--nol-panel`, to look as before (#1045).
+- A virtual list that scrolls itself, such as a chat that opens at its end, marks its view as scrolling at once, so the rows it draws are styled once and not twice. When the pointer moves right after such a scroll, the hover actions of the row under it stay (#1043).
+- The site header's theme switch offers System first, then Light and Dark; the default and the saved choice stay as they were (#1041).
+
 ## 0.0.139
 
 Every line is about `@noldova/ui.components.angular`.
