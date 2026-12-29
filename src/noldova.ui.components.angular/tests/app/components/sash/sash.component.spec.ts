@@ -25,7 +25,7 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
   template: `
     <div class="frame" [style.display]="'flex'" [style.flex-direction]="vertical() ? 'row' : 'column'" [style.height.px]="120" [style.width.px]="120">
       @if (shown()) {
-        <nol-sash [orientation]="orientation()" label="Resize the left dock" [value]="value()" [minimum]="minimum()" [maximum]="maximum()" (resize)="deltas.push($event)" />
+        <nol-sash [orientation]="orientation()" label="Resize the left dock" [value]="value()" [minimum]="minimum()" [maximum]="maximum()" [isQuiet]="quiet()" (resize)="deltas.push($event)" />
       }
     </div>
   `
@@ -36,6 +36,7 @@ class SashHostComponent {
   public readonly minimum = signal<number | undefined>(160);
   public readonly maximum = signal<number | undefined>(640);
   public readonly shown = signal(true);
+  public readonly quiet = signal(false);
   public readonly deltas: number[] = [];
 
   public vertical(): boolean {
@@ -255,6 +256,37 @@ describe("SashComponent", () => {
 
     sash().blur();
     expect(getComputedStyle(bar()).opacity).toBe("0");
+  });
+
+  it("shows nothing at rest when it is quiet, and in use its grip alone, which moves nothing and leaves the area to grab as wide", async () => {
+    holdCapture();
+    const grip = (): HTMLElement => DomFixture.one(sash(), ".nol-sash-grip");
+    const look = (): string => `${getComputedStyle(grip()).opacity} ${getComputedStyle(bar()).display}`;
+    const place = (): readonly number[] => [sash(), grip()].flatMap(t => [t.getBoundingClientRect().left, t.getBoundingClientRect().top, t.getBoundingClientRect().width, t.getBoundingClientRect().height]);
+    const area = (): string => getComputedStyle(sash(), "::before").width;
+    const [plainArea, plainPlace, plain] = [area(), place(), look()];
+    update(() => host.quiet.set(true));
+    const rest = [look(), area(), place()];
+
+    sash().dispatchEvent(new PointerEvent("pointerenter"));
+    source.advance(300);
+    fixture.detectChanges();
+    const hovered = [look(), area(), place()];
+    sash().dispatchEvent(new PointerEvent("pointerleave"));
+    fixture.detectChanges();
+    const left = look();
+    pointer("pointerdown", 0, 100, 10);
+    fixture.detectChanges();
+    const dragged = look();
+    pointer("pointerup", 0, 100, 10);
+    fixture.detectChanges();
+    await userEvent.keyboard("{Shift}");
+    sash().focus();
+    const focused = [look(), getComputedStyle(sash()).outlineStyle];
+    sash().blur();
+
+    expect([plain, rest, hovered]).toEqual(["1 block", ["0 none", plainArea, plainPlace], ["1 none", plainArea, plainPlace]]);
+    expect([left, dragged, focused, look()]).toEqual(["0 none", "1 none", ["1 none", "solid"], "0 none"]);
   });
 
   it("cancels a pending hover when it is destroyed", () => {

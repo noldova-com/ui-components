@@ -13260,6 +13260,15 @@ export declare class SashComponent {
   public readonly step: InputSignal<number>;
 
   /**
+   * Whether the sash shows nothing until it is in use, for panes that only
+   * their background colors keep apart; false when not bound. In use, which is
+   * after the pointer rests on it for 300 milliseconds, while it is dragged and
+   * while it has the keyboard focus, it shows its grip and never its bar. The
+   * area to grab stays the same.
+   */
+  public readonly isQuiet: InputSignal<boolean>;
+
+  /**
    * Emits each move in pixels: positive toward the right for a vertical
    * sash and downward for a horizontal one, negative the other way. A drag
    * emits the distance the pointer moved since the last emission, never 0;
