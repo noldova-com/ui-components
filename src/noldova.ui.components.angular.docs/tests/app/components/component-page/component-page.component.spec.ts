@@ -1929,6 +1929,19 @@ describe("ComponentPageComponent", () => {
       await DomChangeFixture.untilAsync(() => expect(history.getAttribute("aria-valuenow")).toBe("56"));
       expect(examples.textContent).toContain("History: 56 px");
     });
+
+    it("resizes the pane beside its quiet sash within its limits", async () => {
+      const host = await renderAsync(expectPage("SashComponent"));
+      const examples = section(host, "Examples");
+      const list = DocsFixture.one(examples, "nol-sash[aria-label=\"Resize the list\"]");
+
+      list.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await DomChangeFixture.untilAsync(() => expect(list.getAttribute("aria-valuenow")).toBe("120"));
+      expect(examples.textContent).toContain("List: 120 px");
+      await userEvent.keyboard("{ArrowLeft>9/}");
+      await DomChangeFixture.untilAsync(() => expect(list.getAttribute("aria-valuenow")).toBe("64"));
+    });
   });
 
   describe("the Tab page", () => {
