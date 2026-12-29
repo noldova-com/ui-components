@@ -8,10 +8,9 @@
 
 import { DOCUMENT } from "@angular/common";
 import type { FocusOrigin } from "@angular/cdk/a11y";
-import { CdkMenu, CdkMenuItem, CdkTargetMenuAim } from "@angular/cdk/menu";
-import {
-  Component, DestroyRef, ElementRef, HostAttributeToken, type Signal, type WritableSignal, computed, contentChildren, inject, input, signal
-} from "@angular/core";
+import { hasModifierKey } from "@angular/cdk/keycodes";
+import { CdkMenu, CdkMenuItem, CdkTargetMenuAim, FocusNext } from "@angular/cdk/menu";
+import { Component, DestroyRef, ElementRef, type Signal, type WritableSignal, computed, contentChildren, inject, input, signal } from "@angular/core";
 
 import "@noldova/context.core";
 
@@ -32,19 +31,21 @@ import { MenuResources } from "./menu.resources.js";
     "[class.nol-menu-pointer-still]": "isPointerStill()",
     "[class.nol-dropdown-radius-small]": "radius() === radii.Small",
     "[class.nol-dropdown-radius-medium]": "radius() === radii.Medium",
+    "[class.nol-menu-rowless]": "items().length === 0",
     "[style.min-width]": "minWidthStyle()",
     "[attr.aria-describedby]": "describedBy()"
   }
 })
 export class MenuComponent {
-  private readonly items: Signal<readonly MenuItemComponent[]> = contentChildren(MenuItemComponent, { descendants: true });
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly menuItems: Signal<readonly CdkMenuItem[]> = contentChildren(MenuItemComponent, { descendants: true, read: CdkMenuItem });
   private readonly marks: Signal<readonly MenuOpensOnDirective[]> = contentChildren(MenuOpensOnDirective, { descendants: true });
 
   private readonly notes: Signal<readonly ElementRef<HTMLElement>[]> =
     contentChildren<MenuNoteComponent, ElementRef<HTMLElement>>(MenuNoteComponent, { descendants: true, read: ElementRef });
-  private readonly ownDescription: string | null = inject(new HostAttributeToken(MenuResources.describedByAttribute), { optional: true });
+  private noteIds: readonly string[] = [];
 
+  protected readonly items: Signal<readonly MenuItemComponent[]> = contentChildren(MenuItemComponent, { descendants: true });
   protected readonly radii: typeof DropdownRadius = DropdownRadius;
   protected readonly isPointerStill: WritableSignal<boolean> = signal(true);
   protected readonly minWidthStyle: Signal<string | null> = computed(() => {
@@ -52,16 +53,11 @@ export class MenuComponent {
     return Object.isNull(minWidth) ? null : MenuResources.formatMenuMinWidth(minWidth);
   });
 
-  protected readonly describedBy: Signal<string | null> = computed(() => {
-    const ids = [...Object.isNull(this.ownDescription) ? [] : [this.ownDescription], ...this.notes().map(t => t.nativeElement.id)];
-    return ids.length === 0 ? null : ids.join(DomResources.ariaIdSeparator);
-  });
-
   public readonly minWidth = input<number | null>(null);
   public readonly radius = input<DropdownRadius>(DropdownRadius.Large);
 
   public constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const host = this.host;
     const document = inject(DOCUMENT);
     const menu = inject(CdkMenu, { self: true });
     const rows = (): readonly MenuRow[] => {
@@ -120,7 +116,8 @@ export class MenuComponent {
     };
     const handleKeyEvent = menu._handleKeyEvent.bind(menu);
     menu._handleKeyEvent = (event: KeyboardEvent): void => {
-      if (event.key !== DomResources.escapeKey || !event.defaultPrevented)
+      const isHandled = event.key === DomResources.escapeKey && event.defaultPrevented;
+      if (!isHandled && (event.target !== host || !MenuComponent.leaveByArrow(menu, event)))
         handleKeyEvent(event);
     };
     const held: Element[] = [];
@@ -146,5 +143,31 @@ export class MenuComponent {
       stop();
       ordered.unsubscribe();
     });
+  }
+
+  // The CDK leaves a menu by Left and Right only from an item, and a menu that holds only notes has the focus itself.
+  private static leaveByArrow(menu: CdkMenu, event: KeyboardEvent): boolean {
+    if (event.key !== MenuResources.menuLeftKey && event.key !== MenuResources.menuRightKey || hasModifierKey(event))
+      return false;
+    const stack = menu.menuStack;
+    const isInBar = stack.inlineMenuOrientation() === DomResources.horizontalOrientation;
+    const isBack = event.key === MenuResources.menuLeftKey !== menu.nativeElement.matches(DomResources.rightToLeftSelector);
+    if (isBack && (stack.hasInlineMenu() || stack.length() > 1))
+      stack.close(menu, { focusNextOnEmpty: isInBar ? FocusNext.previousItem : FocusNext.currentItem, focusParentTrigger: true });
+    else if (!isBack && isInBar)
+      stack.closeAll({ focusNextOnEmpty: FocusNext.nextItem, focusParentTrigger: true });
+    else
+      return false;
+    event.preventDefault();
+    return true;
+  }
+
+  // The app may write or bind the attribute itself, and its binding runs first, so each check keeps what stands there but the notes' own ids.
+  protected describedBy(): string | null {
+    const current = this.host.getAttribute(MenuResources.describedByAttribute)?.split(DomResources.ariaIdSeparator) ?? [];
+    const given = current.filter(t => !this.noteIds.includes(t));
+    this.noteIds = this.notes().map(t => t.nativeElement.id);
+    const ids = [...given, ...this.noteIds];
+    return ids.length === 0 ? null : ids.join(DomResources.ariaIdSeparator);
   }
 }

@@ -9652,11 +9652,13 @@ export declare class MenuSeparatorComponent {
  * `nol-menu-note`, that is no row: it says what the rows can't, such as what
  * a choice does, or that there is nothing to choose now. It stands in the
  * muted text at the label size, on the edge where the rows' labels start,
- * and wraps within the width the rows and the menu's `minWidth` give; alone in
- * a menu it is at least 14rem wide. It takes no focus, the arrow keys, Home,
- * End and type-ahead pass over it, and it has no hover fill. It describes its
- * menu for screen readers, which read it as the menu takes the focus; a menu
- * that opens with a note and no rows takes the focus itself.
+ * and wraps within the width the rows and the menu's `minWidth` give; in a menu
+ * without rows its text is at least 14rem wide. It takes no focus, the arrow
+ * keys, Home, End and type-ahead pass over it, and it has no hover fill. It
+ * describes its menu for screen readers, which read it as the menu takes the
+ * focus, after the `aria-describedby` the app writes or binds on the menu; a
+ * menu that opens with a note and no rows takes the focus itself, and Left and
+ * Right leave it as they leave a row.
  *
  * @example
  * ```ts

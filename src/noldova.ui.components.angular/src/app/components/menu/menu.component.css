@@ -27,6 +27,10 @@
   outline: none;
 }
 
+:host(.nol-menu-rowless) {
+  --nol-menu-note-width: 14rem;
+}
+
 :host(.nol-menu-pointer-still) {
   --nol-menu-item-row-hover: transparent;
   --nol-menu-item-row-hover-outline: none;

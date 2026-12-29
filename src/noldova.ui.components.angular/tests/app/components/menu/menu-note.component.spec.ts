@@ -10,9 +10,12 @@ import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import { MenuBarItemComponent } from "../../../../src/app/components/menu-bar/menu-bar-item.component";
+import { MenuBarComponent } from "../../../../src/app/components/menu-bar/menu-bar.component";
 import { MenuGroupComponent } from "../../../../src/app/components/menu/menu-group.component";
 import { MenuItemComponent } from "../../../../src/app/components/menu/menu-item.component";
 import { MenuNoteComponent } from "../../../../src/app/components/menu/menu-note.component";
+import { MenuSeparatorComponent } from "../../../../src/app/components/menu/menu-separator.component";
 import { MenuTriggerDirective } from "../../../../src/app/components/menu/menu-trigger.directive";
 import { MenuComponent } from "../../../../src/app/components/menu/menu.component";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
@@ -64,6 +67,76 @@ class NoteHostComponent {
 })
 class NotePopupHostComponent {
   public readonly files: WritableSignal<readonly string[]> = signal([]);
+}
+
+@Component({
+  imports: [MenuComponent, MenuGroupComponent, MenuItemComponent, MenuNoteComponent, MenuSeparatorComponent],
+  template: `
+    <div style="display: flex; align-items: start; gap: 1rem;">
+      <nol-menu class="grouped">
+        <button nol-menu-item label="Open"></button>
+        <button nol-menu-item label="New"></button>
+        <nol-menu-group label="Old">
+          @if (hasNotes()) {
+            <nol-menu-note>{{ text }}</nol-menu-note>
+          }
+        </nol-menu-group>
+      </nol-menu>
+      <nol-menu class="two"><nol-menu-note>{{ text }}</nol-menu-note><nol-menu-note>{{ text }}</nol-menu-note></nol-menu>
+      <nol-menu class="parted">
+        @for (file of files(); track file) {
+          <button nol-menu-item [label]="file"></button>
+        }
+        <nol-menu-separator />
+        <nol-menu-note>{{ text }}</nol-menu-note>
+      </nol-menu>
+      <nol-menu class="labelled"><nol-menu-group label="Old"><nol-menu-note>{{ text }}</nol-menu-note></nol-menu-group></nol-menu>
+    </div>
+  `
+})
+class NoteWidthHostComponent {
+  public readonly text: string = "No file was opened yet, and the ones of last week stand in the archive.";
+  public readonly hasNotes: WritableSignal<boolean> = signal(true);
+  public readonly files: WritableSignal<readonly string[]> = signal([]);
+}
+
+@Component({
+  imports: [MenuComponent, MenuItemComponent, MenuNoteComponent],
+  template: `
+    <nol-menu class="described" [attr.aria-describedby]="hint()">
+      <button nol-menu-item label="Open"></button>
+      @if (hasNote()) {
+        <nol-menu-note>Only files of this week stand here.</nol-menu-note>
+      }
+    </nol-menu>
+  `
+})
+class NoteDescriptionHostComponent {
+  public readonly hint: WritableSignal<string | null> = signal("hint");
+  public readonly hasNote: WritableSignal<boolean> = signal(false);
+}
+
+@Component({
+  imports: [MenuBarComponent, MenuBarItemComponent, MenuComponent, MenuItemComponent, MenuNoteComponent, MenuTriggerDirective],
+  template: `
+    <div style="padding-inline: 20rem" [attr.dir]="direction()">
+      <button type="button" class="trigger" [nolMenuTriggerFor]="file">File</button>
+      <button type="button" class="empty" [nolMenuTriggerFor]="noted">Recent files</button>
+      <nol-menu-bar label="Menus">
+        <button nol-menu-bar-item class="bar-file" label="File" [nolMenuTriggerFor]="file"></button>
+        <button nol-menu-bar-item class="bar-recent" label="Recent files" [nolMenuTriggerFor]="noted"></button>
+        <button nol-menu-bar-item class="bar-edit" label="Edit" [nolMenuTriggerFor]="edit"></button>
+      </nol-menu-bar>
+    </div>
+    <ng-template #file>
+      <nol-menu class="file"><button nol-menu-item class="recent" label="Recent files" [nolMenuTriggerFor]="noted"></button></nol-menu>
+    </ng-template>
+    <ng-template #edit><nol-menu class="edit"><button nol-menu-item label="Copy"></button></nol-menu></ng-template>
+    <ng-template #noted><nol-menu class="noted"><nol-menu-note>No file was opened yet.</nol-menu-note></nol-menu></ng-template>
+  `
+})
+class NoteArrowHostComponent {
+  public readonly direction: WritableSignal<"ltr" | "rtl"> = signal("ltr");
 }
 
 describe("MenuNoteComponent", () => {
@@ -192,4 +265,126 @@ describe("MenuNoteComponent", () => {
       expect(menu().isConnected).toBe(true);
     });
   });
+
+  describe("in a menu's width", () => {
+    let fixture: ComponentFixture<NoteWidthHostComponent>;
+
+    const width = (name: string): number => host(fixture, name).getBoundingClientRect().width;
+
+    beforeEach(async () => {
+      AppearanceFixture.apply();
+      fixture = TestBed.createComponent(NoteWidthHostComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    });
+
+    it("leaves a menu as wide as its rows when it stands alone in a group", async () => {
+      const noted = width("grouped");
+      fixture.componentInstance.hasNotes.set(false);
+      await fixture.whenStable();
+
+      AppearanceFixture.expectPixels(noted, width("grouped"));
+    });
+
+    for (const name of ["two", "parted", "labelled"])
+      it(`gives each note 14rem in the ${name} menu, which has no rows`, () => {
+        for (const text of host(fixture, name).querySelectorAll(".nol-menu-note-text"))
+          AppearanceFixture.expectPixels(text.getBoundingClientRect().width, AppearanceFixture.toPixels(14));
+      });
+
+    it("takes the rows' width once rows come", async () => {
+      const empty = width("parted");
+      fixture.componentInstance.files.set(["Tides"]);
+      await fixture.whenStable();
+
+      expect(width("parted")).toBeLessThan(empty);
+    });
+  });
+
+  it("keeps a description the app binds, with and without a note", async () => {
+    const fixture = TestBed.createComponent(NoteDescriptionHostComponent);
+    const app = fixture.componentInstance;
+    const seen: (string | null)[] = [];
+    const readAsync = async (): Promise<void> => {
+      await fixture.whenStable();
+      const note = host(fixture, "described").querySelector("nol-menu-note");
+      seen.push(host(fixture, "described").getAttribute("aria-describedby")?.replace(note?.id ?? "none", "note") ?? null);
+    };
+    await readAsync();
+    app.hint.set("other");
+    await readAsync();
+    app.hasNote.set(true);
+    await readAsync();
+    app.hint.set("hint");
+    await readAsync();
+    app.hint.set(null);
+    await readAsync();
+    app.hint.set("other");
+    await readAsync();
+    app.hasNote.set(false);
+    await readAsync();
+    app.hint.set(null);
+    await readAsync();
+
+    expect(seen).toEqual(["hint", "other", "other note", "hint note", "note", "other note", "other", null]);
+  });
+
+  for (const direction of ["ltr", "rtl"] as const)
+    describe(`left by the arrow keys, ${direction}`, () => {
+      let fixture: ComponentFixture<NoteArrowHostComponent>;
+
+      const forward = direction === "ltr" ? "{ArrowRight}" : "{ArrowLeft}";
+      const back = direction === "ltr" ? "{ArrowLeft}" : "{ArrowRight}";
+      const one = (name: string): HTMLElement => DomFixture.one(document, `.${name}`);
+      const open = (): readonly string[] => [...document.querySelectorAll(".cdk-overlay-container nol-menu")]
+        .flatMap(t => ["file", "edit", "noted"].filter(name => t.classList.contains(name)));
+      const openAsync = async (trigger: string, key: string, menu: string): Promise<void> => {
+        one(trigger).focus();
+        await userEvent.keyboard(key);
+        await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(one(menu)));
+      };
+
+      beforeEach(async () => {
+        AppearanceFixture.apply();
+        fixture = TestBed.createComponent(NoteArrowHostComponent);
+        fixture.componentInstance.direction.set(direction);
+        fixture.detectChanges();
+        await fixture.whenStable();
+      });
+
+      afterEach(() => fixture.destroy());
+
+      for (const trigger of ["trigger", "bar-file"])
+        it(`goes back from a submenu to its row, in the menu of ${trigger}`, async () => {
+          await openAsync(trigger, "{Enter}", "recent");
+          await openAsync("recent", forward, "noted");
+          await userEvent.keyboard(back);
+
+          await DomChangeFixture.untilAsync(() => expect(open()).toEqual(["file"]));
+          expect(document.activeElement).toBe(one("recent"));
+        });
+
+      it("moves along a menu bar and opens the menu beside it", async () => {
+        await openAsync("bar-recent", "{ArrowDown}", "noted");
+        await userEvent.keyboard(forward);
+        await DomChangeFixture.untilAsync(() => expect([document.activeElement, open()]).toEqual([one("bar-edit"), ["edit"]]));
+        await userEvent.keyboard(back);
+        await DomChangeFixture.untilAsync(() => expect([document.activeElement, open()]).toEqual([one("bar-recent"), ["noted"]]));
+
+        await openAsync("bar-recent", "{ArrowDown}", "noted");
+        await userEvent.keyboard(back);
+        await DomChangeFixture.untilAsync(() => expect([document.activeElement, open()]).toEqual([one("bar-file"), ["file"]]));
+      });
+
+      it("stays in a menu that no menu or bar holds, and with Shift", async () => {
+        await openAsync("empty", "{Enter}", "noted");
+        await userEvent.keyboard(`${forward}${back}`);
+        expect([document.activeElement, open()]).toEqual([one("noted"), ["noted"]]);
+        await userEvent.keyboard("{Escape}");
+
+        await openAsync("bar-recent", "{ArrowDown}", "noted");
+        await userEvent.keyboard(`{Shift>}${forward}${back}{/Shift}`);
+        expect([document.activeElement, open()]).toEqual([one("noted"), ["noted"]]);
+      });
+    });
 });

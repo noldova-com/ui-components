@@ -18,14 +18,11 @@
   cursor: default;
 }
 
-/* The text takes the width the rows give the menu, and asks for none of its own. */
+/* The text takes the width the rows give the menu, and asks for one of its own only in a menu without rows. */
 .nol-menu-note-text {
   display: block;
   grid-column: 2;
   contain: inline-size;
+  contain-intrinsic-inline-size: var(--nol-menu-note-width, none);
   overflow-wrap: anywhere;
-}
-
-:host(:only-child) .nol-menu-note-text {
-  contain-intrinsic-inline-size: 14rem;
 }
