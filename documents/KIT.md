@@ -458,7 +458,7 @@ A section whose control shows no text of its own, such as an icon button or a sp
 A cell is 12.5rem wide, two cells and their gap for a wide control such as a select or a menu, or the whole row for a control such as a dialog, a popover or quick input.
 Cells are the space-4 step, 1rem, apart, and wrap onto further rows, keeping their order; a cell narrows only when its container is narrower than it.
 Hover is shown statically: each kit rule for a hovered look matches `:is(:hover, [data-nol-state="Hover"])`, so that selector ships in the kit's styles, and only the Gallery sets the attribute.
-The sash is the one exception: its bar shows only after the pointer rests on it for 300ms, so a pointer passing over it doesn't flash it, and the Gallery shows its in-use look in its Focus cell instead.
+The sash is the one exception: its bar shows only after the pointer rests on it for 300ms, so a pointer passing over it doesn't flash it, and the Gallery shows its in-use look in its Focus cells instead, the quiet sash's too, which shows nothing at rest.
 Focus is shown the same way: each kit rule for a focused look matches `:is(:focus-visible, [data-nol-state="Focus"])`, or `:is(:focus, [data-nol-state="Focus"])` for a text input, so a Focus cell shows the real focus ring without being focused.
 A pressed cell appears only for a control with a pressed state.
 The overlays a scope opens, such as menus, select lists and tooltips, open inside that scope, so they take its theme and mode.

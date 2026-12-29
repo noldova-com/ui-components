@@ -461,6 +461,7 @@ export class GalleryResources {
     sashHorizontal: "Resize the bottom",
     sashQuiet: "Resize the quiet side",
     sashQuietCaption: "Quiet until it is in use",
+    sashQuietFocusCaption: "Quiet, focused",
     sashVerticalCaption: "Vertical",
     sashHorizontalCaption: "Horizontal",
     panelCard: "Panel card",
