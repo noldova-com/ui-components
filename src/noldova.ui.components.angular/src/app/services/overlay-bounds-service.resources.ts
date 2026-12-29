@@ -9,6 +9,7 @@
 export class OverlayBoundsServiceResources {
   public static readonly chromeAttribute: string = "data-nol-chrome";
   public static readonly chromeSelector: string = "[data-nol-chrome]";
+  public static readonly overlaySelector: string = ".cdk-overlay-pane";
   public static readonly topChrome: string = "top";
   public static readonly bottomChrome: string = "bottom";
   public static readonly overlayGapLook: string = "space-2";

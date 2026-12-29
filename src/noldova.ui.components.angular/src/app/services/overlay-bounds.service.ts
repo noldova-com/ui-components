@@ -34,7 +34,8 @@ export class OverlayBoundsService {
     const view = this.document.documentElement;
     const edge = origin.closest(OverlayBoundsServiceResources.chromeSelector)?.getAttribute(OverlayBoundsServiceResources.chromeAttribute);
     const row = this.look(OverlayBoundsServiceResources.windowRowLook, this.windowRowProbe);
-    const top = edge === OverlayBoundsServiceResources.topChrome || OverlayBoundsService.standsWithin(origin, row) ? gap : row + gap;
+    const isOverRow = edge === OverlayBoundsServiceResources.topChrome || OverlayBoundsService.standsWithin(origin, row) || OverlayBoundsService.isInOverlayAbove(origin, row + gap);
+    const top = isOverRow ? gap : row + gap;
     const bottom = view.clientHeight - (edge === OverlayBoundsServiceResources.bottomChrome ? gap : this.look(OverlayBoundsServiceResources.statusBarLook, this.statusBarProbe) + gap);
     const side = Object.isNullOrUndefined(edge) ? gap : this.look(OverlayBoundsServiceResources.panelMarginLook, this.panelMarginProbe);
     return new OverlayBounds(top, view.clientWidth - side, bottom, side, origin.matches(DomResources.rightToLeftSelector));
@@ -93,5 +94,11 @@ export class OverlayBoundsService {
     const box = origin.getBoundingClientRect();
     const middle = box.top + box.height / 2;
     return box.height > 0 && middle >= 0 && middle < height;
+  }
+
+  // A menu opened from the row may start above the edge that other overlays keep, and the tooltip or submenu of its first row lines up with that row.
+  private static isInOverlayAbove(origin: Element, edge: number): boolean {
+    const box = origin.closest(OverlayBoundsServiceResources.overlaySelector)?.getBoundingClientRect();
+    return !Object.isUndefined(box) && box.height > 0 && box.top < edge;
   }
 }

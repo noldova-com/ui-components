@@ -95,6 +95,21 @@ describe("OverlayBoundsService", () => {
     expect(topAt(row - 11, 20)).toBe(service.gap);
   });
 
+  it("lets an overlay opened from another overlay over the window row when that one starts above the edge the others keep, and not when it starts there", () => {
+    const service = TestBed.inject(OverlayBoundsService);
+    const edge = AppearanceFixture.measureLook("window-row-height") + service.gap;
+    const anchor = anchorIn(null);
+    const topFrom = (top: number, kind: string): number => {
+      Object.assign(anchor.style, { display: "block", height: "20px", marginTop: `${edge}px` });
+      const pane = anchor.parentElement ?? anchor;
+      pane.className = kind;
+      pane.style.top = `${top}px`;
+      return service.boundsFor(anchor).top;
+    };
+
+    expect([topFrom(edge - 1, "cdk-overlay-pane"), topFrom(edge, "cdk-overlay-pane"), topFrom(edge - 1, "")]).toEqual([service.gap, edge, edge]);
+  });
+
   it("takes the writing direction of the element an overlay is anchored to", () => {
     const service = TestBed.inject(OverlayBoundsService);
     const mirrored = anchorIn(null);

@@ -11346,9 +11346,9 @@ export declare class OverlayBoundsService {
    * `panel-card-margin` look in, so the overlay can end where the bar's
    * outer controls end. Any other origin whose middle stands within the top
    * row's height, such as a field of a page that draws that row itself, may
-   * have its overlay over the row too, so the overlay lines up with it. The
-   * bounds are right-to-left when the origin is in a
-   * right-to-left layout.
+   * have its overlay over the row too, so the overlay lines up with it, and so
+   * may an origin in an overlay that starts higher than this. The bounds are
+   * right-to-left when the origin is in a right-to-left layout.
    *
    * @param origin The element the overlay opens against.
    * @returns The bounds, in viewport CSS pixels, from the viewport's size at
