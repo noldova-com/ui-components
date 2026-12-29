@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.141
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A menu row can keep its menu open: with the new `isKeepingMenuOpen` of `nol-menu-item`, a click, Enter or Space runs the row and leaves the menu open, with the focus on the row and its check mark following the app's value. Without it, a row closes the menu as before (#1057).
+- A menu can hold a note, the new `nol-menu-note`: a short, muted text that is no row. It starts where the rows' labels start and wraps within their width, the keys pass over it, and it describes its menu for screen readers. A menu that opens with only a note takes the focus itself, so the note is read (#1058).
+- Pointing at a quiet tool call no longer changes its title: the arrow of a row that opens keeps its place while it is hidden. A long title therefore ends 18 px earlier than before, also when the pointer is away (#1051).
+
 ## 0.0.140
 
 Every line is about `@noldova/ui.components.angular`.
