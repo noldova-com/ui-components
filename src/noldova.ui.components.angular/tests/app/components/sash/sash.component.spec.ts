@@ -8,6 +8,7 @@
 
 import { Component, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { SashComponent } from "../../../../src/app/components/sash/sash.component";
@@ -18,6 +19,7 @@ import { Theme } from "../../../../src/app/models/theme";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 @Component({
@@ -287,6 +289,30 @@ describe("SashComponent", () => {
 
     expect([plain, rest, hovered]).toEqual(["1 block", ["0 none", plainArea, plainPlace], ["1 none", plainArea, plainPlace]]);
     expect([left, dragged, focused, look()]).toEqual(["0 none", "1 none", ["1 none", "solid"], "0 none"]);
+  });
+
+  it("shows its grip in the system's text color at rest, in use and focused when it is quiet under forced colors", async () => {
+    onTestFinished(async () => {
+      await ForcedColorsFixture.resetAsync();
+    });
+    await ForcedColorsFixture.activateAsync();
+    holdCapture();
+    update(() => host.quiet.set(true));
+    const look = (): readonly string[] => [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor, getComputedStyle(bar()).display];
+    const rest = look();
+
+    pointer("pointerdown", 0, 100, 10);
+    fixture.detectChanges();
+    const dragged = look();
+    pointer("pointerup", 0, 100, 10);
+    fixture.detectChanges();
+    await userEvent.keyboard("{Shift}");
+    sash().focus();
+    const focused = [look(), getComputedStyle(sash()).outlineColor];
+    sash().blur();
+
+    const shown = ["1", ForcedColorsFixture.resolve("CanvasText"), "none"];
+    expect([rest, dragged, focused]).toEqual([shown, shown, [shown, ForcedColorsFixture.resolve("Highlight")]]);
   });
 
   it("cancels a pending hover when it is destroyed", () => {

@@ -82,6 +82,10 @@
 
 :host(.nol-sash-quiet) .nol-sash-grip {
   opacity: 0;
+
+  @media (forced-colors: active) {
+    opacity: 1;
+  }
 }
 
 :host(.nol-sash-quiet.nol-sash-active) .nol-sash-grip,
