@@ -9,6 +9,9 @@
 import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
+import { OverlayAlignment } from "../../../src/app/enums/overlay-alignment";
+import { OverlayAnchoring } from "../../../src/app/models/overlay-anchoring";
+import { OverlaySide } from "../../../src/app/models/overlay-side";
 import { OverlayBoundsService } from "../../../src/app/services/overlay-bounds.service";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 
@@ -30,6 +33,7 @@ describe("OverlayBoundsService", () => {
     if (edge !== null)
       band.setAttribute("data-nol-chrome", edge);
     const anchor = document.createElement("button");
+    band.style.cssText = "position: fixed; left: 10rem; top: 10rem";
     band.append(anchor);
     document.body.append(band);
     anchors.push(band);
@@ -56,6 +60,39 @@ describe("OverlayBoundsService", () => {
     expect([fromRow.top, fromRow.right, fromRow.bottom, fromRow.left]).toEqual([service.gap, view.clientWidth - margin, view.clientHeight - AppearanceFixture.measureLook("status-bar-height") - service.gap, margin]);
     expect([fromStatus.top, fromStatus.right, fromStatus.bottom, fromStatus.left]).toEqual([AppearanceFixture.measureLook("window-row-height") + service.gap, view.clientWidth - margin, view.clientHeight - service.gap, margin]);
     expect(margin).toBeLessThan(service.gap);
+  });
+
+  it.each(["16px", "20px", "13.6px"])("lines an overlay up with a field that stands in the window row without being its chrome, at a text size of %s", textSize => {
+    document.documentElement.style.fontSize = textSize;
+    const service = TestBed.inject(OverlayBoundsService);
+    const row = AppearanceFixture.measureLook("window-row-height");
+    const field = anchorIn(null);
+    const placeOf = (top: number, height: number, side: OverlaySide): number => {
+      Object.assign(field.style, { boxSizing: "border-box", display: "block", height: `${height}px` });
+      Object.assign((field.parentElement ?? field).style, { top: `${top}px` });
+      const box = field.getBoundingClientRect();
+      const placement = service.boundsFor(field).place(box, 200, 100, new OverlayAnchoring(side, OverlayAlignment.Start, 0, 0, false));
+      return placement.top - box.bottom;
+    };
+
+    expect(placeOf(row * 0.15, row * 0.7, OverlaySide.below)).toBeCloseTo(0, 3);
+    expect(placeOf(row * 0.15, row * 0.7, OverlaySide.above)).toBeCloseTo(0, 3);
+    expect(placeOf(0, row, OverlaySide.below)).toBeCloseTo(0, 3);
+    expect(placeOf(row * 1.2, row * 0.7, OverlaySide.below)).toBeCloseTo(0, 3);
+  });
+
+  it("keeps an overlay out of the window row when its anchor stands below it, is scrolled out above the window or takes no place", () => {
+    const service = TestBed.inject(OverlayBoundsService);
+    const row = AppearanceFixture.measureLook("window-row-height");
+    const anchor = anchorIn(null);
+    const topAt = (top: number, height: number): number => {
+      Object.assign(anchor.style, { boxSizing: "border-box", display: "block", border: "0", padding: "0", height: `${height}px` });
+      Object.assign((anchor.parentElement ?? anchor).style, { top: `${top}px` });
+      return service.boundsFor(anchor).top;
+    };
+
+    expect([topAt(row - 10, 20), topAt(-20, 10), topAt(4, 0)]).toEqual([row + service.gap, row + service.gap, row + service.gap]);
+    expect(topAt(row - 11, 20)).toBe(service.gap);
   });
 
   it("takes the writing direction of the element an overlay is anchored to", () => {

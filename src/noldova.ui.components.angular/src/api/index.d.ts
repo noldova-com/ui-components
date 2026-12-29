@@ -11344,7 +11344,10 @@ export declare class OverlayBoundsService {
    * `data-nol-chrome`, may also cover that bar, up to a gap from the window's
    * edge, and reach the panels' outer edges at the sides, the theme's
    * `panel-card-margin` look in, so the overlay can end where the bar's
-   * outer controls end. The bounds are right-to-left when the origin is in a
+   * outer controls end. Any other origin whose middle stands within the top
+   * row's height, such as a field of a page that draws that row itself, may
+   * have its overlay over the row too, so the overlay lines up with it. The
+   * bounds are right-to-left when the origin is in a
    * right-to-left layout.
    *
    * @param origin The element the overlay opens against.
