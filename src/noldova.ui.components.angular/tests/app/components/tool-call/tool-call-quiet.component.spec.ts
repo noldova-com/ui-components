@@ -191,22 +191,32 @@ describe("ToolCallComponent, quiet", () => {
     expect(surfaceOf(0).bottom).toBe("1px");
   });
 
-  it("gives a long title the arrow's room until the pointer is over the row, and cuts it at the time", async () => {
-    // The title's tooltip would open over the button below once the pointer has rested on the row, so its time stands still here.
-    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
-    await renderAsync([new ToolCall("one", "Compare the new coastal survey with the map of last year", ToolCallKind.RunCommand, ToolCallStatus.Succeeded, { startedAt: start, endedAt: end })]);
-    const title = find(".nol-tool-call-title");
-    const width = box(title).width;
-    AppearanceFixture.expectTruncates(title);
+  for (const [name, title] of [["short", "Run the tests"], ["long", "Compare the new coastal survey with the map of last year"]] as const)
+    it(`moves and hides nothing in a row with a ${name} title under the pointer: the arrow has a place of its own, and the title ends before it`, async () => {
+      // The title's tooltip would open over the button below once the pointer has rested on the row, so its time stands still here.
+      TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: new TestTimeSource() }] });
+      await renderAsync([new ToolCall("one", title, ToolCallKind.RunCommand, ToolCallStatus.Succeeded, { startedAt: start, endedAt: end }),
+        new ToolCall("two", title, ToolCallKind.RunCommand, ToolCallStatus.Running, { startedAt: start, canCancel: true })]);
+      const parts = [".nol-tool-call-title", ".nol-tool-call-twistie", ".nol-tool-call-quiet-time", ".nol-tool-call-quiet-sign", ".nol-tool-call-cancel"].flatMap(all);
+      const places = (): readonly number[][] => parts.map(t => [box(t).left, box(t).top, box(t).right, box(t).bottom]);
+      const arrows = (): readonly string[] => all(".nol-tool-call-twistie").map(t => getComputedStyle(t).visibility);
+      await userEvent.hover(find(".after"));
+      const away = places();
+      expect(parts.length).toBe(8);
+      expect(arrows()).toEqual(["hidden", "hidden"]);
 
-    await userEvent.hover(toggleOf(0));
-
-    expect(getComputedStyle(find(".nol-tool-call-twistie")).display).toBe("block");
-    expect(box(title).width).toBeLessThan(width);
-    expect(box(find(".nol-tool-call-twistie")).right).toBeLessThanOrEqual(box(find(".nol-tool-call-quiet-time")).left);
-    await userEvent.hover(find(".after"));
-    expect(getComputedStyle(find(".nol-tool-call-twistie")).display).toBe("none");
-  });
+      for (const [index, shown] of [["visible", "hidden"], ["hidden", "visible"]].entries()) {
+        await userEvent.hover(toggleOf(index));
+        expect(arrows()).toEqual(shown);
+        expect(places()).toEqual(away);
+        const [heading, arrow] = [DomFixture.at(all(".nol-tool-call-title"), index), DomFixture.at(all(".nol-tool-call-twistie"), index)];
+        expect(box(heading).right).toBeLessThanOrEqual(box(arrow).left);
+        expect(box(arrow).right).toBeLessThanOrEqual(box(DomFixture.at(all(".nol-tool-call-quiet-time"), index)).left);
+      }
+      if (name === "long")
+        for (const heading of all(".nol-tool-call-title"))
+          AppearanceFixture.expectTruncates(heading);
+    });
 
   it("shows its surface under the pointer, for the whole open call, and not after a close with the mouse, but with the keyboard focus", async () => {
     const calls = [callOf("one", ToolCallStatus.Succeeded, { output: "ok" }), callOf("two", ToolCallStatus.Succeeded, { output: "ok" })];

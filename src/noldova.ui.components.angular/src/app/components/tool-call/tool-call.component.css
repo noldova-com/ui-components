@@ -800,8 +800,9 @@ button.nol-tool-call-quiet-toggle::after {
   padding-block: calc((var(--nol-tool-call-quiet-line) - var(--nol-line-panel)) / 2);
 }
 
+/* The arrow keeps its place while it's hidden, so the title doesn't get shorter when the pointer comes. */
 .nol-tool-call-quiet-name > .nol-tool-call-twistie {
-  display: none;
+  visibility: hidden;
   margin-block: calc((var(--nol-line-panel) - var(--nol-icon)) / 2);
   color: var(--nol-icon-color);
 }
@@ -809,7 +810,7 @@ button.nol-tool-call-quiet-toggle::after {
 .nol-tool-call-quiet-header:hover .nol-tool-call-twistie,
 .nol-tool-call-quiet-toggle:is(:focus-visible, [data-nol-state]) .nol-tool-call-twistie,
 .nol-tool-call-expanded > .nol-tool-call-quiet-header .nol-tool-call-twistie {
-  display: block;
+  visibility: inherit;
 }
 
 .nol-tool-call-expanded > .nol-tool-call-quiet-header .nol-tool-call-twistie {
