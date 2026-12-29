@@ -21,10 +21,24 @@ LICENSE file in the root directory of this source tree.
       <div class="nol-gallery-pane"></div>
     </div>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.sashQuietCaption">
+    <div class="nol-gallery-sash-box">
+      <div class="nol-gallery-pane"></div>
+      <nol-sash [orientation]="orientations.Vertical" [label]="text.sashQuiet" [isQuiet]="true" />
+      <div class="nol-gallery-pane"></div>
+    </div>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.focus">
     <div class="nol-gallery-sash-box">
       <div class="nol-gallery-pane"></div>
       <nol-sash nolGalleryFocus [orientation]="orientations.Vertical" [label]="text.sashVertical" />
+      <div class="nol-gallery-pane"></div>
+    </div>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.sashQuietFocusCaption">
+    <div class="nol-gallery-sash-box">
+      <div class="nol-gallery-pane"></div>
+      <nol-sash nolGalleryFocus [orientation]="orientations.Vertical" [label]="text.sashQuiet" [isQuiet]="true" />
       <div class="nol-gallery-pane"></div>
     </div>
   </nol-gallery-cell>

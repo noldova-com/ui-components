@@ -8,6 +8,7 @@
 
 import { Component, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
+import { onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { SashComponent } from "../../../../src/app/components/sash/sash.component";
@@ -18,6 +19,7 @@ import { Theme } from "../../../../src/app/models/theme";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
 import { AppearanceFixture } from "../../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../../fixtures/dom.fixture";
+import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
 import { TestTimeSource } from "../../../fixtures/test-time-source";
 
 @Component({
@@ -25,7 +27,7 @@ import { TestTimeSource } from "../../../fixtures/test-time-source";
   template: `
     <div class="frame" [style.display]="'flex'" [style.flex-direction]="vertical() ? 'row' : 'column'" [style.height.px]="120" [style.width.px]="120">
       @if (shown()) {
-        <nol-sash [orientation]="orientation()" label="Resize the left dock" [value]="value()" [minimum]="minimum()" [maximum]="maximum()" (resize)="deltas.push($event)" />
+        <nol-sash [orientation]="orientation()" label="Resize the left dock" [value]="value()" [minimum]="minimum()" [maximum]="maximum()" [isQuiet]="quiet()" (resize)="deltas.push($event)" />
       }
     </div>
   `
@@ -36,6 +38,7 @@ class SashHostComponent {
   public readonly minimum = signal<number | undefined>(160);
   public readonly maximum = signal<number | undefined>(640);
   public readonly shown = signal(true);
+  public readonly quiet = signal(false);
   public readonly deltas: number[] = [];
 
   public vertical(): boolean {
@@ -255,6 +258,93 @@ describe("SashComponent", () => {
 
     sash().blur();
     expect(getComputedStyle(bar()).opacity).toBe("0");
+  });
+
+  it("shows nothing at rest when it is quiet, and in use its grip alone, which moves nothing and leaves the area to grab as wide", async () => {
+    holdCapture();
+    const grip = (): HTMLElement => DomFixture.one(sash(), ".nol-sash-grip");
+    const look = (): string => `${getComputedStyle(grip()).opacity} ${getComputedStyle(bar()).display}`;
+    const place = (): readonly number[] => [sash(), grip()].flatMap(t => [t.getBoundingClientRect().left, t.getBoundingClientRect().top, t.getBoundingClientRect().width, t.getBoundingClientRect().height]);
+    const area = (): string => getComputedStyle(sash(), "::before").width;
+    const [plainArea, plainPlace, plain] = [area(), place(), look()];
+    update(() => host.quiet.set(true));
+    const rest = [look(), area(), place()];
+
+    sash().dispatchEvent(new PointerEvent("pointerenter"));
+    source.advance(300);
+    fixture.detectChanges();
+    const hovered = [look(), area(), place()];
+    sash().dispatchEvent(new PointerEvent("pointerleave"));
+    fixture.detectChanges();
+    const left = look();
+    pointer("pointerdown", 0, 100, 10);
+    fixture.detectChanges();
+    const dragged = look();
+    pointer("pointerup", 0, 100, 10);
+    fixture.detectChanges();
+    await userEvent.keyboard("{Shift}");
+    sash().focus();
+    const focused = [look(), getComputedStyle(sash()).outlineStyle];
+    sash().blur();
+
+    expect([plain, rest, hovered]).toEqual(["1 block", ["0 none", plainArea, plainPlace], ["1 none", plainArea, plainPlace]]);
+    expect([left, dragged, focused, look()]).toEqual(["0 none", "1 none", ["1 none", "solid"], "0 none"]);
+  });
+
+  for (const mode of AppearanceFixture.modes)
+    it(`keeps its dots at least 3:1 against each surface a pane has while it is quiet and in use, in ${mode} mode`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      holdCapture();
+      update(() => host.quiet.set(true));
+      const surfaces = ["window", "panel", "raised", "card"];
+      const look = (): readonly [string, string, number] => {
+        const color = getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor;
+        return [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, color, Math.min(...surfaces.map(t => AppearanceFixture.contrast(color, AppearanceFixture.readColor(DefaultTheme.theme, mode, t))))];
+      };
+
+      sash().dispatchEvent(new PointerEvent("pointerenter"));
+      source.advance(300);
+      fixture.detectChanges();
+      const hovered = look();
+      sash().dispatchEvent(new PointerEvent("pointerleave"));
+      pointer("pointerdown", 0, 100, 10);
+      fixture.detectChanges();
+      const dragged = look();
+      pointer("pointerup", 0, 100, 10);
+      fixture.detectChanges();
+      await userEvent.keyboard("{Shift}");
+      sash().focus();
+      const focused = look();
+      sash().blur();
+
+      const [opacity, color, contrast] = hovered;
+      expect([dragged, focused]).toEqual([hovered, hovered]);
+      expect([opacity, color]).toEqual(["1", AppearanceFixture.readColor(DefaultTheme.theme, mode, "icon-color")]);
+      expect(contrast).toBeGreaterThanOrEqual(3);
+    });
+
+  it("shows its grip in the system's text color at rest, in use and focused when it is quiet under forced colors", async () => {
+    onTestFinished(async () => {
+      await ForcedColorsFixture.resetAsync();
+    });
+    await ForcedColorsFixture.activateAsync();
+    holdCapture();
+    update(() => host.quiet.set(true));
+    const look = (): readonly string[] => [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor, getComputedStyle(bar()).display];
+    const rest = look();
+
+    pointer("pointerdown", 0, 100, 10);
+    fixture.detectChanges();
+    const dragged = look();
+    pointer("pointerup", 0, 100, 10);
+    fixture.detectChanges();
+    await userEvent.keyboard("{Shift}");
+    sash().focus();
+    const focused = [look(), getComputedStyle(sash()).outlineColor];
+    sash().blur();
+
+    const shown = ["1", ForcedColorsFixture.resolve("CanvasText"), "none"];
+    expect([rest, dragged, focused]).toEqual([shown, shown, [shown, ForcedColorsFixture.resolve("Highlight")]]);
   });
 
   it("cancels a pending hover when it is destroyed", () => {

@@ -32,6 +32,7 @@ import { SashResources } from "./sash.resources.js";
     "[attr.aria-valuemax]": "maximum() ?? null",
     "[class.nol-sash-vertical]": "isVertical()",
     "[class.nol-sash-active]": "isActive()",
+    "[class.nol-sash-quiet]": "isQuiet()",
     "(pointerenter)": "onPointerEnter()",
     "(pointerleave)": "onPointerLeave()",
     "(pointerdown)": "onPointerDown($event)",
@@ -57,6 +58,7 @@ export class SashComponent {
   public readonly minimum = input<number>();
   public readonly maximum = input<number>();
   public readonly step = input<number>(SashResources.sashKeyboardStep);
+  public readonly isQuiet = input<boolean>(false);
   public readonly resize = output<number>();
 
   public constructor() {

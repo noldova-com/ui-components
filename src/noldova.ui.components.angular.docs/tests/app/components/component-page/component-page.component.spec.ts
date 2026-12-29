@@ -456,7 +456,7 @@ describe("ComponentPageComponent", () => {
         "nol-sash[aria-label=\"Resize the outline\"][aria-valuenow=\"112\"][aria-valuemin=\"64\"][aria-valuemax=\"160\"]",
         "nol-sash[role=\"separator\"][aria-label=\"Resize the history\"][aria-orientation=\"horizontal\"]", "nol-sash .nol-sash-grip[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Left", "Arrow Right", "Arrow Up", "Arrow Down"],
-      inputs: ["orientation", "label", "value", "minimum", "maximum", "step"],
+      inputs: ["orientation", "label", "value", "minimum", "maximum", "step", "isQuiet"],
       outputs: ["resize"]
     },
     CanvasComponent: {
@@ -1928,6 +1928,19 @@ describe("ComponentPageComponent", () => {
       await userEvent.keyboard("{ArrowUp}{ArrowUp}");
       await DomChangeFixture.untilAsync(() => expect(history.getAttribute("aria-valuenow")).toBe("56"));
       expect(examples.textContent).toContain("History: 56 px");
+    });
+
+    it("resizes the pane beside its quiet sash within its limits", async () => {
+      const host = await renderAsync(expectPage("SashComponent"));
+      const examples = section(host, "Examples");
+      const list = DocsFixture.one(examples, "nol-sash[aria-label=\"Resize the list\"]");
+
+      list.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await DomChangeFixture.untilAsync(() => expect(list.getAttribute("aria-valuenow")).toBe("120"));
+      expect(examples.textContent).toContain("List: 120 px");
+      await userEvent.keyboard("{ArrowLeft>9/}");
+      await DomChangeFixture.untilAsync(() => expect(list.getAttribute("aria-valuenow")).toBe("64"));
     });
   });
 

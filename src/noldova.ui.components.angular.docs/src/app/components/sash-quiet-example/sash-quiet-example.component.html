@@ -1,0 +1,14 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<div class="nol-docs-sash-layout">
+  <div class="nol-docs-sash-pane" [style.width.px]="width()">List</div>
+  <nol-sash label="Resize the list" [orientation]="orientations.Vertical" [isQuiet]="true" [value]="width()" [minimum]="minimum" [maximum]="maximum" (resize)="resize($event)" />
+  <div class="nol-docs-sash-pane nol-docs-sash-main">Note</div>
+</div>
+<p>List: {{ width() }} px</p>
