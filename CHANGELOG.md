@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.142
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A list or menu opened from a field or button in the window's top row lines up with it, also when the page draws that row itself. Before, it was pushed down to the row's lower edge, 8 px at the default sizes. The tooltip and submenu of its first row stay level with that row. What opens from below the row stays below it, as before. `OverlayBoundsService.boundsFor` takes a second, optional argument that measures an element in the window (#1063).
+- A sash can be quiet, for panes that only their background colors keep apart: with the new `isQuiet` of `nol-sash`, it shows nothing at rest, and its three dots while the pointer rests on it, while it is dragged and while it has the keyboard focus. The area to grab stays the same. Under forced colors the dots show at rest too. Without it, a sash looks as before (#1064).
+
 ## 0.0.141
 
 Every line is about `@noldova/ui.components.angular`.
