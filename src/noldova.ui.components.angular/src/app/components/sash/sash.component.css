@@ -104,6 +104,14 @@
   }
 }
 
+:host(.nol-sash-quiet) .nol-sash-dot {
+  background-color: var(--nol-icon-color);
+
+  @media (forced-colors: active) {
+    background-color: CanvasText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nol-sash-bar,
   .nol-sash-grip {

@@ -291,6 +291,38 @@ describe("SashComponent", () => {
     expect([left, dragged, focused, look()]).toEqual(["0 none", "1 none", ["1 none", "solid"], "0 none"]);
   });
 
+  for (const mode of AppearanceFixture.modes)
+    it(`keeps its dots at least 3:1 against each surface a pane has while it is quiet and in use, in ${mode} mode`, async () => {
+      AppearanceFixture.apply(DefaultTheme.theme, mode);
+      holdCapture();
+      update(() => host.quiet.set(true));
+      const surfaces = ["window", "panel", "raised", "card"];
+      const look = (): readonly [string, string, number] => {
+        const color = getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor;
+        return [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, color, Math.min(...surfaces.map(t => AppearanceFixture.contrast(color, AppearanceFixture.readColor(DefaultTheme.theme, mode, t))))];
+      };
+
+      sash().dispatchEvent(new PointerEvent("pointerenter"));
+      source.advance(300);
+      fixture.detectChanges();
+      const hovered = look();
+      sash().dispatchEvent(new PointerEvent("pointerleave"));
+      pointer("pointerdown", 0, 100, 10);
+      fixture.detectChanges();
+      const dragged = look();
+      pointer("pointerup", 0, 100, 10);
+      fixture.detectChanges();
+      await userEvent.keyboard("{Shift}");
+      sash().focus();
+      const focused = look();
+      sash().blur();
+
+      const [opacity, color, contrast] = hovered;
+      expect([dragged, focused]).toEqual([hovered, hovered]);
+      expect([opacity, color]).toEqual(["1", AppearanceFixture.readColor(DefaultTheme.theme, mode, "icon-color")]);
+      expect(contrast).toBeGreaterThanOrEqual(3);
+    });
+
   it("shows its grip in the system's text color at rest, in use and focused when it is quiet under forced colors", async () => {
     onTestFinished(async () => {
       await ForcedColorsFixture.resetAsync();
