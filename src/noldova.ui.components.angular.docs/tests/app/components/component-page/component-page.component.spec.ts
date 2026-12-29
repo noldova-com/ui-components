@@ -456,7 +456,7 @@ describe("ComponentPageComponent", () => {
         "nol-sash[aria-label=\"Resize the outline\"][aria-valuenow=\"112\"][aria-valuemin=\"64\"][aria-valuemax=\"160\"]",
         "nol-sash[role=\"separator\"][aria-label=\"Resize the history\"][aria-orientation=\"horizontal\"]", "nol-sash .nol-sash-grip[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Left", "Arrow Right", "Arrow Up", "Arrow Down"],
-      inputs: ["orientation", "label", "value", "minimum", "maximum", "step"],
+      inputs: ["orientation", "label", "value", "minimum", "maximum", "step", "isQuiet"],
       outputs: ["resize"]
     },
     CanvasComponent: {
