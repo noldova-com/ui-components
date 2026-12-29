@@ -1,0 +1,19 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<button type="button" nol-button [variant]="variants.Secondary" [nolMenuTriggerFor]="exports">Export</button>
+<span>Exported: {{ chosen() }} · Pictures: {{ hasPictures() ? "In" : "Out" }}</span>
+<ng-template #exports>
+  <nol-menu aria-label="Export">
+    <button type="button" nol-menu-item label="Include the pictures" [checkbox]="true" [checked]="hasPictures()" [isKeepingMenuOpen]="true"
+      (triggered)="hasPictures.set(!hasPictures())"></button>
+    <nol-menu-separator />
+    <button type="button" nol-menu-item label="As a page" (triggered)="chosen.set('As a page')"></button>
+    <button type="button" nol-menu-item label="As a document" (triggered)="chosen.set('As a document')"></button>
+  </nol-menu>
+</ng-template>

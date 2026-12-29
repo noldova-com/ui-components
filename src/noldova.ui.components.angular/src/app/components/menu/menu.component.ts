@@ -9,13 +9,16 @@
 import { DOCUMENT } from "@angular/common";
 import type { FocusOrigin } from "@angular/cdk/a11y";
 import { CdkMenu, CdkMenuItem, CdkTargetMenuAim } from "@angular/cdk/menu";
-import { Component, DestroyRef, ElementRef, type Signal, type WritableSignal, computed, contentChildren, inject, input, signal } from "@angular/core";
+import {
+  Component, DestroyRef, ElementRef, HostAttributeToken, type Signal, type WritableSignal, computed, contentChildren, inject, input, signal
+} from "@angular/core";
 
 import "@noldova/context.core";
 
 import { DomResources } from "../../../dom-resources.js";
 import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { MenuItemComponent } from "./menu-item.component.js";
+import { MenuNoteComponent } from "./menu-note.component.js";
 import { MenuOpensOnDirective } from "./menu-opens-on.directive.js";
 import { MenuRow } from "./menu-row.js";
 import { MenuResources } from "./menu.resources.js";
@@ -29,7 +32,8 @@ import { MenuResources } from "./menu.resources.js";
     "[class.nol-menu-pointer-still]": "isPointerStill()",
     "[class.nol-dropdown-radius-small]": "radius() === radii.Small",
     "[class.nol-dropdown-radius-medium]": "radius() === radii.Medium",
-    "[style.min-width]": "minWidthStyle()"
+    "[style.min-width]": "minWidthStyle()",
+    "[attr.aria-describedby]": "describedBy()"
   }
 })
 export class MenuComponent {
@@ -37,11 +41,20 @@ export class MenuComponent {
   private readonly menuItems: Signal<readonly CdkMenuItem[]> = contentChildren(MenuItemComponent, { descendants: true, read: CdkMenuItem });
   private readonly marks: Signal<readonly MenuOpensOnDirective[]> = contentChildren(MenuOpensOnDirective, { descendants: true });
 
+  private readonly notes: Signal<readonly ElementRef<HTMLElement>[]> =
+    contentChildren<MenuNoteComponent, ElementRef<HTMLElement>>(MenuNoteComponent, { descendants: true, read: ElementRef });
+  private readonly ownDescription: string | null = inject(new HostAttributeToken(MenuResources.describedByAttribute), { optional: true });
+
   protected readonly radii: typeof DropdownRadius = DropdownRadius;
   protected readonly isPointerStill: WritableSignal<boolean> = signal(true);
   protected readonly minWidthStyle: Signal<string | null> = computed(() => {
     const minWidth = this.minWidth();
     return Object.isNull(minWidth) ? null : MenuResources.formatMenuMinWidth(minWidth);
+  });
+
+  protected readonly describedBy: Signal<string | null> = computed(() => {
+    const ids = [...Object.isNull(this.ownDescription) ? [] : [this.ownDescription], ...this.notes().map(t => t.nativeElement.id)];
+    return ids.length === 0 ? null : ids.join(DomResources.ariaIdSeparator);
   });
 
   public readonly minWidth = input<number | null>(null);
@@ -72,9 +85,18 @@ export class MenuComponent {
       const position = a._elementRef.nativeElement.compareDocumentPosition(b._elementRef.nativeElement);
       return (position & Node.DOCUMENT_POSITION_PRECEDING) - (position & Node.DOCUMENT_POSITION_FOLLOWING);
     })));
+    const focusNotes = (): boolean => {
+      if (menu.isInline || menu.items.length > 0 || this.notes().length === 0)
+        return false;
+      host.tabIndex = -1;
+      host.focus();
+      return true;
+    };
     const focusFirstItem = menu.focusFirstItem.bind(menu);
     const focusLastItem = menu.focusLastItem.bind(menu);
     menu.focusFirstItem = (origin?: FocusOrigin): void => {
+      if (focusNotes())
+        return;
       const mark = marked();
       if (!Object.isNull(mark)) {
         menu.setActiveMenuItem(mark);
@@ -85,6 +107,8 @@ export class MenuComponent {
       focusRow(own.find(t => t.item.checked() === true) ?? own[0]);
     };
     menu.focusLastItem = (origin?: FocusOrigin): void => {
+      if (focusNotes())
+        return;
       const mark = marked();
       if (!Object.isNull(mark)) {
         menu.setActiveMenuItem(mark);

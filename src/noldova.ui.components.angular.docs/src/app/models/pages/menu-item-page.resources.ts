@@ -13,8 +13,9 @@ export class MenuItemPageResources {
   public static readonly componentName: string = "MenuItemComponent";
   public static readonly menuItemRowsTitle: string = "Rows with an icon, a key, a tag, a description, a tooltip of its own, and one that destroys something";
   public static readonly menuItemChecksTitle: string = "Checkable rows, and rows that open a submenu, one showing its value without the chevron";
+  public static readonly menuItemKeptOpenTitle: string = "A checkable row that keeps the menu open, above the rows it counts for";
   public static readonly keys: readonly DocsKey[] = [
-    new DocsKey("Enter", "Runs the row and closes the whole menu; a checkable row asks its owner to change its checked state."),
+    new DocsKey("Enter", "Runs the row and closes the whole menu, or leaves it open with the focus on the row when isKeepingMenuOpen is true; a checkable row asks its owner to change its checked state."),
     new DocsKey("Space", "Runs the row as Enter does."),
     new DocsKey("Arrow Right", "On a row that opens a submenu, opens it with its first checked row, or else its first row, focused."),
     new DocsKey("Arrow Left", "In a submenu, closes it and gives the focus back to its row."),

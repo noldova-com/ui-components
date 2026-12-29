@@ -64,6 +64,16 @@ LICENSE file in the root directory of this source tree.
       <button type="button" nol-menu-item [icon]="text.glyphAdd" [label]="text.menuRowPlain"></button>
     </nol-menu>
   </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.menuNoteCaption">
+    <nol-menu [attr.aria-label]="text.menuLabel" class="nol-gallery-menu nol-gallery-menu-note">
+      <button type="button" nol-menu-item [label]="text.menuNoteRow" [checkbox]="true" [checked]="isChecked()" [isKeepingMenuOpen]="true"
+        (triggered)="isChecked.set(!isChecked())"></button>
+      <nol-menu-note>{{ text.menuNoteText }}</nol-menu-note>
+    </nol-menu>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.menuNoteAloneCaption">
+    <nol-menu [attr.aria-label]="text.menuLabel" class="nol-gallery-menu-note-alone"><nol-menu-note>{{ text.menuNoteAlone }}</nol-menu-note></nol-menu>
+  </nol-gallery-cell>
   <nol-gallery-cell [caption]="text.menuRespondersCaption">
     <nol-menu [attr.aria-label]="text.menuLabel" class="nol-gallery-menu nol-gallery-menu-responders">
       <nol-menu-group [label]="text.menuGroupResponder" [maxRows]="text.menuResponderRows">

@@ -20,6 +20,7 @@ import { MenuGroupComponent } from "../menu/menu-group.component.js";
 import { MenuItemActionDirective } from "../menu/menu-item-action.directive.js";
 import { MenuItemRowComponent } from "../menu/menu-item-row.component.js";
 import { MenuItemComponent } from "../menu/menu-item.component.js";
+import { MenuNoteComponent } from "../menu/menu-note.component.js";
 import { MenuSeparatorComponent } from "../menu/menu-separator.component.js";
 import { MenuOpensOnDirective } from "../menu/menu-opens-on.directive.js";
 import { MenuTriggerDirective } from "../menu/menu-trigger.directive.js";
@@ -36,7 +37,7 @@ import { GalleryStateDirective } from "./gallery-state.directive.js";
   selector: "nol-gallery-menu",
   imports: [
     AvatarComponent, ButtonComponent, ContextMenuTriggerDirective, GalleryCellComponent, GallerySpecimenComponent, GalleryStateDirective, IconButtonComponent, MenuBarComponent,
-    MenuBarItemComponent, MenuComponent, MenuGroupActionDirective, MenuGroupComponent, MenuItemActionDirective, MenuItemComponent, MenuItemRowComponent, MenuOpensOnDirective,
+    MenuBarItemComponent, MenuComponent, MenuGroupActionDirective, MenuGroupComponent, MenuItemActionDirective, MenuItemComponent, MenuItemRowComponent, MenuNoteComponent, MenuOpensOnDirective,
     MenuSeparatorComponent, MenuTriggerDirective, TooltipDirective
   ],
   templateUrl: "./gallery-menu.component.html",

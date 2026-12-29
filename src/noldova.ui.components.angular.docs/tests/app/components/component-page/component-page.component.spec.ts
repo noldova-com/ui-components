@@ -202,7 +202,7 @@ describe("ComponentPageComponent", () => {
         "button[nol-menu-item][aria-describedby]",
         "button[nol-button][aria-haspopup=\"menu\"][aria-expanded=\"false\"]"],
       keys: ["Enter", "Space", "Arrow Right", "Arrow Left", "Escape"],
-      inputs: ["label", "icon", "checked", "checkbox", "shortcut", "description", "detail", "value", "tag", "note", "danger", "isShowingChevron"],
+      inputs: ["label", "icon", "checked", "checkbox", "shortcut", "description", "detail", "value", "tag", "note", "danger", "isShowingChevron", "isKeepingMenuOpen"],
       outputs: []
     },
     MenuItemRowComponent: {
@@ -226,6 +226,14 @@ describe("ComponentPageComponent", () => {
       controls: "nol-menu-separator, button[aria-haspopup=\"menu\"]",
       roles: ["nol-menu-separator[role=\"separator\"]", "button.nol-icon-button[aria-label=\"Tab actions\"][aria-haspopup=\"menu\"]"],
       keys: ["Arrow Down", "Arrow Up"],
+      inputs: [],
+      outputs: []
+    },
+    MenuNoteComponent: {
+      specimen: "Menu",
+      controls: "nol-menu-note, button[aria-haspopup=\"menu\"]",
+      roles: ["button[nol-button][aria-haspopup=\"menu\"][aria-expanded=\"false\"]"],
+      keys: ["Arrow Down", "Arrow Up", "Escape"],
       inputs: [],
       outputs: []
     },
@@ -1322,6 +1330,33 @@ describe("ComponentPageComponent", () => {
       await userEvent.keyboard("{Escape}");
       await DomChangeFixture.untilAsync(() => expect(outside(host, "[role=\"menu\"]")).toEqual([]));
       expect(document.activeElement).toBe(trigger);
+    });
+  });
+
+  describe("the Menu note page", () => {
+    it("is passed over by the arrow keys, describes its menu, and is read alone while there are no rows", async () => {
+      const host = await renderAsync(expectPage("MenuNoteComponent"));
+      const triggers = [...section(host, "Examples").querySelectorAll<HTMLElement>("button[nol-button][aria-haspopup=\"menu\"]")];
+      const share = triggers.find(t => t.textContent.includes("Share"));
+      const recent = triggers.find(t => t.textContent.includes("Recent files"));
+
+      share?.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await DomChangeFixture.untilAsync(() => expect(activeLabel()).toBe("Copy a link"));
+      await userEvent.keyboard("{ArrowDown}");
+      await DomChangeFixture.untilAsync(() => expect(activeLabel()).toBe("Send a copy"));
+      const [note] = outside(host, "[role=\"menu\"][aria-label=\"Share\"] nol-menu-note");
+      expect(note?.id).not.toBe("");
+      expect(outside(host, "[role=\"menu\"][aria-label=\"Share\"]").map(t => t.getAttribute("aria-describedby"))).toEqual([note?.id]);
+      await userEvent.keyboard("{Escape}");
+      await DomChangeFixture.untilAsync(() => expect(outside(host, "[role=\"menu\"]")).toEqual([]));
+
+      recent?.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await DomChangeFixture.untilAsync(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Recent files"));
+      await userEvent.keyboard("{Escape}");
+      await DomChangeFixture.untilAsync(() => expect(outside(host, "[role=\"menu\"]")).toEqual([]));
+      expect(document.activeElement).toBe(recent);
     });
   });
 

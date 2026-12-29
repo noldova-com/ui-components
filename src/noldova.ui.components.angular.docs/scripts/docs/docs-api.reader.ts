@@ -81,8 +81,9 @@ export class DocsApiReader {
       const hostInputs: DocsInput[] = [];
       const hostOutputs: DocsOutput[] = [];
       DocsApiReader.readMembers(hostDeclared, hostSource, host.directive, hostInputs, hostOutputs);
-      inputs.push(...DocsApiReader.expose(host.directive, hostInputs, host.inputs, inputs, (member, exposed) => member.withName(exposed)));
-      outputs.push(...DocsApiReader.expose(host.directive, hostOutputs, host.outputs, outputs, (member, exposed) => member.withName(exposed)));
+      const inheritsOutside = DocsApiReader.inheritsOutside(hostSource, sources);
+      inputs.push(...DocsApiReader.expose(host.directive, inheritsOutside, hostInputs, host.inputs, inputs, (member, exposed) => member.withName(exposed)));
+      outputs.push(...DocsApiReader.expose(host.directive, inheritsOutside, hostOutputs, host.outputs, outputs, (member, exposed) => member.withName(exposed)));
     }
     return new DocsComponent(name, entry, DocsApiReader.readSelector(name, options), DocsApiReader.readDocs(declared), inputs, outputs);
   }
@@ -108,11 +109,19 @@ export class DocsApiReader {
     }
   }
 
-  private static expose<T extends DocsInput | DocsOutput>(directive: string, members: readonly T[], bindings: ReadonlyMap<string, string>, own: readonly T[],
-    rename: (member: T, name: string) => T): readonly T[] {
+  // Whether a directive extends a class the package doesn't export, such as the CDK's menu item, whose members its declarations don't list.
+  private static inheritsOutside(source: ts.ClassDeclaration, sources: ReadonlyMap<string, ts.ClassDeclaration>): boolean {
+    const base = source.heritageClauses?.find(t => t.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression.getText();
+    return base !== undefined && !sources.has(base);
+  }
+
+  private static expose<T extends DocsInput | DocsOutput>(directive: string, inheritsOutside: boolean, members: readonly T[],
+    bindings: ReadonlyMap<string, string>, own: readonly T[], rename: (member: T, name: string) => T): readonly T[] {
     const exposed: T[] = [];
     for (const [binding, name] of bindings) {
       const member = members.find(t => t.name === binding);
+      if (member === undefined && inheritsOutside)
+        continue;
       if (member === undefined)
         throw new ApiException(`${directive} declares no input or output named ${binding} for its host to expose.`);
       if (!own.some(t => t.name === name))

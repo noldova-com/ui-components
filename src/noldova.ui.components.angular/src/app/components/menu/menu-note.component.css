@@ -1,0 +1,31 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+:host {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-block: var(--nol-space-1);
+  padding-inline: calc(var(--nol-menu-item-inset) + var(--nol-menu-item-padding));
+  color: var(--nol-text-muted);
+  font-size: var(--nol-text-label);
+  line-height: var(--nol-line-label);
+  cursor: default;
+}
+
+/* The text takes the width the rows give the menu, and asks for none of its own. */
+.nol-menu-note-text {
+  display: block;
+  grid-column: 2;
+  contain: inline-size;
+  overflow-wrap: anywhere;
+}
+
+:host(:only-child) .nol-menu-note-text {
+  contain-intrinsic-inline-size: 14rem;
+}

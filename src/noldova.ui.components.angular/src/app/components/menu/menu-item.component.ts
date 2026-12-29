@@ -7,7 +7,7 @@
  */
 
 import { FocusMonitor, InputModalityDetector } from "@angular/cdk/a11y";
-import { CdkMenu, CdkMenuItem, type CdkMenuTrigger } from "@angular/cdk/menu";
+import { CdkMenu, type CdkMenuItem, type CdkMenuTrigger } from "@angular/cdk/menu";
 import {
   Component, DestroyRef, ElementRef, Injector, type QueryList, type Signal, type WritableSignal, afterNextRender, computed, effect, inject, input, signal,
   viewChild
@@ -24,6 +24,7 @@ import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
 import { ChipComponent } from "../chip/chip.component.js";
+import { KeptOpenMenuItemDirective } from "./kept-open-menu-item.directive.js";
 import { MenuItemResources } from "./menu-item.resources.js";
 import { TooltipDirective } from "../tooltip/tooltip.directive.js";
 import { MenuTriggerDirective } from "./menu-trigger.directive.js";
@@ -36,7 +37,7 @@ import { MenuTriggerDirective } from "./menu-trigger.directive.js";
   providers: [ElementDirectionality.provide()],
   // For the cut texts' tooltips alone, so a tooltip the app gives the row, and the rows of the submenu, are placed as before.
   viewProviders: [{ provide: TooltipTokens.avoidedSide, useFactory: () => inject(TooltipTokens.submenuSide, { self: true, optional: true }) }],
-  hostDirectives: [{ directive: CdkMenuItem, inputs: ["cdkMenuItemDisabled: disabled"], outputs: ["cdkMenuItemTriggered: triggered"] }],
+  hostDirectives: [{ directive: KeptOpenMenuItemDirective, inputs: ["cdkMenuItemDisabled: disabled"], outputs: ["cdkMenuItemTriggered: triggered"] }],
   host: {
     "[attr.role]": "checked() === null ? partResources.menuItemRole : checkbox() ? partResources.menuItemCheckboxRole : partResources.menuItemRadioRole",
     "[attr.aria-checked]": "checked()",
@@ -72,9 +73,11 @@ export class MenuItemComponent {
   public readonly note = input<string | null>(null);
   public readonly danger = input<boolean>(false);
   public readonly isShowingChevron = input<boolean>(true);
+  public readonly isKeepingMenuOpen = input<boolean>(false);
 
   public constructor() {
-    const item = inject(CdkMenuItem, { self: true });
+    const item = inject(KeptOpenMenuItemDirective, { self: true });
+    item.isKeepingMenuOpen = this.isKeepingMenuOpen;
     effect(() => item.typeaheadLabel = this.label());
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const injector = inject(Injector);

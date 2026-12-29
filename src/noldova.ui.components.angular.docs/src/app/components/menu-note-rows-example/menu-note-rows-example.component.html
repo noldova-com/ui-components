@@ -1,0 +1,17 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<button type="button" nol-button [variant]="variants.Secondary" [nolMenuTriggerFor]="shares">Share</button>
+<span>Chosen: {{ chosen() }}</span>
+<ng-template #shares>
+  <nol-menu aria-label="Share">
+    <button type="button" nol-menu-item label="Copy a link" (triggered)="chosen.set('Copy a link')"></button>
+    <button type="button" nol-menu-item label="Send a copy" (triggered)="chosen.set('Send a copy')"></button>
+    <nol-menu-note>A link shows later changes. A copy stays as it is.</nol-menu-note>
+  </nol-menu>
+</ng-template>

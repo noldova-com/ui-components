@@ -1,0 +1,19 @@
+<!--
+@license
+Copyright (c) Noldova.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<button type="button" nol-button [variant]="variants.Secondary" [nolMenuTriggerFor]="recent">Recent files</button>
+<button type="button" nol-button [variant]="variants.Secondary" (click)="files.set(['tide-tables.md'])">Open a file</button>
+<ng-template #recent>
+  <nol-menu aria-label="Recent files">
+    @for (file of files(); track file) {
+      <button type="button" nol-menu-item [label]="file"></button>
+    } @empty {
+      <nol-menu-note>No file was opened yet.</nol-menu-note>
+    }
+  </nol-menu>
+</ng-template>

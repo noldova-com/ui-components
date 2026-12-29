@@ -7616,18 +7616,30 @@ export declare class InlineCodeComponent {
 }
 
 /**
- * A CDK menu item, `[nolKeptOpenMenuItem]`, that leaves its menu open when
- * it is triggered: the host directive of {@link MenuGroupActionDirective},
- * which passes on its `disabled` input and `triggered` output under those
- * names. An app puts the menu group action on its icon button, not this
- * directive; the directive is exported so that an app's template that binds
- * `disabled` or `triggered` on the action compiles. It extends the CDK's
+ * A CDK menu item, `[nolKeptOpenMenuItem]`, that can leave its menu open when
+ * it is triggered: the host directive of {@link MenuGroupActionDirective} and
+ * of {@link MenuItemComponent}, which pass on its `disabled` input and
+ * `triggered` output under those names. An app puts the menu group action on
+ * its icon button or the menu item on its row, not this directive; the
+ * directive is exported so that an app's template that binds `disabled` or
+ * `triggered` on them compiles. It extends the CDK's
  * menu item, from which it inherits that input and output.
  */
 export declare class KeptOpenMenuItemDirective extends CdkMenuItem {
   /**
+   * Whether the menu stays open when the item is triggered: true, unless the
+   * part the directive stands on gives a signal of its own, as
+   * {@link MenuItemComponent} does with its `isKeepingMenuOpen` input.
+   */
+  public isKeepingMenuOpen: Signal<boolean>;
+
+  /**
    * Emits `triggered` unless the item is disabled, as the CDK's menu item
-   * does, but leaves the menu open instead of closing it and its parents.
+   * does, but leaves the menu open instead of closing it and its parents
+   * while `isKeepingMenuOpen` is true.
+   *
+   * @param options What the CDK's menu item takes: whether this one time the
+   *   menu stays open. It counts only while `isKeepingMenuOpen` is false.
    *
    * @example
    * ```ts
@@ -7653,7 +7665,7 @@ export declare class KeptOpenMenuItemDirective extends CdkMenuItem {
    * }
    * ```
    */
-  public override trigger(): void;
+  public override trigger(options?: { keepOpen: boolean }): void;
 }
 
 /**
@@ -9376,7 +9388,8 @@ export declare class MenuItemRowComponent {
  * from code counts as the keys' while the last input was a key, as when a
  * menu the keys opened focuses its first row.
  * Its CDK menu item's `disabled` input and `triggered` output keep those
- * names on it: choosing the row emits `triggered` and closes the whole menu.
+ * names on it: choosing the row emits `triggered` and closes the whole menu,
+ * unless `isKeepingMenuOpen` is true.
  * A row that also uses
  * {@link MenuTriggerDirective} opens a submenu and shows a chevron instead,
  * and never emits `triggered`. Its role is `menuitem`, or `menuitemcheckbox`
@@ -9480,6 +9493,14 @@ export declare class MenuItemComponent {
    * row without a submenu has no chevron either way.
    */
   public readonly isShowingChevron: InputSignal<boolean>;
+
+  /**
+   * Whether the menu stays open when the row is chosen, by a click, Enter or
+   * Space, such as a checkbox row that sets something for the menu's other
+   * rows; false, the default, closes the whole menu. The row keeps the focus,
+   * and its check mark follows `checked` while the menu is open.
+   */
+  public readonly isKeepingMenuOpen: InputSignal<boolean>;
 
   /**
    * Creates the row, which Angular does for each `button[nol-menu-item]`
@@ -9620,6 +9641,58 @@ export declare class MenuSeparatorComponent {
    * })
    * export class FileActionsComponent {
    *   protected readonly canDelete: WritableSignal<boolean> = signal(false);
+   * }
+   * ```
+   */
+  public constructor();
+}
+
+/**
+ * A short text in a {@link MenuComponent} or a {@link MenuGroupComponent},
+ * `nol-menu-note`, that is no row: it says what the rows can't, such as what
+ * a choice does, or that there is nothing to choose now. It stands in the
+ * muted text at the label size, on the edge where the rows' labels start,
+ * and wraps within the width the rows and the menu's `minWidth` give; alone in
+ * a menu it is at least 14rem wide. It takes no focus, the arrow keys, Home,
+ * End and type-ahead pass over it, and it has no hover fill. It describes its
+ * menu for screen readers, which read it as the menu takes the focus; a menu
+ * that opens with a note and no rows takes the focus itself.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { MenuComponent, MenuItemComponent, MenuNoteComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-export-menu",
+ *   imports: [MenuComponent, MenuItemComponent, MenuNoteComponent],
+ *   template: `
+ *     <nol-menu aria-label="Export">
+ *       <button nol-menu-item label="As a page"></button>
+ *       <button nol-menu-item label="As text"></button>
+ *       <nol-menu-note>Pictures stay out of the text.</nol-menu-note>
+ *     </nol-menu>`
+ * })
+ * export class ExportMenuComponent {
+ * }
+ * ```
+ */
+export declare class MenuNoteComponent {
+  /**
+   * Creates the note, which Angular does for each `nol-menu-note` element,
+   * and gives its element an id, by which it describes the menu.
+   *
+   * @example
+   * ```ts
+   * import { Component } from "@angular/core";
+   * import { MenuComponent, MenuNoteComponent } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-recent-menu",
+   *   imports: [MenuComponent, MenuNoteComponent],
+   *   template: `<nol-menu aria-label="Recent files"><nol-menu-note>No file was opened yet.</nol-menu-note></nol-menu>`
+   * })
+   * export class RecentMenuComponent {
    * }
    * ```
    */

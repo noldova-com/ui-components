@@ -7,14 +7,16 @@
  */
 
 import { CdkMenuItem } from "@angular/cdk/menu";
-import { Directive, forwardRef } from "@angular/core";
+import { Directive, type Signal, forwardRef, signal } from "@angular/core";
 
 @Directive({
   selector: "[nolKeptOpenMenuItem]",
   providers: [{ provide: CdkMenuItem, useExisting: forwardRef(() => KeptOpenMenuItemDirective) }]
 })
 export class KeptOpenMenuItemDirective extends CdkMenuItem {
-  public override trigger(): void {
-    super.trigger({ keepOpen: true });
+  public isKeepingMenuOpen: Signal<boolean> = signal(true);
+
+  public override trigger(options?: { keepOpen: boolean }): void {
+    super.trigger(this.isKeepingMenuOpen() ? { keepOpen: true } : options);
   }
 }
