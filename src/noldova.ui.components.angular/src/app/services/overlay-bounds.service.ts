@@ -29,12 +29,13 @@ export class OverlayBoundsService {
     return this.look(OverlayBoundsServiceResources.overlayGapLook, this.gapProbe);
   }
 
-  public boundsFor(origin: Element): OverlayBounds {
+  public boundsFor(origin: Element, boxOf: (element: Element) => DOMRect = t => t.getBoundingClientRect()): OverlayBounds {
     const gap = this.gap;
     const view = this.document.documentElement;
     const edge = origin.closest(OverlayBoundsServiceResources.chromeSelector)?.getAttribute(OverlayBoundsServiceResources.chromeAttribute);
     const row = this.look(OverlayBoundsServiceResources.windowRowLook, this.windowRowProbe);
-    const isOverRow = edge === OverlayBoundsServiceResources.topChrome || OverlayBoundsService.standsWithin(origin, row) || OverlayBoundsService.isInOverlayAbove(origin, row + gap);
+    const isOverRow = edge === OverlayBoundsServiceResources.topChrome || OverlayBoundsService.standsWithin(boxOf(origin), row)
+      || OverlayBoundsService.isInOverlayAbove(origin, row + gap, boxOf);
     const top = isOverRow ? gap : row + gap;
     const bottom = view.clientHeight - (edge === OverlayBoundsServiceResources.bottomChrome ? gap : this.look(OverlayBoundsServiceResources.statusBarLook, this.statusBarProbe) + gap);
     const side = Object.isNullOrUndefined(edge) ? gap : this.look(OverlayBoundsServiceResources.panelMarginLook, this.panelMarginProbe);
@@ -90,15 +91,18 @@ export class OverlayBoundsService {
   }
 
   // By its middle, since a row's own height and a control in it may differ by a part of a pixel at some zooms.
-  private static standsWithin(origin: Element, height: number): boolean {
-    const box = origin.getBoundingClientRect();
+  private static standsWithin(box: DOMRect, height: number): boolean {
     const middle = box.top + box.height / 2;
     return box.height > 0 && middle >= 0 && middle < height;
   }
 
   // A menu opened from the row may start above the edge that other overlays keep, and the tooltip or submenu of its first row lines up with that row.
-  private static isInOverlayAbove(origin: Element, edge: number): boolean {
-    const box = origin.closest(OverlayBoundsServiceResources.overlaySelector)?.getBoundingClientRect();
-    return !Object.isUndefined(box) && box.height > 0 && box.top < edge;
+  // One that starts at the edge may stand a part of a pixel above it at some zooms.
+  private static isInOverlayAbove(origin: Element, edge: number, boxOf: (element: Element) => DOMRect): boolean {
+    const pane = origin.closest(OverlayBoundsServiceResources.overlaySelector);
+    if (Object.isNull(pane))
+      return false;
+    const box = boxOf(pane);
+    return box.height > 0 && box.top < edge - OverlayBoundsServiceResources.edgeTolerance;
   }
 }

@@ -11351,6 +11351,9 @@ export declare class OverlayBoundsService {
    * right-to-left when the origin is in a right-to-left layout.
    *
    * @param origin The element the overlay opens against.
+   * @param boxOf Measures an element in the window, for an origin whose document
+   * is not the window's, such as one in the layer an app shows overlays in;
+   * the element's own bounding box when left out.
    * @returns The bounds, in viewport CSS pixels, from the viewport's size at
    * the call and the looks kept since they last changed.
    * @example
@@ -11362,7 +11365,7 @@ export declare class OverlayBoundsService {
    * }
    * ```
    */
-  public boundsFor(origin: Element): OverlayBounds;
+  public boundsFor(origin: Element, boxOf?: (element: Element) => DOMRect): OverlayBounds;
 }
 
 /**

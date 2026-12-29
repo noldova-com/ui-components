@@ -18,7 +18,9 @@ import { OverlaySide } from "../../../src/app/models/overlay-side";
 import { OverlayLayerTokens } from "../../../src/app/models/overlay-layer-tokens";
 import { ResizeTokens } from "../../../src/app/models/resize-tokens";
 import { AnchoredOverlay } from "../../../src/app/services/anchored-overlay";
+import { OverlayBoundsService } from "../../../src/app/services/overlay-bounds.service";
 import { provideOverlayLayer } from "../../../src/app/services/provide-overlay-layer";
+import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { DomFixture } from "../../fixtures/dom.fixture";
 import { FrameOverlayLayerFixture } from "../../fixtures/frame-overlay-layer.fixture";
 import { HangLimitFixture } from "../../fixtures/hang-limit.fixture";
@@ -101,6 +103,36 @@ describe("LayeredPane", () => {
     opened.dispose();
 
     expect(isInLayer).toBe(true);
+  });
+
+  it.each([
+    ["page, from a pane that starts below the window row", false, 1, 1], ["layer, from a pane that starts below the window row", true, 1, 1],
+    ["page, from a pane that starts over the window row", false, 0, 0], ["layer, from a pane that starts over the window row", true, 0, 0]
+  ])("keeps an overlay out of the window row by where its origin stands in the window: in the %s", (_name, isInLayer, start, kept) => {
+    onTestFinished(() => AppearanceFixture.reset());
+    AppearanceFixture.apply();
+    const gap = TestBed.inject(OverlayBoundsService).gap;
+    const row = AppearanceFixture.measureLook("window-row-height");
+    const edge = row + gap;
+    anchor.style.cssText = `position: fixed; left: 40px; box-sizing: border-box; border: 0; padding: 0; top: ${start * row}px; height: ${start === 0 ? row / 2 : gap}px;`;
+    if (isInLayer)
+      layer.cover();
+    const first = openRows(TestBed.inject(Injector), anchor);
+    const inner = first.element.ownerDocument.createElement("div");
+    inner.style.height = "20px";
+    DomFixture.oneOf(first.element, ".rows", HTMLElement).prepend(inner);
+    const second = new AnchoredOverlay(TestBed.inject(Injector), "test-pane", OverlayLayerUse.TakingFocus);
+    second.openComponent(new ComponentPortal(RowsComponent), inner, new OverlayAnchoring(OverlaySide.end, OverlayAlignment.Center, 0));
+    TestBed.inject(ApplicationRef).tick();
+    const inset = isInLayer ? FrameOverlayLayerFixture.inset : 0;
+    const seen = [first.element, second.element].map(t => t.getBoundingClientRect().top + inset);
+    const isShownThere = second.element.ownerDocument === (isInLayer ? layer.document : document);
+    second.dispose();
+    first.dispose();
+
+    expect(isShownThere).toBe(true);
+    expect(seen[0]).toBeCloseTo(start === 0 ? row / 2 : edge, 1);
+    expect(seen[1]).toBeCloseTo(kept === 0 ? gap : edge, 1);
   });
 
   describe("with a chain of three", () => {

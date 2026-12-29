@@ -231,7 +231,7 @@ export class AnchoredOverlay {
     const originAt = this.boxOf(this.origin);
     this.originAt = originAt;
     const anchor = Object.isNull(this.area) ? originAt : this.area();
-    let bounds = this.bounds.boundsFor(this.origin);
+    let bounds = this.bounds.boundsFor(this.origin, t => this.boxOf(t));
     if (!Object.isNull(this.avoided)) {
       bounds = bounds.clearOf(this.avoided(), anchor);
       element.style.maxWidth = `${bounds.right - bounds.left}px`;
