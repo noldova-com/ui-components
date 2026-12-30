@@ -79,8 +79,21 @@ describe("TabComponent while it is renamed", () => {
     return element.getBoundingClientRect().width;
   }
 
+  function places(): readonly (readonly number[])[] {
+    return DomFixture.all(row(), "nol-tab").map(t => [t.getBoundingClientRect().left, widthOf(t)]);
+  }
+
   function partWidths(): readonly number[] {
     return [".nol-tab-icon", "nol-view-badge", ".nol-tab-close"].map(t => widthOf(DomFixture.one(tab(), t)));
+  }
+
+  // How far the first and last part of a tab lie from its edges.
+  function partEdges(element: HTMLElement): Readonly<Record<"start" | "end", number>> {
+    const box = element.getBoundingClientRect();
+    return {
+      start: DomFixture.one(element, ".nol-tab-icon").getBoundingClientRect().left - box.left,
+      end: box.right - DomFixture.one(element, ".nol-tab-action").getBoundingClientRect().right
+    };
   }
 
   function measureText(text: string): number {
@@ -187,11 +200,27 @@ describe("TabComponent while it is renamed", () => {
         AppearanceFixture.expectPixels(field().getBoundingClientRect().height, line);
       });
 
-      it("keeps its room in a full row whose other tabs give way", async () => {
+      it("moves no tab on Enter while the row has room", async () => {
+        host.renamed = 1;
+        host.labels.set([middle, "zsh", middle]);
+        row().style.width = "200rem";
+        await settleAsync();
+        host.editing.set(true);
+        await settleAsync();
+        await typeAsync(middle);
+        const typed = places();
+        await typeAsync("{Enter}");
+
+        expect(host.labels()).toEqual([middle, middle, middle]);
+        expect(places()).toEqual(typed);
+      });
+
+      it("keeps its room in a full row whose other tabs give way, goes back on Escape, and shares it again in one move on Enter", async () => {
         host.renamed = 2;
         host.labels.set([middle, middle, "zsh", middle, middle]);
         row().style.width = "calc(var(--nol-tab-max-width) * 2.25)";
         await settleAsync();
+        const old = places();
         host.editing.set(true);
         await settleAsync();
         const other = DomFixture.at(DomFixture.all(row(), "nol-tab"), 0);
@@ -201,6 +230,66 @@ describe("TabComponent while it is renamed", () => {
         AppearanceFixture.expectPixels(widthOf(field()), measureText(middle));
         expect(widthOf(other)).toBeLessThan(before);
         expectWhole();
+        await typeAsync("{Escape}");
+        expect(places()).toEqual(old);
+
+        host.editing.set(true);
+        await settleAsync();
+        await typeAsync(`${middle}{Enter}`);
+        for (const each of DomFixture.all(row(), "nol-tab"))
+          AppearanceFixture.expectPixels(widthOf(each), widthOf(row()) / 5);
+      });
+
+      it("leaves the other tabs the room of their icon, badge and close button in a narrow row, which then scrolls", async () => {
+        host.renamed = 2;
+        host.labels.set([middle, middle, "zsh", middle, middle]);
+        row().style.cssText = "display: flex; overflow-x: auto; width: 200rem";
+        await settleAsync();
+        const roomy = partEdges(DomFixture.one(row(), "nol-tab"));
+        row().style.width = "28rem";
+        await settleAsync();
+        host.editing.set(true);
+        await settleAsync();
+        await typeAsync(long);
+
+        AppearanceFixture.expectPixels(widthOf(tab()), AppearanceFixture.measureLook("tab-max-width"));
+        expect(row().scrollWidth).toBeGreaterThan(row().clientWidth);
+        expectWhole();
+        for (const each of DomFixture.all(row(), "nol-tab").filter(t => t !== tab())) {
+          const edges = partEdges(each);
+          AppearanceFixture.expectPixels(edges.start, roomy.start);
+          AppearanceFixture.expectPixels(edges.end, roomy.end);
+        }
+        const parts = DomFixture.all(row(), ".nol-tab-icon, nol-view-badge, .nol-tab-action").map(t => t.getBoundingClientRect()).flatMap(t => [t.left, t.right]);
+        expect(parts).toEqual(parts.toSorted((first, second) => first - second));
+      });
+
+      it("keeps the spaces inside a name, and its width, on Enter", async () => {
+        await startAsync("zsh", "200rem");
+        await typeAsync("Release    notes");
+        const typed = widthOf(tab());
+        await typeAsync("{Enter}");
+
+        expect(host.labels()).toEqual(["Release    notes"]);
+        AppearanceFixture.expectPixels(widthOf(tab()), typed);
+      });
+
+      it("keeps a title with a line break on one line, at rest and in the field", async () => {
+        await startAsync("Release notes draft", "200rem");
+        host.editing.set(false);
+        await settleAsync();
+        const plain = tab().getBoundingClientRect();
+        host.labels.set(["Release notes\r\ndraft"]);
+        await settleAsync();
+        const resting = tab().getBoundingClientRect();
+        host.editing.set(true);
+        await settleAsync();
+
+        expect(field().value).toBe("Release notes draft");
+        for (const box of [resting, tab().getBoundingClientRect()]) {
+          AppearanceFixture.expectPixels(box.width, plain.width);
+          AppearanceFixture.expectPixels(box.height, plain.height);
+        }
       });
 
       it("stays whole in view in a row that scrolls", async () => {

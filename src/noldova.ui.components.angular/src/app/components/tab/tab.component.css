@@ -10,7 +10,7 @@
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
-  min-width: 0;
+  min-width: auto;
   max-width: var(--nol-tab-max-width);
   min-height: var(--nol-tab-height);
   padding-inline: var(--nol-tab-inset);
@@ -110,8 +110,17 @@
   }
 }
 
-.nol-tab-label {
+/* The title gives way down to nothing, while the tab stays as wide as its other parts need: the column's zero minimum keeps the title out of that width. */
+.nol-tab-text {
+  display: grid;
   flex: 1 1 auto;
+  grid-template-columns: minmax(0, auto);
+  min-width: 0;
+}
+
+/* The spaces inside a title show as they do in the field. */
+.nol-tab-label {
+  white-space: pre;
 }
 
 .nol-tab-icon {

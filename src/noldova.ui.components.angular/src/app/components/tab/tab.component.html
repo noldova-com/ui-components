@@ -30,8 +30,8 @@ LICENSE file in the root directory of this source tree.
   } @else if (icon(); as glyph) {
     <span class="nol-tab-icon material-symbols-rounded" aria-hidden="true">{{ glyph }}</span>
   }
-  <span class="nol-tab-label" [attr.data-truncates]="editing() ? null : ''">@if (editing()) {<span class="nol-tab-typed">{{ typed() }}</span><input #field nol-text-field class="nol-tab-field" type="text" spellcheck="false" [attr.aria-label]="partResources.tabTitleFieldLabel"
-    (input)="onFieldInput()" (keydown)="onFieldKeyDown($event)" (focus)="onFieldFocus()" (blur)="onFieldBlur($event)" (click)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (auxclick)="$event.stopPropagation()" />} @else {{{ label() }}}</span>
+  <span class="nol-tab-text"><span class="nol-tab-label" [attr.data-truncates]="editing() ? null : ''">@if (editing()) {<span class="nol-tab-typed">{{ typed() }}</span><input #field nol-text-field class="nol-tab-field" type="text" spellcheck="false" [attr.aria-label]="partResources.tabTitleFieldLabel"
+    (input)="onFieldInput()" (keydown)="onFieldKeyDown($event)" (focus)="onFieldFocus()" (blur)="onFieldBlur($event)" (click)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (auxclick)="$event.stopPropagation()" />} @else {{{ title() }}}</span></span>
   @if (badge() !== null) {
     <nol-view-badge class="nol-tab-badge" [count]="badgeCount()" />
   }

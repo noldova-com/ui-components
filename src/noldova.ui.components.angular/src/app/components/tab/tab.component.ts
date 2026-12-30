@@ -8,7 +8,7 @@
 
 import { AriaDescriber } from "@angular/cdk/a11y";
 import { Component, DOCUMENT, DestroyRef, ElementRef, type Signal, ViewEncapsulation, type WritableSignal, afterRenderEffect, computed, inject, input, linkedSignal, output, untracked,
-  viewChild } from "@angular/core";
+  viewChild, viewChildren } from "@angular/core";
 
 import { TabMarkerPlacement } from "../../enums/tab-marker-placement.js";
 import { ComposingKey } from "../../models/composing-key.js";
@@ -79,8 +79,10 @@ export class TabComponent {
   protected readonly shownImageGlyph: Signal<string | null> = computed(() => this.imageGlyph() ?? (Object.isNull(this.image()) ? null : TabResources.tabImageGlyph));
   protected readonly isImageLoaded: WritableSignal<boolean> = linkedSignal({ source: () => this.image(), computation: () => false });
 
+  protected readonly title: Signal<string> = computed(() => TabResources.formatLine(this.label()));
+
   // What the field holds, an input method's unfinished text included: the label is as wide as it.
-  protected readonly typed: WritableSignal<string> = linkedSignal({ source: () => this.editing(), computation: () => untracked(this.label) });
+  protected readonly typed: WritableSignal<string> = linkedSignal({ source: () => this.editing(), computation: () => untracked(this.title) });
 
   public readonly label = input.required<string>();
   public readonly icon = input<IconName>();
@@ -110,8 +112,8 @@ export class TabComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document: Document = inject(DOCUMENT);
   private readonly fieldElement: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild("field", { read: ElementRef });
-  // The same field for its own events, which come only while it is shown.
-  private readonly shownField: Signal<ElementRef<HTMLInputElement>> = viewChild.required("field", { read: ElementRef });
+  // The same field, or none while the title isn't edited.
+  private readonly shownFields: Signal<readonly ElementRef<HTMLInputElement>[]> = viewChildren("field", { read: ElementRef });
   private isSettled: boolean = false;
   private readonly onMenuFocusLeft: (event: Event) => void = event => this.leaveMenu(event);
   private hadField: boolean = false;
@@ -175,7 +177,8 @@ export class TabComponent {
   }
 
   protected onFieldInput(): void {
-    this.typed.set(this.shownField().nativeElement.value);
+    for (const { nativeElement } of this.shownFields())
+      this.typed.set(nativeElement.value);
   }
 
   protected onFieldKeyDown(event: KeyboardEvent): void {
