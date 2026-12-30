@@ -180,10 +180,6 @@ export class DiffViewComponent {
     this.collapsed.update(t => DiffViewComponent.toggled(t, file.id));
   }
 
-  protected reveal(file: DiffFile): void {
-    this.revealed.update(t => new Set([...t, file.id]));
-  }
-
   protected toggleLayout(): void {
     this.layout.update(t => t === DiffLayout.SideBySide ? DiffLayout.Unified : DiffLayout.SideBySide);
   }

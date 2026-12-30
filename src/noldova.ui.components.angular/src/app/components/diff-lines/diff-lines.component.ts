@@ -25,6 +25,7 @@ import type { DiffChange } from "../../models/diff-change.js";
 import { DiffCollapseLimit } from "../../models/diff-collapse-limit.js";
 import type { DiffFile } from "../../models/diff-file.js";
 import type { DiffHunk } from "../../models/diff-hunk.js";
+import { DiffHunkTokens } from "../../models/diff-hunk-tokens.js";
 import type { DiffLine } from "../../models/diff-line.js";
 import type { DiffLinePair } from "../../models/diff-line-pair.js";
 import { DiffLinePairs } from "../../models/diff-line-pairs.js";
@@ -62,13 +63,10 @@ export class DiffLinesComponent {
   private readonly injector: Injector = inject(Injector);
   private readonly highlighter: ICodeHighlighter | null = inject(CodeHighlighterTokens.highlighter);
   private readonly errors: ErrorHandler = inject(ErrorHandler);
-  private readonly tokenizing: Map<DiffHunk, AbortController> = new Map();
-  private readonly tokenized: WeakSet<DiffHunk> = new WeakSet();
-  private readonly lineTokens: Readonly<Record<DiffSide, WeakMap<DiffLine, readonly CodeToken[]>>> = { [DiffSide.Old]: new WeakMap(), [DiffSide.New]: new WeakMap() };
+  private readonly hunkTokens: Map<DiffHunk, DiffHunkTokens> = new Map();
   private readonly tokenVersion: WritableSignal<number> = signal(0);
   private readonly pairCache: WeakMap<DiffHunk, readonly DiffLinePair[]> = new WeakMap();
-  private readonly compared: WeakSet<DiffHunk> = new WeakSet();
-  private readonly lineChanges: WeakMap<DiffLine, readonly DiffChange[]> = new WeakMap();
+  private readonly hunkChanges: WeakMap<DiffHunk, ReadonlyMap<DiffLine, readonly DiffChange[]>> = new WeakMap();
 
   protected readonly frame: DiffLinesFrameDirective | null = inject(DiffLinesFrameDirective, { self: true, optional: true });
   protected readonly resources: typeof Resources = Resources;
@@ -83,10 +81,10 @@ export class DiffLinesComponent {
   public readonly layout = input<DiffLayout>(DiffLayout.Unified);
   public readonly wrapped = input<boolean>(false);
   public readonly collapseLimit = input<DiffCollapseLimit>(DiffCollapseLimit.standard);
-  public readonly revealed = model<boolean>(false);
+  public readonly revealed = model<ReadonlySet<string>>(new Set());
 
   protected readonly isSideBySide: Signal<boolean> = computed(() => this.layout() === DiffLayout.SideBySide);
-  protected readonly isHeld: Signal<boolean> = computed(() => !this.revealed() && this.collapseLimit().isExceededBy(this.file().content));
+  protected readonly isHeld: Signal<boolean> = computed(() => this.collapseLimit().isExceededBy(this.file().content) && !this.revealed().has(this.file().id));
   protected readonly binaryDetail: Signal<string | null> = computed(() => {
     const content = this.file().content;
     return content instanceof DiffBinary ? content.detail : null;
@@ -98,33 +96,27 @@ export class DiffLinesComponent {
   });
 
   public constructor() {
-    inject(DestroyRef).onDestroy(() => this.tokenizing.forEach(t => t.abort()));
+    inject(DestroyRef).onDestroy(() => this.hunkTokens.forEach(t => t.stop()));
     effect(() => {
-      const highlighter = this.highlighter;
-      if (Object.isNull(highlighter))
-        return;
       const file = this.file();
-      const language = this.isHeld() ? null : highlighter.languageNamed(file.language);
-      const shown = new Set<DiffHunk>();
-      if (!Object.isNull(language))
-        for (const hunk of file.content.hunks) {
-          shown.add(hunk);
-          if (!this.tokenized.has(hunk))
-            this.tokenize(highlighter, hunk, language);
+      const language = this.isHeld() ? null : this.highlighter?.languageNamed(file.language) ?? null;
+      const shown = new Set(file.content.hunks);
+      for (const [hunk, tokens] of this.hunkTokens)
+        if (tokens.language !== language || !shown.has(hunk)) {
+          tokens.stop();
+          this.hunkTokens.delete(hunk);
         }
-      for (const [hunk, tokenizing] of this.tokenizing)
-        if (!shown.has(hunk)) {
-          tokenizing.abort();
-          this.tokenizing.delete(hunk);
-          this.tokenized.delete(hunk);
-        }
+      if (!Object.isNull(this.highlighter) && !Object.isNull(language))
+        for (const hunk of shown)
+          if (!this.hunkTokens.has(hunk))
+            this.tokenize(this.highlighter, hunk, language);
+      this.tokenVersion.update(t => t + 1);
     });
     afterRenderEffect(() => {
       this.file();
       this.layout();
       this.isHeld();
-      const stops = Object.isNull(this.frame) ? [this.host] : Array.from(this.host.querySelectorAll<HTMLElement>(Resources.diffHunkLinesSelector));
-      for (const lines of stops) {
+      for (const lines of this.stops()) {
         const cells = Array.from(lines.querySelectorAll<HTMLElement>(Resources.diffCellSelector));
         for (const cell of cells.filter(t => !t.hasAttribute(DiffLinesResources.tabIndexAttribute)))
           cell.tabIndex = -1;
@@ -144,22 +136,18 @@ export class DiffLinesComponent {
     return pairs;
   }
 
-  protected tokensOf(line: DiffLine, side: DiffSide): readonly CodeToken[] {
+  protected tokensOf(hunk: DiffHunk, line: DiffLine, side: DiffSide): readonly CodeToken[] {
     this.tokenVersion();
-    return this.lineTokens[side].get(line) ?? DiffLinesComponent.noTokens;
+    return this.hunkTokens.get(hunk)?.of(line, side) ?? DiffLinesComponent.noTokens;
   }
 
   protected changesOf(hunk: DiffHunk, line: DiffLine): readonly DiffChange[] {
-    if (!this.compared.has(hunk)) {
-      this.compared.add(hunk);
-      for (const { oldLine, newLine } of this.pairsOf(hunk))
-        if (!Object.isNull(oldLine) && !Object.isNull(newLine) && oldLine !== newLine) {
-          const changes = DiffWordChanges.of(oldLine.text, newLine.text);
-          this.lineChanges.set(oldLine, changes.oldChanges);
-          this.lineChanges.set(newLine, changes.newChanges);
-        }
+    let changes = this.hunkChanges.get(hunk);
+    if (Object.isUndefined(changes)) {
+      changes = this.compare(hunk);
+      this.hunkChanges.set(hunk, changes);
     }
-    return this.lineChanges.get(line) ?? DiffLinesComponent.noChanges;
+    return changes.get(line) ?? DiffLinesComponent.noChanges;
   }
 
   protected signOf(line: DiffLine): string {
@@ -177,7 +165,7 @@ export class DiffLinesComponent {
 
   protected reveal(event: Event): void {
     const hadFocus = event.currentTarget === this.host.ownerDocument.activeElement;
-    this.revealed.set(true);
+    this.revealed.update(t => new Set([...t, this.file().id]));
     if (hadFocus)
       afterNextRender(() => this.host.querySelector<HTMLElement>(DiffLinesResources.diffLineStopSelector)?.focus(), { injector: this.injector });
   }
@@ -193,7 +181,7 @@ export class DiffLinesComponent {
 
   protected activate(event: FocusEvent): void {
     const cell = event.currentTarget as HTMLElement;
-    for (const other of Array.from(this.stopOf(cell).querySelectorAll<HTMLElement>(DiffLinesResources.diffLineStopSelector)))
+    for (const other of this.cellsBeside(cell, DiffLinesResources.diffLineStopSelector))
       other.tabIndex = -1;
     cell.tabIndex = 0;
   }
@@ -212,7 +200,7 @@ export class DiffLinesComponent {
       return;
     }
     const cell = event.currentTarget as HTMLElement;
-    const cells = Array.from(this.stopOf(cell).querySelectorAll<HTMLElement>(Resources.diffCellSelector));
+    const cells = this.cellsBeside(cell, Resources.diffCellSelector);
     const index = cells.indexOf(cell);
     const targets: Readonly<Record<string, HTMLElement | undefined>> = {
       [Resources.arrowDownKey]: cells[index + 1],
@@ -227,38 +215,45 @@ export class DiffLinesComponent {
     target.focus();
   }
 
-  private stopOf(cell: HTMLElement): HTMLElement {
-    return Object.isNull(this.frame) ? this.host : cell.closest<HTMLElement>(Resources.diffHunkLinesSelector) ?? this.host;
+  private stops(): readonly HTMLElement[] {
+    return Object.isNull(this.frame) ? [this.host] : Array.from(this.host.querySelectorAll<HTMLElement>(Resources.diffHunkLinesSelector));
+  }
+
+  private cellsBeside(cell: HTMLElement, selector: string): readonly HTMLElement[] {
+    return this.stops().filter(t => t.contains(cell)).flatMap(t => Array.from(t.querySelectorAll<HTMLElement>(selector)));
   }
 
   private tokenize(highlighter: ICodeHighlighter, hunk: DiffHunk, language: CodeLanguage): void {
-    this.tokenized.add(hunk);
-    const tokenizing = new AbortController();
-    const waits: Promise<void>[] = [];
+    const hunkTokens = new DiffHunkTokens(language);
+    this.hunkTokens.set(hunk, hunkTokens);
     for (const side of this.numberSides) {
       const lines = hunk.lines.filter(t => t.hasNumberOn(side));
       const code = lines.map(t => t.text).join(DiffLinesResources.diffLineSeparator);
       const loaded = highlighter.tokens(code, language);
       if (!Object.isUndefined(loaded))
-        this.place(lines, side, loaded);
+        this.place(hunkTokens, lines, side, loaded);
       else
-        waits.push(highlighter.tokensAsync(code, language, tokenizing.signal).then(
+        void highlighter.tokensAsync(code, language, hunkTokens.signal).then(
           tokens => {
-            if (!tokenizing.signal.aborted)
-              this.place(lines, side, tokens);
+            if (!hunkTokens.signal.aborted)
+              this.place(hunkTokens, lines, side, tokens);
           },
-          (error: unknown) => this.errors.handleError(error)));
+          (error: unknown) => this.errors.handleError(error));
     }
-    if (waits.length === 0)
-      return;
-    this.tokenizing.set(hunk, tokenizing);
-    void Promise.all(waits).then(() => {
-      if (!tokenizing.signal.aborted)
-        this.tokenizing.delete(hunk);
-    });
   }
 
-  private place(lines: readonly DiffLine[], side: DiffSide, tokens: readonly CodeToken[]): void {
+  private compare(hunk: DiffHunk): ReadonlyMap<DiffLine, readonly DiffChange[]> {
+    const changes = new Map<DiffLine, readonly DiffChange[]>();
+    for (const { oldLine, newLine } of this.pairsOf(hunk))
+      if (!Object.isNull(oldLine) && !Object.isNull(newLine) && oldLine !== newLine) {
+        const words = DiffWordChanges.of(oldLine.text, newLine.text);
+        changes.set(oldLine, words.oldChanges);
+        changes.set(newLine, words.newChanges);
+      }
+    return changes;
+  }
+
+  private place(hunkTokens: DiffHunkTokens, lines: readonly DiffLine[], side: DiffSide, tokens: readonly CodeToken[]): void {
     let next = 0;
     let start = 0;
     for (const line of lines) {
@@ -266,7 +261,7 @@ export class DiffLinesComponent {
       const own: CodeToken[] = [];
       for (let token = tokens[next]; !Object.isUndefined(token) && token.start <= end; token = tokens[++next])
         own.push(new CodeToken(token.start - start, token.text, token.kind));
-      this.lineTokens[side].set(line, own);
+      hunkTokens.place(line, side, own);
       start = end + DiffLinesResources.diffLineSeparator.length;
     }
     this.tokenVersion.update(t => t + 1);

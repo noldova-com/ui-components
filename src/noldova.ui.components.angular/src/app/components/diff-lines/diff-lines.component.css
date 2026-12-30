@@ -77,9 +77,11 @@
   grid-template-columns: var(--nol-diff-gutter) auto auto minmax(0, 1fr) var(--nol-diff-gutter) auto auto minmax(0, 1fr);
 }
 
-/* Without the diff view's frame, every hunk shares one grid, which scrolls sideways as one: the owner's inset, which holds the sign, then the text. */
+/* Without the diff view's frame, every hunk shares one grid, which scrolls sideways as one: the owner's inset, never narrower than the sign it holds, then the text. */
 .nol-diff-lines:not(.nol-diff-lines-framed) {
-  --nol-diff-lines-start: var(--nol-diff-lines-inset, 1.25rem);
+  --nol-diff-lines-sign: calc(0.75 * var(--nol-text-code) + var(--nol-space-1));
+  --nol-diff-lines-start: max(var(--nol-diff-lines-inset, 1.25rem), var(--nol-diff-lines-sign));
+  --nol-diff-lines-second: max(1.25rem, var(--nol-diff-lines-sign));
 
   display: grid;
   grid-template-columns: var(--nol-diff-lines-start) minmax(max-content, 1fr);
@@ -87,7 +89,7 @@
 }
 
 .nol-diff-lines-side-by-side:not(.nol-diff-lines-framed) {
-  grid-template-columns: var(--nol-diff-lines-start) minmax(max-content, 1fr) 1.25rem minmax(max-content, 1fr);
+  grid-template-columns: var(--nol-diff-lines-start) minmax(max-content, 1fr) var(--nol-diff-lines-second) minmax(max-content, 1fr);
 }
 
 .nol-diff-lines-wrapped:not(.nol-diff-lines-framed) {
@@ -95,7 +97,7 @@
 }
 
 .nol-diff-lines-wrapped.nol-diff-lines-side-by-side:not(.nol-diff-lines-framed) {
-  grid-template-columns: var(--nol-diff-lines-start) minmax(0, 1fr) 1.25rem minmax(0, 1fr);
+  grid-template-columns: var(--nol-diff-lines-start) minmax(0, 1fr) var(--nol-diff-lines-second) minmax(0, 1fr);
 }
 
 .nol-diff-lines:not(.nol-diff-lines-framed) > * {

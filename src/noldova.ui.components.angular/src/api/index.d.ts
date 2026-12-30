@@ -6479,8 +6479,9 @@ export declare class DiffShortcut {
  * The backgrounds of added and removed lines reach both edges. The text
  * starts at the inset the owner sets in `--nol-diff-lines-inset`, 1.25rem
  * when it sets none, with the + or - sign right before it, so the text can
- * line up with the row above; the notes start there too. The lines are
- * colored, tinted, signed and named for screen readers as in the diff view.
+ * line up with the row above; the notes start there too. An inset too small
+ * for the sign, under 0.25rem and three quarters of the code size, counts as
+ * that much. The lines are colored, tinted, signed and named for screen readers as in the diff view.
  * With wrap off, all hunks scroll sideways together.
  *
  * The lines are one Tab stop, which stays on the line last focused; Up and
@@ -6532,11 +6533,11 @@ export declare class DiffLinesComponent {
   public readonly collapseLimit: InputSignal<DiffCollapseLimit>;
 
   /**
-   * Whether the person loaded a file over the limit with Load diff; false
-   * until they do or it is bound. Load diff passes the focus it has to the
-   * first line.
+   * The ids of the files over the limit that the person loaded with Load
+   * diff, as in {@link DiffViewComponent.revealed}; empty until one is loaded
+   * or it is bound. Load diff passes the focus it has to the first line.
    */
-  public readonly revealed: ModelSignal<boolean>;
+  public readonly revealed: ModelSignal<ReadonlySet<string>>;
 
   /**
    * Creates the component, which Angular does for each `nol-diff-lines`
@@ -6555,7 +6556,7 @@ export declare class DiffLinesComponent {
    * export class LoadingLinesComponent {
    *   public readonly file: WritableSignal<DiffFile> = signal(new DiffFile("app", "src/app.ts", null, DiffFileStatus.Modified, 4, 1, "TypeScript", new DiffPending()));
    *   protected readonly layout: DiffLayout = DiffLayout.SideBySide;
-   *   protected readonly revealed: WritableSignal<boolean> = signal(false);
+   *   protected readonly revealed: WritableSignal<ReadonlySet<string>> = signal(new Set());
    * }
    * ```
    */

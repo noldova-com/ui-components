@@ -46,8 +46,8 @@ LICENSE file in the root directory of this source tree.
       }
     </div>
     @if (isOpen) {
-      <nol-diff-lines class="nol-diff-file-body" [file]="file" [label]="file.path" [layout]="layout()" [wrapped]="wrapped()" [collapseLimit]="collapseLimit()" [revealed]="revealed().has(file.id)"
-        [nolDiffLinesFrame]="hunkHeader" [nolDiffLinesFrameEnd]="hunkEnd" [nolDiffLinesFrameCanOpenFiles]="canOpenFiles()" (revealedChange)="reveal(file)"
+      <nol-diff-lines class="nol-diff-file-body" [file]="file" [label]="file.path" [layout]="layout()" [wrapped]="wrapped()" [collapseLimit]="collapseLimit()" [(revealed)]="revealed"
+        [nolDiffLinesFrame]="hunkHeader" [nolDiffLinesFrameEnd]="hunkEnd" [nolDiffLinesFrameCanOpenFiles]="canOpenFiles()"
         (lineOpenRequested)="fileOpenRequested.emit($event)" (lineCommentRequested)="lineCommentRequested.emit($event)" />
     }
   </section>
