@@ -32,7 +32,9 @@ import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { HoverPopoverTracker } from "../../services/hover-popover-tracker.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
+import type { OverlayLayers } from "../../services/overlay-layers.js";
 import { OverlayOriginsService } from "../../services/overlay-origins.service.js";
+import { PanePresses } from "../../services/pane-presses.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { WindowPlaces } from "../../services/window-places.js";
 import { DomResources } from "../../../dom-resources.js";
@@ -67,9 +69,11 @@ export class PopoverTriggerDirective {
   private readonly origins: OverlayOriginsService = inject(OverlayOriginsService);
   private readonly pace: TooltipPace = inject(TooltipPace);
   private readonly focus: FocusMonitor = inject(FocusMonitor);
-  private readonly places: WindowPlaces = new WindowPlaces(inject(OverlayLayerTokens.layers));
+  private readonly layers: OverlayLayers | null = inject(OverlayLayerTokens.layers);
+  private readonly places: WindowPlaces = new WindowPlaces(this.layers);
   private readonly open: WritableSignal<boolean> = signal(false);
   private overlay: AnchoredOverlay | null = null;
+  private presses: PanePresses | null = null;
   private pointerType: string = String.empty;
   private isHeldByFocus: boolean = false;
   private isPinned: boolean = false;
@@ -184,6 +188,8 @@ export class PopoverTriggerDirective {
     this.isPinned = false;
     this.keepsFocus = false;
     this.open.set(false);
+    this.presses?.dispose();
+    this.presses = null;
     if (!Object.isNull(this.overlay)) {
       this.popovers.release(this.overlay.element);
       this.overlay.dispose();
@@ -227,7 +233,7 @@ export class PopoverTriggerDirective {
       if (this.opensOnHover && !this.isHeldByFocus && !this.isPinned && event.pointerType !== PopoverTriggerResources.touchPointerType)
         this.leave(event, overlay, false);
     });
-    overlay.element.addEventListener(DomResources.pointerDownEvent, () => this.followPress(overlay));
+    this.takeFocusFromPresses(overlay);
     overlay.element.addEventListener(PopoverTriggerResources.focusOutEvent, event => this.leaveFocus(event));
     overlay.element.addEventListener(Resources.clickEvent, event => {
       if (this.pinsOnClick && this.overlay === overlay && PopoverTriggerDirective.isMouseClick(event)) {
@@ -252,13 +258,13 @@ export class PopoverTriggerDirective {
 
   // The app's layer gives the keyboard back to the page after a press in a popover that keeps the focus there, so one that put the focus on a part
   // of it takes the keyboard, once its click has come too: the popover changes its place in the layer for it.
-  private followPress(overlay: AnchoredOverlay): void {
-    overlay.element.ownerDocument.addEventListener(PopoverTriggerResources.pointerUpEvent, () => {
-      this.timeSource.after(() => {
-        if (this.overlay === overlay && !Object.isNull(DomNode.focusedIn(overlay.element)))
-          overlay.takeFocus();
-      }, 0);
-    }, { capture: true, once: true });
+  private takeFocusFromPresses(overlay: AnchoredOverlay): void {
+    if (Object.isNull(this.layers))
+      return;
+    this.presses = new PanePresses(overlay.element, this.timeSource, () => {
+      if (!Object.isNull(DomNode.focusedIn(overlay.element)))
+        overlay.takeFocus();
+    });
   }
 
   private closeFromKeyboard(event: KeyboardEvent, pane: HTMLElement): void {

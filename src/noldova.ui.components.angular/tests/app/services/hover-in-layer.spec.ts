@@ -306,6 +306,23 @@ describe("What the pointer opens, in the app's layer", () => {
     expect(layer.document.activeElement).toBe(inLayer(".name"));
   });
 
+  it("changes the hold of a hovered popover only once the pointer that pressed its field is released", async () => {
+    await hoverAsync("card");
+    const view = layer.document.defaultView as Window & typeof globalThis;
+    const tell = (type: string, pointerId: number): void => {
+      inLayer(".name").dispatchEvent(new view.PointerEvent(type, { bubbles: true, pointerId, pointerType: "mouse" }));
+      time.advance(0);
+    };
+    tell("pointerdown", 1);
+    inLayer(".name").focus();
+    tell("pointerup", 2);
+    const during = layer.open.map(t => t.takesFocus);
+    tell("pointerup", 1);
+    await settledAsync();
+
+    expect([during, layer.open.map(t => t.takesFocus)]).toEqual([[false], [true]]);
+  });
+
   it("leaves the keyboard in the page after a press in a popover that put the focus on none of its parts, or closed it", async () => {
     const view = layer.document.defaultView as Window & typeof globalThis;
     const press = (): void => {
@@ -359,5 +376,37 @@ describe("What the pointer opens, in the app's layer", () => {
 
     expect(entered).toEqual([[true], "A"]);
     expect([layer.open.length, document.activeElement]).toEqual([0, host("chip")]);
+  });
+});
+
+describe("A press in a popover, without an app's layer", () => {
+  it.each(["hovered", "clicked", "opened without the focus"])("is listened to by nothing of the kit's in one that was %s", async how => {
+    const time = new TestTimeSource();
+    TestBed.configureTestingModule({ providers: [{ provide: ClockTokens.timeSource, useValue: time }, { provide: TooltipTokens.restDelay, useValue: 0 }] });
+    const fixture = TestBed.createComponent(HoverHostComponent);
+    await fixture.whenStable();
+    const listeners = vi.spyOn(EventTarget.prototype, "addEventListener");
+    if (how === "hovered") {
+      DomFixture.oneOf(DomFixture.host(fixture), ".card", HTMLElement).dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+      time.advance(0);
+    } else if (how === "clicked")
+      DomFixture.oneOf(DomFixture.host(fixture), ".click", HTMLElement).click();
+    else
+      fixture.componentInstance.click().openWithoutFocus();
+    await fixture.whenStable();
+    const pane = DomFixture.oneOf(document, ".nol-popover-pane", HTMLElement);
+    const timers = vi.spyOn(time, "after");
+    const name = DomFixture.oneOf(pane, ".name", HTMLInputElement);
+    name.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
+    name.focus();
+    name.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "mouse" }));
+    const pressEvents = listeners.mock.calls
+      .filter(([type], i) => listeners.mock.contexts[i] === pane && type === "pointerdown" || ["pointerup", "pointercancel"].includes(type))
+      .map(([type]) => type);
+    const started = timers.mock.calls.length;
+    vi.restoreAllMocks();
+    fixture.destroy();
+
+    expect([pressEvents, started]).toEqual([[], 0]);
   });
 });
