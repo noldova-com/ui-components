@@ -571,13 +571,51 @@ describe("LinkReferenceChipComponent", () => {
       await pointAsync(new DOMPoint(box.right + 2, middle));
       expect(document.elementFromPoint(box.right + 2, middle)).toBe(page);
       await DomChangeFixture.untilAsync(() => expect(shown.matches(":hover")).toBe(false));
-      clock.advance(DomResources.tooltipRestDelay);
-      await DomChangeFixture.untilAsync(() => expect(card()).toBeNull());
+      clock.advance(299);
+      const isOnWay = card() === shown;
+      clock.advance(1);
 
-      expect(isKept).toBe(true);
+      expect([isKept, isOnWay, card(), clock.timerCount]).toEqual([true, true, null, 0]);
     } finally {
       page.remove();
     }
+  });
+
+  it("keeps the card once Tab moves focus into it while the pointer rests on a web page on the way, until focus leaves it", async () => {
+    await renderAsync(runOf());
+    const shown = await focusAsync();
+    const page = document.body.appendChild(document.createElement("iframe"));
+    try {
+      const box = chip().getBoundingClientRect();
+      chip().dispatchEvent(new PointerEvent("pointerleave", { relatedTarget: page, clientX: box.left + 8, clientY: box.bottom + 1 }));
+      clock.advance(299);
+      const isOnWay = card() === shown;
+      await userEvent.tab();
+      clock.advance(60_000);
+      document.body.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 1200, clientY: 790 }));
+      const isKept = [card() === shown, document.activeElement === cardPart("action")];
+      cardPart("action").blur();
+      await DomChangeFixture.untilAsync(() => expect(card()).toBeNull());
+
+      expect([isOnWay, isKept]).toEqual([true, [true, true]]);
+    } finally {
+      page.remove();
+    }
+  });
+
+  it("shows the card again on the next hover when a leave still reaches the card that closed", async () => {
+    await renderAsync(itemOf());
+    await hoverAsync();
+    const pane = DomFixture.one(document.body, `.${LinkReferenceChipResources.linkReferenceCardPaneClass}`);
+    await userEvent.keyboard("{Escape}");
+    const isClosed = card() === null;
+    chip().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    pane.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+    clock.advance(DomResources.tooltipRestDelay);
+    const shown = await shownAsync();
+    pane.dispatchEvent(new PointerEvent("pointerleave", { relatedTarget: chip() }));
+
+    expect([isClosed, card() === shown]).toEqual([true, true]);
   });
 
   it("keeps the card when the pointer leaves the chip straight onto it", async () => {

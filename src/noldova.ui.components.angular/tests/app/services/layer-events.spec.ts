@@ -43,13 +43,13 @@ describe("LayerEvents", () => {
   }
 
   it("tells the page of a press with its element, its path, its keys and its place in the window", () => {
-    hear("pointerdown", "mousedown", "click", "auxclick", "contextmenu", "pointermove");
+    hear("pointerdown", "mousedown", "click", "auxclick", "contextmenu", "pointerover", "pointermove");
     const init = { bubbles: true, cancelable: true, clientX: 10, clientY: 20, button: 2, ctrlKey: true };
-    for (const type of ["pointerdown", "click", "auxclick", "contextmenu", "pointermove"])
+    for (const type of ["pointerdown", "click", "auxclick", "contextmenu", "pointerover", "pointermove"])
       button.dispatchEvent(new view.PointerEvent(type, init));
     button.dispatchEvent(new view.MouseEvent("mousedown", init));
 
-    expect(heard.map(t => t.type)).toEqual(["pointerdown", "click", "auxclick", "contextmenu", "pointermove", "mousedown"]);
+    expect(heard.map(t => t.type)).toEqual(["pointerdown", "click", "auxclick", "contextmenu", "pointerover", "pointermove", "mousedown"]);
     for (const event of heard) {
       expect(event).toBeInstanceOf(MouseEvent);
       expect(event).toMatchObject({ clientX: 34, clientY: 50, x: 34, y: 50, button: 2, ctrlKey: true });

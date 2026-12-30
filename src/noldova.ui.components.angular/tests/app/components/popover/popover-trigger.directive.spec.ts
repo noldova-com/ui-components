@@ -636,7 +636,6 @@ describe("PopoverTriggerDirective on hover and focus", () => {
       await fixture.whenStable();
       isKept.push(surface() === popover);
       source.advance(1);
-      await settleAsync();
 
       expect([isKept, surface(), source.timerCount]).toEqual([[true, true, true, true], null, 0]);
     } finally {

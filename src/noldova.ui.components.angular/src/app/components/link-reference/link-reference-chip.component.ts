@@ -153,6 +153,7 @@ export class LinkReferenceChipComponent {
     if (event.key !== Resources.tabKey || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || Object.isUndefined(first))
       return;
     event.preventDefault();
+    this.cancelPending();
     this.overlay?.takeFocus();
     this.focus.focusVia(first, DomResources.keyboardFocusOrigin);
   }
@@ -219,7 +220,7 @@ export class LinkReferenceChipComponent {
   private createOverlay(): AnchoredOverlay {
     const overlay = new AnchoredOverlay(this.injector, LinkReferenceChipResources.linkReferenceCardPaneClass, OverlayLayerUse.KeepingFocus);
     overlay.element.addEventListener(DomResources.pointerLeaveEvent, event => {
-      if (!this.hasFocusInCard())
+      if (overlay.isOpen && !this.hasFocusInCard())
         this.leave(event, overlay.element, this.host);
     });
     this.keepFocusRoute(overlay);
