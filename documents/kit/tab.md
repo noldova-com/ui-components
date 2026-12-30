@@ -45,7 +45,8 @@ Under forced colors the selected tab is filled in `Highlight` with `HighlightTex
 In editing mode the label becomes the kit's text field, named "Tab title", laid on the label's own box with no padding or border, so its text starts where the label's text started and the tab's icon, badge and close button keep their size; a 1px `--nol-accent` outline, 2px `Highlight` under forced colors, lies outside that box.
 While it is edited, the tab is as wide as the typed text needs, an input method's unfinished text included: the field is at least a quarter of `tab-max-width`, 4rem, so a short or emptied title leaves room to type, and the tab grows with the text up to `tab-max-width`, past which the text scrolls in the field.
 In a row its tabs fill, the edited tab keeps that width and the others give way; in a row that scrolls, it stays in view as it grows.
-Once the new title is kept, the tab has the width it was typed at, unless the row is full: there all its tabs share the room again, in one move.
+Once the new title is kept in a row with room, the tab has the width it was typed at, except that a title shorter than the field's smallest width gives up the room the field added.
+In a full row all the tabs share the room again, in one move.
 No tooltip shows the old title meanwhile.
 The field starts with the title, focused and selected; Enter or leaving the field reports the trimmed text, possibly empty, and Escape cancels, once per editing; the focus moving into a kit menu opened on the field, such as its context menu, is not leaving it, so the field has the focus back when that menu closes, and the text is reported once the focus goes from the menu anywhere else. The field's keys and clicks never activate or close the tab.
 The app leaves the mode, which restores the label and, when the field had the focus, gives it back to the tab.
