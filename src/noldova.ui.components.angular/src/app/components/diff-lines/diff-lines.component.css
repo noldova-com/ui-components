@@ -1,0 +1,321 @@
+/**
+ * @license
+ * Copyright (c) Noldova.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+.nol-diff-lines {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--nol-text);
+}
+
+.nol-diff-note {
+  margin: 0;
+  padding: var(--nol-space-2) var(--nol-space-3);
+  color: var(--nol-text-muted);
+}
+
+/* As high as a note's one line, also while empty. */
+.nol-diff-note-pending {
+  display: flex;
+  position: relative;
+  box-sizing: content-box;
+  align-items: center;
+  height: 1lh;
+}
+
+.nol-diff-note-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nol-diff-note + .nol-diff-note-detail {
+  padding-top: 0;
+}
+
+.nol-diff-held {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nol-space-2);
+  padding-inline-end: var(--nol-space-3);
+}
+
+.nol-diff-hunk-lines {
+  font-family: var(--nol-font-mono);
+  font-size: var(--nol-text-code);
+  line-height: var(--nol-line-code);
+}
+
+.nol-diff-lines-framed .nol-diff-hunk-lines {
+  --nol-diff-gutter: max(1.5rem, var(--nol-pointer-target));
+
+  display: grid;
+  grid-template-columns: var(--nol-diff-gutter) auto auto auto minmax(max-content, 1fr);
+  padding-block: max(0px, (var(--nol-pointer-target) - 1lh) / 2);
+  overflow-x: auto;
+}
+
+.nol-diff-lines-framed.nol-diff-lines-side-by-side .nol-diff-hunk-lines {
+  grid-template-columns: var(--nol-diff-gutter) auto auto minmax(max-content, 1fr) var(--nol-diff-gutter) auto auto minmax(max-content, 1fr);
+}
+
+.nol-diff-lines-framed.nol-diff-lines-wrapped .nol-diff-hunk-lines {
+  grid-template-columns: var(--nol-diff-gutter) auto auto auto minmax(0, 1fr);
+}
+
+.nol-diff-lines-framed.nol-diff-lines-wrapped.nol-diff-lines-side-by-side .nol-diff-hunk-lines {
+  grid-template-columns: var(--nol-diff-gutter) auto auto minmax(0, 1fr) var(--nol-diff-gutter) auto auto minmax(0, 1fr);
+}
+
+/* Without the diff view's frame, every hunk shares one grid, which scrolls sideways as one: the owner's inset, which holds the sign, then the text. */
+.nol-diff-lines:not(.nol-diff-lines-framed) {
+  --nol-diff-lines-start: var(--nol-diff-lines-inset, 1.25rem);
+
+  display: grid;
+  grid-template-columns: var(--nol-diff-lines-start) minmax(max-content, 1fr);
+  overflow-x: auto;
+}
+
+.nol-diff-lines-side-by-side:not(.nol-diff-lines-framed) {
+  grid-template-columns: var(--nol-diff-lines-start) minmax(max-content, 1fr) 1.25rem minmax(max-content, 1fr);
+}
+
+.nol-diff-lines-wrapped:not(.nol-diff-lines-framed) {
+  grid-template-columns: var(--nol-diff-lines-start) minmax(0, 1fr);
+}
+
+.nol-diff-lines-wrapped.nol-diff-lines-side-by-side:not(.nol-diff-lines-framed) {
+  grid-template-columns: var(--nol-diff-lines-start) minmax(0, 1fr) 1.25rem minmax(0, 1fr);
+}
+
+.nol-diff-lines:not(.nol-diff-lines-framed) > * {
+  grid-column: 1 / -1;
+}
+
+.nol-diff-lines:not(.nol-diff-lines-framed) :is(.nol-diff-hunk, .nol-diff-hunk-lines) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.nol-diff-lines:not(.nol-diff-lines-framed) .nol-diff-hunk + .nol-diff-hunk {
+  margin-block-start: var(--nol-space-2);
+}
+
+.nol-diff-lines:not(.nol-diff-lines-framed) .nol-diff-note {
+  padding-inline-start: var(--nol-diff-lines-start);
+}
+
+.nol-diff-pair {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.nol-diff-cell {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.nol-diff-pair > .nol-diff-cell,
+.nol-diff-filler {
+  grid-column: span 2;
+}
+
+.nol-diff-lines-framed :is(.nol-diff-pair > .nol-diff-cell, .nol-diff-filler) {
+  grid-column: span 4;
+}
+
+.nol-diff-cell:is(:focus-visible, [data-nol-state="Focus"]) {
+  outline: var(--nol-border-width) solid var(--nol-accent);
+  outline-offset: calc(0px - var(--nol-border-width));
+
+  @media (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid Highlight;
+  }
+}
+
+.nol-diff-cell-added {
+  background-color: var(--nol-added-background);
+}
+
+.nol-diff-cell-removed {
+  background-color: var(--nol-removed-background);
+}
+
+.nol-diff-number {
+  min-width: 2ch;
+  padding-inline: var(--nol-space-2) var(--nol-space-1);
+  color: var(--nol-text-muted);
+  text-align: end;
+  user-select: none;
+}
+
+.nol-diff-sign {
+  padding-inline-end: var(--nol-space-1);
+  text-align: end;
+  white-space: pre;
+  user-select: none;
+}
+
+.nol-diff-cell-added .nol-diff-sign {
+  color: var(--nol-added);
+}
+
+.nol-diff-cell-removed .nol-diff-sign {
+  color: var(--nol-removed);
+}
+
+.nol-diff-text {
+  padding-inline-end: var(--nol-space-3);
+  white-space: pre;
+}
+
+.nol-diff-lines-wrapped .nol-diff-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nol-diff-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.nol-diff-comment {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--nol-pointer-target);
+  margin-block: calc((1lh - var(--nol-pointer-target)) / 2);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--nol-button-text);
+  font-size: var(--nol-text-code);
+  line-height: var(--nol-line-code);
+  cursor: pointer;
+  visibility: hidden;
+  user-select: none;
+}
+
+.nol-diff-comment::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 1lh;
+  height: 1lh;
+  border-radius: var(--nol-radius-small);
+  background-color: var(--nol-button);
+}
+
+.nol-diff-comment > span {
+  grid-area: 1 / 1;
+}
+
+.nol-diff-cell:is(:hover, [data-nol-state="Hover"], :focus-visible, [data-nol-state="Focus"]) > .nol-diff-comment {
+  visibility: visible;
+}
+
+.nol-diff-code::highlight(nol-code-comment) {
+  color: var(--nol-code-comment);
+}
+
+.nol-diff-code::highlight(nol-code-keyword) {
+  color: var(--nol-code-keyword);
+}
+
+.nol-diff-code::highlight(nol-code-control) {
+  color: var(--nol-code-control);
+}
+
+.nol-diff-code::highlight(nol-code-string) {
+  color: var(--nol-code-string);
+}
+
+.nol-diff-code::highlight(nol-code-number) {
+  color: var(--nol-code-number);
+}
+
+.nol-diff-code::highlight(nol-code-type) {
+  color: var(--nol-code-type);
+}
+
+.nol-diff-code::highlight(nol-code-function) {
+  color: var(--nol-code-function);
+}
+
+.nol-diff-code::highlight(nol-code-variable) {
+  color: var(--nol-code-variable);
+}
+
+.nol-diff-code::highlight(nol-code-regex) {
+  color: var(--nol-code-regex);
+}
+
+.nol-diff-code::highlight(nol-code-meta) {
+  color: var(--nol-code-meta);
+}
+
+.nol-diff-code::highlight(nol-diff-added-change) {
+  background-color: var(--nol-added-change);
+}
+
+.nol-diff-code::highlight(nol-diff-removed-change) {
+  background-color: var(--nol-removed-change);
+}
+
+@media (forced-colors: active) {
+  .nol-diff-cell-added,
+  .nol-diff-cell-removed {
+    background-color: Canvas;
+  }
+
+  .nol-diff-code {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .nol-diff-code::selection {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .nol-diff-code::highlight(nol-code-comment),
+  .nol-diff-code::highlight(nol-code-keyword),
+  .nol-diff-code::highlight(nol-code-control),
+  .nol-diff-code::highlight(nol-code-string),
+  .nol-diff-code::highlight(nol-code-number),
+  .nol-diff-code::highlight(nol-code-type),
+  .nol-diff-code::highlight(nol-code-function),
+  .nol-diff-code::highlight(nol-code-variable),
+  .nol-diff-code::highlight(nol-code-regex),
+  .nol-diff-code::highlight(nol-code-meta) {
+    color: CanvasText;
+  }
+
+  .nol-diff-code::highlight(nol-diff-added-change),
+  .nol-diff-code::highlight(nol-diff-removed-change) {
+    background-color: Canvas;
+    text-decoration: underline solid 2px Highlight;
+  }
+}

@@ -104,7 +104,7 @@ const kitSectionControls: readonly KitSectionControls[] = [
     "KeptOpenMenuItemDirective", "MentionFieldDirective", "MenuBarComponent", "MenuBarItemComponent", "MenuComponent", "MenuGroupActionDirective",
     "MenuGroupComponent", "MenuItemActionDirective", "MenuItemComponent", "MenuItemRowComponent", "MenuNoteComponent", "MenuOpensOnDirective", "MenuSeparatorComponent", "PopoverDirective", "PopoverTriggerDirective",
     "QuickInputComponent", "TooltipComponent"]),
-  new KitSectionControls(GalleryContentComponent, ["CardComponent", "DiffViewComponent", "PermissionCardComponent", "PermissionDetailsDirective", "PlanComponent", "ShellRunOutputDirective", "StepRowComponent", "TerminalOutputComponent", "ToolCallComponent", "ToolCallOutputDirective"])
+  new KitSectionControls(GalleryContentComponent, ["CardComponent", "DiffLinesComponent", "DiffViewComponent", "PermissionCardComponent", "PermissionDetailsDirective", "PlanComponent", "ShellRunOutputDirective", "StepRowComponent", "TerminalOutputComponent", "ToolCallComponent", "ToolCallOutputDirective"])
 ];
 
 class ModeScope {

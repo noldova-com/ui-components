@@ -16,7 +16,7 @@ LICENSE file in the root directory of this source tree.
   @let isOpen = !collapsed().has(file.id);
   @let fileState = fileStateOf(file);
   @let binary = binaryOf(file);
-  <section #fileSection class="nol-diff-file" [attr.aria-labelledby]="id + '-file-' + fileIndex">
+  <section class="nol-diff-file" [attr.aria-labelledby]="id + '-file-' + fileIndex">
     <div class="nol-diff-file-header">
       <button #toggle type="button" class="nol-diff-file-toggle" data-nol-resizes-row [id]="id + '-file-' + fileIndex" [attr.aria-expanded]="isOpen"
         [nolTooltip]="file.pathTooltip ?? ''" [nolTooltipAnchor]="partResources.diffFilePathSelector" [nolTooltipDisabled]="file.pathTooltip === null" (click)="toggleFile(file)"
@@ -46,75 +46,13 @@ LICENSE file in the root directory of this source tree.
       }
     </div>
     @if (isOpen) {
-      <div class="nol-diff-file-body">
-        @if (file.content.stateText; as text) {
-          @if (file.content.isPending) {
-            <div class="nol-diff-note nol-diff-note-pending"><nol-late-spinner /><span class="nol-diff-note-name">{{ text }}</span></div>
-          } @else {
-            <p class="nol-diff-note">{{ text }}</p>
-          }
-        }
-        @if (binary?.detail; as detail) {
-          <p class="nol-diff-note nol-diff-note-detail">{{ detail }}</p>
-        }
-        @if (isHeld(file)) {
-          <div class="nol-diff-held">
-            <p class="nol-diff-note">{{ partResources.diffHeldText }}</p>
-            <button type="button" nol-button class="nol-diff-load" data-nol-resizes-row [variant]="secondary" (click)="reveal(file, $event, fileSection)">{{ partResources.diffLoadLabel }}</button>
-          </div>
-        } @else {
-          @for (hunk of file.content.hunks; track hunk.id; let hunkIndex = $index, isLast = $last) {
-            @let hunkLabel = partResources.formatDiffHunkLabel(hunkIndex + 1, file.content.hunks.length);
-            @let hunkState = reviewOf(file).hunkState(hunk.id);
-            <div class="nol-diff-hunk" role="group" [attr.aria-label]="hunkLabel">
-              <div class="nol-diff-hunk-header">
-                @if (hunk.isNumbered) {
-                  <button type="button" nol-icon-button class="nol-diff-expand" data-nol-resizes-row="later"
-                    [icon]="partResources.diffExpandGlyphs[directions.Up]" [label]="partResources.diffExpandLabels[directions.Up]"
-                    [nolTooltip]="partResources.diffExpandLabels[directions.Up]" (click)="expand(file, hunk, directions.Up)"></button>
-                }
-                <span class="nol-diff-hunk-range" aria-hidden="true">{{ rangeOf(hunk) }}</span>
-                @if (hunkState !== undecided) {
-                  <span class="nol-diff-review">{{ partResources.diffReviewTexts[hunkState] }}</span>
-                }
-                @if (!readOnly()) {
-                  <ng-container [nolTemplateView]="reviewActions" [nolTemplateViewContext]="{ $implicit: file, hunk, subject: hunkLabel }"></ng-container>
-                }
-              </div>
-              <div class="nol-diff-hunk-lines" #lines [attr.aria-keyshortcuts]="lineKeys()">
-                @if (isSideBySide()) {
-                  @for (pair of pairsOf(hunk); track $index) {
-                    <div class="nol-diff-pair">
-                      @if (pair.oldLine; as line) {
-                        <ng-container [nolTemplateView]="cell" [nolTemplateViewContext]="{ $implicit: line, side: sides.Old, file, hunk, lines }"></ng-container>
-                      } @else {
-                        <div class="nol-diff-filler"></div>
-                      }
-                      @if (pair.newLine; as line) {
-                        <ng-container [nolTemplateView]="cell" [nolTemplateViewContext]="{ $implicit: line, side: sides.New, file, hunk, lines }"></ng-container>
-                      } @else {
-                        <div class="nol-diff-filler"></div>
-                      }
-                    </div>
-                  }
-                } @else {
-                  @for (line of hunk.lines; track $index) {
-                    <ng-container [nolTemplateView]="cell" [nolTemplateViewContext]="{ $implicit: line, side: line.side, file, hunk, lines }"></ng-container>
-                  }
-                }
-              </div>
-              @if (isLast && hunk.isNumbered) {
-                <button type="button" nol-icon-button class="nol-diff-expand nol-diff-expand-down" data-nol-resizes-row="later" [icon]="partResources.diffExpandGlyphs[directions.Down]"
-                  [label]="partResources.diffExpandLabels[directions.Down]" [nolTooltip]="partResources.diffExpandLabels[directions.Down]" (click)="expand(file, hunk, directions.Down)"></button>
-              }
-            </div>
-          }
-        }
-      </div>
+      <nol-diff-lines class="nol-diff-file-body" [file]="file" [label]="file.path" [layout]="layout()" [wrapped]="wrapped()" [collapseLimit]="collapseLimit()" [revealed]="revealed().has(file.id)"
+        [nolDiffLinesFrame]="hunkHeader" [nolDiffLinesFrameEnd]="hunkEnd" [nolDiffLinesFrameCanOpenFiles]="canOpenFiles()" (revealedChange)="reveal(file)"
+        (lineOpenRequested)="fileOpenRequested.emit($event)" (lineCommentRequested)="lineCommentRequested.emit($event)" />
     }
   </section>
 } @empty {
-  <p class="nol-diff-note nol-diff-empty">{{ partResources.diffEmptyText }}</p>
+  <p class="nol-diff-empty">{{ partResources.diffEmptyText }}</p>
 }
 
 <ng-template #reviewActions let-file let-hunk="hunk" let-subject="subject">
@@ -126,32 +64,26 @@ LICENSE file in the root directory of this source tree.
   </div>
 </ng-template>
 
-<ng-template #cell let-line let-side="side" let-file="file" let-hunk="hunk" let-lines="lines">
-  <div class="nol-diff-cell" [class]="kindClassOf(line)" [class.nol-diff-cell-changed]="line.kind !== contextKind"
-    (focusin)="activate($event, lines)" (keydown)="handleCellKey($event, lines, file, hunk, line, side)">
+<ng-template #hunkHeader let-hunk let-file="file" let-label="label">
+  @let hunkState = reviewOf(file).hunkState(hunk.id);
+  <div class="nol-diff-hunk-header">
     @if (hunk.isNumbered) {
-      <button type="button" class="nol-diff-comment material-symbols-rounded" tabindex="-1" aria-hidden="true" [nolTooltip]="partResources.diffCommentLabel"
-        (click)="comment(file, line, side)"><span>{{ partResources.diffCommentGlyph }}</span></button>
-    } @else {
-      <span aria-hidden="true"></span>
+      <button type="button" nol-icon-button class="nol-diff-expand" data-nol-resizes-row="later" [icon]="partResources.diffExpandGlyphs[directions.Up]"
+        [label]="partResources.diffExpandLabels[directions.Up]" [nolTooltip]="partResources.diffExpandLabels[directions.Up]" (click)="expand(file, hunk, directions.Up)"></button>
     }
-    @if (!hunk.isNumbered) {
-      @if (!isSideBySide()) {
-        <span class="nol-diff-number" aria-hidden="true"></span>
-      }
-      <span class="nol-diff-number" aria-hidden="true"></span>
-    } @else if (isSideBySide()) {
-      <span class="nol-diff-number" aria-hidden="true" (click)="openLine(file, line, side)">{{ line.numberOn(side) }}</span>
-    } @else {
-      @for (numberSide of numberSides; track numberSide) {
-        @if (line.hasNumberOn(numberSide)) {
-          <span class="nol-diff-number" aria-hidden="true" (click)="openLine(file, line, numberSide)">{{ line.numberOn(numberSide) }}</span>
-        } @else {
-          <span class="nol-diff-number" aria-hidden="true"></span>
-        }
-      }
+    <span class="nol-diff-hunk-range" aria-hidden="true">{{ rangeOf(hunk) }}</span>
+    @if (hunkState !== undecided) {
+      <span class="nol-diff-review">{{ partResources.diffReviewTexts[hunkState] }}</span>
     }
-    <span class="nol-diff-sign" aria-hidden="true">{{ signOf(line) }}</span>
-    <span class="nol-diff-text"><span class="nol-diff-hidden">{{ nameOf(hunk, line, side) }} </span><span class="nol-diff-code" [nolDiffCode]="tokensOf(line, side)" [nolDiffCodeText]="line.text" [nolDiffCodeChanges]="changesOf(hunk, line)"></span></span>
+    @if (!readOnly()) {
+      <ng-container [nolTemplateView]="reviewActions" [nolTemplateViewContext]="{ $implicit: file, hunk, subject: label }"></ng-container>
+    }
   </div>
+</ng-template>
+
+<ng-template #hunkEnd let-hunk let-file="file">
+  @if (hunk.isNumbered) {
+    <button type="button" nol-icon-button class="nol-diff-expand nol-diff-expand-down" data-nol-resizes-row="later" [icon]="partResources.diffExpandGlyphs[directions.Down]"
+      [label]="partResources.diffExpandLabels[directions.Down]" [nolTooltip]="partResources.diffExpandLabels[directions.Down]" (click)="expand(file, hunk, directions.Down)"></button>
+  }
 </ng-template>

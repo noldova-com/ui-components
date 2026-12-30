@@ -366,6 +366,7 @@ A control without padding has the ring outside its letters instead, one border w
 - [Configuration table](kit/configuration-table.md)
 - [Copy](kit/copy.md)
 - [Dialog](kit/dialog.md)
+- [Diff lines](kit/diff-lines.md)
 - [Diff view](kit/diff-view.md)
 - [Docking guide](kit/docking-guide.md)
 - [Drop line](kit/drop-line.md)

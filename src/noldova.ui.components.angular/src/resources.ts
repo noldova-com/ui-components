@@ -271,6 +271,8 @@ export class Resources {
   public static readonly twistieGlyph: IconName = "chevron_right";
   public static readonly arrowDownKey: string = "ArrowDown";
   public static readonly arrowUpKey: string = "ArrowUp";
+  public static readonly diffHunkLinesSelector: string = ".nol-diff-hunk-lines";
+  public static readonly diffCellSelector: string = ".nol-diff-cell";
   public static readonly homeKey: string = "Home";
   public static readonly endKey: string = "End";
   public static readonly pageDownKey: string = "PageDown";
@@ -420,6 +422,10 @@ export class Resources {
 
   public static formatAuthorColorOutOfRange(parameter: string, value: number): string {
     return `The ${parameter} must be a whole number from 1 to ${Resources.authorColorCount}, one of the author colors; ${value} is not.`;
+  }
+
+  public static formatDiffHunkLabel(index: number, count: number): string {
+    return `Change ${index} of ${count}`;
   }
 
   public static formatDiffTextEmpty(subject: string): string {

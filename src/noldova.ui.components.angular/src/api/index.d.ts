@@ -6470,6 +6470,99 @@ export declare class DiffShortcut {
 }
 
 /**
+ * One file's changed lines, `nol-diff-lines`, without the bar, the file
+ * headers, the hunk headers and the line numbers of
+ * {@link DiffViewComponent}, for an app that shows them under a row of its
+ * own that already names the file. It is a group named by its label; each
+ * hunk is a group named "Change 2 of 5", 0.5rem below the one before it.
+ *
+ * The backgrounds of added and removed lines reach both edges. The text
+ * starts at the inset the owner sets in `--nol-diff-lines-inset`, 1.25rem
+ * when it sets none, with the + or - sign right before it, so the text can
+ * line up with the row above; the notes start there too. The lines are
+ * colored, tinted, signed and named for screen readers as in the diff view.
+ * With wrap off, all hunks scroll sideways together.
+ *
+ * The lines are one Tab stop, which stays on the line last focused; Up and
+ * Down, Home and End move among them, across the hunks. A file whose content
+ * is {@link DiffPending}, {@link DiffReadFailure} or {@link DiffBinary}, or
+ * that is over the limit, shows the diff view's note in place of its lines.
+ *
+ * @example
+ * ```ts
+ * import { Component } from "@angular/core";
+ * import { DiffAddedLine, DiffFile, DiffFileStatus, DiffHunk, DiffHunks, DiffLinesComponent } from "@noldova/ui.components.angular";
+ *
+ * @Component({
+ *   selector: "nol-changed-notes",
+ *   imports: [DiffLinesComponent],
+ *   template: "<nol-diff-lines style=\"--nol-diff-lines-inset: 2rem\" [file]=\"file\" [label]=\"file.path\" />"
+ * })
+ * export class ChangedNotesComponent {
+ *   protected readonly file: DiffFile = new DiffFile("notes", "notes.md", null, DiffFileStatus.Added, 1, 0, "Markdown",
+ *     new DiffHunks([new DiffHunk("h1", 0, 0, 1, 1, [new DiffAddedLine(1, "# Notes")])]));
+ * }
+ * ```
+ */
+export declare class DiffLinesComponent {
+  /**
+   * The file whose changed lines, or note, show.
+   */
+  public readonly file: InputSignal<DiffFile>;
+
+  /**
+   * The accessible name, such as the file's path.
+   */
+  public readonly label: InputSignal<string>;
+
+  /**
+   * How the hunks are laid out; unified when not bound.
+   */
+  public readonly layout: InputSignal<DiffLayout>;
+
+  /**
+   * Whether long lines wrap; false when not bound, so they scroll sideways.
+   */
+  public readonly wrapped: InputSignal<boolean>;
+
+  /**
+   * When the file's changes wait behind Load diff;
+   * {@link DiffCollapseLimit.standard} when not bound.
+   */
+  public readonly collapseLimit: InputSignal<DiffCollapseLimit>;
+
+  /**
+   * Whether the person loaded a file over the limit with Load diff; false
+   * until they do or it is bound. Load diff passes the focus it has to the
+   * first line.
+   */
+  public readonly revealed: ModelSignal<boolean>;
+
+  /**
+   * Creates the component, which Angular does for each `nol-diff-lines`
+   * element.
+   *
+   * @example
+   * ```ts
+   * import { Component, type WritableSignal, signal } from "@angular/core";
+   * import { DiffFile, DiffFileStatus, DiffLayout, DiffLinesComponent, DiffPending } from "@noldova/ui.components.angular";
+   *
+   * @Component({
+   *   selector: "nol-loading-lines",
+   *   imports: [DiffLinesComponent],
+   *   template: "<nol-diff-lines [file]=\"file()\" [label]=\"file().path\" [layout]=\"layout\" [wrapped]=\"true\" [(revealed)]=\"revealed\" />"
+   * })
+   * export class LoadingLinesComponent {
+   *   public readonly file: WritableSignal<DiffFile> = signal(new DiffFile("app", "src/app.ts", null, DiffFileStatus.Modified, 4, 1, "TypeScript", new DiffPending()));
+   *   protected readonly layout: DiffLayout = DiffLayout.SideBySide;
+   *   protected readonly revealed: WritableSignal<boolean> = signal(false);
+   * }
+   * ```
+   */
+  public constructor();
+}
+
+/**
  * A reviewable diff, `nol-diff-view`: a region with a toolbar for its
  * layout and word wrap, then each file as a section headed by a button that
  * collapses and expands it, its path, status, counts and review state, Open

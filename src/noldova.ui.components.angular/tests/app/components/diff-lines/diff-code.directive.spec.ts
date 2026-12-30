@@ -9,7 +9,7 @@
 import { Component, PLATFORM_ID, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
-import { DiffCodeDirective } from "../../../../src/app/components/diff-view/diff-code.directive";
+import { DiffCodeDirective } from "../../../../src/app/components/diff-lines/diff-code.directive";
 import { CodeTokenKind } from "../../../../src/app/enums/code-token-kind";
 import { DiffSide } from "../../../../src/app/enums/diff-side";
 import { CodeToken } from "../../../../src/app/models/code-token";

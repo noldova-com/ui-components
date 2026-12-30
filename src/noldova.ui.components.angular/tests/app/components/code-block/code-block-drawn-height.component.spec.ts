@@ -11,7 +11,7 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { CodeBlockComponent } from "../../../../src/app/components/code-block/code-block.component";
 import { SiteCodeBlockComponent } from "../../../../src/app/components/code-block/site-code-block.component";
-import { DiffCodeDirective } from "../../../../src/app/components/diff-view/diff-code.directive";
+import { DiffCodeDirective } from "../../../../src/app/components/diff-lines/diff-code.directive";
 import { MarkdownDocumentComponent } from "../../../../src/app/components/markdown-document/markdown-document.component";
 import { ToolCallCodeDirective } from "../../../../src/app/components/tool-call/tool-call-code.directive";
 import { VirtualListComponent } from "../../../../src/app/components/virtual-list/virtual-list.component";

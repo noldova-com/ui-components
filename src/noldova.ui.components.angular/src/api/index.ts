@@ -33,6 +33,7 @@ export { ConfigurationTableComponent } from "../app/components/configuration-tab
 export { ConfigurationTableDirective } from "../app/components/configuration-table/configuration-table.directive.js";
 export { DialogComponent } from "../app/components/dialog/dialog.component.js";
 export { DialogDescriptionDirective } from "../app/components/dialog/dialog-description.directive.js";
+export { DiffLinesComponent } from "../app/components/diff-lines/diff-lines.component.js";
 export { DiffViewComponent } from "../app/components/diff-view/diff-view.component.js";
 export { DockingGuideComponent } from "../app/components/docking-guide/docking-guide.component.js";
 export { DockingPlateComponent } from "../app/components/docking-plate/docking-plate.component.js";

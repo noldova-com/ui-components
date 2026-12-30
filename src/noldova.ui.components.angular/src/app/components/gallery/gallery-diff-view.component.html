@@ -25,3 +25,21 @@ LICENSE file in the root directory of this source tree.
     <nol-diff-view class="nol-gallery-narrow" [label]="text.diffLabel" [files]="diffLong" [wrapped]="true" />
   </nol-gallery-cell>
 </nol-gallery-specimen>
+
+<nol-gallery-specimen [name]="text.diffLines" [size]="sizes.Full" noHover>
+  <nol-gallery-cell [caption]="text.defaultState"><nol-diff-lines [label]="twoHunks.path" [file]="twoHunks" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffLinesUnderRowCaption">
+    <div class="nol-gallery-diff-file">
+      <div class="nol-gallery-diff-row">{{ twoHunks.path }}</div>
+      <nol-diff-lines class="nol-gallery-diff-lines" [label]="twoHunks.path" [file]="twoHunks" />
+    </div>
+  </nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffSideBySideCaption"><nol-diff-lines [label]="twoHunks.path" [file]="twoHunks" [layout]="sideBySide" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffLinesHeldCaption"><nol-diff-lines [label]="twoHunks.path" [file]="twoHunks" [collapseLimit]="diffHeldLimit" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffLinesLoadingCaption"><nol-diff-lines [label]="pendingFile.path" [file]="pendingFile" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffLinesFailedCaption"><nol-diff-lines [label]="failedFile.path" [file]="failedFile" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.diffLinesBinaryCaption"><nol-diff-lines [label]="binaryFile.path" [file]="binaryFile" /></nol-gallery-cell>
+  <nol-gallery-cell [caption]="text.focus"><nol-diff-lines nolGalleryFocus=".nol-diff-cell-changed" [label]="twoHunks.path" [file]="twoHunks" /></nol-gallery-cell>
+  <nol-gallery-cell long [caption]="text.longCaption"><nol-diff-lines class="nol-gallery-narrow" [label]="longFile.path" [file]="longFile" /></nol-gallery-cell>
+  <nol-gallery-cell long [caption]="text.diffWrappedCaption"><nol-diff-lines class="nol-gallery-narrow" [label]="longFile.path" [file]="longFile" [wrapped]="true" /></nol-gallery-cell>
+</nol-gallery-specimen>
