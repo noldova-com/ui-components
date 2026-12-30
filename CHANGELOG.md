@@ -4,6 +4,16 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.145
+
+Every line is about `@noldova/ui.components.angular`.
+
+- New part `nol-diff-lines`: the changed lines of one file, without the diff view's bar, file header, group lines and line numbers, for an app that already has a row for each file. The colors reach both edges, and the text starts at the inset the app sets in `--nol-diff-lines-inset`, 1.25rem unless set, with `+` or `-` before it. The whole file is one Tab stop. The diff view now draws its files with this part and looks and works as before (#1088).
+- In the diff view, colors of a file's old language, and marked words of a line that lost its counterpart, no longer stay when a file is refreshed with the same lines (#1088).
+- A quiet sash shows the same bar as every sash while it is in use: after the pointer rests on it for 300 ms, while it is dragged and while it has the keyboard focus. Before, it showed only its three dots. At rest it still shows nothing (#1092).
+- While a tab is renamed, it grows and shrinks with the typed name, up to the tab's usual largest width. Before, the field was only as wide as the old title. It is never narrower than a quarter of that largest width (#1086).
+- A tab gets no narrower than its icon, badge and close button need, so in a very full row a close button no longer lies on the next tab's icon. A row that is still too narrow overflows, and scrolls where the app lets it. The spaces inside a tab's name show as they were typed, and a line break shows as a space (#1086).
+
 ## 0.0.144
 
 Every line is about `@noldova/ui.components.angular`.
