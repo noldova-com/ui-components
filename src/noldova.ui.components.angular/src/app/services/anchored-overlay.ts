@@ -8,7 +8,7 @@
 
 import { type GlobalPositionStrategy, type OverlayRef, createGlobalPositionStrategy, createOverlayRef } from "@angular/cdk/overlay";
 import type { ComponentPortal, TemplatePortal } from "@angular/cdk/portal";
-import { type ComponentRef, type EmbeddedViewRef, type Injector, type Signal, type WritableSignal, afterEveryRender, effect, signal, untracked } from "@angular/core";
+import { type ComponentRef, type EmbeddedViewRef, type Injector, type Signal, type WritableSignal, afterEveryRender, signal, untracked } from "@angular/core";
 import { type Observable, Subject } from "rxjs";
 
 import "@noldova/context.core";
@@ -19,6 +19,7 @@ import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { ClockTokens } from "../models/clock-tokens.js";
 import { ContentMovedEvent } from "../models/content-moved-event.js";
 import { DomNode } from "../models/dom-node.js";
+import { DomType } from "../models/dom-type.js";
 import { ElementVisibility } from "../models/element-visibility.js";
 import type { OverlayAnchoring } from "../models/overlay-anchoring.js";
 import type { OverlayPlacement } from "../models/overlay-placement.js";
@@ -33,6 +34,7 @@ import type { LayeredPane } from "./layered-pane.js";
 import { OverlayBoundsService } from "./overlay-bounds.service.js";
 import type { OverlayLayers } from "./overlay-layers.js";
 import { OverlayOriginsService } from "./overlay-origins.service.js";
+import { WindowPlaces } from "./window-places.js";
 
 export class AnchoredOverlay {
   // A scroll stops at a whole device pixel, so an element scrolled just into view may reach this far past the edge.
@@ -45,6 +47,7 @@ export class AnchoredOverlay {
   private readonly origins: OverlayOriginsService;
   private readonly layers: OverlayLayers | null;
   private readonly layered: LayeredPane | null;
+  private readonly places: WindowPlaces;
   private readonly timeSource: ITimeSource;
   private readonly observers: IResizeObservers;
   private readonly cleanups: (() => void)[] = [];
@@ -79,12 +82,12 @@ export class AnchoredOverlay {
     this.bounds = injector.get(OverlayBoundsService);
     this.origins = injector.get(OverlayOriginsService);
     this.layers = injector.get(OverlayLayerTokens.layers);
+    this.places = new WindowPlaces(this.layers);
     this.timeSource = injector.get(ClockTokens.timeSource);
     this.observers = injector.get(ResizeTokens.observers);
     this.strategy = createGlobalPositionStrategy(injector);
     this.overlay = createOverlayRef(injector, { positionStrategy: this.strategy, panelClass });
-    this.layered = Object.isNull(this.layers) || layerUse === OverlayLayerUse.Never ? null
-      : this.layers.paneOf(this.overlay, layerUse === OverlayLayerUse.TakingFocus, () => this.observeSize());
+    this.layered = this.layers?.paneOf(this.overlay, layerUse, () => this.observeSize()) ?? null;
     this.overlay.detachments().subscribe(() => this.release());
     this.reset();
     this.isReset = true;
@@ -157,7 +160,7 @@ export class AnchoredOverlay {
     const focused = (): void => this.noteScroll();
     const scrolled = (event: Event): void => {
       const target = event.target;
-      if (!DomNode.isNode(target) || pane.contains(target))
+      if (!DomType.is(target, Node) || pane.contains(target))
         this.noteScroll();
       else if (target.contains(origin) && this.hasOriginMoved(origin))
         this.originLostValue.next();
@@ -243,7 +246,7 @@ export class AnchoredOverlay {
     this.overlay.updatePosition();
     const height = Object.isNull(placement.maxHeight) ? size.height : Math.min(size.height, placement.maxHeight);
     const pane = new DOMRectReadOnly(size.left + placement.left, size.top + placement.top, size.width, height);
-    untracked(() => this.layered?.place(pane));
+    untracked(() => this.layered?.place(pane, anchor));
     this.showFocus();
     this.placementValue = placement;
     this.side.set(placement.side);
@@ -253,6 +256,10 @@ export class AnchoredOverlay {
     this.isReset = false;
     this.changes.takeRecords();
     this.isChanged = false;
+  }
+
+  public takeFocus(): void {
+    untracked(() => this.layered?.takeFocus());
   }
 
   public close(): void {
@@ -279,17 +286,8 @@ export class AnchoredOverlay {
   }
 
   private followAreas(): void {
-    if (Object.isNull(this.layers) || Object.isNull(this.layered))
-      return;
-    const layer = this.layers.layer;
-    let seen = untracked(layer.areas);
-    const areas = untracked(() => effect(() => {
-      const covered = layer.areas();
-      if (covered !== seen)
-        untracked(() => this.reposition());
-      seen = covered;
-    }, { injector: this.injector }));
-    this.cleanups.push(() => areas.destroy());
+    if (!Object.isNull(this.layers) && !Object.isNull(this.layered))
+      this.cleanups.push(this.layers.followAreas(this.injector, () => this.reposition()));
   }
 
   private showFocus(): void {
@@ -395,6 +393,6 @@ export class AnchoredOverlay {
   }
 
   private boxOf(element: Element): DOMRect {
-    return Object.isNull(this.layers) ? element.getBoundingClientRect() : this.layers.boxOf(element);
+    return this.places.boxOf(element);
   }
 }

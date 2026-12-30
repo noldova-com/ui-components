@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { DomType } from "./dom-type.js";
 import { GraphemeText } from "./grapheme-text.js";
 import type { IRenderedChildren } from "../interfaces/i-rendered-children.js";
 import { Resources } from "../../resources.js";
@@ -74,10 +75,10 @@ export class RenderedText {
     else {
       const walked: Set<Node> = new Set();
       for (const change of changed) {
-        const [node, after, removed]: readonly [Node, Node | null, readonly Node[]] = change instanceof Node
+        const [node, after, removed]: readonly [Node, Node | null, readonly Node[]] = DomType.is(change, Node)
           ? [change, null, []]
           : [change.parent, change.after, change.removed];
-        if (node instanceof Text) {
+        if (DomType.is(node, Text)) {
           RenderedText.written.delete(node);
           this.cut.delete(node);
         }
@@ -158,14 +159,14 @@ export class RenderedText {
 
   private holdsText(node: Node): boolean {
     for (let child = node.firstChild; !Object.isNull(child); child = child.nextSibling)
-      if (child instanceof Text ? !RenderedText.isLayout(child) && RenderedText.textOf(child).length > 0
+      if (DomType.is(child, Text) ? !RenderedText.isLayout(child) && RenderedText.textOf(child).length > 0
         : this.isShown(child) && (RenderedText.isWhole(child) || this.holdsText(child)))
         return true;
     return false;
   }
 
   private fullCountOf(child: Node): number {
-    if (child instanceof Text)
+    if (DomType.is(child, Text))
       return RenderedText.isLayout(child) ? 0 : RenderedText.originalOf(child).count;
     return this.isShown(child) ? this.countOf(child) : 0;
   }
@@ -178,7 +179,7 @@ export class RenderedText {
     for (let child = Object.isNull(last) ? node.firstChild : last.nextSibling; !Object.isNull(child); child = child.nextSibling) {
       const left = this.left;
       this.showChild(child);
-      isWhole &&= left - this.left === this.fullCountOf(child) && !(child instanceof HTMLElement && this.hidden.has(child));
+      isWhole &&= left - this.left === this.fullCountOf(child) && !(DomType.is(child, HTMLElement) && this.hidden.has(child));
       if (isWhole) {
         [last, total] = [child, total + left - this.left];
         this.wholeThroughs.set(child, total);
@@ -207,7 +208,7 @@ export class RenderedText {
   }
 
   private showChild(child: Node): void {
-    if (child instanceof Text)
+    if (DomType.is(child, Text))
       this.showText(child);
     else if (this.isShown(child))
       this.showElement(child);
@@ -303,7 +304,7 @@ export class RenderedText {
   }
 
   private isShown(node: Node): node is HTMLElement {
-    return node instanceof HTMLElement && !node.classList.contains(Resources.codeBlockHeaderClass) && !node.hasAttribute(Resources.revealSkipAttribute)
+    return DomType.is(node, HTMLElement) && !node.classList.contains(Resources.codeBlockHeaderClass) && !node.hasAttribute(Resources.revealSkipAttribute)
       && (!node.hidden || this.hidden.has(node));
   }
 
@@ -332,7 +333,7 @@ export class RenderedText {
 
   private static *textsOf(node: Node): Generator<Text> {
     for (const child of node.childNodes)
-      if (child instanceof Text)
+      if (DomType.is(child, Text))
         yield child;
       else
         yield* RenderedText.textsOf(child);
@@ -343,7 +344,7 @@ export class RenderedText {
   }
 
   private static isWhole(node: Node): boolean {
-    return node instanceof HTMLElement && (node.classList.contains(RenderedTextResources.markdownImageClass) || node.classList.contains(RenderedTextResources.markdownMathClass));
+    return DomType.is(node, HTMLElement) && (node.classList.contains(RenderedTextResources.markdownImageClass) || node.classList.contains(RenderedTextResources.markdownMathClass));
   }
 
   private static writeAppendingGrowth(node: Text, data: string): void {

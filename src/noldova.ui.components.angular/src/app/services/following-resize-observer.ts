@@ -14,12 +14,12 @@ import type { LayerMoves } from "./layer-moves.js";
 // Watches elements that stand in one place with an observer of that place's window, and with one of its new window once it has moved.
 export class FollowingResizeObserver {
   private readonly targets: Set<Element> = new Set();
-  private readonly moves: Subscription;
+  private readonly moves: Subscription | undefined;
   private observer: ResizeObserver;
 
-  public constructor(observers: IResizeObservers, moves: LayerMoves, place: Element, callback: ResizeObserverCallback) {
+  public constructor(observers: IResizeObservers, moves: LayerMoves | null, place: Element, callback: ResizeObserverCallback) {
     this.observer = observers.create(callback, place);
-    this.moves = moves.moved.subscribe(moved => {
+    this.moves = moves?.moved.subscribe(moved => {
       if (!moved.contains(place))
         return;
       this.observer.disconnect();
@@ -39,7 +39,7 @@ export class FollowingResizeObserver {
   }
 
   public end(): void {
-    this.moves.unsubscribe();
+    this.moves?.unsubscribe();
     this.clear();
   }
 }

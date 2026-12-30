@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { DomType } from "./dom-type.js";
 import { ElementVisibility } from "./element-visibility.js";
 
 // Which controls Tab stops at. A group of radio buttons is one stop: its checked one, or any of them while none is checked, and none of them once the
@@ -29,6 +30,6 @@ export class KeyboardStops {
   }
 
   private static isGrouped(element: HTMLElement): element is HTMLInputElement {
-    return element instanceof HTMLInputElement && element.type === KeyboardStops.RADIO && !String.isNullOrEmpty(element.name);
+    return DomType.is(element, HTMLInputElement) && element.type === KeyboardStops.RADIO && !String.isNullOrEmpty(element.name);
   }
 }

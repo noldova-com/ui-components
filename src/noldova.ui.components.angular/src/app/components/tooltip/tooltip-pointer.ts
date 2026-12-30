@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { DomType } from "../../models/dom-type.js";
 import type { PlacedBoxes } from "../../models/placed-boxes.js";
 import { PointerGraceArea } from "../../models/pointer-grace-area.js";
 import type { ITooltipPointerOwner } from "../../interfaces/i-tooltip-pointer-owner.js";
@@ -14,24 +15,30 @@ import { TooltipDirectiveResources } from "./tooltip-directive.resources.js";
 
 // Follows the pointer by its place while a tooltip shows. The tooltip takes no press, click or wheel turn, which go to what lies under it (#1070),
 // so its own events can't tell that the pointer is on it. Only where it lies over a web page inside the page, which keeps the pointer's moves to
-// itself, does a cover on that part take the pointer, as it would be lost there.
+// itself, does a cover on that part take the pointer, as it would be lost there. In the app's layer, a window of its own that tells the page what
+// happens there, nothing of the page lies under the tooltip.
 export class TooltipPointer {
   private readonly document: Document;
   private readonly host: HTMLElement;
   private readonly pane: HTMLElement;
   private readonly owner: ITooltipPointerOwner;
   private isInside: boolean = false;
+  private isPassing: boolean = false;
   private covers: readonly HTMLElement[] = [];
   private covered: PlacedBoxes | null = null;
   private area: PointerGraceArea | null = null;
   private readonly move: (event: PointerEvent) => void = event => this.follow(event);
   private readonly out: (event: PointerEvent) => void = event => {
-    if (Object.isNull(event.relatedTarget) && (this.isInside || !Object.isNull(this.area)))
+    if (!Object.isNull(event.relatedTarget) || (!this.isInside && Object.isNull(this.area)))
+      return;
+    if (this.isElsewhere)
+      this.pass();
+    else
       this.lose();
   };
   private readonly down: (event: PointerEvent) => void = event => {
     const boxes = this.owner.placedBoxes;
-    if (!Object.isNull(boxes) && TooltipPointer.isIn(boxes.pane, event) && !TooltipPointer.isPartOf(this.pane, event.target))
+    if (!Object.isNull(boxes) && TooltipPointer.isIn(boxes.pane, TooltipPointer.pointOf(event)) && !TooltipPointer.isPartOf(this.pane, event.target))
       this.owner.press();
   };
 
@@ -51,11 +58,17 @@ export class TooltipPointer {
     return this.isInside;
   }
 
-  public leaveHost(event: PointerEvent, boxes: PlacedBoxes): void {
-    if (TooltipPointer.isIn(boxes.pane, event))
+  private get isElsewhere(): boolean {
+    return this.pane.ownerDocument !== this.document;
+  }
+
+  public leaveHost(point: DOMPoint, boxes: PlacedBoxes, isPassing: boolean): void {
+    if (TooltipPointer.isIn(boxes.pane, point))
       this.enter();
     else
-      this.cross(event, boxes.origin, boxes.pane);
+      this.cross(point, boxes.origin, boxes.pane);
+    if (isPassing && (this.isInside || !Object.isNull(this.area)))
+      this.pass();
   }
 
   public stop(): void {
@@ -72,16 +85,21 @@ export class TooltipPointer {
       return;
     if (boxes !== this.covered)
       this.cover(boxes);
+    if (this.isPassing) {
+      this.isPassing = false;
+      this.owner.keep();
+    }
+    const point = TooltipPointer.pointOf(event);
     if (TooltipPointer.isPartOf(this.pane, event.target) && this.isOverControl(event))
       this.uncover();
-    const isOnPage = event.target instanceof Element && event.target.matches(TooltipDirectiveResources.embeddedPageSelector);
+    const isOnPage = DomType.is(event.target, Element) && event.target.matches(TooltipDirectiveResources.embeddedPageSelector);
     if (TooltipPointer.isPartOf(this.host, event.target)) {
       if (this.isInside || !Object.isNull(this.area))
         this.owner.keep();
       this.isInside = false;
       this.area = null;
     }
-    else if (TooltipPointer.isIn(boxes.pane, event)) {
+    else if (TooltipPointer.isIn(boxes.pane, point)) {
       if (isOnPage)
         this.cover(boxes);
       if (!this.isInside)
@@ -90,12 +108,12 @@ export class TooltipPointer {
     else if (this.isInside) {
       this.isInside = false;
       this.cover(boxes);
-      this.cross(event, boxes.pane, boxes.origin);
+      this.cross(point, boxes.pane, boxes.origin);
       this.limitCrossing(isOnPage);
       this.owner.release(event.target);
     }
     else if (!Object.isNull(this.area)) {
-      if (this.area.contains(TooltipPointer.pointOf(event)))
+      if (this.area.contains(point))
         this.limitCrossing(isOnPage);
       else
         this.lose();
@@ -118,8 +136,7 @@ export class TooltipPointer {
     this.owner.keep();
   }
 
-  private cross(event: PointerEvent, from: DOMRectReadOnly, to: DOMRectReadOnly): void {
-    const point = TooltipPointer.pointOf(event);
+  private cross(point: DOMPoint, from: DOMRectReadOnly, to: DOMRectReadOnly): void {
     const area = new PointerGraceArea(point, from, to);
     if (!area.contains(point)) {
       this.lose();
@@ -129,8 +146,15 @@ export class TooltipPointer {
     this.owner.keep();
   }
 
+  // The pointer went from one window to the other, or out of both, which the next event tells, or none.
+  private pass(): void {
+    this.isPassing = true;
+    this.owner.pass();
+  }
+
   private lose(): void {
     this.isInside = false;
+    this.isPassing = false;
     this.area = null;
     this.owner.lose();
   }
@@ -144,7 +168,7 @@ export class TooltipPointer {
   private cover(boxes: PlacedBoxes | null): void {
     this.uncover();
     this.covered = boxes;
-    if (Object.isNull(boxes))
+    if (Object.isNull(boxes) || this.isElsewhere)
       return;
     const pages = [...this.document.querySelectorAll(TooltipDirectiveResources.embeddedPageSelector)].map(t => TooltipPointer.sharedPart(boxes.pane, t.getBoundingClientRect()));
     this.covers = pages.filter(t => t.width > 0 && t.height > 0).map(t => {
@@ -168,11 +192,11 @@ export class TooltipPointer {
   }
 
   private static isPartOf(element: HTMLElement, target: EventTarget | null): boolean {
-    return target instanceof Node && element.contains(target);
+    return DomType.is(target, Node) && element.contains(target);
   }
 
-  private static isIn(box: DOMRectReadOnly, event: PointerEvent): boolean {
-    return event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
+  private static isIn(box: DOMRectReadOnly, point: DOMPoint): boolean {
+    return point.x >= box.left && point.x < box.right && point.y >= box.top && point.y < box.bottom;
   }
 
   private static pointOf(event: PointerEvent): DOMPoint {

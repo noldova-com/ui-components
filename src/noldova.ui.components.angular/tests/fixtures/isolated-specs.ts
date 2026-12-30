@@ -29,6 +29,7 @@ export class IsolatedSpecs {
     "tests/app/models/rendered-text-reads.spec.ts",
     "tests/app/services/code-highlighter-lifetime.spec.ts",
     "tests/app/services/code-highlighter-time-limit.spec.ts",
+    "tests/app/services/layer-listeners.spec.ts",
     "tests/app/services/overlay-bounds-server.service.spec.ts",
     "tests/fixtures/timer-globals.fixture.spec.ts",
     "tests/testing/services/kit-stylesheet-fixture.spec.ts"

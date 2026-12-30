@@ -12,6 +12,7 @@ import "@noldova/context.core";
 
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import type { IVirtualCopiedRows } from "../interfaces/i-virtual-copied-rows.js";
+import { DomType } from "../models/dom-type.js";
 import { MarkdownSelection } from "../models/markdown-selection.js";
 import { VirtualRowCopy } from "../models/virtual-row-copy.js";
 import { VirtualRowSpan } from "../models/virtual-row-span.js";
@@ -352,9 +353,9 @@ export class VirtualListSelection<T> {
     for (let node: Node | null = nodes.currentNode; !Object.isNull(node); node = nodes.nextNode()) {
       if (!part.intersectsNode(node))
         continue;
-      if (node instanceof HTMLImageElement)
+      if (DomType.is(node, HTMLImageElement))
         return false;
-      if (!(node instanceof Text) || Object.isNull(node.parentElement))
+      if (!DomType.is(node, Text) || Object.isNull(node.parentElement))
         continue;
       const text = node.data.slice(node === part.startContainer ? part.startOffset : 0, node === part.endContainer ? part.endOffset : node.length);
       if (text.trim().length > 0 && getComputedStyle(node.parentElement).userSelect !== VirtualListSelectionResources.unselectable)

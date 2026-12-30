@@ -15,6 +15,6 @@ export class LayerEventsResources {
   public static readonly mouseEvents: ReadonlySet<string> = new Set([Resources.mousedownEvent]);
   public static readonly scrollEvents: ReadonlySet<string> = new Set([DomResources.scrollEvent]);
   public static readonly capturedEvents: readonly string[] = ["focus", Resources.blurEvent, Resources.mousedownEvent, "pointerdown", Resources.clickEvent, "auxclick", "contextmenu"];
-  public static readonly passiveEvents: readonly string[] = [DomResources.pointermoveEvent, DomResources.scrollEvent];
+  public static readonly passiveEvents: readonly string[] = [DomResources.pointermoveEvent, DomResources.pointerOutEvent, DomResources.scrollEvent];
   public static readonly bubbledEvents: readonly string[] = [DomResources.keydownEvent, DomResources.focusInEvent];
 }

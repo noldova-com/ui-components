@@ -12,6 +12,7 @@ import "@noldova/context.core";
 
 import { ToolbarOrientation } from "../../enums/toolbar-orientation.js";
 import { DomResources } from "../../../dom-resources.js";
+import { DomType } from "../../models/dom-type.js";
 import { ToolbarItemDirective } from "./toolbar-item.directive.js";
 import { ToolbarResources } from "./toolbar.resources.js";
 
@@ -77,14 +78,14 @@ export class ToolbarDirective {
 
   protected leave(event: FocusEvent): void {
     const { relatedTarget, target } = event;
-    if (relatedTarget instanceof Node && this.host.contains(relatedTarget))
+    if (DomType.is(relatedTarget, Node) && this.host.contains(relatedTarget))
       return;
-    if (relatedTarget instanceof Node && relatedTarget.isConnected) {
+    if (DomType.is(relatedTarget, Node) && relatedTarget.isConnected) {
       this.hasFocus = false;
       return;
     }
     queueMicrotask(() => {
-      if (target instanceof Node && target.isConnected && !this.host.contains(this.host.ownerDocument.activeElement))
+      if (DomType.is(target, Node) && target.isConnected && !this.host.contains(this.host.ownerDocument.activeElement))
         this.hasFocus = false;
     });
   }

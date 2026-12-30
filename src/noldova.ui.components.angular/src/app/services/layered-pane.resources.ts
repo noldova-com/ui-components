@@ -10,5 +10,6 @@ export class LayeredPaneResources {
   public static readonly popoverAttribute: string = "popover";
   public static readonly manualPopover: string = "manual";
   public static readonly inLayerPosition: string = "absolute";
+  public static readonly openPopoverSelector: string = ":popover-open";
   public static readonly everyElementSelector: string = "*";
 }

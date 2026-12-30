@@ -22,7 +22,8 @@ export class PointerDrag {
     this.element = element;
     this.pointerId = press.pointerId;
     const document = element.ownerDocument;
-    const isInside = (event: PointerEvent): boolean => event.clientX >= 0 && event.clientY >= 0 && event.clientX < window.innerWidth && event.clientY < window.innerHeight;
+    const view = document.defaultView as Window;
+    const isInside = (event: PointerEvent): boolean => event.clientX >= 0 && event.clientY >= 0 && event.clientX < view.innerWidth && event.clientY < view.innerHeight;
     const isOwn = (event: PointerEvent): boolean => event.pointerId === this.pointerId;
     const onMove = (event: PointerEvent): void => {
       if (!isOwn(event))
@@ -53,14 +54,14 @@ export class PointerDrag {
     document.addEventListener(PointerDragResources.pointercancelEvent, onLost);
     element.addEventListener(PointerDragResources.lostpointercaptureEvent, onLost);
     document.addEventListener(DomResources.keydownEvent, onKey, { capture: true });
-    window.addEventListener(Resources.blurEvent, onBlur);
+    view.addEventListener(Resources.blurEvent, onBlur);
     this.stopListening = () => {
       document.removeEventListener(DomResources.pointermoveEvent, onMove);
       document.removeEventListener(PointerDragResources.pointerupEvent, onUp);
       document.removeEventListener(PointerDragResources.pointercancelEvent, onLost);
       element.removeEventListener(PointerDragResources.lostpointercaptureEvent, onLost);
       document.removeEventListener(DomResources.keydownEvent, onKey, { capture: true });
-      window.removeEventListener(Resources.blurEvent, onBlur);
+      view.removeEventListener(Resources.blurEvent, onBlur);
     };
   }
 

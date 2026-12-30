@@ -15,12 +15,15 @@ import { type ComponentRef, DestroyRef, Injector, type Signal, type WritableSign
 import "@noldova/context.core";
 
 import { OverlayAlignment } from "../../enums/overlay-alignment.js";
+import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
 import type { ITooltipPointerOwner } from "../../interfaces/i-tooltip-pointer-owner.js";
 import type { ITooltipSource } from "../../interfaces/i-tooltip-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import { DomType } from "../../models/dom-type.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
+import { OverlayLayerTokens } from "../../models/overlay-layer-tokens.js";
 import type { OverlaySide } from "../../models/overlay-side.js";
 import type { PlacedBoxes } from "../../models/placed-boxes.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
@@ -28,6 +31,7 @@ import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { HoverPopoverTracker } from "../../services/hover-popover-tracker.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
+import { WindowPlaces } from "../../services/window-places.js";
 import { DomResources } from "../../../dom-resources.js";
 import { TooltipDirectiveResources } from "./tooltip-directive.resources.js";
 import { TooltipPointer } from "./tooltip-pointer.js";
@@ -46,6 +50,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
   private readonly document: Document = inject(DOCUMENT);
   private readonly popups: readonly IPopupTrigger[] = (inject(TooltipTokens.popupTriggers, { self: true, optional: true }) ?? []).filter(t => !Object.isNull(t));
   private readonly avoided: Signal<OverlaySide> | null = inject(TooltipTokens.avoidedSide, { optional: true });
+  private readonly places: WindowPlaces = new WindowPlaces(inject(OverlayLayerTokens.layers));
   private overlay: AnchoredOverlay | null = null;
   private tooltip: ComponentRef<TooltipComponent> | null = null;
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
@@ -63,7 +68,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
       return;
     if (this.isShown)
       event.preventDefault();
-    if (!this.isShown || !(event.target instanceof Node) || !this.host.contains(event.target))
+    if (!this.isShown || !DomType.is(event.target, Node) || !this.host.contains(event.target))
       this.hide();
   };
   private readonly name: WritableSignal<string> = signal(String.empty);
@@ -177,10 +182,11 @@ export class TooltipEngine implements ITooltipPointerOwner {
 
   public leaveAnchor(event: PointerEvent): void {
     const boxes = this.placedBoxes;
-    if (Object.isNull(this.pointer) || Object.isNull(boxes) || Object.isNull(event.relatedTarget))
+    const isPassing = !Object.isNull(this.overlay) && WindowPlaces.crosses(event, this.overlay.element, this.host);
+    if (Object.isNull(this.pointer) || Object.isNull(boxes) || (Object.isNull(event.relatedTarget) && !isPassing))
       this.scheduleHide();
     else
-      this.pointer.leaveHost(event, boxes);
+      this.pointer.leaveHost(this.places.pointOf(event), boxes, isPassing);
   }
 
   public keep(): void {
@@ -189,6 +195,10 @@ export class TooltipEngine implements ITooltipPointerOwner {
 
   public lose(): void {
     this.scheduleHide();
+  }
+
+  public pass(): void {
+    this.scheduleHide(WindowPlaces.handoverTime);
   }
 
   // The pointer is between the host and the tooltip on a web page inside the page, which tells nothing of its way: it has a short time to arrive.
@@ -200,7 +210,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
     const waiting = [...this.waiting];
     this.waiting.clear();
     for (const engine of waiting)
-      if (target instanceof Node && engine.host.contains(target))
+      if (DomType.is(target, Node) && engine.host.contains(target))
         engine.scheduleShow();
   }
 
@@ -263,7 +273,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
   }
 
   private createOverlay(): AnchoredOverlay {
-    const overlay = new AnchoredOverlay(this.injector, TooltipDirectiveResources.tooltipPaneClass);
+    const overlay = new AnchoredOverlay(this.injector, TooltipDirectiveResources.tooltipPaneClass, OverlayLayerUse.KeepingFocus);
     overlay.detachments.subscribe(() => this.forgetShown());
     overlay.originLost.subscribe(() => this.hide());
     this.overlay = overlay;
@@ -281,8 +291,8 @@ export class TooltipEngine implements ITooltipPointerOwner {
       return null;
     const around = this.host.closest(selector) ?? this.host;
     return () => {
-      const anchor = anchorElement.getBoundingClientRect();
-      const edges = around.getBoundingClientRect();
+      const anchor = this.places.boxOf(anchorElement);
+      const edges = this.places.boxOf(around);
       return side.isVertical ? new DOMRect(anchor.left, edges.top, anchor.width, edges.height) : new DOMRect(edges.left, anchor.top, edges.width, anchor.height);
     };
   }
@@ -325,7 +335,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
 
   private static labelsOf(host: HTMLElement): HTMLElement[] {
     const ids = host.getAttribute(TooltipDirectiveResources.ariaLabelledByAttribute)?.split(DomResources.ariaIdSeparator) ?? [];
-    return ids.map(id => host.ownerDocument.getElementById(id)).filter(t => t instanceof HTMLElement);
+    return ids.map(id => host.ownerDocument.getElementById(id)).filter(t => DomType.is(t, HTMLElement));
   }
 
   private static isSame(message: string, name: string): boolean {
@@ -341,9 +351,9 @@ export class TooltipEngine implements ITooltipPointerOwner {
   }
 
   private static textOf(node: Node): string {
-    if (node instanceof Text)
+    if (DomType.is(node, Text))
       return node.data;
-    if (node instanceof Element && node.getAttribute(DomResources.ariaHiddenAttribute) === DomResources.trueValue)
+    if (DomType.is(node, Element) && node.getAttribute(DomResources.ariaHiddenAttribute) === DomResources.trueValue)
       return String.empty;
     return [...node.childNodes].map(t => TooltipEngine.textOf(t)).join(String.empty);
   }

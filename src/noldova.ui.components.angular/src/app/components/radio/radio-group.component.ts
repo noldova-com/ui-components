@@ -8,6 +8,7 @@
 
 import { Component, type Signal, type WritableSignal, input, model, signal } from "@angular/core";
 
+import { DomType } from "../../models/dom-type.js";
 import { RadioGroupResources } from "./radio-group.resources.js";
 
 @Component({
@@ -34,7 +35,7 @@ export class RadioGroupComponent {
 
   protected follow(event: FocusEvent): void {
     const target = event.target;
-    this.tabStopValue.set(target instanceof HTMLInputElement && target.name === this.name ? target.value : null);
+    this.tabStopValue.set(DomType.is(target, HTMLInputElement) && target.name === this.name ? target.value : null);
   }
 
   protected leave(): void {

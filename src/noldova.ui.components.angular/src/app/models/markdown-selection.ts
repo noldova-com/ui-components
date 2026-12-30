@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { DomType } from "./dom-type.js";
 import { MarkdownSelectionBlock } from "./markdown-selection-block.js";
 import { MarkdownSelectionBlocks } from "./markdown-selection-blocks.js";
 import { MarkdownSelectionLabel } from "./markdown-selection-label.js";
@@ -33,7 +34,7 @@ export class MarkdownSelection {
 
   private read(): string {
     const shared = this.range.commonAncestorContainer;
-    const element = shared instanceof Element ? shared : shared instanceof Document ? shared.documentElement : shared.parentElement;
+    const element = DomType.is(shared, Element) ? shared : DomType.is(shared, Document) ? shared.documentElement : shared.parentElement;
     if (Object.isNull(element))
       return String.empty;
     const code = element.closest(MarkdownSelectionResources.preformattedSelector);
@@ -54,7 +55,7 @@ export class MarkdownSelection {
 
   private static rootOf(element: Element): Element {
     let root = element;
-    for (let parent = MarkdownSelection.aroundMark(root); parent instanceof Element; parent = MarkdownSelection.aroundMark(root))
+    for (let parent = MarkdownSelection.aroundMark(root); DomType.is(parent, Element); parent = MarkdownSelection.aroundMark(root))
       root = parent;
     return (root.matches(MarkdownSelectionResources.tablePartSelector) ? root.closest(MarkdownSelectionResources.tableSelector) : null) ?? root;
   }
@@ -68,9 +69,9 @@ export class MarkdownSelection {
     let text = String.empty;
     for (const node of parent.childNodes)
       if (this.range.intersectsNode(node))
-        if (node instanceof Text)
+        if (DomType.is(node, Text))
           text += this.selectedIn(node);
-        else if (node instanceof Element) {
+        else if (DomType.is(node, Element)) {
           this.readText(text, parent, blocks);
           text = String.empty;
           this.readElement(node, blocks);
@@ -91,11 +92,11 @@ export class MarkdownSelection {
   private readElement(element: Element, blocks: MarkdownSelectionBlocks): void {
     const { display } = getComputedStyle(element);
     const isMarkdown = MarkdownSelection.isMarkdown(element);
-    if (display === MarkdownSelectionResources.noDisplay || element instanceof SVGElement || element.matches(MarkdownSelectionResources.codeHeaderSelector))
+    if (display === MarkdownSelectionResources.noDisplay || DomType.is(element, SVGElement) || element.matches(MarkdownSelectionResources.codeHeaderSelector))
       return;
-    if (element instanceof HTMLBRElement)
+    if (DomType.is(element, HTMLBRElement))
       blocks.addPreformatted(MarkdownSelectionResources.lineBreak);
-    else if (element instanceof HTMLImageElement)
+    else if (DomType.is(element, HTMLImageElement))
       blocks.addText(isMarkdown ? MarkdownSelection.imageOf(element) : String.empty);
     else if (isMarkdown && element.matches(MarkdownSelectionResources.inlineSelector))
       this.readInline(element, blocks);
@@ -133,7 +134,7 @@ export class MarkdownSelection {
     this.isInLabel = false;
     const formatted = MarkdownSelection.link(text, address);
     // A mark's own signs, such as the tildes of struck text, would join a bare address.
-    const isInMark = link.parentElement?.closest(MarkdownSelectionResources.inlineSelector) instanceof Element;
+    const isInMark = DomType.is(link.parentElement?.closest(MarkdownSelectionResources.inlineSelector), Element);
     if (!isInMark && this.plainOf(link) === address && MarkdownSelectionResources.bareAddressPattern.test(address))
       blocks.addAddress(address, formatted);
     else
@@ -161,7 +162,7 @@ export class MarkdownSelection {
       this.addApart(this.blocksOf(element).split(MarkdownSelectionResources.lineBreak)
         .map(t => t.length === 0 ? MarkdownSelectionResources.quoteMark : MarkdownSelectionResources.quoteMark + MarkdownSelectionResources.space + t)
         .join(MarkdownSelectionResources.lineBreak), blocks);
-    else if (element instanceof HTMLParagraphElement)
+    else if (DomType.is(element, HTMLParagraphElement))
       this.addApart(this.blocksOf(element), blocks);
     else
       this.readInside(element, blocks);
@@ -170,7 +171,7 @@ export class MarkdownSelection {
   private readPlainBlock(element: Element, blocks: MarkdownSelectionBlocks): void {
     if (element.matches(MarkdownSelectionResources.preformattedSelector))
       this.addApart(this.codeOf(element), blocks);
-    else if (element instanceof HTMLParagraphElement)
+    else if (DomType.is(element, HTMLParagraphElement))
       this.addApart(this.blocksOf(element), blocks);
     else
       this.readInside(element, blocks);
@@ -187,7 +188,7 @@ export class MarkdownSelection {
   }
 
   private readList(list: Element, blocks: MarkdownSelectionBlocks): void {
-    const start = list instanceof HTMLOListElement ? list.start : null;
+    const start = DomType.is(list, HTMLOListElement) ? list.start : null;
     const items: string[] = [];
     let isLoose = false;
     let first = start;
@@ -216,7 +217,7 @@ export class MarkdownSelection {
     if (lines.every(t => t.every(u => u.length === 0)))
       return String.empty;
     // A table's Markdown always starts with a header, so rows selected without theirs get an empty one.
-    const hasHeader = selected[0]?.querySelector(MarkdownSelectionResources.headerCellSelector) instanceof Element;
+    const hasHeader = DomType.is(selected[0]?.querySelector(MarkdownSelectionResources.headerCellSelector), Element);
     const header = hasHeader ? lines.slice(0, 1) : [columns.map(() => String.empty)];
     const alignments = columns.map(t => MarkdownSelectionResources.formatAlignment(t.style.textAlign));
     return [...header, alignments, ...hasHeader ? lines.slice(1) : lines].map(t => MarkdownSelectionResources.formatRow(t)).join(MarkdownSelectionResources.lineBreak);
@@ -268,9 +269,9 @@ export class MarkdownSelection {
     let text = String.empty;
     for (const node of element.childNodes)
       if (this.range.intersectsNode(node))
-        if (node instanceof Text)
+        if (DomType.is(node, Text))
           text += MarkdownSelection.isSelectable(element) ? this.selectedIn(node) : String.empty;
-        else if (node instanceof Element)
+        else if (DomType.is(node, Element))
           text += this.plainOf(node);
     return text;
   }

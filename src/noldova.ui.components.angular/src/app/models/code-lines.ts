@@ -11,6 +11,7 @@ import "@noldova/context.core";
 import { CodeHighlights } from "../services/code-highlights.js";
 import { CodeToken } from "./code-token.js";
 import { CodeLinesResources } from "./code-lines.resources.js";
+import { DomType } from "./dom-type.js";
 
 export class CodeLines {
   private static readonly LINE_ENDS: RegExp = /(?<=\n)/u;
@@ -189,7 +190,7 @@ export class CodeLines {
 
   private static *textsOf(node: Node): Generator<Text> {
     for (const child of node.childNodes)
-      if (child instanceof Text)
+      if (DomType.is(child, Text))
         yield child;
       else
         yield* CodeLines.textsOf(child);

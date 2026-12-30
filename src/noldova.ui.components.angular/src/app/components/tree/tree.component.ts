@@ -19,6 +19,7 @@ import { TreeDropPlace } from "../../enums/tree-drop-place.js";
 import { TreeStep } from "../../enums/tree-step.js";
 import type { IAnnouncementOptions } from "../../interfaces/i-announcement-options.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import { DomType } from "../../models/dom-type.js";
 import { TreeDragHooks } from "../../models/tree-drag-hooks.js";
 import type { TreeMove } from "../../models/tree-move.js";
 import { TreeNode } from "../../models/tree.node.js";
@@ -125,14 +126,14 @@ export class TreeComponent {
 
   protected leave(event: FocusEvent): void {
     const { relatedTarget, target } = event;
-    if (relatedTarget instanceof Node && this.host.contains(relatedTarget))
+    if (DomType.is(relatedTarget, Node) && this.host.contains(relatedTarget))
       return;
-    if (relatedTarget instanceof Node && relatedTarget.isConnected) {
+    if (DomType.is(relatedTarget, Node) && relatedTarget.isConnected) {
       this.hasFocus = false;
       return;
     }
     queueMicrotask(() => {
-      if (target instanceof Node && target.isConnected && !this.host.contains(this.host.ownerDocument.activeElement))
+      if (DomType.is(target, Node) && target.isConnected && !this.host.contains(this.host.ownerDocument.activeElement))
         this.hasFocus = false;
     });
   }
@@ -188,7 +189,7 @@ export class TreeComponent {
   private turn(event: KeyboardEvent): boolean {
     const other = TreeResources.otherArrowKeys.get(event.key);
     const isPlain = !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-    if (event === this.turning || !isPlain || Object.isUndefined(other) || !(event.target instanceof Element) || this.host.matches(DomResources.rightToLeftSelector) === this.isKeyedRightToLeft)
+    if (event === this.turning || !isPlain || Object.isUndefined(other) || !DomType.is(event.target, Element) || this.host.matches(DomResources.rightToLeftSelector) === this.isKeyedRightToLeft)
       return false;
     event.preventDefault();
     event.stopPropagation();

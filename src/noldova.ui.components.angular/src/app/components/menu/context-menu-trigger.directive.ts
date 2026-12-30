@@ -17,6 +17,7 @@ import { OverlayAlignment } from "../../enums/overlay-alignment.js";
 import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { IPopupTrigger } from "../../interfaces/i-popup-trigger.js";
 import { DomNode } from "../../models/dom-node.js";
+import { DomType } from "../../models/dom-type.js";
 import { MenuPopupTrigger } from "../../models/menu-popup-trigger.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -82,11 +83,11 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
   }
 
   private static isEditable(target: EventTarget | null): boolean {
-    if (target instanceof HTMLTextAreaElement)
+    if (DomType.is(target, HTMLTextAreaElement))
       return true;
-    if (target instanceof HTMLInputElement)
+    if (DomType.is(target, HTMLInputElement))
       return ContextMenuTriggerResources.textInputTypes.includes(target.type);
-    return target instanceof HTMLElement && target.isContentEditable;
+    return DomType.is(target, HTMLElement) && target.isContentEditable;
   }
 
   public open(point: DOMRect, origin: FocusOrigin, target: HTMLElement = this.host): void {

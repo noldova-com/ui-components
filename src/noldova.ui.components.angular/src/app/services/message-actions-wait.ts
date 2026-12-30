@@ -14,6 +14,7 @@ import { DomResources } from "../../dom-resources.js";
 import { MessageResources } from "../components/message/message.resources.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { ClockTokens } from "../models/clock-tokens.js";
+import { DomType } from "../models/dom-type.js";
 import { MessageActionsWaitResources } from "./message-actions-wait.resources.js";
 
 // A continuation's actions stand above it, over the message before it, so the pointer can cross that message on its way from the text to them. They wait
@@ -42,7 +43,7 @@ export class MessageActionsWait {
 
   private leave(message: HTMLElement, event: PointerEvent): void {
     const entered = event.relatedTarget;
-    if (event.buttons !== 0 || !(entered instanceof Element) || message.contains(entered) || !MessageActionsWait.isOwn(message, event.target))
+    if (event.buttons !== 0 || !DomType.is(entered, Element) || message.contains(entered) || !MessageActionsWait.isOwn(message, event.target))
       return;
     const place = message.querySelector(MessageActionsWaitResources.placeSelector)?.getBoundingClientRect();
     if (Object.isUndefined(place) || place.height === 0)
@@ -66,7 +67,7 @@ export class MessageActionsWait {
   }
 
   private follow(message: HTMLElement, event: PointerEvent): void {
-    if (!(event.target instanceof Element) || message.contains(event.target) || !this.isBeside(event))
+    if (!DomType.is(event.target, Element) || message.contains(event.target) || !this.isBeside(event))
       this.end();
     else
       this.cross(event.target);
@@ -97,6 +98,6 @@ export class MessageActionsWait {
 
   // A message inside this one shows actions of its own, so leaving it leaves nothing of this one's to wait for.
   private static isOwn(message: HTMLElement, left: EventTarget | null): boolean {
-    return left instanceof Element && left.closest(MessageResources.messageSelector) === message;
+    return DomType.is(left, Element) && left.closest(MessageResources.messageSelector) === message;
   }
 }

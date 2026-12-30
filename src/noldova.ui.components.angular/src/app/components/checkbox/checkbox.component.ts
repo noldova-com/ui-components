@@ -9,6 +9,7 @@
 import { Component, Injector, inject, input, output } from "@angular/core";
 
 import { DomResources } from "../../../dom-resources.js";
+import { DomType } from "../../models/dom-type.js";
 import { OwnedCheck } from "../../models/owned-check.js";
 
 @Component({
@@ -35,7 +36,7 @@ export class CheckboxComponent {
   }
 
   protected toggle(event: Event): void {
-    if (event.target instanceof HTMLInputElement)
+    if (DomType.is(event.target, HTMLInputElement))
       OwnedCheck.ask(event.target, this.checked, this.checkedChange, this.injector);
   }
 }

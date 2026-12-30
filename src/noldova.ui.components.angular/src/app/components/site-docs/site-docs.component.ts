@@ -11,6 +11,7 @@ import { NavigationEnd, Router } from "@angular/router";
 
 import "@noldova/context.core";
 
+import { DomType } from "../../models/dom-type.js";
 import type { SiteDocsGroup } from "../../models/site-docs-group.js";
 import { SiteDocsNavigator } from "../../services/site-docs-navigator.js";
 import { SectionHeaderComponent } from "../section-header/section-header.component.js";
@@ -118,7 +119,7 @@ export class SiteDocsComponent {
   protected followLink(event: MouseEvent): void {
     if (event.defaultPrevented || !SiteDocsLinkDirective.isPlain(event))
       return;
-    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>(SiteDocsComponent.LINK) : null;
+    const link = DomType.is(event.target, Element) ? event.target.closest<HTMLAnchorElement>(SiteDocsComponent.LINK) : null;
     if (Object.isNull(link) || link.target !== String.empty || link.origin !== this.document.location.origin)
       return;
     if (link.pathname === this.document.location.pathname && link.hash !== String.empty)

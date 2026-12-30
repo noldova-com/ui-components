@@ -30,6 +30,10 @@ export class TooltipPointerRecordFixture implements ITooltipPointerOwner {
     this.notes.push("loseUnlessBack");
   }
 
+  public pass(): void {
+    this.notes.push("pass");
+  }
+
   public release(): void {
     this.notes.push("release");
   }

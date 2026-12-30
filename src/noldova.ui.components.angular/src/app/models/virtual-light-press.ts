@@ -12,6 +12,7 @@ import { Resources } from "../../resources.js";
 import { ContextMenuTriggerResources } from "../components/menu/context-menu-trigger.resources.js";
 import { VirtualListResources } from "../components/virtual-list/virtual-list.resources.js";
 import { PointerDragResources } from "../services/pointer-drag.resources.js";
+import { DomType } from "./dom-type.js";
 
 // A press of the mouse on a light row, whose element the full one replaced under it. The browser forgets what was pressed with the element, so this one
 // selects the text the pointer is dragged over and sends the click a full row gets, with its button and keys, to what the full row shows there.
@@ -51,7 +52,7 @@ export class VirtualLightPress {
   // A link, an image or an app's own draggable element, or anything in one, is the browser's to drag, and selects no text.
   private static isDragged(element: Element | null): boolean {
     for (let at = element; !Object.isNull(at); at = at.parentElement)
-      if (at instanceof HTMLElement && at.draggable)
+      if (DomType.is(at, HTMLElement) && at.draggable)
         return true;
     return false;
   }

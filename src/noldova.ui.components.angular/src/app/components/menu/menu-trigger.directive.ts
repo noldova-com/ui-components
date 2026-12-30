@@ -25,7 +25,7 @@ import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
 import { OpenMenuTracker } from "../../services/open-menu-tracker.js";
-import type { OverlayLayers } from "../../services/overlay-layers.js";
+import { WindowPlaces } from "../../services/window-places.js";
 import { Resources } from "../../../resources.js";
 
 @Directive({
@@ -46,7 +46,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
   private readonly changes: ChangeDetectorRef = inject(ChangeDetectorRef);
   private readonly parent: Menu | null = MenuTriggerDirective.submenuParent(inject(CDK_MENU, { optional: true }));
   private readonly anchored: AnchoredOverlay = new AnchoredOverlay(inject(Injector), Resources.menuPaneClass, OverlayLayerUse.TakingFocus);
-  private readonly layers: OverlayLayers | null = inject(OverlayLayerTokens.layers);
+  private readonly places: WindowPlaces = new WindowPlaces(inject(OverlayLayerTokens.layers));
   // Where the open submenu stands, and while it is closed, where it opens when it has room.
   private readonly openSide: Signal<OverlaySide> = computed(() => this.anchored.placedSide() ?? OverlaySide.end);
   // The CDK says the menu opened before it attaches it.
@@ -129,13 +129,9 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
     const style = getComputedStyle(panel);
     const offset = -(parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth));
     this.anchored.follow(this.host, new OverlayAnchoring(OverlaySide.end, OverlayAlignment.Start, 0, offset), () => {
-      const row = this.boxOf(this.host);
-      const edges = this.boxOf(panel);
+      const row = this.places.boxOf(this.host);
+      const edges = this.places.boxOf(panel);
       return new DOMRect(edges.left, row.top, edges.width, row.height);
     });
-  }
-
-  private boxOf(element: Element): DOMRect {
-    return Object.isNull(this.layers) ? element.getBoundingClientRect() : this.layers.boxOf(element);
   }
 }

@@ -8,6 +8,8 @@
 
 import "@noldova/context.core";
 
+import { DomType } from "./dom-type.js";
+
 export class ElementVisibility {
   public static isDrawn(element: Element, isVisibilityAsked: boolean = false): boolean {
     return element.getClientRects().length > 0 && !ElementVisibility.isSkipped(element) && (!isVisibilityAsked || getComputedStyle(element).visibility === "visible");
@@ -22,11 +24,11 @@ export class ElementVisibility {
   }
 
   private static isClosedContent(parent: Element, child: Element): boolean {
-    return parent instanceof HTMLDetailsElement && !parent.open && child !== parent.querySelector(":scope > summary");
+    return DomType.is(parent, HTMLDetailsElement) && !parent.open && child !== parent.querySelector(":scope > summary");
   }
 
   private static parentOf(element: Element): Element | null {
     const parent = element.parentNode;
-    return parent instanceof ShadowRoot ? parent.host : parent instanceof Element ? parent : null;
+    return DomType.is(parent, ShadowRoot) ? parent.host : DomType.is(parent, Element) ? parent : null;
   }
 }

@@ -167,7 +167,7 @@ describe("Lists in the app's layer", () => {
 
     pressTakingKeyboard(document.activeElement, option("/home/mail"));
     await settledAsync();
-    expect([host.visited, layer.open.length]).toEqual([["/home/mail"], 0]);
+    expect([host.visited, optionsInLayer().length]).toEqual([["/home/mail"], 0]);
   });
 
   it("keeps the focus in a folder's menu in the layer as its rows arrive", async () => {

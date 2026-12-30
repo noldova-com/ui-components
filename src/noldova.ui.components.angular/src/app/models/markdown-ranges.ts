@@ -10,6 +10,7 @@ import type { MarkdownIt } from "markdown-it";
 
 import "@noldova/context.core";
 
+import { DomType } from "./dom-type.js";
 import { MarkdownLinkAddresses } from "./markdown-link-addresses.js";
 import { MarkdownRangesResources } from "./markdown-ranges.resources.js";
 import { MarkdownSourceWord } from "./markdown-source-word.js";
@@ -97,7 +98,7 @@ export class MarkdownRanges {
   // A block's edges and a <br> put a line break before the next text, never at the start or the end, and never two in a row.
   private read(node: Node): void {
     for (const child of node.childNodes)
-      if (child instanceof Text) {
+      if (DomType.is(child, Text)) {
         if (this.isBreakDue && this.shown.length > 0 && !this.shown.endsWith(MarkdownRangesResources.markdownBlockBreak))
           this.shown += MarkdownRangesResources.markdownBlockBreak;
         this.isBreakDue = false;

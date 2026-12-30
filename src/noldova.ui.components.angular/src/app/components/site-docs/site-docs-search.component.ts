@@ -14,6 +14,7 @@ import "@noldova/context.core";
 
 import type { IMarkdownParser } from "../../interfaces/i-markdown.parser.js";
 import { ComposingKey } from "../../models/composing-key.js";
+import { DomType } from "../../models/dom-type.js";
 import { MarkdownViewTokens } from "../../models/markdown-view-tokens.js";
 import type { SiteDocsGroup } from "../../models/site-docs-group.js";
 import { SiteDocsSearchIndex } from "../../models/site-docs-search-index.js";
@@ -95,7 +96,7 @@ export class SiteDocsSearchComponent {
   }
 
   protected leave(event: FocusEvent): void {
-    if (!(event.relatedTarget instanceof Node) || !this.host.contains(event.relatedTarget))
+    if (!DomType.is(event.relatedTarget, Node) || !this.host.contains(event.relatedTarget))
       this.close();
   }
 

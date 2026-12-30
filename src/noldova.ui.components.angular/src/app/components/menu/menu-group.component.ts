@@ -12,6 +12,7 @@ import { Component, ElementRef, afterRenderEffect, contentChildren, inject, inpu
 import "@noldova/context.core";
 
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
+import { DomType } from "../../models/dom-type.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
 import { FollowingResizeObserver } from "../../services/following-resize-observer.js";
 import { LayerMoves } from "../../services/layer-moves.js";
@@ -96,7 +97,7 @@ export class MenuGroupComponent {
   protected reveal(event: FocusEvent): void {
     const rows = this.rows().nativeElement;
     const target = event.target;
-    if (rows.scrollHeight <= rows.clientHeight || !(target instanceof Element))
+    if (rows.scrollHeight <= rows.clientHeight || !DomType.is(target, Element))
       return;
     const item = (target.closest(MenuGroupResources.menuItemRowSelector) ?? target).getBoundingClientRect();
     const top = item.top - rows.getBoundingClientRect().top + rows.scrollTop;

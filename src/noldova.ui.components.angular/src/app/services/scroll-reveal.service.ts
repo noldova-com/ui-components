@@ -12,6 +12,7 @@ import { DestroyRef, Injectable, inject } from "@angular/core";
 import { DomResources } from "../../dom-resources.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
 import { ClockTokens } from "../models/clock-tokens.js";
+import { DomType } from "../models/dom-type.js";
 import { ScrollRevealResources } from "./scroll-reveal.resources.js";
 
 @Injectable({ providedIn: "root" })
@@ -34,7 +35,7 @@ export class ScrollRevealService {
   }
 
   private reveal(target: EventTarget | null): void {
-    const element = target instanceof Element ? target : this.document.documentElement;
+    const element = DomType.is(target, Element) ? target : this.document.documentElement;
     this.timers.get(element)?.();
     if (!element.hasAttribute(ScrollRevealResources.scrollingAttribute))
       element.setAttribute(ScrollRevealResources.scrollingAttribute, String.empty);

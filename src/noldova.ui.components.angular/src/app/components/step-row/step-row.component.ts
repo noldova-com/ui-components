@@ -12,6 +12,7 @@ import { Component, DestroyRef, ElementRef, Injector, type Signal, ViewEncapsula
 
 import "@noldova/context.core";
 
+import { DomType } from "../../models/dom-type.js";
 import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { IconName } from "../../models/icon-name.js";
 import { OverlaySide } from "../../models/overlay-side.js";
@@ -161,7 +162,7 @@ export class StepRowComponent {
   }
 
   private static partsOf(element: HTMLElement): readonly HTMLElement[] {
-    return [...element.children].filter(t => t instanceof HTMLElement)
+    return [...element.children].filter(t => DomType.is(t, HTMLElement))
       .flatMap(t => getComputedStyle(t).display === StepRowResources.contents ? StepRowComponent.partsOf(t) : [t]).filter(t => t.offsetWidth > 1);
   }
 }

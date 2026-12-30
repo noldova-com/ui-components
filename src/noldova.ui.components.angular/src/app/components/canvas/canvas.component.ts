@@ -19,6 +19,7 @@ import { CanvasMapMeasure } from "../../models/canvas-map-measure.js";
 import { CanvasPoint } from "../../models/canvas-point.js";
 import { CanvasView } from "../../models/canvas-view.js";
 import { ContentMovedEvent } from "../../models/content-moved-event.js";
+import { DomType } from "../../models/dom-type.js";
 import { DragGesture } from "../../models/drag-gesture.js";
 import { Resources } from "../../../resources.js";
 import { ButtonComponent } from "../button/button.component.js";
@@ -189,7 +190,7 @@ export class CanvasComponent {
   protected onPointerDown(event: PointerEvent): void {
     this.pointed = event.target;
     const path = event.composedPath();
-    const inside = path.slice(0, path.indexOf(this.host)).filter((t): t is Element => t instanceof Element);
+    const inside = path.slice(0, path.indexOf(this.host)).filter((t): t is Element => DomType.is(t, Element));
     if (event.button !== Resources.primaryButton || inside.some(t => t.matches(CanvasResources.canvasNoPanSelector)))
       return;
     this.pointers.set(event.pointerId, new CanvasPoint(event.clientX, event.clientY));
@@ -240,7 +241,7 @@ export class CanvasComponent {
     const target = event.target;
     const pressed = this.pressed;
     this.pressed = null;
-    if (!(target instanceof Element) || !this.plane().nativeElement.contains(target) || (pressed instanceof Node && target.contains(pressed)))
+    if (!DomType.is(target, Element) || !this.plane().nativeElement.contains(target) || (DomType.is(pressed, Node) && target.contains(pressed)))
       return;
     const plane = this.plane().nativeElement;
     const drawn = plane.getBoundingClientRect();

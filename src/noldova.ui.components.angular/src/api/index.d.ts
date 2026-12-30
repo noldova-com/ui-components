@@ -1827,8 +1827,9 @@ export interface IMentionCandidateOptions {
 }
 
 /**
- * A layer an app provides above its page, for menus and lists that would open
- * where something covers the page, such as a native view. It is a second
+ * A layer an app provides above its page, for menus, lists, popovers, tooltips
+ * and dialogs that would open where something covers the page, such as a native
+ * view. It is a second
  * document of the same origin, with the page's styles, over the same window.
  * An app provides it through {@link provideOverlayLayer}.
  *
@@ -1856,6 +1857,11 @@ export interface IOverlayLayer {
    * goes on typing in the page. Where a press in the layer takes the keyboard
    * all the same, the app gives it back to the page once the press has ended;
    * until then the kit doesn't tell the page's field that it lost the focus.
+   * @param from The box it opened from, such as a tooltip's button, in the same
+   * pixels; null or left out when there is none, as for a dialog. A layer that
+   * takes the pointer beyond the place, such as for its shadow, keeps clear of
+   * this box while the keyboard stays in the page, so the button still gets
+   * the pointer.
    * @returns The hold on the layer, or null when the layer can't show it, for
    * example while its styles and fonts still load; it then stays in the page.
    * @example
@@ -1884,11 +1890,11 @@ export interface IOverlayLayer {
    * }
    * ```
    */
-  show(place: DOMRectReadOnly, takesFocus: boolean): IOverlayLayerHold | null;
+  show(place: DOMRectReadOnly, takesFocus: boolean, from?: DOMRectReadOnly | null): IOverlayLayerHold | null;
 }
 
 /**
- * One menu's or list's hold on an {@link IOverlayLayer}, from its opening in
+ * One pane's or dialog's hold on an {@link IOverlayLayer}, from its opening in
  * the layer until {@link IOverlayLayerHold.close}.
  */
 export interface IOverlayLayerHold {
@@ -1906,8 +1912,9 @@ export interface IOverlayLayerHold {
    *
    * @param place The place, in the page's viewport CSS pixels, without its
    * shadow.
+   * @param from The box it opened from now, as for {@link IOverlayLayer.show}.
    */
-  move(place: DOMRectReadOnly): void;
+  move(place: DOMRectReadOnly, from?: DOMRectReadOnly | null): void;
 
   /**
    * Gives the room back, once the menu or list has left the root.
@@ -2514,6 +2521,24 @@ export declare class AnchoredOverlay {
    * ```
    */
   public reposition(): void;
+
+  /**
+   * Lets the open pane take the focus from now on, when it was created with
+   * {@link OverlayLayerUse.KeepingFocus}: call it before focusing an element
+   * in the pane, such as a card the pointer opened and the person now works
+   * in. Nothing happens for a pane with another use.
+   *
+   * @example
+   * ```ts
+   * import type { AnchoredOverlay } from "@noldova/ui.components.angular";
+   *
+   * export function enterCard(overlay: AnchoredOverlay, first: HTMLElement): void {
+   *   overlay.takeFocus();
+   *   first.focus();
+   * }
+   * ```
+   */
+  public takeFocus(): void;
 
   /**
    * Closes the content and stops following its origin; the overlay can
@@ -5444,8 +5469,9 @@ export declare class DialogService {
    * the elements that dialog would return focus to. Its backdrop then
    * fades out with the overlay library's transition, from the opacity it
    * got to, taking no pointer meanwhile, and goes by the library's 500ms
-   * limit; it goes at once when reduced motion is preferred, or when a
-   * dialog opened after it is still open.
+   * limit. It goes at once when reduced motion is preferred, when a dialog
+   * opened after it is still open, or when the app's layer showed the dialog
+   * and shows no dialog under it.
    *
    * @param component The component the dialog shows.
    * @param initialFocus A CSS selector of the element in the dialog that
@@ -5455,6 +5481,13 @@ export declare class DialogService {
    * @param returnFocus The element that takes focus when the dialog closes
    * and the element focused when it opened is no longer in the page, is
    * inert or can't take focus; none when left out.
+   * @param layerUse Whether the layer the app provides through
+   * {@link provideOverlayLayer} may show the dialog, with its backdrop over
+   * the whole window, while any part of the window is covered:
+   * {@link OverlayLayerUse.TakingFocus} when left out.
+   * {@link OverlayLayerUse.Never} keeps it in the page, and with it every
+   * overlay opened from it, for a dialog that holds a web page or another
+   * frame, which would load again when it moves.
    * @returns The dialog's reference, which closes it and tells when it has
    * closed.
    * @example
@@ -5490,7 +5523,7 @@ export declare class DialogService {
    * }
    * ```
    */
-  public open<T>(component: ComponentType<T>, initialFocus?: string, returnFocus?: HTMLElement | null): DialogRef<unknown, T>;
+  public open<T>(component: ComponentType<T>, initialFocus?: string, returnFocus?: HTMLElement | null, layerUse?: OverlayLayerUse.Never | OverlayLayerUse.TakingFocus): DialogRef<unknown, T>;
 }
 
 /**
@@ -10726,7 +10759,7 @@ export declare class MessageComponent {
    *   protected readonly blocks: readonly MessageBlock[] = [new MessageText("Right-click me.")];
    *
    *   protected openMenu(request: MessageMenuRequest): void {
-   *     if (request.event instanceof KeyboardEvent)
+   *     if ("key" in request.event)
    *       this.menu().openFromKeyboard(request.event, request.target);
    *     else
    *       this.menu().openAtPointer(request.event, request.target);

@@ -18,6 +18,7 @@ import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { IEditCommands } from "../../interfaces/i-edit-commands.js";
 import { ComposingKey } from "../../models/composing-key.js";
 import { DocumentTokens } from "../../models/document-tokens.js";
+import { DomType } from "../../models/dom-type.js";
 import { FieldKerning } from "../../models/field-kerning.js";
 import { MentionBackdrop } from "../../models/mention-backdrop.js";
 import type { MentionCandidate } from "../../models/mention-candidate.js";
@@ -139,7 +140,7 @@ export class MentionFieldDirective {
     const pending = this.pending;
     this.pending = null;
     const after = this.field.value;
-    const undone = event instanceof InputEvent && MentionFieldResources.mentionUndoInputs.has(event.inputType) ? this.history.get(after) : undefined;
+    const undone = DomType.is(event, InputEvent) && MentionFieldResources.mentionUndoInputs.has(event.inputType) ? this.history.get(after) : undefined;
     const carried = undone ?? MentionChips.carried(this.shown, after, this.field.selectionEnd, this.chips());
     this.update(after, pending?.(carried) ?? carried);
     this.published = MentionValue.of(after, this.chips()).value;

@@ -13,5 +13,5 @@ import type { IOverlayLayerHold } from "./i-overlay-layer-hold.js";
 export interface IOverlayLayer {
   readonly areas: Signal<readonly DOMRectReadOnly[]>;
 
-  show(place: DOMRectReadOnly, takesFocus: boolean): IOverlayLayerHold | null;
+  show(place: DOMRectReadOnly, takesFocus: boolean, from?: DOMRectReadOnly | null): IOverlayLayerHold | null;
 }

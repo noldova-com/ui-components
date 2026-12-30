@@ -8,6 +8,7 @@
 
 import { LinkGesture } from "../enums/link-gesture.js";
 import { Resources } from "../../resources.js";
+import { DomType } from "./dom-type.js";
 
 export class LinkOpenEvent {
   public readonly url: string;
@@ -17,7 +18,7 @@ export class LinkOpenEvent {
   public constructor(url: string, event: MouseEvent | KeyboardEvent) {
     this.url = url;
     this.event = event;
-    if (event instanceof MouseEvent && event.button === Resources.middleButton)
+    if (DomType.is(event, MouseEvent) && event.button === Resources.middleButton)
       this.gesture = LinkGesture.Middle;
     else if (event.ctrlKey || event.metaKey)
       this.gesture = LinkGesture.Modified;

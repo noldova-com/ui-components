@@ -6,6 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { DomType } from "../models/dom-type.js";
 import { BusyGuardResources } from "./busy-guard.resources.js";
 
 export class BusyGuard {
@@ -21,9 +22,9 @@ export class BusyGuard {
   }
 
   private static activates(event: Event): boolean {
-    if (!(event instanceof KeyboardEvent))
+    if (!DomType.is(event, KeyboardEvent))
       return true;
     return BusyGuardResources.busyActivationKeys.includes(event.key)
-      || (BusyGuardResources.busyMenuKeys.includes(event.key) && event.target instanceof Element && event.target.hasAttribute(BusyGuardResources.ariaHasPopupAttribute));
+      || (BusyGuardResources.busyMenuKeys.includes(event.key) && DomType.is(event.target, Element) && event.target.hasAttribute(BusyGuardResources.ariaHasPopupAttribute));
   }
 }

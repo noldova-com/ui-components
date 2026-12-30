@@ -28,6 +28,7 @@ import { KitCopiesCheck } from "./checks/kit-copies-check.ts";
 import { KitManifestCheck } from "./checks/kit-manifest-check.ts";
 import { NativeElementAssertionCheck } from "./checks/native-element-assertion-check.ts";
 import { OnPushCheck } from "./checks/on-push-check.ts";
+import { PageClassCheck } from "./checks/page-class-check.ts";
 import { PartGlyphsCheck } from "./checks/part-glyphs-check.ts";
 import { PollBoundCheck } from "./checks/poll-bound-check.ts";
 import { ProductNamesCheck } from "./checks/product-names-check.ts";
@@ -141,6 +142,7 @@ export class Test extends Script {
     if (!isFiltered && (Object.isNull(shard) || shard.part === 1)) {
       await this.runCheckAsync(new NativeElementAssertionCheck(Test.ROOT));
       await this.runCheckAsync(new BrowserApiCheck(Test.ROOT));
+      await this.runCheckAsync(new PageClassCheck(Test.ROOT));
       await this.runCheckAsync(new OnPushCheck(Test.ROOT, new ProcessRunner()));
       await this.runCheckAsync(new ProductNamesCheck(Test.ROOT, new ProcessRunner()));
       await this.runCheckAsync(new PollBoundCheck(Test.ROOT));

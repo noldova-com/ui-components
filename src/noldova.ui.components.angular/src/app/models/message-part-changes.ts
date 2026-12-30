@@ -8,6 +8,7 @@
 
 import "@noldova/context.core";
 
+import { DomType } from "./dom-type.js";
 import { MessagePartEdges } from "./message-part-edges.js";
 
 // Keeps what a message's parts draw at their edges, so a render reads only the parts whose elements changed since the last one. A part's
@@ -52,7 +53,7 @@ export class MessagePartChanges {
       let part: Node | null = target;
       while (!Object.isNull(part) && part.parentNode !== this.content)
         part = part.parentNode;
-      if (part instanceof Element)
+      if (DomType.is(part, Element))
         this.edges.delete(part);
     }
   }

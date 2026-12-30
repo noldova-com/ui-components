@@ -22,6 +22,7 @@ import { ColorChoicesResources } from "../../models/color-choices.resources.js";
 import { ColorChooserInherited } from "../../models/color-chooser-inherited.js";
 import { ColorChooserItem } from "../../models/color-chooser-item.js";
 import { DefaultTheme } from "../../models/default-theme.js";
+import { DomType } from "../../models/dom-type.js";
 import type { Theme } from "../../models/theme.js";
 import { Announcer } from "../../services/announcer.js";
 import { ColorPickerComponent } from "../color-picker/color-picker.component.js";
@@ -108,7 +109,7 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
 
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    const isInside = next instanceof Element && (this.host.nativeElement.contains(next) || !Object.isNull(next.closest(`#${this.pickerId}`)));
+    const isInside = DomType.is(next, Element) && (this.host.nativeElement.contains(next) || !Object.isNull(next.closest(`#${this.pickerId}`)));
     if (!isInside)
       this.touch.emit();
   }
@@ -135,7 +136,7 @@ export class ColorChooserComponent implements FormValueControl<string | null> {
 
   protected move(event: KeyboardEvent, group: HTMLElement): void {
     const to = ColorChooserResources.colorChooserTargets.get(event.key);
-    if (!(event.target instanceof HTMLButtonElement) || Object.isUndefined(to))
+    if (!DomType.is(event.target, HTMLButtonElement) || Object.isUndefined(to))
       return;
     event.preventDefault();
     if (this.disabled())

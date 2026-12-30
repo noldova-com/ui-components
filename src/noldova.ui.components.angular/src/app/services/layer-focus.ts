@@ -9,7 +9,7 @@
 import "@noldova/context.core";
 
 import type { ITimeSource } from "../interfaces/i-time-source.js";
-import { DomNode } from "../models/dom-node.js";
+import { DomType } from "../models/dom-type.js";
 import { LayerFocusResources } from "./layer-focus.resources.js";
 
 // The page and the layer are two windows to the browser, and one to the person. The keyboard leaves the one before it reaches the other, and a press
@@ -60,7 +60,7 @@ export class LayerFocus {
 
   private hold(event: FocusEvent, from: Document): void {
     const target = event.target;
-    if (this.isTelling || !Object.isNull(event.relatedTarget) || !DomNode.isElement(target) || target.ownerDocument !== from)
+    if (this.isTelling || !Object.isNull(event.relatedTarget) || !DomType.is(target, Element) || target.ownerDocument !== from)
       return;
     if (this.isMoving) {
       event.stopImmediatePropagation();
@@ -82,7 +82,7 @@ export class LayerFocus {
     this.isTelling = true;
     try {
       for (const event of this.held.splice(0))
-        if (DomNode.isElement(event.target) && !this.isKept(event.target))
+        if (DomType.is(event.target, Element) && !this.isKept(event.target))
           event.target.dispatchEvent(new FocusEvent(event.type, event));
     }
     finally {

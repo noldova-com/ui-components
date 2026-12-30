@@ -12,16 +12,19 @@ export class LayerHoldFixture implements IOverlayLayerHold {
   public readonly root: HTMLElement;
   public readonly takesFocus: boolean;
   public place: DOMRectReadOnly;
+  public from: DOMRectReadOnly | null;
   public isClosed: boolean = false;
 
-  public constructor(root: HTMLElement, place: DOMRectReadOnly, takesFocus: boolean) {
+  public constructor(root: HTMLElement, place: DOMRectReadOnly, takesFocus: boolean, from: DOMRectReadOnly | null) {
     this.root = root;
     this.place = place;
     this.takesFocus = takesFocus;
+    this.from = from;
   }
 
-  public move(place: DOMRectReadOnly): void {
+  public move(place: DOMRectReadOnly, from: DOMRectReadOnly | null = null): void {
     this.place = place;
+    this.from = from;
   }
 
   public close(): void {

@@ -9,6 +9,7 @@
 import "@noldova/context.core";
 
 import { MessageResources } from "../components/message/message.resources.js";
+import { DomType } from "./dom-type.js";
 
 export class MessagePartEdges {
   public readonly isShown: boolean;
@@ -25,7 +26,7 @@ export class MessagePartEdges {
 
   public static of(element: Element): MessagePartEdges {
     const run = element.querySelector(MessageResources.messageRunContentSelector);
-    return new MessagePartEdges([...element.childNodes].some(t => !(t instanceof Comment)), MessagePartEdges.isAt(run, MessageResources.messageCodeEdgeSelector, false),
+    return new MessagePartEdges([...element.childNodes].some(t => !DomType.is(t, Comment)), MessagePartEdges.isAt(run, MessageResources.messageCodeEdgeSelector, false),
       MessagePartEdges.isAt(run, MessageResources.messageCodeEdgeSelector, true), MessagePartEdges.isAt(run, MessageResources.messagePicturedEdgeSelector, true));
   }
 

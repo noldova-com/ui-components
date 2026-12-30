@@ -47,7 +47,7 @@ describe("TooltipPointer", () => {
     const pointer = new TooltipPointer(document, host, pane, owner);
     const move = (target: Element, clientY: number): void => void target.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, clientX: 15, clientY }));
     try {
-      pointer.leaveHost(new PointerEvent("pointerleave", { clientX: 15, clientY: 31 }), boxes);
+      pointer.leaveHost(new DOMPoint(15, 31), boxes, false);
       move(page, 33);
       move(document.body, 34);
       move(page, 35);

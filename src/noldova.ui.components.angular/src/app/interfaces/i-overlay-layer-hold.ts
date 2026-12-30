@@ -9,7 +9,7 @@
 export interface IOverlayLayerHold {
   readonly root: HTMLElement;
 
-  move(place: DOMRectReadOnly): void;
+  move(place: DOMRectReadOnly, from?: DOMRectReadOnly | null): void;
 
   close(): void;
 }

@@ -13,6 +13,7 @@ export interface ITooltipPointerOwner {
   readonly placedBoxes: PlacedBoxes | null;
   keep(): void;
   lose(): void;
+  pass(): void;
   loseUnlessBack(): void;
   release(target: EventTarget | null): void;
   press(): void;

@@ -66,7 +66,7 @@ export class FrameOverlayLayerFixture implements IOverlayLayer {
     this.areas.set([new DOMRectReadOnly(0, 0, window.innerWidth, window.innerHeight)]);
   }
 
-  public show(place: DOMRectReadOnly, takesFocus: boolean): IOverlayLayerHold | null {
+  public show(place: DOMRectReadOnly, takesFocus: boolean, from: DOMRectReadOnly | null = null): IOverlayLayerHold | null {
     if (this.open.length >= this.room)
       return null;
     this.styles.textContent = FrameOverlayLayerFixture.rules(t => !(t instanceof CSSFontFaceRule));
@@ -74,7 +74,7 @@ export class FrameOverlayLayerFixture implements IOverlayLayer {
     const inset = FrameOverlayLayerFixture.inset;
     root.style.cssText = `position: fixed; top: ${-inset}px; left: ${-inset}px; width: ${window.innerWidth}px; height: ${window.innerHeight}px; pointer-events: none;`;
     this.document.body.append(root);
-    const hold = new LayerHoldFixture(root, place, takesFocus);
+    const hold = new LayerHoldFixture(root, place, takesFocus, from);
     this.holds.push(hold);
     return hold;
   }

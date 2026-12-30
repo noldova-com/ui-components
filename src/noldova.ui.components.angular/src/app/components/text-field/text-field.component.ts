@@ -9,6 +9,7 @@
 import { Component, ElementRef, Injector, afterEveryRender, afterNextRender, inject, input } from "@angular/core";
 
 import { DomResources } from "../../../dom-resources.js";
+import { DomType } from "../../models/dom-type.js";
 import { FieldKerning } from "../../models/field-kerning.js";
 
 @Component({
@@ -30,7 +31,7 @@ export class TextFieldComponent {
   public constructor() {
     const field = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => {
-      if (field instanceof HTMLTextAreaElement)
+      if (DomType.is(field, HTMLTextAreaElement))
         this.followText(field);
     });
   }

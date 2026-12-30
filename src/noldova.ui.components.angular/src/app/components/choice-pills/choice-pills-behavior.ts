@@ -12,6 +12,7 @@ import "@noldova/context.core";
 
 import { DomResources } from "../../../dom-resources.js";
 import type { IChoicePillsSource } from "../../interfaces/i-choice-pills-source.js";
+import { DomType } from "../../models/dom-type.js";
 import type { SelectOption } from "../../models/select-option.js";
 import { ChoicePillsResources } from "./choice-pills.resources.js";
 
@@ -38,7 +39,7 @@ export class ChoicePillsBehavior {
   }
 
   public move(event: KeyboardEvent, group: HTMLElement): void {
-    if (!(event.target instanceof HTMLButtonElement) || event.altKey || event.ctrlKey || event.metaKey)
+    if (!DomType.is(event.target, HTMLButtonElement) || event.altKey || event.ctrlKey || event.metaKey)
       return;
     const pills = [...group.querySelectorAll<HTMLButtonElement>(ChoicePillsResources.choicePillSelector)];
     const key = this.host.matches(DomResources.rightToLeftSelector) ? ChoicePillsResources.choicePillMirroredKeys.get(event.key) ?? event.key : event.key;

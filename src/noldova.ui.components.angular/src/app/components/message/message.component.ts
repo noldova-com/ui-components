@@ -29,6 +29,7 @@ import type { ILinkReferenceSource } from "../../interfaces/i-link-reference-sou
 import type { IMessagePartSettings } from "../../interfaces/i-message-part-settings.js";
 import type { ITimeSource } from "../../interfaces/i-time-source.js";
 import { ClockTokens } from "../../models/clock-tokens.js";
+import { DomType } from "../../models/dom-type.js";
 import type { DrawnMeasures } from "../../models/drawn-measures.js";
 import type { IconName } from "../../models/icon-name.js";
 import type { LinkMenuEvent } from "../../models/link-menu-event.js";
@@ -441,7 +442,7 @@ export class MessageComponent implements IMessagePartSettings {
       return;
     }
     for (const animation of this.host.getAnimations({ subtree: true }))
-      if (animation instanceof CSSAnimation && MessageResources.messageFlashAnimations.includes(animation.animationName))
+      if (DomType.is(animation, CSSAnimation) && MessageResources.messageFlashAnimations.includes(animation.animationName))
         this.flashAnimations.add(animation);
     for (const animation of this.flashAnimations)
       if (animation.playState === MessageResources.messageFlashCancelledState)
@@ -563,13 +564,13 @@ export class MessageComponent implements IMessagePartSettings {
   }
 
   private attachmentOf(event: Event): string | null {
-    const attachment = event.target instanceof Element ? event.target.closest(MessageResources.messageAttachmentSelector) : null;
+    const attachment = DomType.is(event.target, Element) ? event.target.closest(MessageResources.messageAttachmentSelector) : null;
     return Object.isNull(attachment) ? null : attachment.getAttribute(MessageResources.messageAttachmentAttribute);
   }
 
   private focusedPart(): HTMLElement {
     const active = this.host.ownerDocument.activeElement;
-    return active instanceof HTMLElement && this.host.contains(active) ? active : this.host.closest<HTMLElement>(MessageResources.messageArticleSelector) ?? this.host;
+    return DomType.is(active, HTMLElement) && this.host.contains(active) ? active : this.host.closest<HTMLElement>(MessageResources.messageArticleSelector) ?? this.host;
   }
 
   private announce(status: MessageStatus): void {

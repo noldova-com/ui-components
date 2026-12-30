@@ -21,6 +21,7 @@ import { OverlayLayerUse } from "../../enums/overlay-layer-use.js";
 import type { IResizeObservers } from "../../interfaces/i-resize-observers.js";
 import { ColorChoices } from "../../models/color-choices.js";
 import { DomNode } from "../../models/dom-node.js";
+import { DomType } from "../../models/dom-type.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { ResizeTokens } from "../../models/resize-tokens.js";
@@ -108,7 +109,7 @@ export class SelectComponent {
     }
     const overlay = new AnchoredOverlay(this.injector, Resources.dropdownPaneClass, OverlayLayerUse.TakingFocus);
     overlay.outsidePointerEvents.subscribe(event => {
-      if (!(event.target instanceof Node && button.contains(event.target)))
+      if (!(DomType.is(event.target, Node) && button.contains(event.target)))
         this.close();
     });
     overlay.keydownEvents.subscribe(event => {
@@ -151,7 +152,7 @@ export class SelectComponent {
   }
 
   private static ignoreDisabled(event: Event): void {
-    if (!(DomNode.isElement(event.target) && !Object.isNull(event.target.closest(SelectResources.selectDisabledOptionSelector))))
+    if (!(DomType.is(event.target, Element) && !Object.isNull(event.target.closest(SelectResources.selectDisabledOptionSelector))))
       return;
     event.preventDefault();
     event.stopPropagation();

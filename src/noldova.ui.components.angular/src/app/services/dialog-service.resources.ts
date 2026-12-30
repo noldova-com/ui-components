@@ -20,6 +20,9 @@ export class DialogServiceResources {
   public static readonly dialogTitleIdPrefix: string = "nol-dialog-title-";
   public static readonly dialogCloseSelector: string = ".nol-dialog-close";
   public static readonly noLimit: string = "none";
+  public static readonly inLayerPosition: string = "absolute";
+  public static readonly overDialogIndex: string = "1000";
+  public static readonly ariaHiddenAttribute: string = "aria-hidden";
   public static readonly inertAttribute: string = "inert";
   public static readonly ariaLiveAttribute: string = "aria-live";
   public static readonly popoverAttribute: string = "popover";

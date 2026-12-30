@@ -14,6 +14,7 @@ import { DomResources } from "../../dom-resources.js";
 import { Resources } from "../../resources.js";
 import { TreeDropPlace } from "../enums/tree-drop-place.js";
 import type { ITimeSource } from "../interfaces/i-time-source.js";
+import { DomType } from "../models/dom-type.js";
 import { DragGesture } from "../models/drag-gesture.js";
 import { ElementZoom } from "../models/element-zoom.js";
 import type { TreeDragHooks } from "../models/tree-drag-hooks.js";
@@ -212,7 +213,7 @@ export class TreeDragSession {
   }
 
   private rowBeside(element: Element | null): HTMLElement | undefined {
-    return element instanceof HTMLElement && element.matches(TreeDragSessionResources.treeItemSelector) ? element : undefined;
+    return DomType.is(element, HTMLElement) && element.matches(TreeDragSessionResources.treeItemSelector) ? element : undefined;
   }
 
   private setTarget(drop: TreeDrop | null, row: HTMLElement | null, place: TreeDropPlace | null): void {

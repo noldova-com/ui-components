@@ -27,6 +27,7 @@ import { CompletionChoice } from "../../models/completion-choice.js";
 import { CompletionMatch } from "../../models/completion-match.js";
 import { ComposingKey } from "../../models/composing-key.js";
 import { DomNode } from "../../models/dom-node.js";
+import { DomType } from "../../models/dom-type.js";
 import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
@@ -262,7 +263,7 @@ export class AddressBarComponent {
 
   protected moveFocus(event: KeyboardEvent): void {
     const count = this.crumbs().length;
-    const isRtl = event.currentTarget instanceof Element && event.currentTarget.matches(DomResources.rightToLeftSelector);
+    const isRtl = DomType.is(event.currentTarget, Element) && event.currentTarget.matches(DomResources.rightToLeftSelector);
     const step = new Map<string, number>([[AddressBarResources.addressRightKey, isRtl ? -1 : 1], [AddressBarResources.addressLeftKey, isRtl ? 1 : -1]]).get(event.key);
     const at = event.key === Resources.homeKey ? 0 : event.key === Resources.endKey ? count - 1 : Object.isUndefined(step) ? null : this.focusAt() + step;
     if (Object.isNull(at) || at < 0 || at >= count)
@@ -319,10 +320,10 @@ export class AddressBarComponent {
   // input and those buttons keeps it, and the lead slot's content counts as outside. A segment losing the focus as the edit starts and
   // takes the segments away ends nothing.
   protected leave(event: FocusEvent): void {
-    if (event.target instanceof Element && !Object.isNull(event.target.closest(AddressBarResources.crumbListSelector)))
+    if (DomType.is(event.target, Element) && !Object.isNull(event.target.closest(AddressBarResources.crumbListSelector)))
       return;
     const next = event.relatedTarget;
-    if (next instanceof Node && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))
+    if (DomType.is(next, Node) && this.field().nativeElement.contains(next) && !this.lead().nativeElement.contains(next))
       return;
     this.stopEditing(false, true);
   }
@@ -439,7 +440,8 @@ export class AddressBarComponent {
     this.stopEditing(false, true);
     if (this.keepsFocus())
       afterNextRender(() => {
-        if (new Set<Element | null>([null, document.body]).has(document.activeElement))
+        const { activeElement, body } = this.field().nativeElement.ownerDocument;
+        if (Object.isNull(activeElement) || activeElement === body)
           this.focusCurrent();
       }, { injector: this.injector });
   }
