@@ -553,6 +553,33 @@ describe("LinkReferenceChipComponent", () => {
     expect(isShownAt).toEqual([true, true, true, true, true]);
   });
 
+  it("hides the card once the pointer rests on a web page beside it, a slow step of 2px away, and keeps it when the pointer comes back", async () => {
+    await renderAsync(itemOf());
+    const shown = await hoverAsync();
+    const box = shown.getBoundingClientRect();
+    const page = document.body.appendChild(document.createElement("iframe"));
+    page.style.cssText = `position: fixed; z-index: 1; border: 0; left: ${box.right}px; top: ${box.top}px; width: 60px; height: ${box.height}px`;
+    try {
+      const middle = box.top + box.height / 2;
+      await pointAsync(new DOMPoint(box.right - 2, middle));
+      await pointAsync(new DOMPoint(box.right + 2, middle));
+      await pointAsync(new DOMPoint(box.right - 2, middle));
+      await DomChangeFixture.untilAsync(() => expect(shown.matches(":hover")).toBe(true));
+      clock.advance(60_000);
+      await fixture.whenStable();
+      const isKept = card() === shown;
+      await pointAsync(new DOMPoint(box.right + 2, middle));
+      expect(document.elementFromPoint(box.right + 2, middle)).toBe(page);
+      await DomChangeFixture.untilAsync(() => expect(shown.matches(":hover")).toBe(false));
+      clock.advance(DomResources.tooltipRestDelay);
+      await DomChangeFixture.untilAsync(() => expect(card()).toBeNull());
+
+      expect(isKept).toBe(true);
+    } finally {
+      page.remove();
+    }
+  });
+
   it("keeps the card when the pointer leaves the chip straight onto it", async () => {
     await renderAsync(itemOf());
     const shown = await hoverAsync();
