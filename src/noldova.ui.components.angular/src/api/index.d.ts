@@ -15416,8 +15416,11 @@ export declare class TabComponent {
   /**
    * Whether the title is being edited in place: set, the label becomes the
    * kit's text field, named "Tab title", on the label's own box, so its text
-   * starts where the label's text started and the tab, its icon, badge and
-   * close button keep their size and place. The field starts with the
+   * starts where the label's text started and the tab's icon, badge and
+   * close button keep their size. The tab is as wide as the typed text
+   * needs, from a quarter of its largest width up to that width, past which
+   * the text scrolls; in a full row it keeps that width, and it stays in
+   * view as it grows. The field starts with the
    * current title, focused and selected; a title changed meanwhile never
    * overwrites what is typed, and the field's keys and clicks never
    * activate or close the tab. The owner sets it back to false when

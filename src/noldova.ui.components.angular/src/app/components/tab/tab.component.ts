@@ -79,6 +79,9 @@ export class TabComponent {
   protected readonly shownImageGlyph: Signal<string | null> = computed(() => this.imageGlyph() ?? (Object.isNull(this.image()) ? null : TabResources.tabImageGlyph));
   protected readonly isImageLoaded: WritableSignal<boolean> = linkedSignal({ source: () => this.image(), computation: () => false });
 
+  // What the field holds, an input method's unfinished text included: the label is as wide as it.
+  protected readonly typed: WritableSignal<string> = linkedSignal({ source: () => this.editing(), computation: () => untracked(this.label) });
+
   public readonly label = input.required<string>();
   public readonly icon = input<IconName>();
   public readonly selected = input<boolean>(false);
@@ -107,6 +110,8 @@ export class TabComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document: Document = inject(DOCUMENT);
   private readonly fieldElement: Signal<ElementRef<HTMLInputElement> | undefined> = viewChild("field", { read: ElementRef });
+  // The same field for its own events, which come only while it is shown.
+  private readonly shownField: Signal<ElementRef<HTMLInputElement>> = viewChild.required("field", { read: ElementRef });
   private isSettled: boolean = false;
   private readonly onMenuFocusLeft: (event: Event) => void = event => this.leaveMenu(event);
   private hadField: boolean = false;
@@ -136,9 +141,14 @@ export class TabComponent {
         return;
       }
       this.isSettled = false;
-      field.value = untracked(this.label);
+      field.value = untracked(this.typed);
       field.focus();
       field.select();
+    });
+    afterRenderEffect(() => {
+      this.typed();
+      if (this.editing())
+        this.host.scrollIntoView({ block: DomResources.nearestEdge, inline: DomResources.nearestEdge });
     });
   }
 
@@ -162,6 +172,10 @@ export class TabComponent {
   protected onCloseClick(event: MouseEvent): void {
     event.stopPropagation();
     this.requestClose();
+  }
+
+  protected onFieldInput(): void {
+    this.typed.set(this.shownField().nativeElement.value);
   }
 
   protected onFieldKeyDown(event: KeyboardEvent): void {

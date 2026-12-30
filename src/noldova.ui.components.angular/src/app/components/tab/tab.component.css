@@ -271,10 +271,29 @@
   }
 }
 
+/* In a row its tabs fill, the others give way to the edited one. */
+.nol-tab.nol-tab-editing {
+  flex-shrink: 0;
+}
+
 .nol-tab.nol-tab-editing .nol-tab-label {
   position: relative;
-  overflow: visible;
+  min-width: 0;
   visibility: hidden;
+}
+
+/* The typed text, unseen under the field, gives the label its width, and its line keeps an emptied field's height. */
+.nol-tab-typed {
+  display: block;
+  min-height: 1lh;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.nol-tab-typed::before {
+  content: "";
+  display: block;
+  width: calc(var(--nol-tab-max-width) / 4);
 }
 
 .nol-tab .nol-tab-label > .nol-tab-field {

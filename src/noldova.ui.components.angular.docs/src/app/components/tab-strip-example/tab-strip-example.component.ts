@@ -22,6 +22,7 @@ export class TabStripExampleComponent {
 
   protected readonly tabs: WritableSignal<readonly string[]> = signal(["Notes", "Outline", "Tasks"]);
   protected readonly selected: WritableSignal<string | null> = signal("Notes");
+  protected readonly renamed: WritableSignal<string | null> = signal(null);
   protected readonly shown: Signal<string> = computed(() => {
     const selected = this.selected();
     return selected === null ? "No note open" : `Showing: ${selected}`;
@@ -36,6 +37,15 @@ export class TabStripExampleComponent {
       return;
     event.preventDefault();
     elements[target]?.nativeElement.focus();
+  }
+
+  protected rename(tab: string, name: string): void {
+    this.renamed.set(null);
+    if (name === "" || this.tabs().includes(name))
+      return;
+    this.tabs.update(t => t.map(u => u === tab ? name : u));
+    if (this.selected() === tab)
+      this.selected.set(name);
   }
 
   protected close(tab: string): void {
