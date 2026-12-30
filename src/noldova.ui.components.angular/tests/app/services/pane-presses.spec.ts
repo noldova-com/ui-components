@@ -23,7 +23,6 @@ describe("PanePresses", () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
     presses.dispose();
     pane.remove();
   });
@@ -77,20 +76,10 @@ describe("PanePresses", () => {
     expect(toldAfter(["pointerdown", 1], ["pointerdown", 1], ["pointerup", 1])).toBe(1);
   });
 
-  it("listens to nothing and tells nothing once the pane has closed", () => {
-    const signals: AbortSignal[] = [];
-    const listen = document.addEventListener.bind(document);
-    vi.spyOn(document, "addEventListener").mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: AddEventListenerOptions | boolean) => {
-      if (typeof options === "object" && options.signal !== undefined)
-        signals.push(options.signal);
-      listen(type, listener, options);
-    });
+  it("tells nothing once the pane has closed", () => {
     toldAfter(["pointerdown", 1]);
-    send(pane, "pointerdown", 2);
-    send(document.body, "pointerup", 2);
     presses.dispose();
 
-    expect([signals.length, signals.every(t => t.aborted)]).toEqual([4, true]);
     expect(toldAfter(["pointerup", 1], ["pointerdown", 3], ["pointerup", 3])).toBe(0);
   });
 

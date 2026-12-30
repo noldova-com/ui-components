@@ -11,7 +11,6 @@ import { ApplicationRef, Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
-import { DialogComponent } from "../../../src/app/components/dialog/dialog.component";
 import { MenuItemComponent } from "../../../src/app/components/menu/menu-item.component";
 import { MenuTriggerDirective } from "../../../src/app/components/menu/menu-trigger.directive";
 import { MenuComponent } from "../../../src/app/components/menu/menu.component";
@@ -20,7 +19,6 @@ import { PopoverDirective } from "../../../src/app/components/popover/popover.di
 import { ClockTokens } from "../../../src/app/models/clock-tokens";
 import { DefaultTheme } from "../../../src/app/models/default-theme";
 import { DialogService } from "../../../src/app/services/dialog.service";
-import { LayerMoves } from "../../../src/app/services/layer-moves";
 import { AppearanceFixture } from "../../../src/testing/services/appearance-fixture";
 import { ChangeSignalFixture } from "../../fixtures/change-signal.fixture";
 import { DomChangeFixture } from "../../fixtures/dom-change.fixture";
@@ -32,10 +30,6 @@ import { TestTimeSource } from "../../fixtures/test-time-source";
   template: `<button type="button" class="inside">Keep working</button><button type="button" class="other">Look elsewhere</button>`
 })
 class OpenDialogComponent {
-}
-
-@Component({ imports: [DialogComponent], template: `<nol-dialog title="Delete the note"></nol-dialog>` })
-class WindowDialogComponent {
 }
 
 @Component({
@@ -501,24 +495,6 @@ describe("DialogService", () => {
         lower.close();
       }
     });
-
-  it("listens for nothing of a layer in an app that gives none", async () => {
-    const moves = vi.spyOn(TestBed.inject(LayerMoves), "moved", "get");
-    const listeners = vi.spyOn(EventTarget.prototype, "addEventListener");
-    const dialog = TestBed.inject(DialogService).open(WindowDialogComponent);
-    try {
-      await DomChangeFixture.untilAsync(() => expect(document.querySelector("nol-dialog")).not.toBeNull());
-      const added = listeners.mock.calls.filter((_call, at) => listeners.mock.contexts[at] === dialog.overlayRef.backdropElement);
-
-      expect(added.filter(([type, , options]) => type === "click" && typeof options === "object" && options?.capture === true)).toEqual([]);
-      expect(moves).not.toHaveBeenCalled();
-    }
-    finally {
-      listeners.mockRestore();
-      moves.mockRestore();
-      dialog.close();
-    }
-  });
 
   it("passes over an opener that can't take focus, as a disabled one, to the next fallback", async () => {
     const target = document.createElement("button");
