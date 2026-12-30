@@ -4,6 +4,16 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.144
+
+Every line is about `@noldova/ui.components.angular`.
+
+- **What an app has to do:** the package now needs `@angular/cdk` 22.3.6. An app that names `@angular/cdk` itself moves it to 22.3.6 together with this version (#1081).
+- **What an app with a layer has to do:** an app that gives the kit a layer with `provideOverlayLayer` passes `OverlayLayerUse.Never`, the new fourth argument of `DialogService.open`, for a dialog that holds a web page or another frame. Such a dialog stays in the page; in the layer its frame would load again (#1069).
+- In an app with a layer above its native views, dialogs, tooltips, popovers and link cards now open there too while a view covers a part of the window, as menus and lists already do. A dialog brings its dimmed ground over the whole window, moves there and back as the window gets covered and free, and keeps the focus, Tab and Escape working. As it closes, its ground goes at once, without a fade. Without a layer, or while nothing is covered, everything opens in the page as before (#1069).
+- A press on a tooltip in the layer closes the tooltip and meets nothing else there, so the app can send it on to what lies under its layer (#1069).
+- For a layer of an app's own: `IOverlayLayer.show` and `IOverlayLayerHold.move` get an optional `from`, the box a pane opened from, and `AnchoredOverlay.takeFocus()` lets an open pane take the keyboard from then on. An overlay opened with `OverlayLayerUse.Never`, the default, now brings what it was opened from back to the page; before, it opened below it (#1069).
+
 ## 0.0.143
 
 Every line is about `@noldova/ui.components.angular`.
