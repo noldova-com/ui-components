@@ -13302,9 +13302,9 @@ export declare class SashComponent {
    * Whether the sash shows nothing until it is in use, for panes that only
    * their background colors keep apart; false when not bound. In use, which is
    * after the pointer rests on it for 300 milliseconds, while it is dragged and
-   * while it has the keyboard focus, it shows its grip and never its bar. The
+   * while it has the keyboard focus, it shows the same bar as every sash. The
    * area to grab stays the same. Under forced colors, which paint both panes
-   * alike, its grip shows at rest too.
+   * alike, its grip shows at rest.
    */
   public readonly isQuiet: InputSignal<boolean>;
 

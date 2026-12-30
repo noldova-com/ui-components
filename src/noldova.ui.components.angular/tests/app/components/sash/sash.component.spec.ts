@@ -260,79 +260,68 @@ describe("SashComponent", () => {
     expect(getComputedStyle(bar()).opacity).toBe("0");
   });
 
-  it("shows nothing at rest when it is quiet, and in use its grip alone, which moves nothing and leaves the area to grab as wide", async () => {
+  it("shows nothing at rest when it is quiet, and in use the bar every sash shows, which moves nothing and leaves the area to grab as wide", async () => {
     holdCapture();
     const grip = (): HTMLElement => DomFixture.one(sash(), ".nol-sash-grip");
-    const look = (): string => `${getComputedStyle(grip()).opacity} ${getComputedStyle(bar()).display}`;
-    const place = (): readonly number[] => [sash(), grip()].flatMap(t => [t.getBoundingClientRect().left, t.getBoundingClientRect().top, t.getBoundingClientRect().width, t.getBoundingClientRect().height]);
+    const look = (): readonly string[] => [getComputedStyle(grip()).opacity, getComputedStyle(bar()).opacity, getComputedStyle(bar()).display, getComputedStyle(bar()).backgroundColor];
+    const place = (): readonly number[] => [sash(), grip(), bar()].flatMap(t => [t.getBoundingClientRect().left, t.getBoundingClientRect().top, t.getBoundingClientRect().width, t.getBoundingClientRect().height]);
     const area = (): string => getComputedStyle(sash(), "::before").width;
-    const [plainArea, plainPlace, plain] = [area(), place(), look()];
+    const looksInUseAsync = async (): Promise<readonly (readonly string[])[]> => {
+      const looks: (readonly string[])[] = [];
+      sash().dispatchEvent(new PointerEvent("pointerenter"));
+      source.advance(299);
+      fixture.detectChanges();
+      looks.push(look());
+      source.advance(1);
+      fixture.detectChanges();
+      looks.push(look());
+      sash().dispatchEvent(new PointerEvent("pointerleave"));
+      fixture.detectChanges();
+      looks.push(look());
+      pointer("pointerdown", 0, 100, 10);
+      fixture.detectChanges();
+      looks.push(look());
+      pointer("pointerup", 0, 100, 10);
+      fixture.detectChanges();
+      looks.push(look());
+      await userEvent.keyboard("{Shift}");
+      sash().focus();
+      looks.push([...look(), getComputedStyle(sash()).outlineStyle]);
+      sash().blur();
+      looks.push(look());
+      return looks;
+    };
+    const [plainArea, plainPlace, plainLooks] = [area(), place(), await looksInUseAsync()];
+    const color = getComputedStyle(bar()).backgroundColor;
     update(() => host.quiet.set(true));
-    const rest = [look(), area(), place()];
-
+    const rest = [area(), place()];
+    const looks = await looksInUseAsync();
     sash().dispatchEvent(new PointerEvent("pointerenter"));
     source.advance(300);
     fixture.detectChanges();
-    const hovered = [look(), area(), place()];
-    sash().dispatchEvent(new PointerEvent("pointerleave"));
-    fixture.detectChanges();
-    const left = look();
-    pointer("pointerdown", 0, 100, 10);
-    fixture.detectChanges();
-    const dragged = look();
-    pointer("pointerup", 0, 100, 10);
-    fixture.detectChanges();
-    await userEvent.keyboard("{Shift}");
-    sash().focus();
-    const focused = [look(), getComputedStyle(sash()).outlineStyle];
-    sash().blur();
 
-    expect([plain, rest, hovered]).toEqual(["1 block", ["0 none", plainArea, plainPlace], ["1 none", plainArea, plainPlace]]);
-    expect([left, dragged, focused, look()]).toEqual(["0 none", "1 none", ["1 none", "solid"], "0 none"]);
+    const [hidden, shown] = [["0", "0", "block", color], ["0", "1", "block", color]];
+    expect(looks).toEqual([hidden, shown, hidden, shown, hidden, [...shown, "solid"], hidden]);
+    expect([1, 3, 5].map(t => looks[t])).toEqual([1, 3, 5].map(t => plainLooks[t]));
+    expect([rest, [area(), place()]]).toEqual([[plainArea, plainPlace], [plainArea, plainPlace]]);
   });
 
-  for (const mode of AppearanceFixture.modes)
-    it(`keeps its dots at least 3:1 against each surface a pane has while it is quiet and in use, in ${mode} mode`, async () => {
-      AppearanceFixture.apply(DefaultTheme.theme, mode);
-      holdCapture();
-      update(() => host.quiet.set(true));
-      const surfaces = ["window", "panel", "raised", "card"];
-      const look = (): readonly [string, string, number] => {
-        const color = getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor;
-        return [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, color, Math.min(...surfaces.map(t => AppearanceFixture.contrast(color, AppearanceFixture.readColor(DefaultTheme.theme, mode, t))))];
-      };
-
-      sash().dispatchEvent(new PointerEvent("pointerenter"));
-      source.advance(300);
-      fixture.detectChanges();
-      const hovered = look();
-      sash().dispatchEvent(new PointerEvent("pointerleave"));
-      pointer("pointerdown", 0, 100, 10);
-      fixture.detectChanges();
-      const dragged = look();
-      pointer("pointerup", 0, 100, 10);
-      fixture.detectChanges();
-      await userEvent.keyboard("{Shift}");
-      sash().focus();
-      const focused = look();
-      sash().blur();
-
-      const [opacity, color, contrast] = hovered;
-      expect([dragged, focused]).toEqual([hovered, hovered]);
-      expect([opacity, color]).toEqual(["1", AppearanceFixture.readColor(DefaultTheme.theme, mode, "icon-color")]);
-      expect(contrast).toBeGreaterThanOrEqual(3);
-    });
-
-  it("shows its grip in the system's text color at rest, in use and focused when it is quiet under forced colors", async () => {
+  it("shows its grip at rest when it is quiet under forced colors, and in use the bar every sash shows there", async () => {
     onTestFinished(async () => {
       await ForcedColorsFixture.resetAsync();
     });
     await ForcedColorsFixture.activateAsync();
     holdCapture();
     update(() => host.quiet.set(true));
-    const look = (): readonly string[] => [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor, getComputedStyle(bar()).display];
+    const look = (): readonly string[] => [getComputedStyle(DomFixture.one(sash(), ".nol-sash-grip")).opacity, getComputedStyle(DomFixture.one(sash(), ".nol-sash-dot")).backgroundColor,
+      getComputedStyle(bar()).opacity, getComputedStyle(bar()).backgroundColor];
     const rest = look();
 
+    sash().dispatchEvent(new PointerEvent("pointerenter"));
+    source.advance(300);
+    fixture.detectChanges();
+    const hovered = look();
+    sash().dispatchEvent(new PointerEvent("pointerleave"));
     pointer("pointerdown", 0, 100, 10);
     fixture.detectChanges();
     const dragged = look();
@@ -343,8 +332,10 @@ describe("SashComponent", () => {
     const focused = [look(), getComputedStyle(sash()).outlineColor];
     sash().blur();
 
-    const shown = ["1", ForcedColorsFixture.resolve("CanvasText"), "none"];
-    expect([rest, dragged, focused]).toEqual([shown, shown, [shown, ForcedColorsFixture.resolve("Highlight")]]);
+    const [text, highlight] = ["CanvasText", "Highlight"].map(t => ForcedColorsFixture.resolve(t));
+    const shown = ["0", text, "1", highlight];
+    expect(rest).toEqual(["1", text, "0", highlight]);
+    expect([hovered, dragged, focused]).toEqual([shown, shown, [shown, highlight]]);
   });
 
   it("cancels a pending hover when it is destroyed", () => {
