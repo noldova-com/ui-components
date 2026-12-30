@@ -7,8 +7,9 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <div class="nol-docs-tab-strip" role="tablist" aria-label="Open notes" (keydown)="move($event)">
-  @for (tab of tabs(); track tab) {
-    <nol-tab icon="description" [label]="tab" [selected]="tab === selected()" (activate)="selected.set(tab)" (close)="close(tab)" />
+  @for (tab of tabs(); track $index) {
+    <nol-tab icon="description" [label]="tab" [selected]="tab === selected()" [editing]="tab === renamed()" (activate)="selected.set(tab)" (close)="close(tab)"
+      (dblclick)="renamed.set(tab)" (keydown.f2)="renamed.set(tab)" (labelKept)="rename(tab, $event)" (labelCancelled)="renamed.set(null)" />
   }
 </div>
 <p>{{ shown() }}</p>

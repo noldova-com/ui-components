@@ -563,14 +563,16 @@ describe("TabComponent", () => {
   function measureParts(): TabParts {
     const label = part(".nol-tab-label") ?? tab();
     const text = document.createRange();
-    text.setStart(label.firstChild ?? label, 0);
-    text.setEnd(label.firstChild ?? label, 1);
+    const first = DomFixture.firstTextOf(label);
+    text.setStart(first, 0);
+    text.setEnd(first, 1);
     return new TabParts(text.getBoundingClientRect().left,
       [tab(), part(".nol-tab-pill") ?? tab(), label, part(".nol-tab-icon") ?? tab(), part("nol-view-badge") ?? tab(), part(".nol-tab-close") ?? tab()].map(t => t.getBoundingClientRect()));
   }
 
   async function expectFieldOnTheLabelAsync(): Promise<void> {
     update(() => {
+      host.label.set("Release notes draft");
       host.icon.set("description");
       host.selected.set(true);
       host.badge.set("3 unread");

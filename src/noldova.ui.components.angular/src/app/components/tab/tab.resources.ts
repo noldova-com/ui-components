@@ -19,6 +19,13 @@ export class TabResources {
   public static readonly tabTitleFieldLabel: string = "Tab title";
   public static readonly tabImageGlyph: IconName = "public";
   public static readonly menuPaneSelector: string = `.${Resources.menuPaneClass}`;
+  public static readonly lineBreaks: RegExp = /[\t-\r\u0085\u2028\u2029]+/gu;
+
+  // A title on the one line that a tab and its field have, with the spaces inside it.
+  public static formatLine(label: string): string {
+    return label.replace(TabResources.lineBreaks, " ").trim();
+  }
+
   public static formatBadged(label: string, badge: string): string {
     return `${label}, ${badge}`;
   }

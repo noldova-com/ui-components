@@ -477,7 +477,7 @@ describe("ComponentPageComponent", () => {
         "nol-tab[aria-label=\"Build\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Deploy, waiting for your answer\"]:not([aria-busy])", "nol-tab[aria-label=\"Inbox, 3 unread\"]",
         "nol-tab[aria-label=\"Review, for you, no rush\"]:not([aria-busy])", "nol-tab[aria-label=\"Migrate, for you, no rush\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Garden, asleep\"]:not([aria-busy])",
         "nol-tab[aria-label=\"Draft\"][aria-describedby*=\" \"]", "nol-tab .nol-tab-icon[aria-hidden=\"true\"]"],
-      keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Delete", "Escape"],
+      keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Delete", "F2", "Escape"],
       inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "dimmed", "marker", "underline",
         "editing"],
       outputs: ["activate", "close", "labelKept", "labelCancelled"]
@@ -1967,6 +1967,33 @@ describe("ComponentPageComponent", () => {
       await DomChangeFixture.untilAsync(() => expect(document.activeElement).toBe(notes));
       await userEvent.keyboard("{ArrowLeft}");
       await DomChangeFixture.untilAsync(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Tasks"));
+    });
+
+    it("renames a tab on F2 or a double-click, and keeps the old title on Escape, for an empty title and for another tab's", async () => {
+      const host = await renderAsync(expectPage("TabComponent"));
+      const examples = section(host, "Examples");
+      const strip = DocsFixture.one(examples, "[role=\"tablist\"][aria-label=\"Open notes\"]");
+      const tab = (label: string): HTMLElement => DocsFixture.one(strip, `nol-tab[aria-label="${label}"]`);
+      const renameAsync = async (keys: string, labels: readonly string[]): Promise<void> => {
+        await DomChangeFixture.untilAsync(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Tab title"));
+        await userEvent.keyboard(keys);
+        await DomChangeFixture.untilAsync(() => expect([strip.querySelector("input"), ...DocsFixture.all(strip, "nol-tab").map(t => t.getAttribute("aria-label"))]).toEqual([null, ...labels]));
+      };
+
+      tab("Notes").focus();
+      await userEvent.keyboard("{F2}");
+      await renameAsync("Ideas{Enter}", ["Ideas", "Outline", "Tasks"]);
+      expect(examples.textContent).toContain("Showing: Ideas");
+
+      for (const keys of ["Draft{Escape}", "{Backspace}{Enter}", "Ideas{Enter}"]) {
+        await userEvent.dblClick(tab("Outline"));
+        await renameAsync(keys, ["Ideas", "Outline", "Tasks"]);
+      }
+
+      tab("Tasks").focus();
+      await userEvent.keyboard("{F2}");
+      await renameAsync("Plans{Enter}", ["Ideas", "Outline", "Plans"]);
+      expect(examples.textContent).toContain("Showing: Outline");
     });
 
     it("closes the focused tab on Delete, and its owner selects the next one left", async () => {
