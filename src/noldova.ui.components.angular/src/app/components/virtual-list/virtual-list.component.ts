@@ -534,7 +534,10 @@ export class VirtualListComponent<T> {
     if (viewport.scrollTop !== this.markedTop)
       this.isScrolling.set(true);
     this.markedTop = null;
+    const previous = this.domTop;
     this.keepClamp(viewport);
+    if (this.domTop < previous && viewport.clientHeight > Math.round(this.viewHeight()))
+      this.viewHeight.set(VirtualListComponent.heightOf(viewport));
     const top = viewport.scrollTop;
     const moved = top - this.domTop;
     this.domTop = top;
@@ -2171,13 +2174,8 @@ export class VirtualListComponent<T> {
   // that isn't the thumb's move either, and their measure then puts the rows back in place.
   private keepClamp(viewport: HTMLElement): void {
     const top = viewport.scrollTop;
-    if (!viewport.isConnected || this.domTop - top < 1)
+    if (!viewport.isConnected || this.domTop - top < 1 || Math.abs(viewport.scrollHeight - viewport.clientHeight - top) >= 1)
       return;
-    const height = viewport.clientHeight;
-    if (Math.abs(viewport.scrollHeight - height - top) >= 1)
-      return;
-    if (height > Math.round(this.viewHeight()))
-      this.viewHeight.set(VirtualListComponent.heightOf(viewport));
     this.domTop = top;
     if (!Object.isNull(this.pendingTop) || !Object.isNull(this.heldHeight()))
       return;

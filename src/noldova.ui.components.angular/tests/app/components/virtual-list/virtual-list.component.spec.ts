@@ -2863,6 +2863,33 @@ describe("VirtualListComponent", () => {
     AppearanceFixture.expectPixels(belowRun, AppearanceFixture.measureLook("space-1"));
   });
 
+  for (const kind of [VirtualListKind.Options, VirtualListKind.Feed])
+    it(`keeps the unmeasured end of the ${kind} list when a taller view is measured before the scroll event`, async () => {
+      const source = new VirtualListSourceFixture(1000, 40);
+      source.know(0, 100);
+      if (kind === VirtualListKind.Feed)
+        await renderFeedAsync(source, new VirtualListPosition(0, null, 0));
+      else
+        await renderAsync(source);
+      const view = viewport();
+      await scrollAsync(view.scrollHeight);
+      expect(Math.round(fromEnd())).toBe(0);
+      expect(source.reads.some(t => !t.isSettled && t.end === 1000)).toBe(true);
+
+      const block = (event: Event): void => event.stopImmediatePropagation();
+      view.addEventListener("scroll", block, true);
+      const height = view.clientHeight;
+      DomFixture.one(element(), "nol-virtual-list").style.height = `${height + 400}px`;
+      await settleAsync();
+      const gap = Math.round(fromEnd());
+      view.removeEventListener("scroll", block, true);
+      view.dispatchEvent(new Event("scroll"));
+      await settleAsync();
+
+      expect(view.clientHeight).toBe(height + 400);
+      expect([gap, Math.round(fromEnd())]).toEqual([0, 0]);
+    });
+
   describe("in a feed taller than its 600px overscan, through its first layout", () => {
     let measures: HoldingResizeObserversFixture = new HoldingResizeObserversFixture();
 
