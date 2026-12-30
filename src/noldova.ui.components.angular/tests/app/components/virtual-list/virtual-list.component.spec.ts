@@ -2923,6 +2923,29 @@ describe("VirtualListComponent", () => {
       expect([isTopFilled(), newestInView(), Math.round(fromEnd())]).toEqual([true, Array(9).fill(true), 0]);
     });
 
+    it("keeps every drawn row when a taller view scrolls to its new end before the resize observer runs", async () => {
+      holdMeasures();
+      const list = createTall();
+      await releaseAsync();
+      const rows = articles();
+      const top = viewport().scrollTop;
+      expect(rows.length).toBeGreaterThan(0);
+      expect(Math.round(fromEnd())).toBe(0);
+
+      measures.isHolding = true;
+      list.style.height = "2500px";
+      expect(viewport().scrollTop).toBeLessThan(top);
+      viewport().dispatchEvent(new Event("scroll"));
+      await fixture.whenStable();
+      await RenderedFrameFixture.nextAsync();
+      const kept = rows.filter(t => t.isConnected).length;
+      await releaseAsync();
+
+      expect(kept).toBe(rows.length);
+      expect(rows.every(t => t.isConnected)).toBe(true);
+      expect(Math.round(fromEnd())).toBe(0);
+    });
+
     it("waits for its measure when it is created hidden, with no height to take, and opens at its end once shown", async () => {
       const list = createTall();
       list.style.display = "none";
