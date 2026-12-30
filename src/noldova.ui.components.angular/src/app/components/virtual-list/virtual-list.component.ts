@@ -535,7 +535,10 @@ export class VirtualListComponent<T> {
     if (viewport.scrollTop !== this.markedTop)
       this.isScrolling.set(true);
     this.markedTop = null;
+    const previous = this.domTop;
     this.keepClamp(viewport);
+    if (this.domTop < previous && viewport.clientHeight > Math.round(this.viewHeight()))
+      this.viewHeight.set(VirtualListComponent.heightOf(viewport));
     const top = viewport.scrollTop;
     const moved = top - this.domTop;
     this.domTop = top;

@@ -4,6 +4,13 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.143
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A click or a turn of the wheel over a tooltip reaches the control beneath it. You can still move the pointer onto the tooltip to keep it open, but you can no longer select its text. The part of a tooltip over an embedded web page still takes pointer events (#1070).
+- When a virtual list grows taller while scrolled to the end, it keeps the last rows on screen. Previously, it could remove those rows and draw them again when the browser reported the scroll before the resize (#1077).
+
 ## 0.0.142
 
 Every line is about `@noldova/ui.components.angular`.
