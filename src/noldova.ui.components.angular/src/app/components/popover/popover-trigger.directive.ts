@@ -294,7 +294,7 @@ export class PopoverTriggerDirective {
     const point = this.places.pointOf(event);
     const area = isFromTrigger ? new PointerGraceArea(point, boxes.origin, boxes.pane) : new PointerGraceArea(point, boxes.pane, boxes.origin);
     this.cancelPending();
-    if (!this.crossing.begin(event, isFromTrigger ? this.host : overlay.element, toward, area, () => this.scheduleHide()))
+    if (!this.crossing.begin(event, isFromTrigger ? this.host : overlay.element, toward, area, () => this.scheduleHide(), () => this.close()))
       this.scheduleHide();
   }
 

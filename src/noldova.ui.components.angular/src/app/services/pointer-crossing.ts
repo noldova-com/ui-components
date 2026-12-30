@@ -30,24 +30,24 @@ export class PointerCrossing {
     this.places = places;
   }
 
-  // Of the pointerleave of the side it comes from. False says that the pointer is already elsewhere.
-  public begin(event: PointerEvent, from: Element, toward: Element, area: PointerGraceArea, lose: () => void): boolean {
+  // Of the pointerleave of the side it comes from. False says that the pointer is already elsewhere. The pointer is lost where it strays, or late once its time is up.
+  public begin(event: PointerEvent, from: Element, toward: Element, area: PointerGraceArea, lose: () => void, expire: () => void = lose): boolean {
     const crosses = WindowPlaces.crosses(event, from, toward);
     if (!(crosses || DomType.is(event.relatedTarget, Node)) || !area.contains(this.places.pointOf(event)))
       return false;
     this.stop();
     // It may as well have left the window, which no later move would tell.
     if (crosses)
-      this.limit(lose, WindowPlaces.handoverTime);
+      this.limit(expire, WindowPlaces.handoverTime);
     else if (PointerCrossing.isPage(event.relatedTarget))
-      this.limit(lose, TooltipDirectiveResources.tooltipCrossingDelay);
+      this.limit(expire, TooltipDirectiveResources.tooltipCrossingDelay);
     const move = (moved: PointerEvent): void => {
       if (DomType.is(moved.target, Node) && (toward.contains(moved.target) || from.contains(moved.target)))
         this.stop();
       else if (!area.contains(this.places.pointOf(moved)))
         lose();
       else if (PointerCrossing.isPage(moved.target))
-        this.limit(lose, TooltipDirectiveResources.tooltipCrossingDelay);
+        this.limit(expire, TooltipDirectiveResources.tooltipCrossingDelay);
       else
         this.endLimit();
     };
@@ -66,9 +66,9 @@ export class PointerCrossing {
     this.stopFollowing = null;
   }
 
-  private limit(lose: () => void, time: number): void {
+  private limit(expire: () => void, time: number): void {
     this.endLimit();
-    this.cancelLimit = this.timeSource.after(lose, time);
+    this.cancelLimit = this.timeSource.after(expire, time);
   }
 
   private endLimit(): void {

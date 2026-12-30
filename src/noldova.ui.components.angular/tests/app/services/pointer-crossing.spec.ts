@@ -71,6 +71,15 @@ describe("PointerCrossing", () => {
     expect([losses, source.timerCount]).toEqual([0, 0]);
   });
 
+  it("tells a pointer whose time is up from one that strayed, where the two differ", () => {
+    const told: string[] = [];
+    crossing.begin(new PointerEvent("pointerleave", { relatedTarget: page, clientX: 15, clientY: 31 }), from, toward, area, () => told.push("strayed"), () => told.push("late"));
+    source.advance(300);
+    tell("pointermove", document.body, 200);
+
+    expect(told).toEqual(["late", "strayed"]);
+  });
+
   it("is lost once the pointer strays, and tells nothing after it stopped", () => {
     begin(document.body);
     tell("pointermove", document.body, 200);
