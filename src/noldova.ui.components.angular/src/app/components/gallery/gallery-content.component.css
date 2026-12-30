@@ -15,6 +15,18 @@
   max-width: 12rem;
 }
 
+.nol-gallery-diff-file {
+  width: 100%;
+}
+
+.nol-gallery-diff-row {
+  padding: var(--nol-space-1) 1.75rem;
+}
+
+.nol-gallery-diff-lines {
+  --nol-diff-lines-inset: 1.75rem;
+}
+
 .nol-gallery-content-calls {
   display: grid;
   gap: var(--nol-space-1);

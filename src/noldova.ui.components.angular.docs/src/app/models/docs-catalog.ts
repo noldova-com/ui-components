@@ -171,6 +171,7 @@ export class DocsCatalog {
     "CanvasMapComponent",
     "ColorPickerComponent",
     "ConfigurationTableRowActionsComponent",
+    "DiffLinesComponent",
     "DiffViewComponent",
     "DockingGuideComponent",
     "DockingPlateComponent",
