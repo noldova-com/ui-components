@@ -35,6 +35,7 @@ import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
 import type { OverlayLayers } from "../../services/overlay-layers.js";
 import { OverlayOriginsService } from "../../services/overlay-origins.service.js";
 import { PanePresses } from "../../services/pane-presses.js";
+import { PointerCrossing } from "../../services/pointer-crossing.js";
 import { TooltipPace } from "../../services/tooltip-pace.js";
 import { WindowPlaces } from "../../services/window-places.js";
 import { DomResources } from "../../../dom-resources.js";
@@ -71,6 +72,7 @@ export class PopoverTriggerDirective {
   private readonly focus: FocusMonitor = inject(FocusMonitor);
   private readonly layers: OverlayLayers | null = inject(OverlayLayerTokens.layers);
   private readonly places: WindowPlaces = new WindowPlaces(this.layers);
+  private readonly crossing: PointerCrossing = new PointerCrossing(this.document, this.timeSource, this.places);
   private readonly open: WritableSignal<boolean> = signal(false);
   private overlay: AnchoredOverlay | null = null;
   private presses: PanePresses | null = null;
@@ -80,7 +82,6 @@ export class PopoverTriggerDirective {
   private keepsFocus: boolean = false;
   private cancelShow: (() => void) | null = null;
   private cancelHide: (() => void) | null = null;
-  private stopGrace: (() => void) | null = null;
 
   public readonly template = input.required<TemplateRef<unknown>>({ alias: "nolPopoverTrigger" });
   public readonly side = input<OverlaySide>(OverlaySide.above, { alias: "nolPopoverSide" });
@@ -283,34 +284,15 @@ export class PopoverTriggerDirective {
   private leave(event: PointerEvent, overlay: AnchoredOverlay, isFromTrigger: boolean): void {
     const target = event.relatedTarget;
     const toward = isFromTrigger ? overlay.element : this.host;
-    if (DomType.is(target, Node) && toward.contains(target))
-      return;
     const boxes = overlay.placedBoxes;
-    const crosses = WindowPlaces.crosses(event, overlay.element, this.host);
-    if (!(crosses || DomType.is(target, Node)) || Object.isNull(boxes)) {
-      this.scheduleHide();
+    // A closed pane has no place, and a leave that still reaches it says nothing of the popover open now.
+    if (Object.isNull(boxes) || (DomType.is(target, Node) && toward.contains(target)))
       return;
-    }
     const point = this.places.pointOf(event);
     const area = isFromTrigger ? new PointerGraceArea(point, boxes.origin, boxes.pane) : new PointerGraceArea(point, boxes.pane, boxes.origin);
-    if (!area.contains(point)) {
-      this.scheduleHide();
-      return;
-    }
     this.cancelPending();
-    // It may as well have left the window, which no later move would tell.
-    if (crosses)
-      this.cancelHide = this.timeSource.after(() => this.close(), WindowPlaces.handoverTime);
-    const move = (moved: PointerEvent): void => {
-      if (DomType.is(moved.target, Node) && toward.contains(moved.target))
-        this.cancelPending();
-      else if (!area.contains(this.places.pointOf(moved)))
-        this.scheduleHide();
-      else
-        this.endHandover();
-    };
-    this.document.addEventListener(DomResources.pointermoveEvent, move, { capture: true, passive: true });
-    this.stopGrace = () => this.document.removeEventListener(DomResources.pointermoveEvent, move, { capture: true });
+    if (!this.crossing.begin(event, isFromTrigger ? this.host : overlay.element, toward, area, () => this.scheduleHide(), () => this.close()))
+      this.scheduleHide();
   }
 
   private scheduleHide(): void {
@@ -318,18 +300,12 @@ export class PopoverTriggerDirective {
     this.cancelHide = this.timeSource.after(() => this.close(), TooltipDirectiveResources.tooltipHideDelay);
   }
 
-  // A move heard in the gap says that the pointer is still over one of the windows.
-  private endHandover(): void {
-    this.cancelHide?.();
-    this.cancelHide = null;
-  }
-
   private cancelPending(): void {
     this.cancelShow?.();
-    this.endHandover();
-    this.stopGrace?.();
+    this.cancelHide?.();
+    this.crossing.stop();
     this.cancelShow = null;
-    this.stopGrace = null;
+    this.cancelHide = null;
   }
 
   private static isMouseClick(event: Event): boolean {

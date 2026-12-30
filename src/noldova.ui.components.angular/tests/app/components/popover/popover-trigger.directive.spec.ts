@@ -595,6 +595,54 @@ describe("PopoverTriggerDirective on hover and focus", () => {
     expect([inGap, inside, leftPopover, surface()]).toEqual([true, true, true, null]);
   });
 
+  it("keeps a popover opened again when the pointer's leave still reaches the pane of the one that closed", async () => {
+    await renderAsync();
+    const closed = pane(await hoverAsync());
+    fixture.debugElement.query(By.directive(PopoverTriggerDirective)).injector.get(PopoverTriggerDirective).close();
+    await settleAsync();
+    const popover = await hoverAsync();
+
+    closed.dispatchEvent(pointer("mouse", document.body));
+    source.advance(60_000);
+    await settleAsync();
+
+    expect([surface() === popover, source.timerCount]).toEqual([true, 0]);
+  });
+
+  it.each(["trigger", "popover"])("closes a short time after the pointer went from the %s slowly onto a web page beside it, and stays open when it goes on or back in time", async from => {
+    await renderAsync();
+    const popover = await hoverAsync();
+    const page = document.body.appendChild(document.createElement("iframe"));
+    try {
+      const [box, other] = from === "trigger" ? [card(), pane(popover)] : [pane(popover), card()];
+      const rect = box.getBoundingClientRect();
+      const at = { clientX: rect.right - 8, clientY: from === "trigger" ? rect.top - 2 : rect.bottom + 2 };
+      const over = (target: Element): void => void target.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", ...at }));
+      const leave = (): void => {
+        box.dispatchEvent(pointer("mouse", page, at.clientX, at.clientY));
+        over(page);
+      };
+      const isKept: boolean[] = [];
+      for (const target of [other, box, document.body]) {
+        leave();
+        source.advance(299);
+        over(target);
+        source.advance(60_000);
+        await settleAsync();
+        isKept.push(surface() === popover);
+      }
+      leave();
+      source.advance(299);
+      await fixture.whenStable();
+      isKept.push(surface() === popover);
+      source.advance(1);
+
+      expect([isKept, surface(), source.timerCount]).toEqual([[true, true, true, true], null, 0]);
+    } finally {
+      page.remove();
+    }
+  });
+
   it("opens at once on keyboard focus and keeps the focus on the trigger, stays open as the pointer leaves or the focus moves into it and back, and closes when the focus leaves both", async () => {
     await renderAsync();
 

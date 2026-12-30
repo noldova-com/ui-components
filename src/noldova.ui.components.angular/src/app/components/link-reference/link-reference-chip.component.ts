@@ -32,6 +32,7 @@ import { PointerGraceArea } from "../../models/pointer-grace-area.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { OverlayBoundsService } from "../../services/overlay-bounds.service.js";
+import { PointerCrossing } from "../../services/pointer-crossing.js";
 import { WindowPlaces } from "../../services/window-places.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
@@ -64,11 +65,10 @@ export class LinkReferenceChipComponent {
   private readonly timeSource: ITimeSource = inject(ClockTokens.timeSource);
   private readonly restDelay: number = inject(TooltipTokens.restDelay);
   private readonly places: WindowPlaces = new WindowPlaces(inject(OverlayLayerTokens.layers));
+  private readonly crossing: PointerCrossing = new PointerCrossing(this.document, this.timeSource, this.places);
   private overlay: AnchoredOverlay | null = null;
   private card: ComponentRef<LinkReferenceCardComponent> | null = null;
   private cancelShow: (() => void) | null = null;
-  private cancelHide: (() => void) | null = null;
-  private stopGrace: (() => void) | null = null;
   private readonly focus: FocusMonitor = inject(FocusMonitor);
 
   protected readonly stateColor: Signal<string | null> = computed(() => {
@@ -153,6 +153,7 @@ export class LinkReferenceChipComponent {
     if (event.key !== Resources.tabKey || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || Object.isUndefined(first))
       return;
     event.preventDefault();
+    this.cancelPending();
     this.overlay?.takeFocus();
     this.focus.focusVia(first, DomResources.keyboardFocusOrigin);
   }
@@ -219,7 +220,7 @@ export class LinkReferenceChipComponent {
   private createOverlay(): AnchoredOverlay {
     const overlay = new AnchoredOverlay(this.injector, LinkReferenceChipResources.linkReferenceCardPaneClass, OverlayLayerUse.KeepingFocus);
     overlay.element.addEventListener(DomResources.pointerLeaveEvent, event => {
-      if (!this.hasFocusInCard())
+      if (overlay.isOpen && !this.hasFocusInCard())
         this.leave(event, overlay.element, this.host);
     });
     this.keepFocusRoute(overlay);
@@ -233,40 +234,15 @@ export class LinkReferenceChipComponent {
     const target = event.relatedTarget;
     if (DomType.is(target, Node) && toward.contains(target))
       return;
-    const point = this.places.pointOf(event);
-    const area = new PointerGraceArea(point, this.places.boxOf(from), this.places.boxOf(toward));
-    const crosses = WindowPlaces.crosses(event, from, toward);
-    if (!(crosses || DomType.is(target, Node)) || !area.contains(point)) {
-      this.hide();
-      return;
-    }
+    const area = new PointerGraceArea(this.places.pointOf(event), this.places.boxOf(from), this.places.boxOf(toward));
     this.cancelPending();
-    // It may as well have left the window, which no later move would tell.
-    if (crosses)
-      this.cancelHide = this.timeSource.after(() => this.hide(), WindowPlaces.handoverTime);
-    const move = (moved: PointerEvent): void => {
-      if (DomType.is(moved.target, Node) && toward.contains(moved.target))
-        this.cancelPending();
-      else if (!area.contains(this.places.pointOf(moved)))
-        this.hide();
-      else
-        this.endHandover();
-    };
-    this.document.addEventListener(DomResources.pointermoveEvent, move, { capture: true, passive: true });
-    this.stopGrace = () => this.document.removeEventListener(DomResources.pointermoveEvent, move, { capture: true });
-  }
-
-  // A move heard in the gap says that the pointer is still over one of the windows.
-  private endHandover(): void {
-    this.cancelHide?.();
-    this.cancelHide = null;
+    if (!this.crossing.begin(event, from, toward, area, () => this.hide()))
+      this.hide();
   }
 
   private cancelPending(): void {
     this.cancelShow?.();
-    this.endHandover();
-    this.stopGrace?.();
+    this.crossing.stop();
     this.cancelShow = null;
-    this.stopGrace = null;
   }
 }

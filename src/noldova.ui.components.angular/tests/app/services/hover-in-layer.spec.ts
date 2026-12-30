@@ -107,7 +107,7 @@ describe("What the pointer opens, in the app's layer", () => {
     const view = element.ownerDocument.defaultView as Window & typeof globalThis;
     const box = element.getBoundingClientRect();
     element.dispatchEvent(new view.PointerEvent(type, {
-      bubbles: type === "pointermove" || type === "pointerout", composed: true, pointerType: "mouse", relatedTarget, clientX: box.left + box.width / 2, clientY: atBottom ? box.bottom - 1 : box.top + 1
+      bubbles: ["pointermove", "pointerout", "pointerover"].includes(type), composed: true, pointerType: "mouse", relatedTarget, clientX: box.left + box.width / 2, clientY: atBottom ? box.bottom - 1 : box.top + 1
     }));
   }
 
@@ -220,6 +220,37 @@ describe("What the pointer opens, in the app's layer", () => {
     time.advance(WindowPlaces.handoverTime * 10);
 
     expect([crossed, isShown(pane)]).toEqual([[true, true], true]);
+  });
+
+  it.each(panes)("hides the pane of the %s a short time after the pointer went from the gap to it onto a web page in the layer, and keeps it when the pointer gets there in time", async (name, pane) => {
+    await hoverAsync(name);
+    const corner = layer.frame.getBoundingClientRect();
+    const place = inLayer(pane).getBoundingClientRect();
+    const box = host(name).getBoundingClientRect();
+    const isBelow = place.top + corner.top > box.top;
+    const clientX = (box.left + box.width / 2 + place.left + corner.left + place.width / 2) / 2;
+    const clientY = isBelow ? (box.bottom + place.top + corner.top) / 2 : (box.top + place.bottom + corner.top) / 2;
+    const view = layer.document.defaultView as Window & typeof globalThis;
+    const embedded = layer.document.body.appendChild(layer.document.createElement("iframe"));
+    const crossOntoPage = (): void => {
+      leave(host(name), isBelow);
+      document.body.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", clientX, clientY }));
+      time.advance(1000);
+      embedded.dispatchEvent(new view.PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: clientX - corner.left, clientY: clientY - corner.top }));
+      time.advance(299);
+    };
+    crossOntoPage();
+    send(inLayer(pane), "pointerover", !isBelow);
+    time.advance(1000);
+    const isKept = isShown(pane);
+    leave(inLayer(pane), !isBelow);
+    send(host(name), "pointermove", isBelow);
+    send(host(name), "pointerenter", isBelow);
+    crossOntoPage();
+    const isOnWay = isShown(pane);
+    time.advance(1);
+
+    expect([isKept, isOnWay, isShown(pane)]).toEqual([true, true, false]);
   });
 
   it("hides the tooltip at once when the pointer goes on from it to another part of the page", async () => {
