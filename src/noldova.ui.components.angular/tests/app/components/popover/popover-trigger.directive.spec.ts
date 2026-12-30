@@ -595,6 +595,20 @@ describe("PopoverTriggerDirective on hover and focus", () => {
     expect([inGap, inside, leftPopover, surface()]).toEqual([true, true, true, null]);
   });
 
+  it("keeps a popover opened again when the pointer's leave still reaches the pane of the one that closed", async () => {
+    await renderAsync();
+    const closed = pane(await hoverAsync());
+    fixture.debugElement.query(By.directive(PopoverTriggerDirective)).injector.get(PopoverTriggerDirective).close();
+    await settleAsync();
+    const popover = await hoverAsync();
+
+    closed.dispatchEvent(pointer("mouse", document.body));
+    source.advance(60_000);
+    await settleAsync();
+
+    expect([surface() === popover, source.timerCount]).toEqual([true, 0]);
+  });
+
   it.each(["trigger", "popover"])("closes a short time after the pointer went from the %s slowly onto a web page beside it, and stays open when it goes on or back in time", async from => {
     await renderAsync();
     const popover = await hoverAsync();

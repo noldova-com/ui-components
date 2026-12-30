@@ -284,13 +284,10 @@ export class PopoverTriggerDirective {
   private leave(event: PointerEvent, overlay: AnchoredOverlay, isFromTrigger: boolean): void {
     const target = event.relatedTarget;
     const toward = isFromTrigger ? overlay.element : this.host;
-    if (DomType.is(target, Node) && toward.contains(target))
-      return;
     const boxes = overlay.placedBoxes;
-    if (Object.isNull(boxes)) {
-      this.scheduleHide();
+    // A closed pane has no place, and a leave that still reaches it says nothing of the popover open now.
+    if (Object.isNull(boxes) || (DomType.is(target, Node) && toward.contains(target)))
       return;
-    }
     const point = this.places.pointOf(event);
     const area = isFromTrigger ? new PointerGraceArea(point, boxes.origin, boxes.pane) : new PointerGraceArea(point, boxes.pane, boxes.origin);
     this.cancelPending();
