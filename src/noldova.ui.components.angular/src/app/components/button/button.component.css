@@ -316,11 +316,11 @@
     outline-offset: calc(var(--nol-border-width) * -2);
   }
 
-  :host(.nol-button-text[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):not(:focus-visible, [data-nol-state="Focus"])) {
+  :host(.nol-button-text:not(.nol-button-overlay)[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):not(:focus-visible, [data-nol-state="Focus"])) {
     outline-offset: calc(var(--nol-border-width) * -1);
   }
 
-  :host(.nol-button-text[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:focus-visible, [data-nol-state="Focus"])) {
+  :host(.nol-button-text:not(.nol-button-overlay)[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:focus-visible, [data-nol-state="Focus"])) {
     outline-color: HighlightText;
     outline-offset: calc(var(--nol-border-width) * -3);
   }

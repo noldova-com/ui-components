@@ -30,6 +30,8 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
     }
     <button type="button" class="on-danger" nol-button [danger]="true" aria-pressed="true">Delete</button>
     <button type="button" class="on-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="true">Zoom</button>
+    <button type="button" class="gone-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="true" disabled>Zoom</button>
+    <button type="button" class="locked-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="true" aria-disabled="true">Zoom</button>
     <button type="button" class="on-backdrop" nol-button [variant]="text" [overlay]="true" [backdrop]="true" aria-pressed="true">Zoom</button>
   `
 })
@@ -106,7 +108,7 @@ describe("ButtonComponent pressed in under forced colors", () => {
     it(`is GrayText on Canvas with a second GrayText line inside its border while disabled or aria-disabled, in ${mode} mode`, async () => {
       await renderAsync(mode);
       const [gray, canvas] = system("GrayText", "Canvas");
-      for (const name of variants.flatMap(t => [`gone-${t}`, `locked-${t}`])) {
+      for (const name of [...variants, "overlay"].flatMap(t => [`gone-${t}`, `locked-${t}`])) {
         const style = getComputedStyle(button(name));
 
         expect([name, look(name), style.outlineStyle, style.outlineColor, style.opacity]).toEqual([name, [canvas, gray, "none"], "solid", gray, "1"]);
