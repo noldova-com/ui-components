@@ -23,6 +23,7 @@ import type { IconName } from "../../models/icon-name.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
+import { MenuFocusFill } from "../../services/menu-focus-fill.js";
 import { ChipComponent } from "../chip/chip.component.js";
 import { KeptOpenMenuItemDirective } from "./kept-open-menu-item.directive.js";
 import { MenuItemResources } from "./menu-item.resources.js";
@@ -41,13 +42,15 @@ import { MenuTriggerDirective } from "./menu-trigger.directive.js";
   host: {
     "[attr.role]": "checked() === null ? partResources.menuItemRole : checkbox() ? partResources.menuItemCheckboxRole : partResources.menuItemRadioRole",
     "[attr.aria-checked]": "checked()",
-    "[class.nol-menu-item-danger]": "danger()"
+    "[class.nol-menu-item-danger]": "danger()",
+    "[class.nol-menu-item-quiet]": "focusFill?.isQuiet() === true"
   }
 })
 export class MenuItemComponent {
   private readonly keyTooltip: Signal<TooltipDirective> = viewChild.required("body", { read: TooltipDirective });
   private readonly rowTooltip: TooltipDirective | null = inject(TooltipDirective, { self: true, optional: true });
 
+  protected readonly focusFill: MenuFocusFill | null = inject(MenuFocusFill, { optional: true });
   protected readonly partResources: typeof MenuItemResources = MenuItemResources;
   protected readonly tagKind: ChipKind = ChipKind.Status;
   protected readonly hasSubmenu: boolean = !Object.isNull(inject(MenuTriggerDirective, { self: true, optional: true }));

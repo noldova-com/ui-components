@@ -17,6 +17,7 @@ import "@noldova/context.core";
 import { DomResources } from "../../../dom-resources.js";
 import { DropdownRadius } from "../../enums/dropdown-radius.js";
 import { DomType } from "../../models/dom-type.js";
+import { MenuFocusFill } from "../../services/menu-focus-fill.js";
 import { MenuItemComponent } from "./menu-item.component.js";
 import { MenuNoteComponent } from "./menu-note.component.js";
 import { MenuOpensOnDirective } from "./menu-opens-on.directive.js";
@@ -27,6 +28,7 @@ import { MenuResources } from "./menu.resources.js";
   selector: "nol-menu",
   templateUrl: "./menu.component.html",
   styleUrl: "./menu.component.css",
+  providers: [MenuFocusFill],
   hostDirectives: [CdkMenu, CdkTargetMenuAim],
   host: {
     "[class.nol-menu-pointer-still]": "isPointerStill()",
@@ -61,6 +63,7 @@ export class MenuComponent {
     const host = this.host;
     const document = inject(DOCUMENT);
     const menu = inject(CdkMenu, { self: true });
+    const fill = inject(MenuFocusFill, { self: true });
     const rows = (): readonly MenuRow[] => {
       const own = menu.items.toArray();
       const menuItems = this.menuItems();
@@ -92,6 +95,7 @@ export class MenuComponent {
     const focusFirstItem = menu.focusFirstItem.bind(menu);
     const focusLastItem = menu.focusLastItem.bind(menu);
     menu.focusFirstItem = (origin?: FocusOrigin): void => {
+      fill.take(origin);
       if (focusNotes())
         return;
       const mark = marked();
@@ -104,6 +108,7 @@ export class MenuComponent {
       focusRow(own.find(t => t.item.checked() === true) ?? own[0]);
     };
     menu.focusLastItem = (origin?: FocusOrigin): void => {
+      fill.take(origin);
       if (focusNotes())
         return;
       const mark = marked();

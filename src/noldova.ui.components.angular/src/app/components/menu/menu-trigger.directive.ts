@@ -24,6 +24,7 @@ import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
 import { ElementDirectionality } from "../../services/element-directionality.js";
+import { MenuFocusFill } from "../../services/menu-focus-fill.js";
 import { OpenMenuTracker } from "../../services/open-menu-tracker.js";
 import { WindowPlaces } from "../../services/window-places.js";
 import { Resources } from "../../../resources.js";
@@ -107,7 +108,7 @@ export class MenuTriggerDirective extends CdkMenuTrigger {
 
   public openFocusing(origin: FocusOrigin): void {
     this.open();
-    this.childMenu?.focusFirstItem(origin);
+    MenuFocusFill.focusFirst(this.childMenu, origin);
   }
 
   private forgetMenu(): void {
