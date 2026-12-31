@@ -4,6 +4,18 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.146
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A menu opened with the mouse or by touch shows no row lit until a key is pressed or the pointer reaches a row. Before, a right-click over a text field or a terminal lit the first row at once, even a disabled one. The focus stays on the same row, so the first arrow key goes on from there, and a menu opened with a key shows its row lit at once, as before. An app that opens a menu itself, with `openFocusing`, `open` or `openAtPointer`, gets this from the origin or the event it gives (#1096).
+- Under forced colors, the row under a pointer that hasn't moved since the menu opened has no outline until the pointer moves (#1096).
+- A dialog's buttons end 1.25rem above its lower edge, the same as the space at its sides. Before, it was 0.5rem. This holds for every dialog with buttons, also a large one, whose content is 0.75rem less high for it. A theme that sets `dialog-actions-padding` itself keeps its own value, and dialogs without buttons stay as they are (#1100).
+- While a text field, a number field or a text area with a wrong entry has the focus, its red border is twice as thick, inwards, so nothing around it moves. Before, it looked the same with and without the focus. Under forced colors its focus outline shows as before (#1074).
+- Under forced colors, a button with `aria-pressed="true"` now looks pressed in every variant, also while it is disabled. Before, it looked the same as one that isn't pressed (#1075).
+- Under forced colors, a button with the keyboard focus keeps the outline of its focus while the pointer is on it. Before, the outline of the pointer took its place (#1075).
+- A tooltip whose text is the first whole words of the control's own name, such as More on a button named More actions, is no longer added as the control's description, so a screen reader doesn't read it twice. The tooltip still shows as before (#1076).
+
 ## 0.0.145
 
 Every line is about `@noldova/ui.components.angular`.
