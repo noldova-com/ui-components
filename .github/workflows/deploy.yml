@@ -154,7 +154,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.find.result == 'success'
       && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && inputs.commit != '')) }}
-    uses: noldova-com/.github/.github/workflows/move-image-label.yml@c018dfeb65a86c5a3ce815d053629ecf4105a52f # v2.73.1
+    uses: noldova-com/.github/.github/workflows/move-image-label.yml@8eca79d8cb153481ffb371beb90999098ae694d1 # v2.74.0
     permissions:
       packages: write
     with:
