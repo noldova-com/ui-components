@@ -144,7 +144,7 @@ describe("TextFieldComponent", () => {
 
   for (const mode of AppearanceFixture.modes)
     for (const theme of AppearanceFixture.themes)
-      it(`draws a second line in the error color inside an invalid field's border while focused, on one line or several and in the quiet look, moving nothing, in the ${theme.id} theme in ${mode} mode`, () => {
+      it(`thickens an invalid field's error border inwards while focused, on one line or several and in the quiet look, moving nothing, in the ${theme.id} theme in ${mode} mode`, () => {
         render(theme, mode);
         const border = AppearanceFixture.measureLook("border-width");
         const error = AppearanceFixture.readColor(theme, mode, "error");
@@ -155,7 +155,7 @@ describe("TextFieldComponent", () => {
           field(name).focus();
 
           expect([unfocused, style.outlineStyle, style.outlineColor, style.borderTopColor]).toEqual(["none", "solid", error, error]);
-          AppearanceFixture.expectPixels(parseFloat(style.outlineWidth), border);
+          AppearanceFixture.expectPixels(parseFloat(style.outlineWidth), 2 * border);
           AppearanceFixture.expectPixels(parseFloat(style.outlineOffset), -2 * border);
           expect(JSON.stringify(field(name).getBoundingClientRect())).toBe(box);
         }

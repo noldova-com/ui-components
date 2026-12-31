@@ -159,7 +159,7 @@ describe("TextFieldBoxComponent", () => {
         }
       });
 
-  it("draws a second line in the error color inside an invalid field's border while the field has the focus", () => {
+  it("thickens an invalid field's error border while the field has the focus", () => {
     render();
     const unfocused = getComputedStyle(input("invalid")).outlineStyle;
     input("invalid").focus();

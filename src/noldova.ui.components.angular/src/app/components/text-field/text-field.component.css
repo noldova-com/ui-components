@@ -80,10 +80,10 @@
   }
 }
 
-/* A second line inside the error border says where one types, and moves nothing. */
+/* A line twice as thick, over the error border, says where one types, and moves nothing; two lines side by side would part at 150% scale. */
 :host([aria-invalid="true"]:is(:focus, [data-nol-state="Focus"])) {
   @media not (forced-colors: active) {
-    outline: var(--nol-border-width) solid var(--nol-error);
+    outline: calc(var(--nol-border-width) * 2) solid var(--nol-error);
     outline-offset: calc(var(--nol-border-width) * -2);
   }
 }
