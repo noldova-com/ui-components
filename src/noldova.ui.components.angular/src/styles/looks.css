@@ -507,8 +507,7 @@
   --nol-dialog-title-padding: var(--nol-look-fixed-dialog-title-padding, var(--nol-look-scaled-dialog-title-padding, calc(1.375rem * var(--nol-type-scale)) calc(2rem * var(--nol-type-scale)) calc(0.75rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale))));
   --nol-look-scaled-dialog-body-padding: calc(var(--nol-look-single-dialog-body-padding) * var(--nol-type-scale));
   --nol-dialog-body-padding: var(--nol-look-fixed-dialog-body-padding, var(--nol-look-scaled-dialog-body-padding, 0 calc(1.25rem * var(--nol-type-scale))));
-  --nol-look-scaled-dialog-actions-padding: calc(var(--nol-look-single-dialog-actions-padding) * var(--nol-type-scale));
-  --nol-dialog-actions-padding: var(--nol-look-fixed-dialog-actions-padding, var(--nol-look-scaled-dialog-actions-padding, calc(1.25rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale)) calc(0.5rem * var(--nol-type-scale))));
+  --nol-dialog-actions-padding: var(--nol-look-fixed-dialog-actions-padding, calc(var(--nol-look-dialog-actions-padding) * var(--nol-type-scale)));
   --nol-look-scaled-dialog-large-header-padding: calc(var(--nol-look-single-dialog-large-header-padding) * var(--nol-type-scale));
   --nol-dialog-large-header-padding: var(--nol-look-fixed-dialog-large-header-padding, var(--nol-look-scaled-dialog-large-header-padding, calc(0.5rem * var(--nol-type-scale)) calc(1.25rem * var(--nol-type-scale))));
   --nol-look-scaled-settings-item-padding: calc(var(--nol-look-single-settings-item-padding) * var(--nol-type-scale));

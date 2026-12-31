@@ -856,6 +856,29 @@ describe("DialogComponent", () => {
             AppearanceFixture.expectLook(getComputedStyle(DomFixture.one(dialog, ".nol-dialog-actions")).paddingTop, theme, "dialog-actions-padding", "padding-top", "padding");
           });
 
+  for (const [size, openSizeAsync] of [["default", openAsync], ["medium", openMediumAsync]] as const)
+    for (const [width, height, isLong] of [[1280, 800, false], [1280, 800, true], [400, 320, true]] as const)
+      it(`keeps a ${size} dialog's buttons 1.25rem from its lower edge as from its sides, ${width} by ${height}${isLong ? " with a body that scrolls" : String.empty}`, async () => {
+        await page.viewport(width, height);
+        AppearanceFixture.apply();
+        await openSizeAsync();
+        const dialog = DomFixture.one(document, "nol-dialog");
+        const body = DomFixture.one(document, ".nol-dialog-body");
+        if (isLong)
+          body.append(...Array.from({ length: 60 }, (_, index) => Object.assign(document.createElement("p"), { textContent: `Monday ${index}` })));
+        const main = DomFixture.present(DomFixture.all(document, ".nol-dialog-actions > [nolDialogAction]").at(-1)).getBoundingClientRect();
+        const title = DomFixture.one(document, ".nol-dialog-title");
+        const border = parseFloat(getComputedStyle(dialog).borderBottomWidth);
+        const box = dialog.getBoundingClientRect();
+        const top = title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).paddingTop) - box.top - border;
+
+        expect(body.scrollHeight > body.clientHeight).toBe(isLong);
+        AppearanceFixture.expectPixels(box.bottom - border - main.bottom, AppearanceFixture.toPixels(1.25));
+        AppearanceFixture.expectPixels(endEdge() - main.right, AppearanceFixture.toPixels(1.25));
+        AppearanceFixture.expectPixels(text(title).left - startEdge(), AppearanceFixture.toPixels(1.25));
+        AppearanceFixture.expectPixels(top, AppearanceFixture.toPixels(1.375));
+      });
+
   it("gives the default theme's medium dialog 40rem, wider than the default size and narrower than the large one", async () => {
     await page.viewport(1280, 800);
     AppearanceFixture.apply();
