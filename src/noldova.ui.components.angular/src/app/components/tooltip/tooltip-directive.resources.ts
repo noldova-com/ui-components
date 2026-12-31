@@ -13,6 +13,8 @@ export class TooltipDirectiveResources {
   public static readonly tooltipTextInput: string = "text";
   public static readonly tooltipDescriptionInput: string = "description";
   public static readonly tooltipSpacePattern: RegExp = /\s+/gu;
+  // What carries a word on, a hyphen or an apostrophe too.
+  public static readonly tooltipWordPattern: RegExp = /^[\p{L}\p{N}\p{M}_'\u2019-]/u;
   public static readonly tooltipNameChanges: MutationObserverInit = { attributes: true, attributeFilter: ["aria-label", "aria-labelledby", "aria-hidden"], characterData: true, childList: true, subtree: true };
   public static readonly tooltipNameSensitivity: Intl.CollatorOptions["sensitivity"] = "accent";
   public static readonly ariaLabelAttribute: string = "aria-label";

@@ -159,6 +159,15 @@ describe("TextFieldBoxComponent", () => {
         }
       });
 
+  it("draws a second line in the error color inside an invalid field's border while the field has the focus", () => {
+    render();
+    const unfocused = getComputedStyle(input("invalid")).outlineStyle;
+    input("invalid").focus();
+    const style = getComputedStyle(input("invalid"));
+
+    expect([unfocused, style.outlineStyle, style.outlineColor]).toEqual(["none", "solid", AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "error")]);
+  });
+
   it("reaches the button by keyboard after the input, and shows the field's focus border while the button has focus, keeping an invalid field's error border", async () => {
     render();
     const accent = AppearanceFixture.readColor(DefaultTheme.theme, ThemeMode.Light, "accent");

@@ -80,6 +80,14 @@
   }
 }
 
+/* A second line inside the error border says where one types, and moves nothing. */
+:host([aria-invalid="true"]:is(:focus, [data-nol-state="Focus"])) {
+  @media not (forced-colors: active) {
+    outline: var(--nol-border-width) solid var(--nol-error);
+    outline-offset: calc(var(--nol-border-width) * -2);
+  }
+}
+
 :host(textarea[aria-invalid="true"]) {
   @media (forced-colors: active) {
     padding-block: calc(var(--nol-field-padding) - var(--nol-border-width));

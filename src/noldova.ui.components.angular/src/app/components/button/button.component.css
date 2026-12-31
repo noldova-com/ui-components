@@ -272,3 +272,56 @@
   inset: 0;
   margin: auto;
 }
+
+@media (forced-colors: active) {
+  :host([aria-pressed="true"]) {
+    --nol-text: HighlightText;
+    --nol-text-muted: HighlightText;
+    --nol-menu-text: HighlightText;
+    --nol-icon-color: HighlightText;
+    --nol-list-highlight: HighlightText;
+    --nol-list-active-text: HighlightText;
+    --nol-spinner-forced-arc: HighlightText;
+    --nol-spinner-forced-ring: HighlightText;
+    --nol-button-edge: Highlight;
+
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  :host([aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:hover, [data-nol-state="Hover"])) {
+    outline-color: HighlightText;
+    background: Highlight;
+  }
+
+  :host([aria-pressed="true"]:is(:disabled, [aria-disabled="true"])) {
+    --nol-text: GrayText;
+    --nol-text-muted: GrayText;
+    --nol-menu-text: GrayText;
+    --nol-icon-color: GrayText;
+    --nol-list-highlight: GrayText;
+    --nol-list-active-text: GrayText;
+    --nol-spinner-forced-arc: Highlight;
+    --nol-spinner-forced-ring: GrayText;
+    --nol-button-edge: GrayText;
+
+    background: Canvas;
+    color: GrayText;
+  }
+
+  /* A second line inside the border tells it from an unpressed one, which has the border alone. */
+  :host([aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):not(:focus-visible, [data-nol-state="Focus"])) {
+    outline: var(--nol-border-width) solid GrayText;
+    outline-offset: calc(var(--nol-border-width) * -2);
+  }
+
+  :host(.nol-button-text[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):not(:focus-visible, [data-nol-state="Focus"])) {
+    outline-offset: calc(var(--nol-border-width) * -1);
+  }
+
+  :host(.nol-button-text[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:focus-visible, [data-nol-state="Focus"])) {
+    outline-color: HighlightText;
+    outline-offset: calc(var(--nol-border-width) * -3);
+  }
+}
