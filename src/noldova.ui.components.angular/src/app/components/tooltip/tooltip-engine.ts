@@ -77,7 +77,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
   public constructor(host: HTMLElement, source: ITooltipSource) {
     this.host = host;
     this.source = source;
-    this.isNamed = computed(() => TooltipEngine.isSame(this.source.text(), this.name()));
+    this.isNamed = computed(() => TooltipEngine.isSaid(this.source.text(), this.name()));
     const describer = inject(AriaDescriber);
     const focus = inject(FocusMonitor);
     const subscription = focus.monitor(this.host).subscribe(origin => {
@@ -113,7 +113,7 @@ export class TooltipEngine implements ITooltipPointerOwner {
       const message = this.source.text();
       const description = this.source.description() ?? String.empty;
       this.isNamed();
-      const isRead = !this.source.isTruncatedOnly() && !TooltipEngine.isSame(message, TooltipEngine.nameOf(this.host));
+      const isRead = !this.source.isTruncatedOnly() && !TooltipEngine.isSaid(message, TooltipEngine.nameOf(this.host));
       const parts = [isRead ? message : String.empty, description].filter(t => t.length > 0);
       for (const part of parts)
         describer.describe(this.host, part);
@@ -338,8 +338,15 @@ export class TooltipEngine implements ITooltipPointerOwner {
     return ids.map(id => host.ownerDocument.getElementById(id)).filter(t => DomType.is(t, HTMLElement));
   }
 
-  private static isSame(message: string, name: string): boolean {
-    return TooltipEngine.plain(message).localeCompare(name, undefined, { sensitivity: TooltipDirectiveResources.tooltipNameSensitivity }) === 0;
+  // Whether the name is the message, or starts with it as whole words, as "More actions" does with "More".
+  private static isSaid(message: string, name: string): boolean {
+    const text = TooltipEngine.plain(message);
+    return TooltipEngine.isSame(text, name)
+      || text.length > 0 && TooltipEngine.isSame(text, name.slice(0, text.length)) && !TooltipDirectiveResources.tooltipWordPattern.test(name.slice(text.length));
+  }
+
+  private static isSame(text: string, name: string): boolean {
+    return text.localeCompare(name, undefined, { sensitivity: TooltipDirectiveResources.tooltipNameSensitivity }) === 0;
   }
 
   private static nameOf(host: HTMLElement): string {
@@ -358,7 +365,8 @@ export class TooltipEngine implements ITooltipPointerOwner {
     return [...node.childNodes].map(t => TooltipEngine.textOf(t)).join(String.empty);
   }
 
+  // An accent is written in one way or in two, so both sides take the same one before a part of the name is measured.
   private static plain(text: string): string {
-    return text.replace(TooltipDirectiveResources.tooltipSpacePattern, DomResources.ariaIdSeparator).trim();
+    return text.normalize().replace(TooltipDirectiveResources.tooltipSpacePattern, DomResources.ariaIdSeparator).trim();
   }
 }

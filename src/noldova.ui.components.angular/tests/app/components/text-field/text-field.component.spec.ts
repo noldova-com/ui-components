@@ -142,6 +142,27 @@ describe("TextFieldComponent", () => {
     expect([unfocused, getComputedStyle(field("ratio")).borderTopColor]).toEqual([error, error]);
   });
 
+  for (const mode of AppearanceFixture.modes)
+    for (const theme of AppearanceFixture.themes)
+      it(`thickens an invalid field's error border inwards while focused, on one line or several and in the quiet look, moving nothing, in the ${theme.id} theme in ${mode} mode`, () => {
+        render(theme, mode);
+        const border = AppearanceFixture.measureLook("border-width");
+        const error = AppearanceFixture.readColor(theme, mode, "error");
+        for (const name of ["ratio", "notes", "quiet-invalid"]) {
+          const style = getComputedStyle(field(name));
+          const box = JSON.stringify(field(name).getBoundingClientRect());
+          const unfocused = style.outlineStyle;
+          field(name).focus();
+
+          expect([unfocused, style.outlineStyle, style.outlineColor, style.borderTopColor]).toEqual(["none", "solid", error, error]);
+          AppearanceFixture.expectPixels(parseFloat(style.outlineWidth), 2 * border);
+          AppearanceFixture.expectPixels(parseFloat(style.outlineOffset), -2 * border);
+          expect(JSON.stringify(field(name).getBoundingClientRect())).toBe(box);
+        }
+        field("search").focus();
+        expect(getComputedStyle(field("search")).outlineStyle).toBe("none");
+      });
+
   it("draws a disabled field's border and text in GrayText under forced colors, and an enabled field's in FieldText", async () => {
     render();
     await ForcedColorsFixture.activateAsync();

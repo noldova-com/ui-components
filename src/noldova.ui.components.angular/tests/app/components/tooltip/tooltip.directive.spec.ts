@@ -1196,13 +1196,22 @@ describe("TooltipDirective beside another", () => {
     <button type="button" aria-labelledby="move-verb  move-noun" nolTooltip="move tab">M</button>
     <span id="share-old">Share</span><span id="share-new">{{ sharing() }}</span>
     <button type="button" [attr.aria-labelledby]="sharedBy()" nolTooltip="Share">S</button>
+    <button type="button" aria-label="More actions for &quot;look again&quot;" nolTooltip="More">1</button>
+    <button type="button" aria-label="show: all chats" nolTooltip="Show">2</button>
+    <button type="button" aria-label="Moreover" nolTooltip="More">3</button>
+    <button type="button" aria-label="Re-open the tab" nolTooltip="Re">4</button>
+    <button type="button" [attr.aria-label]="'Caf\\u00e9 actions'" [nolTooltip]="'Cafe\\u0301'">7</button>
+    <button type="button" [attr.aria-label]="'Cafe\\u0301 list'" [nolTooltip]="'Caf\\u00e9'">8</button>
+    <button type="button" [attr.aria-label]="'Cafe\\u0301 plan'" nolTooltip="Cafe">9</button>
+    <button type="button" aria-label="Refresh" nolTooltip="Loads the list again">5</button>
+    <button type="button" aria-label="Hide the list" nolTooltip="Hide" nolTooltipDescription="It comes back with the next chat">6</button>
   `
 })
 class RenamedHostComponent {
   public readonly renaming = signal("Rename");
   public readonly copying = signal("Copy");
   public readonly sharedBy = signal("share-old");
-  public readonly sharing = signal("Share link");
+  public readonly sharing = signal("Link to share");
 }
 
 describe("TooltipDirective on a named host", () => {
@@ -1244,9 +1253,9 @@ describe("TooltipDirective on a host whose name changes or differs only in case 
     await renderAsync();
     expect(await AccessibilityFixture.descriptionAsync("button", "Rename")).toBeNull();
 
-    fixture.componentInstance.renaming.set("Rename tab");
+    fixture.componentInstance.renaming.set("Tab name");
     fixture.detectChanges();
-    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Rename tab")).toBe("Rename"), HangLimitFixture.wait);
+    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Tab name")).toBe("Rename"), HangLimitFixture.wait);
 
     fixture.componentInstance.renaming.set("Rename");
     fixture.detectChanges();
@@ -1257,9 +1266,9 @@ describe("TooltipDirective on a host whose name changes or differs only in case 
     await renderAsync();
     expect(await AccessibilityFixture.descriptionAsync("button", "Copy")).toBeNull();
 
-    fixture.componentInstance.copying.set("Copy link");
+    fixture.componentInstance.copying.set("Link copy");
     fixture.detectChanges();
-    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Copy link")).toBe("Copy"), HangLimitFixture.wait);
+    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Link copy")).toBe("Copy"), HangLimitFixture.wait);
 
     fixture.componentInstance.copying.set("Copy");
     fixture.detectChanges();
@@ -1272,21 +1281,30 @@ describe("TooltipDirective on a host whose name changes or differs only in case 
 
     fixture.componentInstance.sharedBy.set("share-new");
     fixture.detectChanges();
-    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Share link")).toBe("Share"), HangLimitFixture.wait);
+    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Link to share")).toBe("Share"), HangLimitFixture.wait);
 
     fixture.componentInstance.sharing.set("Share");
     fixture.detectChanges();
     await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Share")).toBeNull(), HangLimitFixture.wait);
   });
 
+  it("adds no description where the name starts with its text as whole words, and keeps it where the name only starts with the same letters or says something else", async () => {
+    await renderAsync();
+    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Refresh")).toBe("Loads the list again"), HangLimitFixture.wait);
+    const names = ["More actions for \"look again\"", "show: all chats", "Moreover", "Re-open the tab", "Hide the list", "Caf\u00e9 actions", "Cafe\u0301 list", "Cafe\u0301 plan"];
+
+    expect(await Promise.all(names.map(name => AccessibilityFixture.descriptionAsync("button", name))))
+      .toEqual([null, null, "More", "Re", "It comes back with the next chat", null, null, "Cafe"]);
+  });
+
   it("describes the host once while its name changes and its text stays another name", async () => {
     await renderAsync();
-    fixture.componentInstance.renaming.set("Rename tab");
+    fixture.componentInstance.renaming.set("Tab name");
     fixture.detectChanges();
-    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Rename tab")).toBe("Rename"), HangLimitFixture.wait);
+    await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Tab name")).toBe("Rename"), HangLimitFixture.wait);
     const describes = vi.spyOn(TestBed.inject(AriaDescriber), "describe");
 
-    for (const name of ["Rename this tab", "Rename the tab", "Rename it"]) {
+    for (const name of ["Name this tab", "Name the tab", "Name it"]) {
       fixture.componentInstance.renaming.set(name);
       fixture.detectChanges();
       await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", name)).toBe("Rename"), HangLimitFixture.wait);

@@ -18,7 +18,7 @@ The kerning comes back once no run of 250 is left, so a run that grows and shrin
 
 ## Surface and behavior
 
-Input tokens; the owner labels it; focus border; an invalid entry (`aria-invalid`) takes the error border, focused or not, and under forced colors a dashed `CanvasText` border twice as wide, its text where a valid field's is, beside the focus outline when focused; a disabled field's border and text are `GrayText` under forced colors; the owner puts its validation text in a field message below it, never inside the input.
+Input tokens; the owner labels it; focus border; an invalid entry (`aria-invalid`) takes the error border, focused or not, twice as thick while focused, inwards, so nothing moves, and under forced colors a dashed `CanvasText` border twice as wide, its text where a valid field's is, beside the focus outline when focused; a disabled field's border and text are `GrayText` under forced colors; the owner puts its validation text in a field message below it, never inside the input.
 
 ## A button inside the field
 

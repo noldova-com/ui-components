@@ -80,6 +80,14 @@
   }
 }
 
+/* A line twice as thick, over the error border, says where one types, and moves nothing; two lines side by side would part at 150% scale. */
+:host([aria-invalid="true"]:is(:focus, [data-nol-state="Focus"])) {
+  @media not (forced-colors: active) {
+    outline: calc(var(--nol-border-width) * 2) solid var(--nol-error);
+    outline-offset: calc(var(--nol-border-width) * -2);
+  }
+}
+
 :host(textarea[aria-invalid="true"]) {
   @media (forced-colors: active) {
     padding-block: calc(var(--nol-field-padding) - var(--nol-border-width));
