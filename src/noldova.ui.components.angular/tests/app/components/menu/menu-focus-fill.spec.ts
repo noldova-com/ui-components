@@ -36,6 +36,7 @@ import { FrameOverlayLayerFixture } from "../../../fixtures/frame-overlay-layer.
       <textarea #keys class="keys" style="position: absolute; left: -9999px; width: 10px; height: 10px;" (keydown)="menu.openFromKeyboard($event)"></textarea>
     </div>
     <button type="button" class="opener" style="position: fixed; top: 220px; left: 20px;" [nolMenuTriggerFor]="edit">Edit</button>
+    <button type="button" class="empty" #empty="nolMenuTriggerFor" [nolMenuTriggerFor]="null">Empty</button>
     <ng-template #edit>
       <nol-menu class="edit">
         <button nol-menu-item class="cut" icon="close" label="Cut" [disabled]="isCutDisabled()"></button>
@@ -57,6 +58,7 @@ class EditMenuHostComponent {
   public readonly isPasteChecked = signal(false);
   public readonly context: Signal<ContextMenuTriggerDirective> = viewChild.required("menu", { read: ContextMenuTriggerDirective });
   public readonly opener: Signal<MenuTriggerDirective> = viewChild.required(MenuTriggerDirective);
+  public readonly empty: Signal<MenuTriggerDirective> = viewChild.required("empty", { read: MenuTriggerDirective });
 }
 
 describe("The fill of a menu's focused row", () => {
@@ -302,6 +304,14 @@ describe("The fill of a menu's focused row", () => {
 
       expect([atPoint, [row("cut").matches(":focus-visible"), litRows()]]).toEqual([[true, expected], [true, expected]]);
     });
+
+  it("leaves the focus where it is when the app opens a trigger that has no menu", async () => {
+    part("empty").focus();
+    fixture.componentInstance.empty().openFocusing("mouse");
+    await settledAsync();
+
+    expect([fixture.componentInstance.empty().isOpen(), document.activeElement === part("empty")]).toEqual([false, true]);
+  });
 
   for (const name of ["cut", "copy"])
     it(`leaves the outline off the row a resting pointer is on under forced colors until it moves, on the ${name} row`, async () => {
