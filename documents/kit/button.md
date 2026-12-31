@@ -26,8 +26,8 @@ A link shown as a button, such as a download, has the same look without an under
 A button marked aria-disabled, which stays focusable, looks disabled and shows no hover, as a disabled one does.
 A disabled button fades its fill, border, label and icon together, at half opacity unless its variant says otherwise, and never its keyboard focus outline, which keeps full strength.
 Under forced colors a disabled or aria-disabled button's border and label are `GrayText`, at full opacity in every variant, so the system's own disabled color is not faded.
-Under forced colors a button with `aria-pressed="true"` is `HighlightText` on `Highlight` in every variant, as a pressed toolbar button is, with its hover dashes in `HighlightText`; while disabled or aria-disabled it is `GrayText` on `Canvas` with a second `GrayText` line inside its border, which an unpressed one doesn't have.
-Under forced colors hover is a 1px dashed `Highlight` outline drawn inside the border with one border width between them, so a hovered button never looks like a resting one.
+Under forced colors a button with `aria-pressed="true"` is `HighlightText` on `Highlight` in every variant, as a pressed toolbar button is, with its hover dashes in `HighlightText`; while disabled or aria-disabled it is `GrayText` on `Canvas` with a second `GrayText` line inside its border, also while it has the keyboard focus, which an unpressed one doesn't have; a text button, which has no border, has that line inside the outline of its focus.
+Under forced colors hover is a 1px dashed `Highlight` outline drawn inside the border with one border width between them, so a hovered button never looks like a resting one; a button with the keyboard focus keeps the outline of its focus under the pointer.
 
 ## Danger look
 

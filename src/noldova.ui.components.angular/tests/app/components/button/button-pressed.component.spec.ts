@@ -27,11 +27,13 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
       <button type="button" [class]="'off-' + variant" nol-button [variant]="variant" aria-pressed="false">Sunday</button>
       <button type="button" [class]="'gone-' + variant" nol-button [variant]="variant" aria-pressed="true" disabled>Monday</button>
       <button type="button" [class]="'locked-' + variant" nol-button [variant]="variant" aria-pressed="true" aria-disabled="true">Monday</button>
+      <button type="button" [class]="'dim-' + variant" nol-button [variant]="variant" aria-pressed="false" aria-disabled="true">Monday</button>
     }
     <button type="button" class="on-danger" nol-button [danger]="true" aria-pressed="true">Delete</button>
     <button type="button" class="on-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="true">Zoom</button>
     <button type="button" class="gone-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="true" disabled>Zoom</button>
     <button type="button" class="locked-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="true" aria-disabled="true">Zoom</button>
+    <button type="button" class="dim-overlay" nol-button [variant]="text" [overlay]="true" aria-pressed="false" aria-disabled="true">Zoom</button>
     <button type="button" class="on-backdrop" nol-button [variant]="text" [overlay]="true" [backdrop]="true" aria-pressed="true">Zoom</button>
   `
 })
@@ -64,6 +66,14 @@ describe("ButtonComponent pressed in under forced colors", () => {
     return [style.backgroundColor, style.color, style.backgroundImage];
   };
   const system = (...names: readonly string[]): readonly string[] => names.map(t => ForcedColorsFixture.resolve(t));
+
+  const pressedLine = (name: string): string => {
+    const [gray, canvas] = system("GrayText", "Canvas");
+    const border = AppearanceFixture.measureLook("border-width");
+    return name.endsWith("Text")
+      ? `${canvas} 0px 0px 0px ${border * 2}px inset, ${gray} 0px 0px 0px ${border * 3}px inset`
+      : `${gray} 0px 0px 0px ${border}px inset`;
+  };
 
   afterEach(async () => {
     AppearanceFixture.reset();
@@ -111,8 +121,48 @@ describe("ButtonComponent pressed in under forced colors", () => {
       for (const name of [...variants, "overlay"].flatMap(t => [`gone-${t}`, `locked-${t}`])) {
         const style = getComputedStyle(button(name));
 
-        expect([name, look(name), style.outlineStyle, style.outlineColor, style.opacity]).toEqual([name, [canvas, gray, "none"], "solid", gray, "1"]);
-        AppearanceFixture.expectPixels(parseFloat(style.outlineOffset), AppearanceFixture.measureLook("border-width") * (name.endsWith("Text") ? -1 : -2));
+        expect([name, look(name), style.boxShadow, style.outlineStyle, style.opacity]).toEqual([name, [canvas, gray, "none"], pressedLine(name), "none", "1"]);
+      }
+    });
+
+    it(`keeps the focus outline under the pointer, pressed or not, and shows the hover dashes again once the focus is gone, in ${mode} mode`, async () => {
+      await renderAsync(mode);
+      const outline = (name: string): readonly string[] => {
+        const { outlineStyle, outlineWidth, outlineColor, outlineOffset } = getComputedStyle(button(name));
+        return [outlineStyle, outlineWidth, outlineColor, outlineOffset];
+      };
+      for (const name of [...pressed.map(t => `on-${t}`), ...variants.map(t => `off-${t}`)]) {
+        await userEvent.unhover(button(name));
+        button(name).focus();
+        await userEvent.keyboard("{Shift}");
+        const focused = outline(name);
+        await userEvent.hover(button(name));
+        await DomChangeFixture.untilAsync(() => expect(button(name).matches(":hover:focus-visible")).toBe(true));
+        const both = outline(name);
+        button("before").focus();
+
+        expect([name, focused[0], both]).toEqual([name, "solid", focused]);
+        expect([name, outline(name)[0]]).toEqual([name, "dashed"]);
+      }
+    });
+
+    it(`tells a pressed aria-disabled button from an unpressed one also while focused, moving nothing, in ${mode} mode`, async () => {
+      await renderAsync(mode);
+      const [highlight] = system("Highlight");
+      for (const name of [...variants, "overlay"]) {
+        const [on, off] = [`locked-${name}`, `dim-${name}`] as const;
+        const box = button(on).getBoundingClientRect();
+        const focusedLook = async (t: string): Promise<readonly string[]> => {
+          button(t).focus();
+          await userEvent.keyboard("{Shift}");
+          const style = getComputedStyle(button(t));
+          return [style.outlineStyle, style.outlineColor, style.boxShadow];
+        };
+
+        expect([name, await focusedLook(on)]).toEqual([name, ["solid", highlight, pressedLine(on)]]);
+        expect(button(on).getBoundingClientRect()).toEqual(box);
+        expect([name, await focusedLook(off)]).toEqual([name, ["solid", highlight, "none"]]);
+        expect([name, getComputedStyle(button(on)).boxShadow]).toEqual([name, pressedLine(on)]);
       }
     });
   }

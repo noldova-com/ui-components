@@ -365,7 +365,8 @@ export class TooltipEngine implements ITooltipPointerOwner {
     return [...node.childNodes].map(t => TooltipEngine.textOf(t)).join(String.empty);
   }
 
+  // An accent is written in one way or in two, so both sides take the same one before a part of the name is measured.
   private static plain(text: string): string {
-    return text.replace(TooltipDirectiveResources.tooltipSpacePattern, DomResources.ariaIdSeparator).trim();
+    return text.normalize().replace(TooltipDirectiveResources.tooltipSpacePattern, DomResources.ariaIdSeparator).trim();
   }
 }

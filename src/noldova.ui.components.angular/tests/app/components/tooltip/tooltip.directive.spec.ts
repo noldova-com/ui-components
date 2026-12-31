@@ -1200,6 +1200,9 @@ describe("TooltipDirective beside another", () => {
     <button type="button" aria-label="show: all chats" nolTooltip="Show">2</button>
     <button type="button" aria-label="Moreover" nolTooltip="More">3</button>
     <button type="button" aria-label="Re-open the tab" nolTooltip="Re">4</button>
+    <button type="button" [attr.aria-label]="'Caf\\u00e9 actions'" [nolTooltip]="'Cafe\\u0301'">7</button>
+    <button type="button" [attr.aria-label]="'Cafe\\u0301 list'" [nolTooltip]="'Caf\\u00e9'">8</button>
+    <button type="button" [attr.aria-label]="'Cafe\\u0301 plan'" nolTooltip="Cafe">9</button>
     <button type="button" aria-label="Refresh" nolTooltip="Loads the list again">5</button>
     <button type="button" aria-label="Hide the list" nolTooltip="Hide" nolTooltipDescription="It comes back with the next chat">6</button>
   `
@@ -1288,10 +1291,10 @@ describe("TooltipDirective on a host whose name changes or differs only in case 
   it("adds no description where the name starts with its text as whole words, and keeps it where the name only starts with the same letters or says something else", async () => {
     await renderAsync();
     await vi.waitFor(async () => expect(await AccessibilityFixture.descriptionAsync("button", "Refresh")).toBe("Loads the list again"), HangLimitFixture.wait);
-    const names = ["More actions for \"look again\"", "show: all chats", "Moreover", "Re-open the tab", "Hide the list"];
+    const names = ["More actions for \"look again\"", "show: all chats", "Moreover", "Re-open the tab", "Hide the list", "Caf\u00e9 actions", "Cafe\u0301 list", "Cafe\u0301 plan"];
 
     expect(await Promise.all(names.map(name => AccessibilityFixture.descriptionAsync("button", name))))
-      .toEqual([null, null, "More", "Re", "It comes back with the next chat"]);
+      .toEqual([null, null, "More", "Re", "It comes back with the next chat", null, null, "Cafe"]);
   });
 
   it("describes the host once while its name changes and its text stays another name", async () => {

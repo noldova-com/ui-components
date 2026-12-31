@@ -65,8 +65,11 @@
 
 :host(:not(:disabled, [aria-disabled="true"]):is(:hover, [data-nol-state="Hover"])) {
   background-color: var(--nol-button-hover);
+}
 
-  @media (forced-colors: active) {
+/* The outline of the keyboard focus stays under the pointer. */
+@media (forced-colors: active) {
+  :host(:not(:disabled, [aria-disabled="true"], :focus-visible, [data-nol-state="Focus"]):is(:hover, [data-nol-state="Hover"])) {
     outline: var(--nol-border-width) dashed Highlight;
     outline-offset: calc(var(--nol-border-width) * -3);
   }
@@ -291,8 +294,11 @@
   }
 
   :host([aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:hover, [data-nol-state="Hover"])) {
-    outline-color: HighlightText;
     background: Highlight;
+  }
+
+  :host([aria-pressed="true"]:not(:disabled, [aria-disabled="true"], :focus-visible, [data-nol-state="Focus"]):is(:hover, [data-nol-state="Hover"])) {
+    outline-color: HighlightText;
   }
 
   :host([aria-pressed="true"]:is(:disabled, [aria-disabled="true"])) {
@@ -310,14 +316,14 @@
     color: GrayText;
   }
 
-  /* A second line inside the border tells it from an unpressed one, which has the border alone. */
-  :host([aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):not(:focus-visible, [data-nol-state="Focus"])) {
-    outline: var(--nol-border-width) solid GrayText;
-    outline-offset: calc(var(--nol-border-width) * -2);
+  /* A second line inside the border tells it from an unpressed one, which has the border alone, also beside the outline of the focus. */
+  :host([aria-pressed="true"]:is(:disabled, [aria-disabled="true"])) {
+    box-shadow: inset 0 0 0 var(--nol-border-width) GrayText;
   }
 
-  :host(.nol-button-text:not(.nol-button-overlay)[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):not(:focus-visible, [data-nol-state="Focus"])) {
-    outline-offset: calc(var(--nol-border-width) * -1);
+  /* It has no border, and the outline of its focus lies on its edge, so the line stands inside that. */
+  :host(.nol-button-text:not(.nol-button-overlay)[aria-pressed="true"]:is(:disabled, [aria-disabled="true"])) {
+    box-shadow: inset 0 0 0 calc(var(--nol-border-width) * 2) Canvas, inset 0 0 0 calc(var(--nol-border-width) * 3) GrayText;
   }
 
   :host(.nol-button-text:not(.nol-button-overlay)[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:focus-visible, [data-nol-state="Focus"])) {
