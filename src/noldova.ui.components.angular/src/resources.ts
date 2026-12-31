@@ -264,6 +264,8 @@ export class Resources {
   public static readonly mouseFocusOrigin: FocusOrigin = "mouse";
   public static readonly programFocusOrigin: FocusOrigin = "program";
   public static readonly keyboardModality: InputModality = "keyboard";
+  public static readonly mouseModality: InputModality = "mouse";
+  public static readonly touchModality: InputModality = "touch";
   public static readonly menuPaneClass: string = "nol-menu-pane";
   public static readonly dropdownPaneClass: string = "nol-dropdown-pane";
   public static readonly tabKey: string = "Tab";

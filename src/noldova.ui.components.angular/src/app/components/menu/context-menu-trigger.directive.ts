@@ -98,7 +98,8 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     event.preventDefault();
     event.stopPropagation();
     this.echoes = event.ctrlKey ? [ContextMenuTriggerResources.auxclickEvent, Resources.clickEvent] : [ContextMenuTriggerResources.auxclickEvent];
-    this.openOn(target, new DOMRect(event.clientX, event.clientY, 0, 0), event.button === Resources.secondaryButton ? Resources.mouseFocusOrigin : DomResources.keyboardFocusOrigin);
+    const isPress = event.button === Resources.secondaryButton || event.ctrlKey;
+    this.openOn(target, new DOMRect(event.clientX, event.clientY, 0, 0), isPress ? Resources.mouseFocusOrigin : DomResources.keyboardFocusOrigin);
   }
 
   public openFromKeyboard(event: KeyboardEvent, target: HTMLElement = this.host): void {
