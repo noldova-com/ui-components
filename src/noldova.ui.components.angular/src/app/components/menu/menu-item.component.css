@@ -78,6 +78,10 @@
 
 :host-context(.nol-menu-pointer-still):hover:not(:focus-visible:not(.nol-menu-item-quiet), [data-nol-state="Focus"], [aria-expanded="true"])::before {
   background-color: transparent;
+
+  @media (forced-colors: active) {
+    outline: var(--nol-menu-item-row-outline, none);
+  }
 }
 
 :host([aria-current="true"]) {

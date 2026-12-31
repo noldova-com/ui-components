@@ -23,6 +23,7 @@ import { OverlayAnchoring } from "../../models/overlay-anchoring.js";
 import { OverlaySide } from "../../models/overlay-side.js";
 import { TooltipTokens } from "../../models/tooltip-tokens.js";
 import { AnchoredOverlay } from "../../services/anchored-overlay.js";
+import { MenuFocusFill } from "../../services/menu-focus-fill.js";
 import { OpenMenuTracker } from "../../services/open-menu-tracker.js";
 import { DomResources } from "../../../dom-resources.js";
 import { Resources } from "../../../resources.js";
@@ -141,7 +142,7 @@ export class ContextMenuTriggerDirective extends CdkMenuTriggerBase {
     finally {
       this.isOpening = false;
     }
-    this.childMenu?.focusFirstItem(origin);
+    MenuFocusFill.focusFirst(this.childMenu, origin);
     this.anchored.follow(target, new OverlayAnchoring(OverlaySide.below, OverlayAlignment.Start, 0), () => point);
   }
 

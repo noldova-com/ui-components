@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, signal } from "@angular/core";
+import { Component, type Signal, signal, viewChild } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
@@ -55,6 +55,8 @@ import { FrameOverlayLayerFixture } from "../../../fixtures/frame-overlay-layer.
 class EditMenuHostComponent {
   public readonly isCutDisabled = signal(false);
   public readonly isPasteChecked = signal(false);
+  public readonly context: Signal<ContextMenuTriggerDirective> = viewChild.required("menu", { read: ContextMenuTriggerDirective });
+  public readonly opener: Signal<MenuTriggerDirective> = viewChild.required(MenuTriggerDirective);
 }
 
 describe("The fill of a menu's focused row", () => {
@@ -268,6 +270,66 @@ describe("The fill of a menu's focused row", () => {
     expect(litRows()).toEqual([]);
   });
 
+  function forwardPress(x: number, y: number): void {
+    part("field").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));
+  }
+
+  it("stays away when a press the page never saw is forwarded after typing", async () => {
+    await typeAsync("field");
+    forwardPress(100, 32);
+    await focusedAsync("cut");
+
+    expect(row("cut").matches(":focus-visible")).toBe(true);
+    expect(litRows()).toEqual([]);
+
+    await userEvent.keyboard("{ArrowDown}");
+    await focusedAsync("copy");
+    expect(litRows()).toEqual(["copy"]);
+  });
+
+  for (const origin of ["mouse", "touch", "keyboard"] as const)
+    it(`follows the origin ${origin} the app opens the menu with after typing, at a point or from its trigger`, async () => {
+      const expected = origin === "keyboard" ? ["cut"] : [];
+      await typeAsync("field");
+      fixture.componentInstance.context().open(new DOMRect(100, 32, 0, 0), origin);
+      await focusedAsync("cut");
+      const atPoint = [row("cut").matches(":focus-visible"), litRows()];
+      await userEvent.keyboard("{Escape}");
+      await DomChangeFixture.untilAsync(() => expect(maybeRow("cut")).toBeNull());
+      await typeAsync("field");
+      fixture.componentInstance.opener().openFocusing(origin);
+      await focusedAsync("cut");
+
+      expect([atPoint, [row("cut").matches(":focus-visible"), litRows()]]).toEqual([[true, expected], [true, expected]]);
+    });
+
+  for (const name of ["cut", "copy"])
+    it(`leaves the outline off the row a resting pointer is on under forced colors until it moves, on the ${name} row`, async () => {
+      await ForcedColorsFixture.activateAsync();
+      try {
+        const outline = (): string => getComputedStyle(row(name), "::before").outlineStyle;
+        await typeAsync("field");
+        forwardPress(300, 40);
+        await focusedAsync("cut");
+        const box = row(name).getBoundingClientRect();
+        await userEvent.keyboard("{Escape}");
+        await DomChangeFixture.untilAsync(() => expect(maybeRow("cut")).toBeNull());
+        await userEvent.hover(document.documentElement, { position: { x: box.left + 40, y: box.top + 8 } });
+        forwardPress(300, 40);
+        await focusedAsync("cut");
+        await DomChangeFixture.untilAsync(() => expect(row(name).matches(":hover")).toBe(true));
+        await settledAsync();
+        const resting = outline();
+        await userEvent.hover(row(name), { position: { x: 60, y: 10 } });
+
+        expect(resting).toBe("none");
+        await DomChangeFixture.untilAsync(() => expect(outline()).toBe("dashed"));
+      }
+      finally {
+        await ForcedColorsFixture.resetAsync();
+      }
+    });
+
   it("outlines the focused row under forced colors only once a key is pressed", async () => {
     await ForcedColorsFixture.activateAsync();
     try {
@@ -296,6 +358,6 @@ describe("The fill of a menu's focused row", () => {
     await focusedAsync("copy");
 
     expect(opened).toEqual([true, []]);
-    expect(row("copy").classList.contains("nol-menu-item-quiet")).toBe(false);
+    expect([litRows(), fill("copy")]).toEqual([["copy"], lit()]);
   });
 });
