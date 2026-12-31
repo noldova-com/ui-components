@@ -38,7 +38,7 @@ import { FrameOverlayLayerFixture } from "../../../fixtures/frame-overlay-layer.
     <button type="button" class="opener" style="position: fixed; top: 220px; left: 20px;" [nolMenuTriggerFor]="edit">Edit</button>
     <ng-template #edit>
       <nol-menu class="edit">
-        <button nol-menu-item class="cut" icon="copy" label="Cut" [disabled]="isCutDisabled()"></button>
+        <button nol-menu-item class="cut" icon="close" label="Cut" [disabled]="isCutDisabled()"></button>
         <button nol-menu-item class="copy" label="Copy"></button>
         <button nol-menu-item class="paste" label="Paste" [checked]="isPasteChecked() ? true : null"></button>
         <button nol-menu-item class="more" label="More" [nolMenuTriggerFor]="submenu"></button>
@@ -184,6 +184,22 @@ describe("The fill of a menu's focused row", () => {
 
       expect(litRows()).toEqual([next]);
     });
+
+  it("leaves the focused row's icon in its resting color until a key is pressed", async () => {
+    const color = (): string => getComputedStyle(DomFixture.one(row("cut"), ".nol-menu-item-icon")).color;
+    await typeAsync("field");
+    await pressAsync("field");
+    await focusedAsync("cut");
+    const opened = color();
+    await userEvent.keyboard("{ArrowDown}");
+    await focusedAsync("copy");
+    const resting = color();
+    await userEvent.keyboard("{ArrowUp}");
+    await focusedAsync("cut");
+
+    expect(opened).toBe(resting);
+    expect(color()).not.toBe(resting);
+  });
 
   it("stays away while only a modifier key is pressed", async () => {
     await typeAsync("field");
