@@ -71,7 +71,7 @@ class LargeDialogHostComponent {
   imports: [DialogComponent, ButtonComponent],
   template: `
     <nol-dialog title="Notes" [size]="large">
-      <input class="nol-dialog-field" aria-label="Draft" />
+      <div class="nol-dialog-list" style="flex: 1 1 auto; min-height: 0; overflow-y: auto"><div style="height: 200rem">Monday</div></div>
       <button nol-button nolDialogAction data-done>Done</button>
     </nol-dialog>
   `
@@ -892,22 +892,28 @@ describe("DialogComponent", () => {
         AppearanceFixture.expectPixels(top, AppearanceFixture.toPixels(1.375));
       });
 
-  it("keeps the buttons an owner gives a large dialog 1.25rem from its lower edge and its side too, also maximized", async () => {
+  it("keeps a large dialog's button 1.25rem from its body, its lower edge and its side, also maximized, while its content scrolls above it uncut", async () => {
     await page.viewport(1280, 800);
     AppearanceFixture.apply();
     reference = TestBed.inject(DialogService).open(LargeDialogWithActionHostComponent, "[data-done]");
     await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-done")).toBe(true));
-    const space = (): readonly [number, number] => {
+    const expectSpace = (): void => {
       const dialog = DomFixture.one(document, "nol-dialog");
+      const body = DomFixture.one(document, ".nol-dialog-body");
+      const list = DomFixture.one(document, ".nol-dialog-list");
       const done = DomFixture.one(document, "[data-done]").getBoundingClientRect();
-      return [dialog.getBoundingClientRect().bottom - parseFloat(getComputedStyle(dialog).borderBottomWidth) - done.bottom, endEdge() - done.right];
+      const lowerEdge = dialog.getBoundingClientRect().bottom - parseFloat(getComputedStyle(dialog).borderBottomWidth);
+      const title = text(DomFixture.one(document, ".nol-dialog-title")).left - startEdge();
+
+      for (const space of [done.top - list.getBoundingClientRect().bottom, lowerEdge - done.bottom, endEdge() - done.right, title])
+        AppearanceFixture.expectPixels(space, AppearanceFixture.toPixels(1.25));
+      expect([body.scrollHeight - body.clientHeight, list.scrollHeight > list.clientHeight, list.clientHeight > 0]).toEqual([0, true, true]);
     };
-    const [below, beside] = space();
+    expectSpace();
     await userEvent.click(page.getByRole("button", { name: "Maximize" }));
     await DomChangeFixture.untilAsync(() => expect(page.getByRole("button", { name: "Restore" }).query()).not.toBeNull());
 
-    for (const measured of [below, beside, ...space()])
-      AppearanceFixture.expectPixels(measured, AppearanceFixture.toPixels(1.25));
+    expectSpace();
   });
 
   it("gives the default theme's medium dialog 40rem, wider than the default size and narrower than the large one", async () => {
