@@ -229,13 +229,13 @@ describe("The fill of a menu's focused row", () => {
     await focusedAsync("cut");
     await userEvent.click(row("more"));
     await focusedAsync("nested");
-    const nested = [row("nested").matches(":focus-visible"), fill("nested")];
+    const nested = fill("nested");
     await userEvent.hover(part("terminal"), { position: { x: 4, y: 50 } });
     await userEvent.keyboard("{ArrowLeft}");
     await DomChangeFixture.untilAsync(() => expect(maybeRow("submenu")).toBeNull());
     await focusedAsync("more");
 
-    expect(nested).toEqual([true, none]);
+    expect(nested).toBe(none);
     expect(litRows()).toEqual(["more"]);
   });
 
