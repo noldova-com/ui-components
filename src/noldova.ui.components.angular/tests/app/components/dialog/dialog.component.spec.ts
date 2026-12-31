@@ -70,6 +70,19 @@ class LargeDialogHostComponent {
 @Component({
   imports: [DialogComponent, ButtonComponent],
   template: `
+    <nol-dialog title="Notes" [size]="large">
+      <input class="nol-dialog-field" aria-label="Draft" />
+      <button nol-button nolDialogAction data-done>Done</button>
+    </nol-dialog>
+  `
+})
+class LargeDialogWithActionHostComponent {
+  protected readonly large: DialogSize = DialogSize.Large;
+}
+
+@Component({
+  imports: [DialogComponent, ButtonComponent],
+  template: `
     <nol-dialog title="Add a teammate" [size]="medium" (dismissed)="dismissals = dismissals + 1">
       <input class="nol-dialog-field" aria-label="Name" />
       <button nol-button nolDialogAction data-save>Save</button>
@@ -878,6 +891,24 @@ describe("DialogComponent", () => {
         AppearanceFixture.expectPixels(text(title).left - startEdge(), AppearanceFixture.toPixels(1.25));
         AppearanceFixture.expectPixels(top, AppearanceFixture.toPixels(1.375));
       });
+
+  it("keeps the buttons an owner gives a large dialog 1.25rem from its lower edge and its side too, also maximized", async () => {
+    await page.viewport(1280, 800);
+    AppearanceFixture.apply();
+    reference = TestBed.inject(DialogService).open(LargeDialogWithActionHostComponent, "[data-done]");
+    await DomChangeFixture.untilAsync(() => expect(document.activeElement?.hasAttribute("data-done")).toBe(true));
+    const space = (): readonly [number, number] => {
+      const dialog = DomFixture.one(document, "nol-dialog");
+      const done = DomFixture.one(document, "[data-done]").getBoundingClientRect();
+      return [dialog.getBoundingClientRect().bottom - parseFloat(getComputedStyle(dialog).borderBottomWidth) - done.bottom, endEdge() - done.right];
+    };
+    const [below, beside] = space();
+    await userEvent.click(page.getByRole("button", { name: "Maximize" }));
+    await DomChangeFixture.untilAsync(() => expect(page.getByRole("button", { name: "Restore" }).query()).not.toBeNull());
+
+    for (const measured of [below, beside, ...space()])
+      AppearanceFixture.expectPixels(measured, AppearanceFixture.toPixels(1.25));
+  });
 
   it("gives the default theme's medium dialog 40rem, wider than the default size and narrower than the large one", async () => {
     await page.viewport(1280, 800);
