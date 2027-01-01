@@ -4,6 +4,14 @@
 
 Each version's section is written by the pull request that changes the version, from the pull requests merged since the previous version, as the [README](README.md#releases) says; other pull requests don't edit this file.
 
+## 0.0.147
+
+Every line is about `@noldova/ui.components.angular`.
+
+- A tab can show a second button before its close button, such as one that silences its page. The app gives a `TabButton`, with a glyph, a label and what it says about the tab, in the new input `button`, and hears a press through `buttonPress`. A press doesn't activate, rename or close the tab and doesn't move the focus. The button takes its room from the end of the title, so the title's start, the badge and the close button stay in place. A tab without these inputs looks and works as before (#1107).
+- The new input `buttonRoom` keeps the button's room while the button is away, so the tab's width and the next tab stay as they are when it comes and goes. Without it, a tab can grow when the button comes, if the room for its title is too narrow for the button (#1107).
+- The tab's button is out of the Tab order, as the close button is, so an app that shows one offers the same command on the keyboard, such as in the tab's context menu (#1107).
+
 ## 0.0.146
 
 Every line is about `@noldova/ui.components.angular`.
