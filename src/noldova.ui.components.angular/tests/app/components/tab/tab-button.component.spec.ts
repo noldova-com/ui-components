@@ -10,6 +10,7 @@ import { Component, type WritableSignal, signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { userEvent } from "vitest/browser";
 
+import { GalleryTabComponent } from "../../../../src/app/components/gallery/gallery-tab.component";
 import { TabComponent } from "../../../../src/app/components/tab/tab.component";
 import { ThemeMode } from "../../../../src/app/enums/theme-mode";
 import { DefaultTheme } from "../../../../src/app/models/default-theme";
@@ -186,7 +187,28 @@ describe("TabComponent's second button", () => {
             expect([buttonStart + 1, buttonEnd - 1].map(pressedAt)).toEqual([part(".nol-tab-button"), part(".nol-tab-button")]);
             expect([closeStart + 1, closeEnd - 1].map(pressedAt)).toEqual([part(".nol-tab-close"), part(".nol-tab-close")]);
             expect(box(".nol-tab-button").width).toBeGreaterThanOrEqual(24);
+            const { left, right } = tab().getBoundingClientRect();
+            const [tabStart, tabEnd] = direction === "ltr" ? [left, right] : [-right, -left];
+            expect(tabStart - buttonStart).toBeLessThan(1 / 32);
+            expect(closeEnd - tabEnd).toBeLessThan(1 / 32);
           });
+
+  for (const panelSize of [12, 13, 18])
+    for (const direction of ["ltr", "rtl"])
+      it(`fits with the close button in the Gallery's narrow tab, at panel size ${panelSize}, ${direction}`, () => {
+        AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, panelSize);
+        const gallery = TestBed.createComponent(GalleryTabComponent);
+        DomFixture.host(gallery).dir = direction;
+        gallery.detectChanges();
+        const narrow = DomFixture.one(DomFixture.host(gallery), ".nol-gallery-tab-narrow");
+        const { left, right } = narrow.getBoundingClientRect();
+        const [button, close] = [".nol-tab-button", ".nol-tab-close"].map(t => DomFixture.one(narrow, t).getBoundingClientRect());
+
+        for (const target of [DomFixture.present(button), DomFixture.present(close)]) {
+          expect(left - target.left).toBeLessThan(1 / 32);
+          expect(target.right - right).toBeLessThan(1 / 32);
+        }
+      });
 
   for (const panelSize of [12, 13, 18])
     for (const width of ["60rem", "1rem"])

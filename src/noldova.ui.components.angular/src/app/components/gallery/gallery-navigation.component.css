@@ -18,7 +18,7 @@
 }
 
 .nol-gallery-tab-narrow {
-  width: 4.5rem;
+  width: min-content;
 }
 
 .nol-gallery-site {
