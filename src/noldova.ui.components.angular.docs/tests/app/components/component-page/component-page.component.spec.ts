@@ -475,12 +475,12 @@ describe("ComponentPageComponent", () => {
       roles: ["[role=\"tablist\"][aria-label=\"Open notes\"] > nol-tab[role=\"tab\"][aria-label=\"Notes\"][aria-selected=\"true\"][tabindex=\"0\"]",
         "[role=\"tablist\"][aria-label=\"Open notes\"] > nol-tab[role=\"tab\"][aria-selected=\"false\"][tabindex=\"-1\"]", "nol-tab button.nol-tab-close[tabindex=\"-1\"][aria-label=\"Close Notes\"]",
         "nol-tab[aria-label=\"Build\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Deploy, waiting for your answer\"]:not([aria-busy])", "nol-tab[aria-label=\"Inbox, 3 unread\"]",
-        "nol-tab[aria-label=\"Review, for you, no rush\"]:not([aria-busy])", "nol-tab[aria-label=\"Migrate, for you, no rush\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Garden, asleep\"]:not([aria-busy])",
+        "nol-tab[aria-label=\"Review, for you, no rush\"]:not([aria-busy])", "nol-tab[aria-label=\"Migrate, for you, no rush\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Garden, asleep\"]:not([aria-busy])", "nol-tab[aria-label=\"Concert, playing sound\"] button.nol-tab-button[tabindex=\"-1\"][aria-label=\"Mute tab\"]",
         "nol-tab[aria-label=\"Draft\"][aria-describedby*=\" \"]", "nol-tab .nol-tab-icon[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Delete", "F2", "Escape"],
-      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "dimmed", "marker", "underline",
+      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "dimmed", "marker", "button", "underline",
         "editing"],
-      outputs: ["activate", "close", "labelKept", "labelCancelled"]
+      outputs: ["activate", "close", "buttonPress", "labelKept", "labelCancelled"]
     },
     TreeComponent: {
       specimen: "Tree",
@@ -2007,6 +2007,18 @@ describe("ComponentPageComponent", () => {
       await DomChangeFixture.untilAsync(() => expect(DocsFixture.all(strip, "nol-tab").map(t => t.getAttribute("aria-label"))).toEqual(["Outline", "Tasks"]));
       expect(DocsFixture.one(strip, "nol-tab[aria-selected=\"true\"]").getAttribute("aria-label")).toBe("Outline");
       expect(examples.textContent).toContain("Showing: Outline");
+    });
+
+    it("mutes and unmutes its tab with the tab's second button, whose glyph and names follow", async () => {
+      const host = await renderAsync(expectPage("TabComponent"));
+      const preview = DocsFixture.one(section(host, "Examples"), "nol-docs-tab-states-example");
+      const pressAsync = async (name: string, label: string, glyph: string): Promise<void> => {
+        DocsFixture.one(preview, "button.nol-tab-button").click();
+        await DomChangeFixture.untilAsync(() => expect(DocsFixture.one(preview, `nol-tab[aria-label="${name}"] button[aria-label="${label}"]`).textContent.trim()).toBe(glyph));
+      };
+
+      await pressAsync("Concert, muted", "Unmute tab", "volume_off");
+      await pressAsync("Concert, playing sound", "Mute tab", "volume_up");
     });
 
     it("goes back to the first tab on Home, keeps the selection when another tab closes, and shows no note once every tab is closed", async () => {

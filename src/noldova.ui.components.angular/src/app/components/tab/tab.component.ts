@@ -14,6 +14,7 @@ import { TabMarkerPlacement } from "../../enums/tab-marker-placement.js";
 import { ComposingKey } from "../../models/composing-key.js";
 import { DomType } from "../../models/dom-type.js";
 import type { IconName } from "../../models/icon-name.js";
+import type { TabButton } from "../../models/tab-button.js";
 import type { TabMarker } from "../../models/tab-marker.js";
 import type { TabStatus } from "../../models/tab-status.js";
 import { TooltipDefaults } from "../../models/tooltip-defaults.js";
@@ -68,8 +69,10 @@ export class TabComponent {
     const marker = this.closeMarker();
     return Object.isNull(marker) ? close : TabResources.formatMarkedClose(marker.label, close);
   });
-  protected readonly accessibleName: Signal<string> = computed(() => [this.dimmed(), this.status()?.description, this.marker()?.label, this.underline(), this.badge(),
+  protected readonly accessibleName: Signal<string> = computed(() => [this.dimmed(), this.status()?.description, this.marker()?.label, this.underline(), this.badge(), this.button()?.description,
     this.waiting() ? TabResources.tabWaitingDescription : this.note()].reduce<string>((name, part) => Object.isNullOrUndefined(part) ? name : TabResources.formatBadged(name, part), this.label()));
+  // Editing keeps the title its whole box, so the field has the room it promises.
+  protected readonly shownButton: Signal<TabButton | null> = computed(() => this.editing() ? null : this.button());
   protected readonly hasNoteDot: Signal<boolean> = computed(() => !Object.isNull(this.note()) && !this.waiting());
   protected readonly hasWorkDot: Signal<boolean> = computed(() => this.hasNoteDot() || this.workDot() && (this.working() || this.waiting()));
   protected readonly hasLeadingSpinner: Signal<boolean> = computed(() => this.leadingSpinner() && this.working() && !this.waiting() && !this.hasWorkDot());
@@ -102,10 +105,12 @@ export class TabComponent {
   public readonly note = input<string | null>(null);
   public readonly dimmed = input<string | null>(null);
   public readonly marker = input<TabMarker | null>(null);
+  public readonly button = input<TabButton | null>(null);
   public readonly underline = input<string | null>(null);
   public readonly editing = input<boolean>(false);
   public readonly activate = output<void>();
   public readonly close = output<void>();
+  public readonly buttonPress = output<void>();
   public readonly labelKept = output<string>();
   public readonly labelCancelled = output<void>();
 
@@ -174,6 +179,11 @@ export class TabComponent {
   protected onCloseClick(event: MouseEvent): void {
     event.stopPropagation();
     this.requestClose();
+  }
+
+  protected onButtonClick(event: MouseEvent): void {
+    event.stopPropagation();
+    this.buttonPress.emit();
   }
 
   protected onFieldInput(): void {

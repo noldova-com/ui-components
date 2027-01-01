@@ -22,6 +22,7 @@ import { IconNames } from "../../../src/app/models/icon-names";
 import { LinkReferenceAction } from "../../../src/app/models/link-reference-action";
 import { QuickInputItem } from "../../../src/app/models/quick-input-item";
 import { SelectOption } from "../../../src/app/models/select-option";
+import { TabButton } from "../../../src/app/models/tab-button";
 import { TabMarker } from "../../../src/app/models/tab-marker";
 import { TabStatus } from "../../../src/app/models/tab-status";
 import { TreeNode } from "../../../src/app/models/tree.node";
@@ -63,6 +64,7 @@ describe("IconName", () => {
       TypeCheck.takesNames<ConstructorParameters<typeof TreeNode>[2]>(true, false, false),
       TypeCheck.takesNames<Parameters<typeof TreeNode.open>[2]>(true, false, false),
       TypeCheck.takesNames<ConstructorParameters<typeof LinkReferenceAction>[2]>(true, false, false),
+      TypeCheck.takesNames<ConstructorParameters<typeof TabButton>[0]>(true, false, false),
       TypeCheck.takesNames<ConstructorParameters<typeof TabMarker>[0]>(true, false, false),
       TypeCheck.takesNames<ConstructorParameters<typeof TabStatus>[0]>(true, false, false)
     ];

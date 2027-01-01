@@ -274,6 +274,7 @@ export { SiteLink } from "../app/models/site-link.js";
 export { SiteMark } from "../app/models/site-mark.js";
 export { SiteShot } from "../app/models/site-shot.js";
 export { SiteSocialLink } from "../app/models/site-social-link.js";
+export { TabButton } from "../app/models/tab-button.js";
 export { TabMarker } from "../app/models/tab-marker.js";
 export { TabStatus } from "../app/models/tab-status.js";
 export { TerminalOutputLine } from "../app/models/terminal-output-line.js";

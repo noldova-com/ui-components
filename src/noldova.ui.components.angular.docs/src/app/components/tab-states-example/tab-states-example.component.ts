@@ -6,8 +6,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component } from "@angular/core";
-import { TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone, TooltipDirective } from "@noldova/ui.components.angular";
+import { Component, type Signal, type WritableSignal, computed, signal } from "@angular/core";
+import { TabButton, TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone, TooltipDirective } from "@noldova/ui.components.angular";
 
 @Component({
   selector: "nol-docs-tab-states-example",
@@ -16,5 +16,7 @@ import { TabComponent, TabMarker, TabMarkerPlacement, TabMarkerTone, TooltipDire
   styleUrl: "./tab-states-example.component.css"
 })
 export class TabStatesExampleComponent {
+  protected readonly muted: WritableSignal<boolean> = signal(false);
+  protected readonly button: Signal<TabButton> = computed(() => this.muted() ? new TabButton("volume_off", "Unmute tab", "muted") : new TabButton("volume_up", "Mute tab", "playing sound"));
   protected readonly unsaved: TabMarker = new TabMarker(null, "Unsaved changes", TabMarkerTone.Accent, TabMarkerPlacement.Close);
 }
