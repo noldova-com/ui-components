@@ -130,7 +130,9 @@ export interface IScreenshotCommandContext {
  * `ENAMETOOLONG` and loses the screenshot. Put in place of Vitest's own
  * `__vitest_screenshot`, this saves such a screenshot under a short name and
  * prints `Screenshot of "<long file name>": <path>` in the run's output, so
- * the test's full name stays beside it. A name that fits stays as it is.
+ * the test's full name stays beside it. It shortens a file name when that
+ * makes it shorter: a `.png` name of more than 121 bytes. The folder's path
+ * stays as it is.
  *
  * @example
  * ```ts

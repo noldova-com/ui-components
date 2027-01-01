@@ -32,8 +32,8 @@ export class ShortScreenshotNames {
     (context, name, options = {}) => this.takeAsync(context, name, options);
 
   // A path whose file name fits in the kept bytes, a hyphen, the hash and its extension stays as it is. A longer one keeps its folder, the name's first
-  // 100 bytes, never cut inside a character, then a hyphen, 16 hexadecimal digits of the whole name's SHA-256 and the extension, so a path stays short
-  // enough to unpack anywhere and two names that share their start still differ.
+  // 100 bytes, never cut inside a character, then a hyphen, 16 hexadecimal digits of the whole name's SHA-256 and the extension, so two names that
+  // share their start still differ.
   public static shorten(path: string): string {
     const name = basename(path);
     const extension = extname(name);
