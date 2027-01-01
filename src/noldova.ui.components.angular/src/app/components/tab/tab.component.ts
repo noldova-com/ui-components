@@ -46,6 +46,7 @@ import { ViewBadgeComponent } from "../view-badge/view-badge.component.js";
     "[class.nol-tab-working]": "working() && !hasLeadingMark()",
     "[class.nol-tab-close-marked]": "closeMarker() !== null",
     "[class.nol-tab-close-shown]": "closeShown()",
+    "[class.nol-tab-button-room]": "buttonRoom()",
     "[class.nol-tab-underlined]": "underline() !== null",
     "[class.nol-tab-waiting]": "waiting() && !hasLeadingMark()",
     "[class.nol-tab-noted]": "hasNoteDot() && !hasLeadingMark()",
@@ -106,6 +107,7 @@ export class TabComponent {
   public readonly dimmed = input<string | null>(null);
   public readonly marker = input<TabMarker | null>(null);
   public readonly button = input<TabButton | null>(null);
+  public readonly buttonRoom = input<boolean>(false);
   public readonly underline = input<string | null>(null);
   public readonly editing = input<boolean>(false);
   public readonly activate = output<void>();

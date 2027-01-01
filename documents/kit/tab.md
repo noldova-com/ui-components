@@ -36,11 +36,14 @@ A tab may be dimmed (`dimmed`), with the reason, such as "asleep": its icon, ima
 Its icon, image glyph or neutral status glyph is dimmed from the text's color, not from the softer icon color, so it keeps 3:1.
 Under forced colors a dimmed tab's icon and title take `GrayText` at full strength, and the selected tab stays as it is.
 A tab may have a second button (`button`), such as one that silences its page, before the badge and the close button, always shown and with the close button's size, target, hover square, color and forced-color look.
-It takes its room from the end of the title's box: the tab's width, the title's start, the badge and the close button stay in place when it comes and goes, and the title ends 0.25rem, `space-1`, before its slot, as it otherwise does before the close button's.
+It takes its room from the end of the title's box: the title's start, the badge and the close button stay in place when it comes and goes, and the title ends 0.25rem, `space-1`, before its target, as it otherwise does before the close button's slot.
+Its target ends where the close button's starts, also at a small text size, where both are larger than their slot, so a press never reaches the other one.
 In a tab too narrow for a title it reaches 0.25rem into the gap after the icon or image, so the two and the close button still fit side by side, none over another's target.
+A tab that can show the button sets `buttonRoom`, which keeps the room for it while it is away: the tab gets no narrower than it is with the button, so neither its width nor the next tab changes when the button comes and goes, also with a title of one letter or in a full row.
+Without `buttonRoom` such a tab grows when the button comes, and a tab that never shows one stays as narrow as its parts.
 Its label is its name and its tooltip below it, and what it says about the tab joins the accessible name after the badge's description.
 A press reports to the app and neither activates, renames nor closes the tab, nor moves the focus; a middle click closes the tab, as anywhere on it.
-It is out of the Tab order as the close button is, so the app offers the same command on the keyboard, such as in the tab's context menu, as Delete stands for the close button.
+It is out of the Tab order as the close button is, so the app offers the same command on the keyboard, such as in the tab's context menu or as a control outside the tab list, as Delete stands for the close button.
 It isn't shown while the title is edited, so the field keeps its whole box.
 The image shows once it has loaded; its glyph, or `public` when the app gives an image without one, stands in its place while there is no image, while it loads, after it fails, and in forced colors, in the icon color.
 A status glyph is in its tone's status color, `--nol-status-ok` or `--nol-status-failed`, or the tab's text color, and its description joins the accessible name after the title.

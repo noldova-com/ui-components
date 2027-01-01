@@ -30,7 +30,7 @@ export class TabPageResources {
     "Its accessible name is its whole title, then why it is dimmed, what its status, its marker, its underline, its badge and its second button say, and waiting for your answer while it waits, or else its note, each after a comma; a preview tab is described as Preview, beside the text of a tooltip of its own.",
     "A working tab is busy unless it waits for the person; its spinner, dot, icon and glyphs are hidden from assistive technology.",
     "Its close button is named Close and the title, and is out of the Tab order; Delete closes the focused tab instead.",
-    "Its second button is named for what a press does, such as Mute tab, and is out of the Tab order too, so its owner offers the same command on the keyboard, such as in the tab's context menu.",
+    "Its second button is named for what a press does, such as Mute tab, and is out of the Tab order too, so its owner offers the same command on the keyboard, such as in the tab's context menu or as a button outside the tab list.",
     "While it is renamed, its title is a text field named Tab title, and the tab is as wide as the typed text needs.",
     "While its title is cut, a tooltip below the tab shows the whole title on hover and on keyboard focus."
   ];

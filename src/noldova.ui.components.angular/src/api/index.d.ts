@@ -15502,33 +15502,51 @@ export declare class TabComponent {
    * A second button, before the badge and the close button and as large as
    * the close button, such as one that silences the tab's page; null when not
    * bound. It always shows, except while the title is edited. It takes its
-   * room from the end of the title, so the tab's width and the title's start
-   * stay as they are when it comes and goes, and the title ends as far from
-   * it as from the close button otherwise. A press emits
+   * room from the end of the title, so the title's start stays as it is when it
+   * comes and goes, and with {@link TabComponent.buttonRoom} the tab's width
+   * too, and the title ends as far from it as from the close button
+   * otherwise. A press emits
    * {@link TabComponent.buttonPress}, and neither activates nor closes the tab
    * nor moves the focus; a middle click closes the tab, as anywhere on it.
    * Like the close button it isn't in the tab order, so the owner offers the
-   * same command on the keyboard too, such as in the tab's context menu.
+   * same command on the keyboard too, such as in the tab's context menu or as
+   * a control outside the tab list.
    *
    * @example
    * ```ts
    * import { Component, type Signal, type WritableSignal, computed, signal } from "@angular/core";
-   * import { TabButton, TabComponent } from "@noldova/ui.components.angular";
+   * import { ButtonComponent, TabButton, TabComponent } from "@noldova/ui.components.angular";
    *
    * @Component({
    *   selector: "nol-player-tab",
-   *   imports: [TabComponent],
-   *   template: `<nol-tab label="Concert" [button]="button()" (buttonPress)="muted.set(!muted())" />`
+   *   imports: [ButtonComponent, TabComponent],
+   *   template: `<div role="tablist" aria-label="Open pages">
+   *       <nol-tab label="Concert" [selected]="true" [buttonRoom]="true" [button]="button()" (buttonPress)="toggle()" />
+   *     </div>
+   *     <button type="button" nol-button (click)="toggle()">{{ muted() ? "Unmute Concert" : "Mute Concert" }}</button>`
    * })
    * export class PlayerTabComponent {
    *   protected readonly muted: WritableSignal<boolean> = signal(false);
    *   protected readonly button: Signal<TabButton> = computed(() => this.muted()
    *     ? new TabButton("volume_off", "Unmute tab", "muted")
    *     : new TabButton("volume_up", "Mute tab", "playing sound"));
+   *
+   *   protected toggle(): void {
+   *     this.muted.update(t => !t);
+   *   }
    * }
    * ```
    */
   public readonly button: InputSignal<TabButton | null>;
+
+  /**
+   * Whether the tab keeps room for its second button while it has none, for a
+   * tab that can show one: it gets no narrower than its parts and the button
+   * need, so its width and the next tabs stay as they are when the button
+   * comes and goes, also with a very short title or in a full row. False when
+   * not bound, which keeps a tab that never shows one as narrow as its parts.
+   */
+  public readonly buttonRoom: InputSignal<boolean>;
 
   /**
    * What the accent underline means, such as "A teammate is using this

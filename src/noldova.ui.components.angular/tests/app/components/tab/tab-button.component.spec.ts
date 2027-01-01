@@ -26,7 +26,7 @@ import { ForcedColorsFixture } from "../../../fixtures/forced-colors.fixture";
   imports: [TabComponent],
   template: `
     <button type="button" class="before">Before</button>
-    <div role="tablist" style="display: flex; width: 60rem">
+    <div role="tablist" style="display: flex; width: 60rem" [attr.dir]="direction()">
       <nol-tab [label]="label()" [style.flex]="'none'" [style.width]="width()" imageGlyph="public" [closeShown]="true" [selected]="selected()" [closable]="closable()" [working]="working()"
         [waiting]="waiting()" [badge]="badge()" [badgeCount]="3" [editing]="editing()" [button]="button()" (activate)="heard('activate')" (close)="heard('close')"
         (buttonPress)="heard('press')" (dblclick)="heard('rename')" />
@@ -42,12 +42,31 @@ class ButtonTabHostComponent {
   public readonly waiting: WritableSignal<boolean> = signal(false);
   public readonly badge: WritableSignal<string | null> = signal<string | null>(null);
   public readonly editing: WritableSignal<boolean> = signal(false);
+  public readonly direction: WritableSignal<string> = signal("ltr");
   public readonly button: WritableSignal<TabButton | null> = signal<TabButton | null>(null);
   public readonly events: string[] = [];
 
   protected heard(event: string): void {
     this.events.push(event);
   }
+}
+
+// Tabs as wide as their content where there is room, and no wider than they need where there is none.
+@Component({
+  imports: [TabComponent],
+  template: `
+    <div role="tablist" style="display: flex" [style.width]="width()">
+      <nol-tab class="first" [label]="label()" imageGlyph="public" [closeShown]="true" [badge]="badge()" [badgeCount]="3" [buttonRoom]="buttonRoom()" [button]="button()" />
+      <nol-tab class="next" label="Next" imageGlyph="public" [closeShown]="true" />
+    </div>
+  `
+})
+class ButtonRowHostComponent {
+  public readonly label: WritableSignal<string> = signal("I");
+  public readonly width: WritableSignal<string> = signal("60rem");
+  public readonly badge: WritableSignal<string | null> = signal<string | null>(null);
+  public readonly buttonRoom: WritableSignal<boolean> = signal(true);
+  public readonly button: WritableSignal<TabButton | null> = signal<TabButton | null>(null);
 }
 
 describe("TabComponent's second button", () => {
@@ -137,6 +156,77 @@ describe("TabComponent's second button", () => {
         AppearanceFixture.expectPixels(button.width, close.width);
         AppearanceFixture.expectPixels(button.top, close.top);
       });
+
+  for (const panelSize of [12, 13, 18])
+    for (const direction of ["ltr", "rtl"])
+      for (const width of [null, "min-content"])
+        for (const badge of [null, "3 unread"])
+          it(`gives each press to the button it is on, at panel size ${panelSize}, ${direction}, ${width === null ? "wide" : "at its narrowest"}, ${badge === null ? "without" : "with"} a badge`, () => {
+            render(t => {
+              t.direction.set(direction);
+              t.width.set(width);
+              t.badge.set(badge);
+              t.button.set(mute);
+            });
+            AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, panelSize);
+            tab().scrollIntoView({ block: "center", inline: "center" });
+            // Where a part starts and ends along the line of the text.
+            const along = (selector: string): readonly number[] => direction === "ltr" ? edges(selector) : edges(selector).map(t => -t).toReversed();
+            const pressedAt = (place: number): Element | null => {
+              const { top, height } = box(".nol-tab-button");
+              return document.elementFromPoint(direction === "ltr" ? place : -place, top + height / 2)?.closest("button") ?? null;
+            };
+            const [buttonStart = 0, buttonEnd = 0] = along(".nol-tab-button");
+            const [closeStart = 0, closeEnd = 0] = along(".nol-tab-close");
+
+            expect(buttonEnd - closeStart).toBeLessThan(1 / 32);
+            if (badge === null)
+              AppearanceFixture.expectPixels(buttonEnd, closeStart);
+            expect(DomFixture.at(along(".nol-tab-image"), 1) - buttonStart).toBeLessThan(1 / 32);
+            expect([buttonStart + 1, buttonEnd - 1].map(pressedAt)).toEqual([part(".nol-tab-button"), part(".nol-tab-button")]);
+            expect([closeStart + 1, closeEnd - 1].map(pressedAt)).toEqual([part(".nol-tab-close"), part(".nol-tab-close")]);
+            expect(box(".nol-tab-button").width).toBeGreaterThanOrEqual(24);
+          });
+
+  for (const panelSize of [12, 13, 18])
+    for (const width of ["60rem", "1rem"])
+      for (const label of ["I", "A title longer than its tab needs"])
+        for (const badge of [null, "3 unread"])
+          it(`moves nothing in its row with room kept for it, at panel size ${panelSize}, ${width === "1rem" ? "in a full row" : "in a row with room"}, titled ${label}, ${badge === null ? "without" : "with"} a badge`, () => {
+            AppearanceFixture.apply(DefaultTheme.theme, ThemeMode.Light, panelSize);
+            const row = TestBed.createComponent(ButtonRowHostComponent);
+            row.componentInstance.width.set(width);
+            row.componentInstance.label.set(label);
+            row.componentInstance.badge.set(badge);
+            const placesWith = (button: TabButton | null): readonly number[] => {
+              row.componentInstance.button.set(button);
+              row.detectChanges();
+              const first = DomFixture.one(DomFixture.host(row), ".first");
+              const next = DomFixture.one(DomFixture.host(row), ".next").getBoundingClientRect();
+              expect(DomFixture.maybe(first, ".nol-tab-button") === null).toBe(button === null);
+              const parts = [".nol-tab-close", ...badge === null ? [] : [".nol-tab-badge"]].map(t => DomFixture.one(first, t).getBoundingClientRect());
+              return [first.getBoundingClientRect(), next, ...parts].flatMap(t => [t.left, t.right]).concat(DomFixture.one(first, ".nol-tab-label").getBoundingClientRect().left);
+            };
+            const without = placesWith(null);
+
+            expectSame(placesWith(mute), without);
+            expectSame(placesWith(null), without);
+          });
+
+  it("keeps no room in a tab that doesn't ask for it", () => {
+    AppearanceFixture.apply();
+    const row = TestBed.createComponent(ButtonRowHostComponent);
+    const widthWith = (buttonRoom: boolean): readonly number[] => {
+      row.componentInstance.buttonRoom.set(buttonRoom);
+      row.detectChanges();
+      return [".first .nol-tab-text", ".first .nol-tab-label"].map(t => DomFixture.one(DomFixture.host(row), t).getBoundingClientRect().width);
+    };
+    const [plain = 0, title = 0] = widthWith(false);
+    const [kept = 0] = widthWith(true);
+
+    AppearanceFixture.expectPixels(plain, title);
+    AppearanceFixture.expectPixels(kept, AppearanceFixture.toPixels(1));
+  });
 
   it("fits a tab 4.5rem wide in the default look", () => {
     render(t => {

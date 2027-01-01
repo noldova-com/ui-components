@@ -478,7 +478,7 @@ describe("ComponentPageComponent", () => {
         "nol-tab[aria-label=\"Review, for you, no rush\"]:not([aria-busy])", "nol-tab[aria-label=\"Migrate, for you, no rush\"][aria-busy=\"true\"]", "nol-tab[aria-label=\"Garden, asleep\"]:not([aria-busy])", "nol-tab[aria-label=\"Concert, playing sound\"] button.nol-tab-button[tabindex=\"-1\"][aria-label=\"Mute tab\"]",
         "nol-tab[aria-label=\"Draft\"][aria-describedby*=\" \"]", "nol-tab .nol-tab-icon[aria-hidden=\"true\"]"],
       keys: ["Tab", "Arrow Right", "Arrow Left", "Home", "End", "Enter", "Space", "Delete", "F2", "Escape"],
-      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "dimmed", "marker", "button", "underline",
+      inputs: ["label", "icon", "selected", "preview", "working", "waiting", "closable", "closeShown", "badge", "badgeCount", "image", "imageGlyph", "status", "leadingSpinner", "workDot", "note", "dimmed", "marker", "button", "buttonRoom", "underline",
         "editing"],
       outputs: ["activate", "close", "buttonPress", "labelKept", "labelCancelled"]
     },
@@ -2019,6 +2019,24 @@ describe("ComponentPageComponent", () => {
 
       await pressAsync("Concert, muted", "Unmute tab", "volume_off");
       await pressAsync("Concert, playing sound", "Mute tab", "volume_up");
+    });
+
+    it("mutes and unmutes its tab from the keyboard with the button after the tab list, which has one Tab stop", async () => {
+      const host = await renderAsync(expectPage("TabComponent"));
+      const preview = DocsFixture.one(section(host, "Examples"), "nol-docs-tab-states-example");
+      const mute = DocsFixture.one(preview, ".nol-docs-tab-mute");
+      const toggleAsync = async (key: string, button: string, tab: string): Promise<void> => {
+        await userEvent.keyboard(key);
+        await DomChangeFixture.untilAsync(() => expect(mute.textContent.trim()).toBe(button));
+        DocsFixture.one(preview, `nol-tab[aria-label="${tab}"]`);
+      };
+      DocsFixture.one(preview, "nol-tab[aria-selected=\"true\"]").focus();
+
+      await userEvent.keyboard("{Tab}");
+      expect([document.activeElement, mute.textContent.trim(), mute.closest("[role=\"tablist\"]")]).toEqual([mute, "Mute Concert", null]);
+      await toggleAsync("{Enter}", "Unmute Concert", "Concert, muted");
+      await toggleAsync(" ", "Mute Concert", "Concert, playing sound");
+      expect(document.activeElement).toBe(mute);
     });
 
     it("goes back to the first tab on Home, keeps the selection when another tab closes, and shows no note once every tab is closed", async () => {
