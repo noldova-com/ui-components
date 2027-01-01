@@ -38,14 +38,15 @@ export declare enum AddressBarBorder {
  */
 export declare enum AnnouncementPoliteness {
   /**
-   * Spoken once the person's current speech ends, for news that can wait,
-   * such as a finished task.
+   * Asks to speak the message when the screen reader is idle, for news that
+   * can wait, such as a finished task.
    */
   Polite = "Polite",
 
   /**
-   * Spoken at once, interrupting current speech, for news the person must
-   * hear now, such as a failure or a request that waits for an answer.
+   * Asks to speak the message at once, before other speech, for news the
+   * person must hear now, such as a failure or a request that waits for an
+   * answer.
    */
   Assertive = "Assertive"
 }
@@ -1477,9 +1478,8 @@ export interface IAnnouncementOptions {
 
   /**
    * The group of messages the message belongs to, such as the moves of one
-   * control; a message replaces the message of its group that is still on
-   * its way to assistive technology, so only the newest is spoken. Not
-   * blank.
+   * control; a message replaces the message of its group that is still
+   * pending. Not blank.
    */
   readonly group?: string;
 }
@@ -2584,19 +2584,18 @@ export declare class AnchoredOverlay {
 /**
  * Announces messages to assistive technology through the page's one live
  * region, the CDK's `LiveAnnouncer`, which the kit's controls and the app
- * share. Every message reaches the region at once, and the region speaks
- * what it holds 100 ms after its last change. A message that arrives before
- * the region has spoken joins the ones still waiting, in the order they
- * arrived, so a message from one control never silently replaces another
- * control's; the joined messages are spoken assertively when any of them is.
+ * share. It combines the messages that are still pending, in the order they
+ * arrived, and asks the screen reader to announce them together. An assertive
+ * message makes all of them assertive. A new message replaces a pending one
+ * only when both have the same {@link IAnnouncementOptions.group}. When and
+ * how the messages are spoken is up to the screen reader.
  */
 export declare class Announcer {
   /**
-   * Announces a message. When the region has not yet spoken the messages
-   * before it, the message joins them, or replaces the one of its
-   * {@link IAnnouncementOptions.group}, and the region holds them all
-   * again; a message whose {@link IAnnouncementOptions.key} was already
-   * announced is dropped.
+   * Announces a message. While messages before it are still pending, the
+   * message joins them, or replaces the one of its
+   * {@link IAnnouncementOptions.group}; a message whose
+   * {@link IAnnouncementOptions.key} was already announced is dropped.
    *
    * @param message The text to speak, not blank. Messages are joined by a
    * space after one that ends a sentence, and by a period and a space

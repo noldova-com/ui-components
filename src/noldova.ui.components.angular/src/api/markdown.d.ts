@@ -19,7 +19,7 @@ import type { ILinkReferenceSource, LinkMenuEvent, LinkOpenEvent, MarkdownLinkSc
  * With them, text is parsed as CommonMark with tables, strikethrough,
  * autolinks, read-only task lists and math, and drawn as elements, never as
  * HTML. The parser, `markdown-it`, loads on first use, from its own lazy
- * chunk of the app's build, or as the app starts with
+ * chunk of the app's build, or starts to load as the app starts with
  * {@link IMarkdownOptions.preload}; until it has loaded, text shows plain,
  * without its marks for bold text, code in a line and headings. KaTeX, which
  * draws math, loads on the first
@@ -48,9 +48,9 @@ export declare function provideMarkdown(options?: IMarkdownOptions): Environment
 export interface IMarkdownOptions {
   /**
    * Whether the parser starts to load once the app's injector is created,
-   * beside the app's other work at its start, so the first text the app
-   * shows is drawn as Markdown in its first frame; false when not given,
-   * which loads it on first use. A load that fails is reported to the app's
+   * beside the app's other work at its start; false when not given, which
+   * loads it on first use. The start doesn't wait for it, so text shows
+   * plain until it has loaded. A load that fails is reported to the app's
    * `ErrorHandler` and tried again when a text needs it 10 seconds or more
    * later.
    */

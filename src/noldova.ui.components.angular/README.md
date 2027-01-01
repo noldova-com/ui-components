@@ -35,10 +35,10 @@ Its type declarations carry the documentation of every export and public member,
 
 ## Lazy pages
 
-An app keeps the kit's parts that only a lazy page uses, such as a route's `loadComponent`, out of its start, the first load of every page, only when its start never imports the main entry, `@noldova/ui.components.angular`.
-The main entry exports every component, and when the start imports anything from it, the app's build puts in the start every part of the kit that any page uses, lazy or not.
-Each entry's parts keep their strings in their own files, so a lazy page's parts add nothing to a start that doesn't use them.
-So the start imports from entries that hold only what it needs, and a lazy page that shows the code block imports it from its own entry:
+Import just the parts a page needs, each from the smallest entry below that has it.
+The parts that none of them has come from the main entry, `@noldova/ui.components.angular`.
+This matters most in an app's start, the first load of every page: a start that imports from the main entry can also load parts that only a lazy page uses, such as a route's `loadComponent`.
+A lazy page that shows the code block imports it from its own entry:
 
 | Entry | What it exports |
 |---|---|
@@ -134,7 +134,8 @@ A grammar the worker fails to load is reported once, as a `CodeHighlightingExcep
 The message, `MessageComponent`, shows its text plain, as it was written, with its Markdown marks, unless the app turns on Markdown.
 An app that shows messages adds `provideMarkdown()` from `@noldova/ui.components.angular/markdown` to its application's providers once.
 The parser, `markdown-it`, then loads on first use, from its own lazy chunk of the app's build, and text shows plain, without its marks for bold text, code in a line and headings, until it has loaded.
-An app whose first page shows messages adds `provideMarkdown({ preload: true })` instead, which loads it as the app starts, so the first message is drawn as Markdown at once.
+An app whose first page shows messages adds `provideMarkdown({ preload: true })` instead, which starts to load it as the app starts.
+Text still shows plain until it has loaded.
 An app that never adds it ships no Markdown parser, even when it uses the message.
 An app that lays out its own message from the kit's parts draws its text with the markdown view, `MarkdownViewComponent` (`nol-markdown-view`) from the same entry point, which draws Markdown as the message does and takes the same provider.
 The Gallery, `GalleryComponent` from `@noldova/ui.components.angular/gallery`, draws its messages' Markdown without it, so an app that shows the Gallery ships the parser.
@@ -203,7 +204,9 @@ Each helper's type declarations document it.
 `@noldova/ui.components.angular/testing/node` holds what an app's `vitest.config.mts` uses in Node.js, and loads in no browser.
 
 - `ShortScreenshotNames`: Vitest's screenshot command, to give the browser configuration's `commands` as `__vitest_screenshot`, so a failed test whose full name is past the 255 bytes a file name may take still keeps its failure screenshot rather than losing it to `ENAMETOOLONG`.
-  Such a name keeps its first 100 bytes, never cut inside a character, then a hyphen, 16 hexadecimal digits of its SHA-256 and its extension, so a path stays short enough to unpack anywhere, and the run prints `Screenshot of "<long file name>": <path>`; a name that fits stays as it is.
+  It shortens a file name when that makes it shorter: a `.png` name of more than 121 bytes.
+  The short name is the long one's first 100 bytes, never cut inside a character, then a hyphen, 16 hexadecimal digits of its SHA-256 and its extension, and the run prints `Screenshot of "<long file name>": <path>`.
+  The folder's path stays as it is.
   It leans on two of Vitest's internal command names, `__vitest_screenshot` and the Playwright provider's `__vitest_takeScreenshot`, so an app that updates Vitest past the version the kit tests with checks its failure screenshots again.
 
 ## Themes
