@@ -11,6 +11,10 @@
   gap: var(--nol-space-2);
 }
 
+.nol-docs-tab-mute {
+  justify-self: start;
+}
+
 .nol-docs-tab-strip {
   display: flex;
   flex-wrap: wrap;

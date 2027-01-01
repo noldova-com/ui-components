@@ -17,6 +17,10 @@
   gap: var(--nol-space-1);
 }
 
+.nol-gallery-tab-narrow {
+  width: min-content;
+}
+
 .nol-gallery-site {
   flex: 1 1 100%;
   min-width: 0;

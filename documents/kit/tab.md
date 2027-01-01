@@ -26,7 +26,7 @@ While working, a spinner at the icon size stands in the action slot and the tab 
 Either way, the close button takes the slot on hover and keyboard focus; a tab that can't close keeps its spinner or hand there.
 The close button shows on the selected tab and on hover and keyboard focus; a tab with `closeShown` shows it at rest too, as a browser's tabs do, while a spinner, raised hand, work dot, a note's dot or a marker in the slot still takes its place until hover or focus.
 A tab is as wide as its content; one its app makes wider, as a browser's tabs that share their row, fills that width, with its text at the start and the close button at the end.
-In a full row its title gives way first, and the tab gets no narrower than its icon, badge and close button need, so none of them reaches the next tab; the app lets the row scroll from there.
+In a full row its title gives way first, and the tab gets no narrower than its icon, second button, badge and close button need, so none of them reaches the next tab; the app lets the row scroll from there.
 The title stands on one line with the spaces inside it kept, and a line break in it shows as a space.
 A working tab may instead show its spinner in the leading place, where it stands in for the image, status glyph or icon, and keep its close button at the end, as a tab not working does; the hand still wins.
 A tab may show a work dot (`workDot`) in place of both: a 0.5rem dot centred in the icon's 1rem box, pulsing in `--nol-status-ok` with `--nol-motion-pulse` while working and still in `--nol-warning` while waiting, where the spinner would stand, first or in the action slot, and the close button takes the action slot's dot on hover and keyboard focus as it does the spinner; the busy mark and the accessible name stay as they are, the dot is still under reduced motion, and under forced colors it takes the tab's text color.
@@ -35,6 +35,18 @@ Waiting for the person comes before the note, in the look and in the name, and t
 A tab may be dimmed (`dimmed`), with the reason, such as "asleep": its icon, image or status glyph and its title are drawn at 60 %, and the reason joins the accessible name right after the title; its marker, badge, dot or spinner and close button aren't dimmed, nor is the field while the title is edited.
 Its icon, image glyph or neutral status glyph is dimmed from the text's color, not from the softer icon color, so it keeps 3:1.
 Under forced colors a dimmed tab's icon and title take `GrayText` at full strength, and the selected tab stays as it is.
+A tab may have a second button (`button`), such as one that silences its page, before the badge and the close button, always shown and with the close button's size, target, hover square, color and forced-color look.
+It takes its room from the end of the title's box, and the title's start stays in place when it comes and goes.
+The title ends as far before it as it otherwise does before the close button: 0.25rem, `space-1`, before its slot, and a little less before its target at a small text size, where the target is larger than the slot.
+Its target never reaches over the close button's, so a press never goes to the other one: without a badge the two targets adjoin, and a badge stands between them.
+In a tab too narrow for a title it reaches 0.25rem into the gap after the icon or image, so the two and the close button still fit side by side, none over another's target.
+A tab that can show the button sets `buttonRoom`, which keeps the room for it while it is away: the tab gets no narrower than it is with the button, so its width, its badge, its close button and the next tab stay in place when the button comes and goes, also with a title of one letter or in a full row.
+Without `buttonRoom` a tab can grow when the button comes, if the room for its title is too narrow for the button.
+A tab that never shows one stays as narrow as its parts.
+Its label is its name and its tooltip below it, and what it says about the tab joins the accessible name after the badge's description.
+A press reports to the app and neither activates, renames nor closes the tab, nor moves the focus; a middle click closes the tab, as anywhere on it.
+It is out of the Tab order as the close button is, so the app offers the same command on the keyboard, such as in the tab's context menu or as a control outside the tab list, as Delete stands for the close button.
+It isn't shown while the title is edited, so the field keeps its whole box.
 The image shows once it has loaded; its glyph, or `public` when the app gives an image without one, stands in its place while there is no image, while it loads, after it fails, and in forced colors, in the icon color.
 A status glyph is in its tone's status color, `--nol-status-ok` or `--nol-status-failed`, or the tab's text color, and its description joins the accessible name after the title.
 The marker is in its tone's color, `--nol-accent` by default, or `--nol-icon-color`, `--nol-warning` or `--nol-error`, with its own tooltip below it, whose text joins the accessible name after the status's description; the underline is `--nol-accent`, and its description joins the name after the marker's, before the badge's.

@@ -340,11 +340,12 @@
   grid-area: 1 / 1;
 }
 
-.nol-tab-close {
-  display: grid;
-  place-items: center;
+.nol-tab-close,
+.nol-tab-button {
   --nol-tab-close-target: max(var(--nol-pointer-target), var(--nol-tab-action-slot));
 
+  display: grid;
+  place-items: center;
   box-sizing: border-box;
   width: var(--nol-tab-close-target);
   height: var(--nol-tab-close-target);
@@ -353,10 +354,31 @@
   border: 0;
   background: none;
   color: var(--nol-icon-color);
+}
+
+.nol-tab-close {
   visibility: hidden;
 }
 
-.nol-tab-close::before {
+/* The button takes its room from the end of the title's box and adds nothing to the tab's width. Its target ends where the close button's starts, also where the targets are larger than the slot. */
+.nol-tab-button {
+  flex: none;
+  margin-inline: calc(var(--nol-space-1) + (var(--nol-tab-action-slot) - 3 * var(--nol-tab-close-target)) / 2) calc((var(--nol-tab-close-target) - var(--nol-tab-action-slot)) / 2 - var(--nol-space-1));
+}
+
+/* Without room for a title, the button reaches into the gap before it, as far as the close button's slot reaches into the pill's padding. A tab that keeps room for the button is as wide without it. */
+.nol-tab.nol-tab-button-room .nol-tab-text,
+.nol-tab-text:has(+ .nol-tab-button) {
+  --nol-tab-close-target: max(var(--nol-pointer-target), var(--nol-tab-action-slot));
+
+  min-width: calc((3 * var(--nol-tab-close-target) + var(--nol-icon)) / 2 - var(--nol-tab-action-slot) - var(--nol-space-1));
+}
+
+.nol-tab-text:has(+ .nol-tab-button) > .nol-tab-label {
+  max-width: calc(100% - var(--nol-tab-close-target));
+}
+
+:is(.nol-tab-close, .nol-tab-button)::before {
   content: "";
   grid-area: 1 / 1;
   width: var(--nol-tab-close);
@@ -364,16 +386,16 @@
   border-radius: var(--nol-radius-small);
 }
 
-.nol-tab-close > span {
+:is(.nol-tab-close, .nol-tab-button) > span {
   grid-area: 1 / 1;
 }
 
-.nol-tab-close:is(:hover, [data-nol-state="Hover"])::before {
+:is(.nol-tab-close, .nol-tab-button):is(:hover, [data-nol-state="Hover"])::before {
   background-color: var(--nol-toolbar-hover);
 }
 
 @media (forced-colors: active) {
-  .nol-tab-close:is(:hover, [data-nol-state="Hover"])::before {
+  :is(.nol-tab-close, .nol-tab-button):is(:hover, [data-nol-state="Hover"])::before {
     outline: var(--nol-border-width) dashed Highlight;
     outline-offset: calc(var(--nol-border-width) * -1);
   }
