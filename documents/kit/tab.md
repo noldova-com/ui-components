@@ -41,7 +41,7 @@ The title ends as far before it as it otherwise does before the close button: 0.
 Its target never reaches over the close button's, so a press never goes to the other one: without a badge the two targets adjoin, and a badge stands between them.
 In a tab too narrow for a title it reaches 0.25rem into the gap after the icon or image, so the two and the close button still fit side by side, none over another's target.
 A tab that can show the button sets `buttonRoom`, which keeps the room for it while it is away: the tab gets no narrower than it is with the button, so its width, its badge, its close button and the next tab stay in place when the button comes and goes, also with a title of one letter or in a full row.
-Without `buttonRoom` a tab whose title is too short for the button grows when it comes, and so does one in a full row, while a tab with a longer title and room for it keeps its width.
+Without `buttonRoom` a tab can grow when the button comes, if the room for its title is too narrow for the button.
 A tab that never shows one stays as narrow as its parts.
 Its label is its name and its tooltip below it, and what it says about the tab joins the accessible name after the badge's description.
 A press reports to the app and neither activates, renames nor closes the tab, nor moves the focus; a middle click closes the tab, as anywhere on it.
